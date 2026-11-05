@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wishlist/shared/infra/repositories/wish/wish_repository.dart';
+import 'package:wishlist/shared/infra/repositories/wish/wish_repository_provider.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_repository.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_repository_provider.dart';
 import 'package:wishlist/shared/infra/utils/update_entity.dart';
@@ -9,8 +11,9 @@ import 'package:wishlist/shared/models/wishlist/create_request/wishlist_create_r
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 
 class WishlistService {
-  WishlistService(this._wishlistRepository, this.ref);
+  WishlistService(this._wishlistRepository, this._wishRepository, this.ref);
   final WishlistRepository _wishlistRepository;
+  final WishRepository _wishRepository;
   final Ref ref;
 
   Future<Wishlist> createWishlist(WishlistCreateRequest wishlist) async {
@@ -64,10 +67,35 @@ class WishlistService {
   }
 
   Future<void> deleteWishlist(int wishlistId) async {
-    await _wishlistRepository.deleteWishlist(wishlistId);
+    final imagePaths = await _wishlistRepository.deleteWishlist(wishlistId);
+
+    // Le nettoyage des images est "best effort" (comme dans
+    // WishService.deleteWish) : une erreur de stockage ne doit jamais faire
+    // échouer la suppression, déjà faite.
+    //
+    // Limite connue : les images à l'ancien format de chemin
+    // (`<wish id>/...`) ne sont supprimables par la policy du bucket que tant
+    // que le wish existe. Une fois la wishlist supprimée, ces suppressions
+    // sont refusées et ces images restent orphelines (à balayer à part).
+    for (final imagePath in imagePaths) {
+      await _tryDeleteImage(imagePath);
+      await _tryDeleteImage(imagePath.replaceAll('.webp', '_thumb.webp'));
+    }
+  }
+
+  Future<void> _tryDeleteImage(String path) async {
+    try {
+      await _wishRepository.deleteWishImage(path);
+    } catch (e) {
+      // Ignorer : au pire une image orpheline, la wishlist est supprimée.
+    }
   }
 }
 
 final wishlistServiceProvider = Provider(
-  (ref) => WishlistService(ref.watch(wishlistRepositoryProvider), ref),
+  (ref) => WishlistService(
+    ref.watch(wishlistRepositoryProvider),
+    ref.watch(wishRepositoryProvider),
+    ref,
+  ),
 );

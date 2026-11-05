@@ -30,6 +30,20 @@ void main() {
     repository = SupabaseWishlistRepository(client);
   });
 
+  group('deleteWishlist', () {
+    test('calls the rpc and returns the image paths of the deleted wishes',
+        () async {
+      when(
+        () => client.rpc<List<dynamic>>(
+          'delete_or_archive_wishlist',
+          params: {'p_wishlist_id': 4},
+        ),
+      ).thenAnswer((_) => FakeRpcRows(['u/1/a.webp', '2/b.webp']));
+
+      expect(await repository.deleteWishlist(4), ['u/1/a.webp', '2/b.webp']);
+    });
+  });
+
   group('getLastActivityByWishlist', () {
     test('calls the rpc and indexes the dates by wishlist id', () async {
       when(
