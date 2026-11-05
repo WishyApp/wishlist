@@ -139,7 +139,7 @@ supabase projects list
 
 ### 🔄 Schema changes
 
-Every schema change goes through an idempotent migration file, applied to dev with `supabase db push` (the linked project) and to prod by the CD at the next tag. Never run `db push` on prod from your machine, and never edit the schema from the dashboard.
+Every schema change goes through an idempotent migration file, applied to dev with `supabase db push` (the linked project) and to prod by the CD at the next tag (or earlier with the manual `supabase-prod.yml` workflow, for changes the published app supports). Never run `db push` on prod from your machine, and never edit the schema from the dashboard.
 
 See [docs/supabase-migrations.md](docs/supabase-migrations.md) for the workflow, how to write idempotent migrations and how to check for drift.
 
@@ -235,6 +235,7 @@ Le workflow `supabase.yml` :
 | Merge sur `main` | Contrôle de dérive, `db push` sur dev, nouveau contrôle de dérive, puis déploiement des Edge Functions sur dev |
 | Chaque lundi | Contrôle de dérive sur dev et prod, migrations mergées mais pas encore déployées mises de côté |
 | Tag `v*` (workflow CD) | Mêmes étapes (migrations puis Edge Functions) sur prod, avant les builds, uniquement si le commit tagué est sur `main` |
+| Lancement manuel du workflow `supabase-prod.yml` | Mêmes étapes sur prod depuis la pointe de `main`, sans build : dry-run par défaut, Edge Functions en option. Réservé aux changements que l'app déjà publiée supporte (cf. [docs/supabase-migrations.md](docs/supabase-migrations.md#mettre-en-prod-sans-release)) |
 
 Les jobs qui touchent aux projets Supabase sont inactifs tant que la variable de repo `SUPABASE_DEPLOY_ENABLED` ne vaut pas `true`. Avant chaque push, le job liste dans ses logs les migrations qu'il va appliquer, puis vérifie que le projet n'a pas dérivé (migrations en attente mises de côté) : un état de départ inconnu fait échouer le job sans rien appliquer.
 

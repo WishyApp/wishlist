@@ -1,0 +1,97 @@
+name: Supabase prod
+
+# Migrate the prod database (and optionally deploy the Edge Functions) without
+# shipping a release. Started by hand, from the tip of main only.
+#
+# The app in the stores does not change: only deploy what the version users
+# already have keeps working with (see docs/supabase-migrations.md, "Mettre en
+# prod sans release"). Anything else waits for the tag, which migrates prod
+# right before the builds (cd.yml).
+on:
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 'Lister les migrations en attente et contrôler la dérive, sans rien appliquer'
+        type: boolean
+        default: true
+      deploy-functions:
+        description: 'Déployer aussi les Edge Functions (ignoré en dry-run)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  # GitHub keeps one pending job per concurrency group and cancels it when
+  # another one queues, cancel-in-progress or not. Queuing behind a release
+  # could cancel its migrate-database job (cd.yml), so give way to the CD:
+  # this check runs outside the group, before deploy-prod queues in it.
+  no-release-in-progress:
+    name: Ensure no release is in progress
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check running CD workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          active=0
+          for status in queued in_progress waiting requested pending; do
+            count="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow cd.yml \
+              --status "$status" --json databaseId --jq length)"
+            active=$((active + count))
+          done
+          if [ "$active" -gt 0 ]; then
+            echo "::error::A CD run is in progress, it migrates prod itself: wait for it to finish"
+            exit 1
+          fi
+
+  deploy-prod:
+    name: ${{ inputs.dry-run && 'Check' || 'Deploy' }} Supabase prod
+    needs: no-release-in-progress
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Same group as migrate-database (cd.yml) and the prod drift check
+    # (supabase.yml): never two jobs on the prod project at the same time.
+    concurrency:
+      group: supabase-prod
+      cancel-in-progress: false
+    steps:
+      - name: Ensure Supabase deploys are enabled
+        if: vars.SUPABASE_DEPLOY_ENABLED != 'true'
+        run: |
+          echo "::error::SUPABASE_DEPLOY_ENABLED is not 'true', nothing is deployed"
+          exit 1
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Only migrations merged on main, hence already applied on dev by
+      # supabase.yml, reach prod. The tip only: functions are overwritten by the
+      # code of the deployed commit, and an older commit would roll them back.
+      - name: Ensure the commit is the tip of main
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Run this workflow from main (got ${GITHUB_REF_NAME})"
+            exit 1
+          fi
+          if [ "$GITHUB_SHA" != "$(git rev-parse origin/main)" ]; then
+            echo "::error::${GITHUB_SHA} is no longer the tip of main, run the workflow again"
+            exit 1
+          fi
+
+      - name: ${{ inputs.dry-run && 'List pending migrations and check drift' || 'Push migrations, check drift and deploy functions' }}
+        uses: ./.github/actions/supabase-deploy
+        with:
+          environment: prod
+          push: ${{ inputs.dry-run && 'false' || 'true' }}
+          deploy-functions: ${{ inputs.deploy-functions && 'true' || 'false' }}
+          project-ref: cbcrtjggsmtwvqljzbnl
+          access-token: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          db-password: ${{ secrets.SUPABASE_DB_PASSWORD_PROD }}
+          # Catch-up of a project changed outside of migrations, see README.
+          pre-push-check: ${{ vars.SUPABASE_SKIP_PRE_PUSH_DRIFT_PROD != 'true' }}

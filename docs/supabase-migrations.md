@@ -29,9 +29,25 @@ supabase migration repair --status applied <timestamp>
 
 Grâce à la règle 2, l'oubli de cette étape n'est pas grave : le `db push` suivant rejouera la migration sans rien casser.
 
-Au merge de la PR, la CI applique la migration sur dev ; la prod la reçoit au tag suivant, avant les builds (cf. README, section CI/CD).
+Au merge de la PR, la CI applique la migration sur dev ; la prod la reçoit au tag suivant, avant les builds (cf. README, section CI/CD). Elle peut aussi partir en prod avant, sans release (cf. ci-dessous).
 
 `db push` refuse une migration dont le timestamp est plus ancien que la dernière déjà appliquée (cas d'une branche longue mergée après une autre). Dans ce cas, `supabase db push --include-all`, après avoir vérifié la liste avec `supabase migration list`. La CI utilise toujours `--include-all`.
+
+## Mettre en prod sans release
+
+Le workflow **Supabase prod** (`supabase-prod.yml`, lancé à la main depuis `main`, onglet Actions) applique sur la prod les migrations mergées, sans build ni publication. Utile pour un correctif de données ou de RLS qui n'attend pas la prochaine version de l'app.
+
+La condition : la version de l'app déjà dans les stores doit continuer à marcher après la migration. Les utilisateurs la gardent jusqu'à la release suivante, et la migration sera de toute façon déjà là quand les nouveaux builds sortiront.
+
+* OK : backfill de données, correction d'une policy, ajout d'une colonne nullable ou d'une fonction, changement du type de retour d'une RPC que l'ancienne app ignore.
+* Pas OK : renommer ou supprimer une colonne, une table ou une RPC que l'app publiée utilise, durcir une contrainte que l'app publiée ne respecte pas. Ça attend le tag (et souvent deux releases : l'app arrête d'utiliser l'objet, puis la migration le retire).
+
+Toutes les migrations en attente partent ensemble : relire la liste du dry-run avant, une migration mergée pour la prochaine release peut ne pas respecter la condition.
+
+1. Lancer le workflow avec `dry-run` coché (par défaut) : il liste les migrations en attente et contrôle la dérive, sans rien appliquer.
+2. Relancer avec `dry-run` décoché. Cocher `deploy-functions` seulement si les Edge Functions de `main` respectent la même condition. Si une PR a été mergée entre les deux, la liste a pu changer : la relire dans les logs du vrai run (étape « List pending migrations »).
+
+Le workflow échoue si on le lance depuis un autre commit que la pointe de `main`, ou pendant qu'un run de la CD est en cours (la release migre la prod elle-même, et un job en file d'attente sur le groupe `supabase-prod` annulerait le sien). Ce n'est pas une protection contre un usage malveillant : comme `cd.yml`, une branche peut modifier le workflow et le lancer avec les secrets prod, qui sont des secrets de repo. Seule la relecture des PRs protège la prod.
 
 ## Écrire une migration idempotente
 

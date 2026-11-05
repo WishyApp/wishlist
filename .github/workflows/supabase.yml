@@ -201,8 +201,8 @@ jobs:
     if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && vars.SUPABASE_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Same groups as deploy-dev and migrate-database: never check a project
-    # while migrations are being pushed to it.
+    # Same groups as deploy-dev, migrate-database and supabase-prod.yml: never
+    # check a project while migrations are being pushed to it.
     concurrency:
       group: supabase-${{ matrix.env }}
       cancel-in-progress: false
