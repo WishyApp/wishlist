@@ -19,6 +19,10 @@ const _smallGap = Gap(8);
 const _columnSpacing = 16.0;
 const wishNameMaxLength = 80;
 
+/// image_picker's error codes when the user refuses the photo or camera
+/// permission.
+const _permissionDeniedCodes = ['photo_access_denied', 'camera_access_denied'];
+
 /// Ramène un nom prérempli (partage, titre de page) à [wishNameMaxLength]
 /// caractères : la limite du champ ne s'applique qu'à la saisie au clavier.
 String truncateWishName(String name) {
@@ -193,6 +197,15 @@ class WishFormFieldsState extends State<WishFormFields> {
         return;
       }
 
+      if (_permissionDeniedCodes.contains(e.code)) {
+        // The user refused the permission: expected, not worth a report
+        showAppSnackBar(
+          context,
+          context.l10n.genericError,
+          type: SnackBarType.error,
+        );
+        return;
+      }
       showGenericError(context, error: e, stackTrace: stackTrace);
     }
   }

@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/utils/network_error.dart';
@@ -107,23 +109,28 @@ Future<void> Function(
   Object error,
   StackTrace? stackTrace, {
   AppException? appException,
-}) captureUnexpectedError = (error, stackTrace, {appException}) =>
-    Sentry.captureException(
-      error,
-      stackTrace: stackTrace,
-      withScope: appException == null
-          ? null
-          : (scope) => scope.setContexts('app_exception', {
-                'status_code': appException.statusCode,
-                'message': appException.message,
-              }),
-    ).then<void>((_) {});
+}) captureUnexpectedError =
+    (error, stackTrace, {appException}) => Sentry.captureException(
+          error,
+          stackTrace: stackTrace,
+          withScope: appException == null
+              ? null
+              : (scope) => scope.setContexts('app_exception', {
+                    'status_code': appException.statusCode,
+                    'message': appException.message,
+                  }),
+        ).then<void>((_) {});
 
 /// Whether [error] ends up as the generic message, so it is a bug or a
 /// backend refusal (RLS...) that nobody else will report.
 bool _isUnexpectedError(Object error) =>
     !(error is AppException && error.userMessageKey != null) &&
-    // Already reported, at its own level, by the sign-in screen
+    // Expired session and rate limit: expected, not bugs
+    !(error is AppException && const [401, 429].contains(error.statusCode)) &&
+    // Social sign-in failures: the sign-in screen reports the ones worth it,
+    // at their own level, and skips the user-side ones (dismissed sheet...)
+    error is! GoogleSignInException &&
+    error is! SignInWithAppleAuthorizationException &&
     !isSafariUnavailable(error) &&
     !isNetworkError(error) &&
     // A passing gateway error: not worth a report

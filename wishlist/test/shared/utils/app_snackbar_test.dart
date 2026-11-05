@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wishlist/l10n/arb/app_localizations_fr.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
@@ -192,8 +194,7 @@ void main() {
       Object error,
       StackTrace? stackTrace, {
       AppException? appException,
-    })
-    originalCapture;
+    }) originalCapture;
 
     setUp(() {
       reports = 0;
@@ -308,6 +309,45 @@ void main() {
 
       expect(reports, 0);
     });
+
+    testWidgets('does not report a Safari-unavailable sign-in', (tester) async {
+      await trigger(
+        tester,
+        const GoogleSignInException(
+          code: GoogleSignInExceptionCode.unknownError,
+          description: 'Unable to open Safari',
+        ),
+      );
+
+      expect(reports, 0);
+    });
+
+    testWidgets('does not report a social sign-in error', (tester) async {
+      await trigger(
+        tester,
+        const GoogleSignInException(
+          code: GoogleSignInExceptionCode.clientConfigurationError,
+        ),
+      );
+      await trigger(
+        tester,
+        const SignInWithAppleAuthorizationException(
+          code: AuthorizationErrorCode.canceled,
+          message: 'canceled',
+        ),
+      );
+
+      expect(reports, 0);
+    });
+
+    for (final statusCode in [401, 429]) {
+      testWidgets('does not report an AppException $statusCode',
+          (tester) async {
+        await trigger(tester, AppException(statusCode: statusCode));
+
+        expect(reports, 0);
+      });
+    }
 
     testWidgets('does not report without an error', (tester) async {
       await trigger(tester, null);
