@@ -21,6 +21,19 @@ class FakeRpcRows extends Fake
       Future<List<dynamic>>.value(_rows).then(onValue, onError: onError);
 }
 
+/// An rpc call that returns [_value], whatever its type (null: no body).
+class FakeRpcValue extends Fake implements PostgrestFilterBuilder<dynamic> {
+  FakeRpcValue(this._value);
+  final dynamic _value;
+
+  @override
+  Future<R> then<R>(
+    FutureOr<R> Function(dynamic value) onValue, {
+    Function? onError,
+  }) =>
+      Future<dynamic>.value(_value).then(onValue, onError: onError);
+}
+
 void main() {
   late MockSupabaseClient client;
   late SupabaseWishlistRepository repository;
@@ -34,14 +47,28 @@ void main() {
     test('calls the rpc and returns the image paths of the deleted wishes',
         () async {
       when(
-        () => client.rpc<List<dynamic>>(
+        () => client.rpc<dynamic>(
           'delete_or_archive_wishlist',
           params: {'p_wishlist_id': 4},
         ),
-      ).thenAnswer((_) => FakeRpcRows(['u/1/a.webp', '2/b.webp']));
+      ).thenAnswer((_) => FakeRpcValue(['u/1/a.webp', '2/b.webp']));
 
       expect(await repository.deleteWishlist(4), ['u/1/a.webp', '2/b.webp']);
     });
+
+    // Old database: the function still returns void.
+    for (final result in <dynamic>[null, 'unexpected', <dynamic>[]]) {
+      test('returns no path when the rpc answers $result', () async {
+        when(
+          () => client.rpc<dynamic>(
+            'delete_or_archive_wishlist',
+            params: {'p_wishlist_id': 4},
+          ),
+        ).thenAnswer((_) => FakeRpcValue(result));
+
+        expect(await repository.deleteWishlist(4), isEmpty);
+      });
+    }
   });
 
   group('getLastActivityByWishlist', () {

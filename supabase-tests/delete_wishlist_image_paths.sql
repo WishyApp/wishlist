@@ -1,5 +1,5 @@
 -- delete_or_archive_wishlist returns the image paths of the wishes it deletes
--- (20261105100000_delete_wishlist_returns_image_paths).
+-- (20261105100001_delete_wishlist_returns_image_paths).
 --
 -- Runs after all migrations, as postgres, in a transaction rolled back at the
 -- end. Any unexpected result raises an error.

@@ -118,11 +118,13 @@ class SupabaseWishlistRepository implements WishlistRepository {
   Future<List<String>> deleteWishlist(int wishlistId) async {
     return executeSafely(
       () async {
-        final paths = await _client.rpc<List<dynamic>>(
+        // dynamic: a database that still has the old `void` function answers
+        // with no body (null). Then there is no image to delete.
+        final paths = await _client.rpc<dynamic>(
           'delete_or_archive_wishlist',
           params: {'p_wishlist_id': wishlistId},
         );
-        return paths.cast<String>();
+        return paths is List ? paths.whereType<String>().toList() : <String>[];
       },
       errorMessage: 'Failed to delete wishlist',
     );
