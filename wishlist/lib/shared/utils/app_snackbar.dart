@@ -127,8 +127,8 @@ bool _isUnexpectedError(Object error) =>
     !(error is AppException && error.userMessageKey != null) &&
     // Expired session and rate limit: expected, not bugs
     !(error is AppException && const [401, 429].contains(error.statusCode)) &&
-    // Social sign-in failures: the sign-in screen reports the ones worth it,
-    // at their own level, and skips the user-side ones (dismissed sheet...)
+    // Safety net for social sign-in failures: the sign-in screen reports the
+    // ones worth it at their own level (and passes reportToSentry: false)
     error is! GoogleSignInException &&
     error is! SignInWithAppleAuthorizationException &&
     !isSafariUnavailable(error) &&
@@ -158,16 +158,18 @@ void _reportUnexpectedError(Object error, StackTrace? stackTrace) {
 /// reconnu (ex. saisie trop longue), affiche ce message ; si la feuille Google
 /// n'a pas pu ouvrir Safari, le dit ; si c'est une erreur réseau, invite à
 /// vérifier la connexion ; sinon erreur générique,
-/// envoyée à Sentry (avec [stackTrace] si l'appelant l'a).
+/// envoyée à Sentry (avec [stackTrace] si l'appelant l'a). [reportToSentry] à
+/// false quand l'appelant a déjà signalé l'erreur.
 void showGenericError(
   BuildContext context, {
   Object? error,
   StackTrace? stackTrace,
+  bool reportToSentry = true,
   bool isTopSnackBar = false,
   Duration duration = const Duration(seconds: 4),
   VoidCallback? onClosed,
 }) {
-  if (error != null && _isUnexpectedError(error)) {
+  if (reportToSentry && error != null && _isUnexpectedError(error)) {
     _reportUnexpectedError(error, stackTrace);
   }
   WidgetsBinding.instance.addPostFrameCallback((_) {

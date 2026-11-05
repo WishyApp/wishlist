@@ -216,12 +216,17 @@ void main() {
       WidgetTester tester,
       Object? error, {
       StackTrace? stackTrace,
+      bool reportToSentry = true,
     }) async {
       await tester.pumpApp(
         Builder(
           builder: (context) => ElevatedButton(
-            onPressed: () =>
-                showGenericError(context, error: error, stackTrace: stackTrace),
+            onPressed: () => showGenericError(
+              context,
+              error: error,
+              stackTrace: stackTrace,
+              reportToSentry: reportToSentry,
+            ),
             child: const Text('Trigger error'),
           ),
         ),
@@ -348,6 +353,12 @@ void main() {
         expect(reports, 0);
       });
     }
+
+    testWidgets('does not report when the caller already did', (tester) async {
+      await trigger(tester, StateError('boom'), reportToSentry: false);
+
+      expect(reports, 0);
+    });
 
     testWidgets('does not report without an error', (tester) async {
       await trigger(tester, null);

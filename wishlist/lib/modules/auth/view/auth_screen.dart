@@ -210,7 +210,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         unawaited(captureSocialSignInFailure(e, stackTrace, level));
       }
       if (mounted) {
-        showGenericError(context, error: e);
+        // Reported just above, at its own level
+        showGenericError(context, error: e, reportToSentry: false);
       }
     } finally {
       if (mounted) {
