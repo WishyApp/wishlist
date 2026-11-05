@@ -348,8 +348,7 @@ void main() {
         verifyNever(() => repository.deleteWishImage(oldPath));
       });
 
-      test('delete branch updates the row before deleting the files',
-          () async {
+      test('delete branch updates the row before deleting the files', () async {
         final wish = fakeWish1.copyWith(iconUrl: oldPath);
 
         await service.updateWishWithImage(wish: wish, deleteImage: true);
