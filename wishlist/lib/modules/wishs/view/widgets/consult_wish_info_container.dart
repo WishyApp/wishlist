@@ -121,9 +121,9 @@ class ConsultWishInfoContainer extends ConsumerWidget {
           type: SnackBarType.success,
         );
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
       if (context.mounted) {
-        showGenericError(context, error: e);
+        showGenericError(context, error: e, stackTrace: stackTrace);
       }
     }
   }
@@ -181,9 +181,9 @@ class ConsultWishInfoContainer extends ConsumerWidget {
         await ref
             .read(completedWishMutationsProvider.notifier)
             .markAsCompleted(wish, completedAt: completedAt);
-      } catch (e) {
+      } catch (e, stackTrace) {
         if (context.mounted) {
-          showGenericError(context, error: e);
+          showGenericError(context, error: e, stackTrace: stackTrace);
         }
         return;
       }
@@ -210,9 +210,9 @@ class ConsultWishInfoContainer extends ConsumerWidget {
           if (context.mounted) {
             context.pop();
           }
-        } catch (e) {
+        } catch (e, stackTrace) {
           if (context.mounted) {
-            showGenericError(context, error: e);
+            showGenericError(context, error: e, stackTrace: stackTrace);
           }
         }
       },

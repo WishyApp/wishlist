@@ -188,16 +188,12 @@ class WishFormFieldsState extends State<WishFormFields> {
         _selectedImage = image;
       });
       widget.onImageSelected(_selectedImage);
-    } on PlatformException {
+    } on PlatformException catch (e, stackTrace) {
       if (!mounted) {
         return;
       }
 
-      showAppSnackBar(
-        context,
-        context.l10n.genericError,
-        type: SnackBarType.error,
-      );
+      showGenericError(context, error: e, stackTrace: stackTrace);
     }
   }
 

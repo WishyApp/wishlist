@@ -284,9 +284,9 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
       if (mounted) {
         context.pop();
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
       if (mounted) {
-        showGenericError(context, error: e);
+        showGenericError(context, error: e, stackTrace: stackTrace);
       }
     }
   }
@@ -340,9 +340,9 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
         );
         context.pop();
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
       if (mounted) {
-        showGenericError(context, error: e);
+        showGenericError(context, error: e, stackTrace: stackTrace);
       }
     }
   }
@@ -376,9 +376,9 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
             // edit routes
             WishlistRoute(wishlistId: widget.wishlistId).go(context);
           }
-        } catch (e) {
+        } catch (e, stackTrace) {
           if (context.mounted) {
-            showGenericError(context, error: e);
+            showGenericError(context, error: e, stackTrace: stackTrace);
           }
         }
       },
