@@ -18,7 +18,6 @@ class AnimatedListView<T> extends StatelessWidget {
     this.itemSpacing = 0,
     this.animationDuration = const Duration(milliseconds: 375),
     this.animationDelay = 20,
-    this.separatorBuilder,
     this.verticalOffset,
   });
 
@@ -43,11 +42,6 @@ class AnimatedListView<T> extends StatelessWidget {
   /// Délai entre chaque animation staggered (en millisecondes)
   final int animationDelay;
 
-  /// Builder optionnel de séparateur. Conservé pour la compatibilité : la
-  /// liste ne sait pas rendre de séparateur, l'espace entre les items est
-  /// toujours géré par [itemSpacing].
-  final Widget Function(BuildContext context, int index)? separatorBuilder;
-
   /// Offset vertical pour l'animation staggered (par défaut: animationDelay)
   final double? verticalOffset;
 
@@ -68,7 +62,6 @@ class AnimatedListView<T> extends StatelessWidget {
           final index = items.indexOf(item);
           final isLast = index >= items.length - 1;
 
-          // The spacing stands for the separator, which the list can't render
           var child = itemBuilder(context, item, index);
           if (!isLast && itemSpacing > 0) {
             child = Padding(

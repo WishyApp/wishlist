@@ -287,7 +287,6 @@ class _BookedWishesScreenState extends ConsumerState<BookedWishesScreen> {
       ),
       itemSpacing: _itemSpacing,
       verticalOffset: 50,
-      separatorBuilder: (context, index) => const Gap(_itemSpacing),
       itemEquality: (oldItem, newItem) {
         // Comparer par l'ID du propriétaire (premier wish du groupe)
         return oldItem.isNotEmpty &&
