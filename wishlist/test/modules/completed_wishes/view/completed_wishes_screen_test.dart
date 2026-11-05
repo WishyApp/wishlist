@@ -95,10 +95,8 @@ void main() {
       ),
     );
 
-    final list = tester.widget<ListView>(find.byType(ListView));
+    final list = tester.widget<AnimatedList>(find.byType(AnimatedList));
     expect((list.padding! as EdgeInsets).bottom, 32 + 48);
-    // Lets the list's animation timer finish
-    await tester.pump(const Duration(seconds: 1));
   });
 
   group('options of a completed wish', () {

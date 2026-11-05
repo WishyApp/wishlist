@@ -39,7 +39,6 @@ class _BookedWishesScreenState extends ConsumerState<BookedWishesScreen> {
   static const double _itemSpacing = 16;
   static const EdgeInsets _headerPadding =
       EdgeInsets.fromLTRB(_contentPadding, _contentPadding, _contentPadding, 8);
-  static const int _estimatedMaxItems = 10;
 
   /// Height of the fixed header (stats, search bar and tabs) the list
   /// scrolls under: measured, since it grows with the text scale. Until the
@@ -287,7 +286,6 @@ class _BookedWishesScreenState extends ConsumerState<BookedWishesScreen> {
         bottom: NavBarPadding.of(context),
       ),
       itemSpacing: _itemSpacing,
-      estimatedMaxItems: _estimatedMaxItems,
       verticalOffset: 50,
       separatorBuilder: (context, index) => const Gap(_itemSpacing),
       itemEquality: (oldItem, newItem) {
