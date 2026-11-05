@@ -71,25 +71,36 @@ class WishlistService {
 
     // Le nettoyage des images est "best effort" (comme dans
     // WishService.deleteWish) : une erreur de stockage ne doit jamais faire
-    // échouer la suppression, déjà faite.
+    // échouer la suppression, déjà faite. Un seul appel pour toutes les
+    // images, l'utilisateur n'attend pas N allers-retours.
     //
-    // Limite connue : les images à l'ancien format de chemin
-    // (`<wish id>/...`) ne sont supprimables par la policy du bucket que tant
-    // que le wish existe. Une fois la wishlist supprimée, ces suppressions
-    // sont refusées et ces images restent orphelines (à balayer à part).
-    for (final imagePath in imagePaths) {
-      await _tryDeleteImage(imagePath);
-      await _tryDeleteImage(imagePath.replaceAll('.webp', '_thumb.webp'));
+    // Les chemins à l'ancien format (`<wish id>/...`, premier segment qui n'est
+    // pas un UUID) sont ignorés : la policy du bucket ne les autorise que tant
+    // que le wish existe, et il vient d'être supprimé. Ils resteraient refusés
+    // : ces images restent orphelines (à balayer à part).
+    final paths = [
+      for (final imagePath in imagePaths)
+        if (_hasUserIdPrefix(imagePath)) ...[
+          imagePath,
+          imagePath.replaceAll('.webp', '_thumb.webp'),
+        ],
+    ];
+    if (paths.isEmpty) {
+      return;
+    }
+    try {
+      await _wishRepository.deleteWishImages(paths);
+    } catch (e) {
+      // Ignorer : au pire des images orphelines, la wishlist est supprimée.
     }
   }
 
-  Future<void> _tryDeleteImage(String path) async {
-    try {
-      await _wishRepository.deleteWishImage(path);
-    } catch (e) {
-      // Ignorer : au pire une image orpheline, la wishlist est supprimée.
-    }
-  }
+  static final _uuid = RegExp(
+    r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+    caseSensitive: false,
+  );
+
+  bool _hasUserIdPrefix(String path) => _uuid.hasMatch(path.split('/').first);
 }
 
 final wishlistServiceProvider = Provider(

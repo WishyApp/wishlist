@@ -17,11 +17,13 @@ void main() {
     late MockWishlistRepository wishlistRepository;
     late WishlistService service;
 
+    const user = '11111111-2222-4333-8444-555555555555';
+
     setUp(() {
       wishRepository = MockWishRepository();
       wishlistRepository = MockWishlistRepository();
       when(
-        () => wishRepository.deleteWishImage(any()),
+        () => wishRepository.deleteWishImages(any()),
       ).thenAnswer((_) async {});
 
       final container = ProviderContainer(
@@ -34,51 +36,70 @@ void main() {
       service = container.read(wishlistServiceProvider);
     });
 
-    test('deletes each returned image and its thumbnail', () async {
+    test('deletes the images and thumbnails in one call', () async {
       when(() => wishlistRepository.deleteWishlist(4)).thenAnswer(
-        (_) async => ['u1/7/wish_image_1.webp', '8/wish_image_2.webp'],
+        (_) async => ['$user/7/a.webp', '$user/8/b.webp'],
       );
 
       await service.deleteWishlist(4);
 
-      for (final path in [
-        'u1/7/wish_image_1.webp',
-        'u1/7/wish_image_1_thumb.webp',
-        '8/wish_image_2.webp',
-        '8/wish_image_2_thumb.webp',
-      ]) {
-        verify(() => wishRepository.deleteWishImage(path)).called(1);
-      }
+      verify(
+        () => wishRepository.deleteWishImages([
+          '$user/7/a.webp',
+          '$user/7/a_thumb.webp',
+          '$user/8/b.webp',
+          '$user/8/b_thumb.webp',
+        ]),
+      ).called(1);
       verifyNoMoreInteractions(wishRepository);
     });
 
-    test('does not touch Storage when no image comes back', () async {
+    test('skips the legacy paths, the policy would refuse them', () async {
+      when(() => wishlistRepository.deleteWishlist(4)).thenAnswer(
+        (_) async => ['9/legacy.webp', '$user/7/a.webp'],
+      );
+
+      await service.deleteWishlist(4);
+
+      verify(
+        () => wishRepository.deleteWishImages([
+          '$user/7/a.webp',
+          '$user/7/a_thumb.webp',
+        ]),
+      ).called(1);
+    });
+
+    test('does not call Storage when no path comes back', () async {
       when(
         () => wishlistRepository.deleteWishlist(4),
       ).thenAnswer((_) async => <String>[]);
 
       await service.deleteWishlist(4);
 
-      verifyNever(() => wishRepository.deleteWishImage(any()));
+      verifyZeroInteractions(wishRepository);
     });
 
-    test('does not fail when Storage fails, and keeps cleaning', () async {
+    test('does not call Storage when only legacy paths come back', () async {
       when(
         () => wishlistRepository.deleteWishlist(4),
-      ).thenAnswer((_) async => ['u1/7/a.webp', 'u1/8/b.webp']);
-      when(
-        () => wishRepository.deleteWishImage('u1/7/a.webp'),
-      ).thenThrow(Exception('storage 5xx'));
-      when(
-        () => wishRepository.deleteWishImage('u1/7/a_thumb.webp'),
-      ).thenThrow(Exception('not found'));
+      ).thenAnswer((_) async => ['9/legacy.webp']);
 
       await service.deleteWishlist(4);
 
-      verify(() => wishRepository.deleteWishImage('u1/8/b.webp')).called(1);
-      verify(
-        () => wishRepository.deleteWishImage('u1/8/b_thumb.webp'),
-      ).called(1);
+      verifyZeroInteractions(wishRepository);
+    });
+
+    test('does not fail when Storage fails', () async {
+      when(
+        () => wishlistRepository.deleteWishlist(4),
+      ).thenAnswer((_) async => ['$user/7/a.webp']);
+      when(
+        () => wishRepository.deleteWishImages(any()),
+      ).thenThrow(Exception('storage 5xx'));
+
+      await service.deleteWishlist(4);
+
+      verify(() => wishRepository.deleteWishImages(any())).called(1);
     });
 
     test(
@@ -90,7 +111,7 @@ void main() {
 
         await expectLater(service.deleteWishlist(4), throwsException);
 
-        verifyNever(() => wishRepository.deleteWishImage(any()));
+        verifyZeroInteractions(wishRepository);
       },
     );
   });
