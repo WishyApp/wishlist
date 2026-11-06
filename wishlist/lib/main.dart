@@ -18,6 +18,7 @@ import 'package:wishlist/app/dev/store_screenshot_mode.dart';
 import 'package:wishlist/app/navigation/router.dart';
 import 'package:wishlist/shared/infra/deep_link_navigator.dart';
 import 'package:wishlist/shared/infra/sentry_user_sync.dart';
+import 'package:wishlist/shared/utils/sentry_scrub.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -79,7 +80,8 @@ void main() async {
           ..dsn = sentryDsn
           ..environment = environment.name
           ..sendDefaultPii = false
-          ..attachScreenshot = false;
+          ..attachScreenshot = false
+          ..beforeSend = scrubSentryEvent;
       },
       appRunner: startApp,
     );
