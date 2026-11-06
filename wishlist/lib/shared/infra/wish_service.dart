@@ -84,7 +84,7 @@ class WishService {
       final imagePath = await uploadWishImage(imageFile, createdWish.id);
 
       // Mise à jour du wish avec l'URL de l'image
-      final updatedWish = await _wishRepository.updateWish(
+      final updatedWish = await updateWish(
         createdWish.copyWith(iconUrl: imagePath),
       );
 
@@ -115,7 +115,7 @@ class WishService {
       }
 
       // Mise à jour du wish avec iconUrl vide (équivalent à null)
-      final updatedWish = await _wishRepository.updateWish(
+      final updatedWish = await updateWish(
         wish.copyWith(iconUrl: ''),
       );
 
@@ -135,14 +135,14 @@ class WishService {
       final imagePath = await uploadWishImage(imageFile, wish.id);
 
       // Mise à jour du wish avec la nouvelle URL
-      final updatedWish = await _wishRepository.updateWish(
+      final updatedWish = await updateWish(
         wish.copyWith(iconUrl: imagePath),
       );
 
       return updatedWish;
     }
 
-    return _wishRepository.updateWish(wish);
+    return updateWish(wish);
   }
 
   /// Upload une image pour un wish

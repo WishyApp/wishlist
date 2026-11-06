@@ -10,6 +10,10 @@ import 'package:wishlist/shared/infra/repositories/wish/wish_repository_provider
 import 'package:wishlist/shared/infra/user_service.dart';
 import 'package:wishlist/shared/infra/wish_service.dart';
 
+import 'package:wishlist/shared/models/wish/create_request/wish_create_request.dart';
+import 'package:wishlist/shared/models/wish/wish.dart';
+
+import '../../fixtures/fake_data.dart';
 import '../../fixtures/mock_supabase.dart';
 
 class MockWishRepository extends Mock implements WishRepository {}
@@ -21,6 +25,15 @@ void main() {
   setUpAll(() {
     registerFallbackValue(Uint8List(0));
     registerFallbackValue(CompressFormat.webp);
+    registerFallbackValue(fakeWish1);
+    registerFallbackValue(
+      const WishCreateRequest(
+        name: 'n',
+        description: 'd',
+        wishlistId: 1,
+        updatedBy: 'u',
+      ),
+    );
   });
 
   group('WishService.uploadWishImage', () {
@@ -145,6 +158,104 @@ void main() {
       await service.deleteWish(7, iconUrl: 'user-1/7/wish_image_1.webp');
 
       verify(() => repository.deleteWish(7)).called(1);
+    });
+  });
+
+  group('WishService updated_by on image updates', () {
+    late MockWishRepository repository;
+    late WishService service;
+    // Wish chargé avec un updated_by d'un autre utilisateur (lignes legacy) :
+    // la policy RLS exige updated_by = utilisateur courant.
+    final staleWish = fakeWish1.copyWith(
+      updatedBy: 'someone-else',
+      iconUrl: 'user-1/${fakeWish1.id}/wish_image_1.webp',
+    );
+
+    setUp(() {
+      repository = MockWishRepository();
+      final userService = MockUserService();
+      when(userService.getCurrentUserId).thenReturn('user-1');
+
+      final container = ProviderContainer(
+        overrides: [
+          userServiceProvider.overrideWithValue(userService),
+          wishRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      addTearDown(container.dispose);
+      service = container.read(wishServiceProvider);
+
+      when(() => repository.deleteWishImage(any())).thenAnswer((_) async {});
+      when(
+        () => repository.uploadWishImage(
+          userId: any(named: 'userId'),
+          wishId: any(named: 'wishId'),
+          imageData: any(named: 'imageData'),
+          fileName: any(named: 'fileName'),
+        ),
+      ).thenAnswer((_) async => 'user-1/42/new.webp');
+      when(() => repository.updateWish(any()))
+          .thenAnswer((i) async => i.positionalArguments.first as Wish);
+
+      final compressor = MockImageCompressor();
+      when(
+        () => compressor.compressWithFile(
+          any(),
+          minWidth: any(named: 'minWidth'),
+          minHeight: any(named: 'minHeight'),
+          quality: any(named: 'quality'),
+          format: any(named: 'format'),
+        ),
+      ).thenAnswer((_) async => Uint8List.fromList([1]));
+      final previousCompressor = FlutterImageCompressPlatform.instance;
+      FlutterImageCompressPlatform.instance = compressor;
+      addTearDown(() {
+        FlutterImageCompressPlatform.instance = previousCompressor;
+      });
+    });
+
+    Wish sentToRepository() =>
+        verify(() => repository.updateWish(captureAny())).captured.single
+            as Wish;
+
+    test('sets updatedBy to the current user when replacing the image',
+        () async {
+      final file = File('${Directory.systemTemp.path}/wish_service_test.jpg');
+
+      await service.updateWishWithImage(wish: staleWish, imageFile: file);
+
+      final sent = sentToRepository();
+      expect(sent.updatedBy, 'user-1');
+      expect(sent.iconUrl, 'user-1/42/new.webp');
+    });
+
+    test('sets updatedBy to the current user when deleting the image',
+        () async {
+      await service.updateWishWithImage(wish: staleWish, deleteImage: true);
+
+      final sent = sentToRepository();
+      expect(sent.updatedBy, 'user-1');
+      expect(sent.iconUrl, '');
+    });
+
+    test('sets updatedBy to the current user when creating with an image',
+        () async {
+      when(() => repository.createWish(any()))
+          .thenAnswer((_) async => staleWish);
+      final file = File('${Directory.systemTemp.path}/wish_service_test.jpg');
+
+      await service.createWishWithImage(
+        wishCreateRequest: const WishCreateRequest(
+          name: 'n',
+          description: 'd',
+          quantity: 1,
+          wishlistId: 1,
+          updatedBy: 'user-1',
+        ),
+        imageFile: file,
+      );
+
+      expect(sentToRepository().updatedBy, 'user-1');
     });
   });
 }
