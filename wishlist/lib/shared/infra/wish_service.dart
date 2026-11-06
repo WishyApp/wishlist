@@ -83,12 +83,14 @@ class WishService {
       // Upload de l'image (on laisse l'erreur remonter si ça échoue)
       final imagePath = await uploadWishImage(imageFile, createdWish.id);
 
-      // Mise à jour du wish avec l'URL de l'image
-      final updatedWish = await updateWish(
-        createdWish.copyWith(iconUrl: imagePath),
-      );
-
-      return updatedWish;
+      // Mise à jour du wish avec l'URL de l'image. Si elle échoue, les images
+      // uploadées seraient orphelines : on les nettoie avant de relancer.
+      try {
+        return await updateWish(createdWish.copyWith(iconUrl: imagePath));
+      } catch (_) {
+        await _deleteImageAndThumbnailBestEffort(imagePath);
+        rethrow;
+      }
     }
 
     return createdWish;
@@ -106,38 +108,41 @@ class WishService {
     final iconUrl = wish.iconUrl;
 
     if (deleteImage && imageFile == null) {
-      // Supprimer l'image si elle existe
-      if (iconUrl != null && iconUrl.isNotEmpty) {
-        await _wishRepository.deleteWishImage(iconUrl);
-        // Supprimer aussi la miniature
-        final thumbnailPath = iconUrl.replaceAll('.webp', '_thumb.webp');
-        await _wishRepository.deleteWishImage(thumbnailPath);
-      }
-
-      // Mise à jour du wish avec iconUrl vide (équivalent à null)
+      // Mise à jour du wish avec iconUrl vide (équivalent à null) d'abord :
+      // si elle échoue, le wish ne doit pas pointer vers des fichiers
+      // supprimés.
       final updatedWish = await updateWish(
         wish.copyWith(iconUrl: ''),
       );
+
+      // Puis suppression des anciens fichiers (best effort)
+      if (iconUrl != null && iconUrl.isNotEmpty) {
+        await _deleteImageAndThumbnailBestEffort(iconUrl);
+      }
 
       return updatedWish;
     }
 
     if (imageFile != null) {
-      // Supprimer l'ancienne image si elle existe
-      if (iconUrl != null && iconUrl.isNotEmpty) {
-        await _wishRepository.deleteWishImage(iconUrl);
-        // Supprimer aussi la miniature
-        final thumbnailPath = iconUrl.replaceAll('.webp', '_thumb.webp');
-        await _wishRepository.deleteWishImage(thumbnailPath);
-      }
-
-      // Upload de la nouvelle image
+      // 1. Upload de la nouvelle image (l'ancienne reste intacte tant que le
+      // wish n'est pas à jour)
       final imagePath = await uploadWishImage(imageFile, wish.id);
 
-      // Mise à jour du wish avec la nouvelle URL
-      final updatedWish = await updateWish(
-        wish.copyWith(iconUrl: imagePath),
-      );
+      // 2. Mise à jour du wish avec la nouvelle URL. Si elle échoue, on retire
+      // les fichiers qu'on vient d'uploader et le wish garde son ancienne
+      // image.
+      final Wish updatedWish;
+      try {
+        updatedWish = await updateWish(wish.copyWith(iconUrl: imagePath));
+      } catch (_) {
+        await _deleteImageAndThumbnailBestEffort(imagePath);
+        rethrow;
+      }
+
+      // 3. Suppression de l'ancienne image si elle existe (best effort)
+      if (iconUrl != null && iconUrl.isNotEmpty) {
+        await _deleteImageAndThumbnailBestEffort(iconUrl);
+      }
 
       return updatedWish;
     }
@@ -169,15 +174,39 @@ class WishService {
       fileName: fileName,
     );
 
-    // Upload de la miniature
-    await _wishRepository.uploadWishImage(
-      userId: currentUserId,
-      wishId: wishId,
-      imageData: thumbnailData,
-      fileName: thumbnailFileName,
-    );
+    // Upload de la miniature : si elle échoue, on retire l'image principale
+    // pour ne pas laisser de fichier orphelin.
+    try {
+      await _wishRepository.uploadWishImage(
+        userId: currentUserId,
+        wishId: wishId,
+        imageData: thumbnailData,
+        fileName: thumbnailFileName,
+      );
+    } catch (_) {
+      await _deleteImageAndThumbnailBestEffort(filePath);
+      rethrow;
+    }
 
     return filePath;
+  }
+
+  /// Supprime une image et sa miniature, sans jamais lever d'erreur.
+  Future<void> _deleteImageAndThumbnailBestEffort(String imagePath) async {
+    // Le nettoyage est "best effort" : une erreur de stockage ne doit jamais
+    // faire échouer l'opération en cours.
+    try {
+      await _wishRepository.deleteWishImage(imagePath);
+    } catch (e) {
+      // Ignorer : le fichier sera orphelin mais l'opération reste valide
+    }
+
+    final thumbnailPath = imagePath.replaceAll('.webp', '_thumb.webp');
+    try {
+      await _wishRepository.deleteWishImage(thumbnailPath);
+    } catch (e) {
+      // Ignorer si la miniature n'existe pas (anciennes images)
+    }
   }
 
   /// Récupère l'URL publique d'une image de wish

@@ -257,5 +257,145 @@ void main() {
 
       expect(sentToRepository().updatedBy, 'user-1');
     });
+
+    group('image replacement ordering', () {
+      final file = File('${Directory.systemTemp.path}/wish_service_test.jpg');
+      const oldPath = 'user-1/42/wish_image_1.webp';
+      const oldThumb = 'user-1/42/wish_image_1_thumb.webp';
+      const newPath = 'user-1/42/new.webp';
+      const newThumb = 'user-1/42/new_thumb.webp';
+
+      setUp(() {
+        // Distinct paths for the main image and the thumbnail.
+        when(
+          () => repository.uploadWishImage(
+            userId: any(named: 'userId'),
+            wishId: any(named: 'wishId'),
+            imageData: any(named: 'imageData'),
+            fileName: any(named: 'fileName'),
+          ),
+        ).thenAnswer((i) async {
+          final name = i.namedArguments[#fileName] as String;
+          return name.contains('_thumb') ? newThumb : newPath;
+        });
+      });
+
+      test('uploads, then updates the row, then deletes the old image',
+          () async {
+        final wish = fakeWish1.copyWith(iconUrl: oldPath);
+
+        await service.updateWishWithImage(wish: wish, imageFile: file);
+
+        verifyInOrder([
+          () => repository.uploadWishImage(
+                userId: any(named: 'userId'),
+                wishId: any(named: 'wishId'),
+                imageData: any(named: 'imageData'),
+                fileName: any(named: 'fileName'),
+              ),
+          () => repository.updateWish(any()),
+          () => repository.deleteWishImage(oldPath),
+          () => repository.deleteWishImage(oldThumb),
+        ]);
+      });
+
+      test('keeps the old image and cleans the new one when the update fails',
+          () async {
+        when(() => repository.updateWish(any()))
+            .thenThrow(Exception('update failed'));
+        final wish = fakeWish1.copyWith(iconUrl: oldPath);
+
+        await expectLater(
+          service.updateWishWithImage(wish: wish, imageFile: file),
+          throwsA(predicate((e) => e.toString().contains('update failed'))),
+        );
+
+        verifyNever(() => repository.deleteWishImage(oldPath));
+        verifyNever(() => repository.deleteWishImage(oldThumb));
+        verify(() => repository.deleteWishImage(newPath)).called(1);
+        verify(() => repository.deleteWishImage(newThumb)).called(1);
+      });
+
+      test('still succeeds when deleting the old image fails', () async {
+        when(() => repository.deleteWishImage(any()))
+            .thenThrow(Exception('storage 5xx'));
+        final wish = fakeWish1.copyWith(iconUrl: oldPath);
+
+        final result =
+            await service.updateWishWithImage(wish: wish, imageFile: file);
+
+        expect(result.iconUrl, newPath);
+      });
+
+      test('removes the main image when the thumbnail upload fails', () async {
+        when(
+          () => repository.uploadWishImage(
+            userId: any(named: 'userId'),
+            wishId: any(named: 'wishId'),
+            imageData: any(named: 'imageData'),
+            fileName: any(named: 'fileName', that: contains('_thumb')),
+          ),
+        ).thenThrow(Exception('thumb failed'));
+        final wish = fakeWish1.copyWith(iconUrl: oldPath);
+
+        await expectLater(
+          service.updateWishWithImage(wish: wish, imageFile: file),
+          throwsA(predicate((e) => e.toString().contains('thumb failed'))),
+        );
+
+        verify(() => repository.deleteWishImage(newPath)).called(1);
+        verifyNever(() => repository.updateWish(any()));
+        verifyNever(() => repository.deleteWishImage(oldPath));
+      });
+
+      test('delete branch updates the row before deleting the files', () async {
+        final wish = fakeWish1.copyWith(iconUrl: oldPath);
+
+        await service.updateWishWithImage(wish: wish, deleteImage: true);
+
+        verifyInOrder([
+          () => repository.updateWish(any()),
+          () => repository.deleteWishImage(oldPath),
+          () => repository.deleteWishImage(oldThumb),
+        ]);
+      });
+
+      test('delete branch keeps the files when the update fails', () async {
+        when(() => repository.updateWish(any()))
+            .thenThrow(Exception('update failed'));
+        final wish = fakeWish1.copyWith(iconUrl: oldPath);
+
+        await expectLater(
+          service.updateWishWithImage(wish: wish, deleteImage: true),
+          throwsA(isA<Exception>()),
+        );
+
+        verifyNever(() => repository.deleteWishImage(any()));
+      });
+
+      test('create cleans the uploaded files when the update fails', () async {
+        when(() => repository.createWish(any()))
+            .thenAnswer((_) async => fakeWish1);
+        when(() => repository.updateWish(any()))
+            .thenThrow(Exception('update failed'));
+
+        await expectLater(
+          service.createWishWithImage(
+            wishCreateRequest: const WishCreateRequest(
+              name: 'n',
+              description: 'd',
+              quantity: 1,
+              wishlistId: 1,
+              updatedBy: 'user-1',
+            ),
+            imageFile: file,
+          ),
+          throwsA(isA<Exception>()),
+        );
+
+        verify(() => repository.deleteWishImage(newPath)).called(1);
+        verify(() => repository.deleteWishImage(newThumb)).called(1);
+      });
+    });
   });
 }
