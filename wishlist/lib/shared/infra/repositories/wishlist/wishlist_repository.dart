@@ -16,7 +16,11 @@ abstract class WishlistRepository {
 
   Future<Wishlist> updateWishlist(Wishlist wishlist);
 
-  Future<void> deleteWishlist(int wishlistId);
+  /// Deletes the wishlist, or archives it when it holds received wishes.
+  ///
+  /// Returns the image paths (`icon_url`) of the wishes that were deleted, for
+  /// the caller to remove them from Storage. Empty when there is none.
+  Future<List<String>> deleteWishlist(int wishlistId);
 
   /// The most recent activity (creation, wishes added or changed) of each
   /// open wishlist of the current user, by wishlist id.

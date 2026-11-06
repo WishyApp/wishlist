@@ -259,6 +259,16 @@ class SupabaseWishRepository implements WishRepository {
     );
   }
 
+  @override
+  Future<void> deleteWishImages(List<String> imagePaths) async {
+    return executeSafely(
+      () async {
+        await _client.storage.from(_wishImagesBucket).remove(imagePaths);
+      },
+      errorMessage: 'Failed to delete wish images',
+    );
+  }
+
   /// Parse un JSON de wish en incluant les données des profils
   /// dans la liste taken_by_user
   Wish _parseWishWithProfiles(Map<String, dynamic> json) {

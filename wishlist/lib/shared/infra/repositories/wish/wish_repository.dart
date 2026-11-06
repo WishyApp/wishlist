@@ -24,4 +24,7 @@ abstract class WishRepository {
   String getWishImageUrl(String imagePath);
 
   Future<void> deleteWishImage(String imagePath);
+
+  /// Deletes several images from Storage in one call.
+  Future<void> deleteWishImages(List<String> imagePaths);
 }
