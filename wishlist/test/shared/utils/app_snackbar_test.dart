@@ -2,6 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wishlist/l10n/arb/app_localizations_fr.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/theme/colors.dart';
@@ -180,6 +183,197 @@ void main() {
     expect(style.color, AppColors.darkGrey);
     expect(style.fontWeight, FontWeight.bold);
     await tester.pumpAndSettle();
+  });
+
+  group('showGenericError reports to Sentry', () {
+    late Object? reportedError;
+    late StackTrace? reportedStackTrace;
+    late AppException? reportedAppException;
+    late int reports;
+    late Future<void> Function(
+      Object error,
+      StackTrace? stackTrace, {
+      AppException? appException,
+    }) originalCapture;
+
+    setUp(() {
+      reports = 0;
+      reportedError = null;
+      reportedStackTrace = null;
+      reportedAppException = null;
+      originalCapture = captureUnexpectedError;
+      captureUnexpectedError = (error, stackTrace, {appException}) async {
+        reports++;
+        reportedError = error;
+        reportedStackTrace = stackTrace;
+        reportedAppException = appException;
+      };
+    });
+
+    tearDown(() => captureUnexpectedError = originalCapture);
+
+    Future<void> trigger(
+      WidgetTester tester,
+      Object? error, {
+      StackTrace? stackTrace,
+      bool reportToSentry = true,
+    }) async {
+      await tester.pumpApp(
+        Builder(
+          builder: (context) => ElevatedButton(
+            onPressed: () => showGenericError(
+              context,
+              error: error,
+              stackTrace: stackTrace,
+              reportToSentry: reportToSentry,
+            ),
+            child: const Text('Trigger error'),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Trigger error'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    testWidgets('reports an unexpected error with its stack trace', (
+      tester,
+    ) async {
+      final error = StateError('boom');
+      final stackTrace = StackTrace.current;
+
+      await trigger(tester, error, stackTrace: stackTrace);
+
+      expect(reports, 1);
+      expect(reportedError, same(error));
+      expect(reportedStackTrace, same(stackTrace));
+      expect(reportedAppException, isNull);
+    });
+
+    testWidgets('reports the cause wrapped by an AppException', (tester) async {
+      const cause = PostgrestException(
+        message: 'new row violates row-level security policy',
+        code: '42501',
+      );
+      final exception = AppException(
+        statusCode: 403,
+        message: 'Failed to create wish',
+        cause: cause,
+      );
+
+      await trigger(tester, exception);
+
+      expect(reports, 1);
+      expect(reportedError, same(cause));
+      expect(reportedAppException, same(exception));
+    });
+
+    testWidgets('reports an AppException without cause itself', (tester) async {
+      final exception = AppException(statusCode: 500, message: 'Server error');
+
+      await trigger(tester, exception);
+
+      expect(reports, 1);
+      expect(reportedError, same(exception));
+    });
+
+    testWidgets('does not report a network error', (tester) async {
+      await trigger(
+        tester,
+        AppException(
+          statusCode: 500,
+          cause: const SocketException('Failed host lookup'),
+        ),
+      );
+
+      expect(reports, 0);
+    });
+
+    testWidgets('does not report a passing gateway error', (tester) async {
+      await trigger(
+        tester,
+        AppException(
+          statusCode: 503,
+          cause: const PostgrestException(message: 'down', code: 'PGRST002'),
+        ),
+      );
+
+      expect(reports, 0);
+    });
+
+    testWidgets('does not report an AppException with a userMessageKey', (
+      tester,
+    ) async {
+      await trigger(
+        tester,
+        AppException(
+          statusCode: 400,
+          userMessageKey: AppUserMessageKey.inputTooLong,
+        ),
+      );
+
+      expect(reports, 0);
+    });
+
+    testWidgets('does not report a Safari-unavailable sign-in', (tester) async {
+      await trigger(
+        tester,
+        const GoogleSignInException(
+          code: GoogleSignInExceptionCode.unknownError,
+          description: 'Unable to open Safari',
+        ),
+      );
+
+      expect(reports, 0);
+    });
+
+    testWidgets('does not report a social sign-in error', (tester) async {
+      await trigger(
+        tester,
+        const GoogleSignInException(
+          code: GoogleSignInExceptionCode.clientConfigurationError,
+        ),
+      );
+      await trigger(
+        tester,
+        const SignInWithAppleAuthorizationException(
+          code: AuthorizationErrorCode.canceled,
+          message: 'canceled',
+        ),
+      );
+
+      expect(reports, 0);
+    });
+
+    for (final statusCode in [401, 429]) {
+      testWidgets('does not report an AppException $statusCode',
+          (tester) async {
+        await trigger(tester, AppException(statusCode: statusCode));
+
+        expect(reports, 0);
+      });
+    }
+
+    testWidgets('does not report when the caller already did', (tester) async {
+      await trigger(tester, StateError('boom'), reportToSentry: false);
+
+      expect(reports, 0);
+    });
+
+    testWidgets('does not report without an error', (tester) async {
+      await trigger(tester, null);
+
+      expect(reports, 0);
+    });
+
+    testWidgets('does not crash when reporting fails', (tester) async {
+      captureUnexpectedError = (error, stackTrace, {appException}) =>
+          throw StateError('Sentry failed');
+
+      await trigger(tester, StateError('boom'));
+
+      expect(find.text(AppLocalizationsFr().genericError), findsOneWidget);
+    });
   });
 
   group('onClosed', () {

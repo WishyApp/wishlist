@@ -1,4 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/utils/network_error.dart';
@@ -95,17 +100,78 @@ VoidCallback showAppSnackBar(
   return remove;
 }
 
+/// Sends an unexpected error shown to the user to Sentry. Replaced in tests.
+///
+/// `appException` is the [AppException] that wrapped `error`, if any: its
+/// status code and technical message go in the event's context.
+@visibleForTesting
+Future<void> Function(
+  Object error,
+  StackTrace? stackTrace, {
+  AppException? appException,
+}) captureUnexpectedError =
+    (error, stackTrace, {appException}) => Sentry.captureException(
+          error,
+          stackTrace: stackTrace,
+          withScope: appException == null
+              ? null
+              : (scope) => scope.setContexts('app_exception', {
+                    'status_code': appException.statusCode,
+                    'message': appException.message,
+                  }),
+        ).then<void>((_) {});
+
+/// Whether [error] ends up as the generic message, so it is a bug or a
+/// backend refusal (RLS...) that nobody else will report.
+bool _isUnexpectedError(Object error) =>
+    !(error is AppException && error.userMessageKey != null) &&
+    // Expired session and rate limit: expected, not bugs
+    !(error is AppException && const [401, 429].contains(error.statusCode)) &&
+    // Safety net for social sign-in failures: the sign-in screen reports the
+    // ones worth it at their own level (and passes reportToSentry: false)
+    error is! GoogleSignInException &&
+    error is! SignInWithAppleAuthorizationException &&
+    !isSafariUnavailable(error) &&
+    !isNetworkError(error) &&
+    // A passing gateway error: not worth a report
+    !isTransientServerError(error);
+
+/// Reports an unexpected [error] to Sentry, by its original error when an
+/// [AppException] wraps it. Sentry is only initialized in release builds:
+/// elsewhere this does nothing, and it never throws.
+void _reportUnexpectedError(Object error, StackTrace? stackTrace) {
+  try {
+    final appException = error is AppException ? error : null;
+    unawaited(
+      captureUnexpectedError(
+        appException?.cause ?? error,
+        stackTrace,
+        appException: appException,
+      ).catchError((Object _) {}),
+    );
+  } catch (_) {
+    // Reporting must never break the error display.
+  }
+}
+
 /// Affiche une erreur : si [error] est une [AppException] avec un message
 /// reconnu (ex. saisie trop longue), affiche ce message ; si la feuille Google
 /// n'a pas pu ouvrir Safari, le dit ; si c'est une erreur réseau, invite à
-/// vérifier la connexion ; sinon erreur générique.
+/// vérifier la connexion ; sinon erreur générique,
+/// envoyée à Sentry (avec [stackTrace] si l'appelant l'a). [reportToSentry] à
+/// false quand l'appelant a déjà signalé l'erreur.
 void showGenericError(
   BuildContext context, {
   Object? error,
+  StackTrace? stackTrace,
+  bool reportToSentry = true,
   bool isTopSnackBar = false,
   Duration duration = const Duration(seconds: 4),
   VoidCallback? onClosed,
 }) {
+  if (reportToSentry && error != null && _isUnexpectedError(error)) {
+    _reportUnexpectedError(error, stackTrace);
+  }
   WidgetsBinding.instance.addPostFrameCallback((_) {
     final userMessageKey = error is AppException ? error.userMessageKey : null;
     final message = userMessageKey?.toLocalizedString(context.l10n) ??
