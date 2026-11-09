@@ -326,16 +326,21 @@ class ConsultWishInfoContainer extends ConsumerWidget {
                       ),
                       iconSize: 32,
                     ),
-                  Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Icon(
-                      wish.isFavourite ? Icons.favorite : Icons.favorite_border,
-                      color: wish.isFavourite
-                          ? AppColors.favorite
-                          : AppColors.makara,
-                      size: 32,
+                  // A friend has nothing to learn from an empty heart: it is
+                  // not tappable here, only the owner sees the unset state.
+                  if (wish.isFavourite || isMyWishlist)
+                    Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Icon(
+                        wish.isFavourite
+                            ? Icons.favorite
+                            : Icons.favorite_border,
+                        color: wish.isFavourite
+                            ? AppColors.favorite
+                            : AppColors.makara,
+                        size: 32,
+                      ),
                     ),
-                  ),
                 ],
               ),
               const Gap(4),
