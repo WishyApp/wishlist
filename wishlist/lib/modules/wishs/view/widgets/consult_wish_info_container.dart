@@ -10,6 +10,7 @@ import 'package:wishlist/modules/wishs/view/widgets/scrollable_content_with_indi
 import 'package:wishlist/shared/infra/completed_wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
+import 'package:wishlist/shared/infra/wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/wish_taken_by_user_service.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
@@ -48,6 +49,18 @@ class ConsultWishInfoContainer extends ConsumerWidget {
   /// tort, donc les actions qui en dépendent (offrir, modifier ma
   /// réservation, marquer comme reçu) sont masquées.
   final int? ownerReceivedQuantity;
+
+  Future<void> _onFavouriteTap(BuildContext context, WidgetRef ref) async {
+    try {
+      await ref
+          .read(wishMutationsProvider.notifier)
+          .update(wish.copyWith(isFavourite: !wish.isFavourite));
+    } catch (e, stackTrace) {
+      if (context.mounted) {
+        showGenericError(context, error: e, stackTrace: stackTrace);
+      }
+    }
+  }
 
   Future<void> _onOpenLinkTap(BuildContext context, Uri linkUri) async {
     var isLaunched = false;
@@ -237,6 +250,10 @@ class ConsultWishInfoContainer extends ConsumerWidget {
     final canMarkAsCompleted =
         isMyWishlist && areReceiptsKnown && !isFullyCompleted;
 
+    // Read-only screens (received wishes, friend details) pass
+    // showActions: false, so the heart stays a plain indicator there.
+    final canToggleFavourite = isMyWishlist && showActions;
+
     final hasQuantity = wish.quantity > 1;
     // La quantité déjà reçue par le propriétaire consomme d'abord les
     // réservations, le serveur refuse une réservation au-delà de
@@ -326,20 +343,14 @@ class ConsultWishInfoContainer extends ConsumerWidget {
                       ),
                       iconSize: 32,
                     ),
-                  // A friend has nothing to learn from an empty heart: it is
-                  // not tappable here, only the owner sees the unset state.
-                  if (wish.isFavourite || isMyWishlist)
-                    Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Icon(
-                        wish.isFavourite
-                            ? Icons.favorite
-                            : Icons.favorite_border,
-                        color: wish.isFavourite
-                            ? AppColors.favorite
-                            : AppColors.makara,
-                        size: 32,
-                      ),
+                  // The empty heart only makes sense where it can be tapped:
+                  // the owner toggles it, a friend only sees a favourite.
+                  if (wish.isFavourite || canToggleFavourite)
+                    _FavouriteHeart(
+                      isFavourite: wish.isFavourite,
+                      onTap: canToggleFavourite
+                          ? () => _onFavouriteTap(context, ref)
+                          : null,
                     ),
                 ],
               ),
@@ -425,6 +436,37 @@ class ConsultWishInfoContainer extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _FavouriteHeart extends StatelessWidget {
+  const _FavouriteHeart({required this.isFavourite, this.onTap});
+
+  final bool isFavourite;
+
+  /// Null where the heart is a plain indicator (a friend's wish).
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = Icon(
+      isFavourite ? Icons.favorite : Icons.favorite_border,
+      color: isFavourite ? AppColors.favorite : AppColors.makara,
+      size: 32,
+    );
+
+    final onTap = this.onTap;
+    if (onTap == null) {
+      return Padding(padding: const EdgeInsets.all(8), child: icon);
+    }
+    // Same footprint as the indicator (32 + 2 * 8) so the title does not move.
+    return IconButton(
+      onPressed: onTap,
+      icon: icon,
+      iconSize: 32,
+      padding: const EdgeInsets.all(8),
+      constraints: const BoxConstraints(),
     );
   }
 }
