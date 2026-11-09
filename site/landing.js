@@ -9,7 +9,7 @@ const EN = {
   navHow: "How it works",
   navUs: "Who we are",
   navDownload: "Download",
-  heroTitle: "Gifts, sorted<br /><em>among friends.</em><br />The surprise,<br />all yours.",
+  heroTitle: "Gifts, sorted<br /><em>between us.</em><br />The surprise,<br /><em>all yours.</em>",
   heroLede:
     "Make your wishlists and share them. Your people split the gifts between themselves, no duplicates, and without telling you a thing.",
   step1: "Your wishes",
@@ -120,7 +120,7 @@ function applyLang(lang) {
   });
 
   tightenPunctuation();
-  document.title = isEn ? "Wishy · Gifts, sorted between friends" : "Wishy · Les cadeaux, entre amis";
+  document.title = isEn ? "Wishy · Gifts, sorted between us" : "Wishy · Les cadeaux, entre nous";
   renderStores(lang);
 }
 
