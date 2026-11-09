@@ -215,6 +215,19 @@ void main() {
       );
     });
 
+    test('reports no usable Google account as a warning', () {
+      expect(
+        SocialSignInClient.sentryLevelOf(
+          const GoogleSignInException(
+            code: GoogleSignInExceptionCode.unknownError,
+            description: 'No credential available: No credentials available '
+                'on this device.',
+          ),
+        ),
+        SentryLevel.warning,
+      );
+    });
+
     test('skips a lost connection', () {
       for (final error in <Object>[
         AuthRetryableFetchException(),

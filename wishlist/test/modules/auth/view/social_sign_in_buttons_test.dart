@@ -144,6 +144,28 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 5));
   });
 
+  testWidgets('explains that Google needs an account on the phone',
+      (tester) async {
+    when(() => authService.signInWithGoogle()).thenThrow(
+      const GoogleSignInException(
+        code: GoogleSignInExceptionCode.unknownError,
+        description: 'No credential available: No credentials available on '
+            'this device.',
+      ),
+    );
+    await pump(tester, config: googleConfig);
+
+    await tester.ensureVisible(find.text('Continuer avec Google'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continuer avec Google'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.textContaining('Aucun compte Google'), findsOneWidget);
+    expect(find.textContaining('Une erreur'), findsNothing);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
+
   group('Sentry report of a failed sign-in', () {
     testWidgets('a misconfiguration is sent as an error', (tester) async {
       final error = Exception('misconfigured');
@@ -157,6 +179,20 @@ void main() {
       const error = GoogleSignInException(
         code: GoogleSignInExceptionCode.unknownError,
         description: 'Unable to open Safari.',
+      );
+      await tapGoogleAfterError(tester, error);
+
+      expect(captured, [(error, SentryLevel.warning)]);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    });
+
+    testWidgets('no usable Google account is sent as a warning', (
+      tester,
+    ) async {
+      const error = GoogleSignInException(
+        code: GoogleSignInExceptionCode.unknownError,
+        description: 'No credential available: No credentials available on '
+            'this device.',
       );
       await tapGoogleAfterError(tester, error);
 

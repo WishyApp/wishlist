@@ -327,6 +327,19 @@ void main() {
       expect(reports, 0);
     });
 
+    testWidgets('does not report a missing Google account', (tester) async {
+      await trigger(
+        tester,
+        const GoogleSignInException(
+          code: GoogleSignInExceptionCode.unknownError,
+          description: 'No credential available: No credentials available '
+              'on this device.',
+        ),
+      );
+
+      expect(reports, 0);
+    });
+
     testWidgets('does not report a social sign-in error', (tester) async {
       await trigger(
         tester,

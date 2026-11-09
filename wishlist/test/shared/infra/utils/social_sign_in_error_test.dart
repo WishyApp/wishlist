@@ -38,4 +38,41 @@ void main() {
       expect(isSafariUnavailable(null), isFalse);
     });
   });
+
+  group('isGoogleCredentialUnavailable', () {
+    test('is true when Android has no Google account to offer', () {
+      expect(
+        isGoogleCredentialUnavailable(
+          const GoogleSignInException(
+            code: GoogleSignInExceptionCode.unknownError,
+            description: 'No credential available: No credentials available '
+                'on this device.',
+          ),
+        ),
+        isTrue,
+      );
+    });
+
+    test('is false for another Google error or no error', () {
+      expect(
+        isGoogleCredentialUnavailable(
+          const GoogleSignInException(
+            code: GoogleSignInExceptionCode.unknownError,
+            description: 'Something else',
+          ),
+        ),
+        isFalse,
+      );
+      expect(
+        isGoogleCredentialUnavailable(
+          const GoogleSignInException(
+            code: GoogleSignInExceptionCode.canceled,
+            description: 'No credential available: nothing',
+          ),
+        ),
+        isFalse,
+      );
+      expect(isGoogleCredentialUnavailable(null), isFalse);
+    });
+  });
 }

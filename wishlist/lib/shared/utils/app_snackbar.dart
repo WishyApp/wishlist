@@ -132,6 +132,7 @@ bool _isUnexpectedError(Object error) =>
     error is! GoogleSignInException &&
     error is! SignInWithAppleAuthorizationException &&
     !isSafariUnavailable(error) &&
+    !isGoogleCredentialUnavailable(error) &&
     !isNetworkError(error) &&
     // A passing gateway error: not worth a report
     !isTransientServerError(error);
@@ -156,10 +157,10 @@ void _reportUnexpectedError(Object error, StackTrace? stackTrace) {
 
 /// Affiche une erreur : si [error] est une [AppException] avec un message
 /// reconnu (ex. saisie trop longue), affiche ce message ; si la feuille Google
-/// n'a pas pu ouvrir Safari, le dit ; si c'est une erreur réseau, invite à
-/// vérifier la connexion ; sinon erreur générique,
-/// envoyée à Sentry (avec [stackTrace] si l'appelant l'a). [reportToSentry] à
-/// false quand l'appelant a déjà signalé l'erreur.
+/// n'a pas pu ouvrir Safari ou qu'Android n'a aucun compte Google, le dit ;
+/// si c'est une erreur réseau, invite à vérifier la connexion ; sinon erreur
+/// générique, envoyée à Sentry (avec [stackTrace] si l'appelant l'a).
+/// [reportToSentry] à false quand l'appelant a déjà signalé l'erreur.
 void showGenericError(
   BuildContext context, {
   Object? error,
@@ -177,9 +178,11 @@ void showGenericError(
     final message = userMessageKey?.toLocalizedString(context.l10n) ??
         (isSafariUnavailable(error)
             ? context.l10n.googleSignInSafariUnavailable
-            : isNetworkError(error)
-                ? context.l10n.networkError
-                : context.l10n.genericError);
+            : isGoogleCredentialUnavailable(error)
+                ? context.l10n.googleSignInNoAccount
+                : isNetworkError(error)
+                    ? context.l10n.networkError
+                    : context.l10n.genericError);
 
     showAppSnackBar(
       context,

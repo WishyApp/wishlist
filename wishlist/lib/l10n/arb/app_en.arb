@@ -18,6 +18,7 @@
   "continueWithGoogle": "Continue with Google",
   "continueWithApple": "Continue with Apple",
   "googleSignInSafariUnavailable": "Google sign-in needs Safari, which isn't available on this device. Sign in with your email or with Apple.",
+  "googleSignInNoAccount": "No Google account could be used on this phone. Check that one is added in the Android settings, or sign up with your email.",
   "invalidLoginCredentials": "Invalid login credentials",
   "userAlreadyRegistered": "This email is already registered",
   "genericError": "An error occurred, please try again!",

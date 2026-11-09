@@ -206,6 +206,12 @@ abstract class AppLocalizations {
   /// **'La connexion avec Google a besoin de Safari, qui n\'est pas disponible sur cet appareil. Connectez-vous avec votre email ou avec Apple.'**
   String get googleSignInSafariUnavailable;
 
+  /// No description provided for @googleSignInNoAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun compte Google n\'a pu être utilisé sur ce téléphone. Vérifiez qu\'un compte est ajouté dans les réglages Android, ou inscrivez-vous avec votre email.'**
+  String get googleSignInNoAccount;
+
   /// No description provided for @invalidLoginCredentials.
   ///
   /// In fr, this message translates to:

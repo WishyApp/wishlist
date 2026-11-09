@@ -14,3 +14,20 @@ bool isSafariUnavailable(Object? error) =>
     error is GoogleSignInException &&
     error.code == GoogleSignInExceptionCode.unknownError &&
     (error.description?.contains('Unable to open Safari') ?? false);
+
+/// Whether Android found no Google account to sign in with: none added on the
+/// device, or none chosen in Credential Manager (WISHY-8, seen on a Pixel 8
+/// Pro). Usually the state of the phone, but a misconfigured Android OAuth
+/// client (SHA-1 of the Play signing key, wrong serverClientId) raises the
+/// same exception: this is why it is reported as a warning, not skipped.
+///
+/// Only the text tells this case apart: Credential Manager's
+/// `NoCredentialException` reaches Dart as `unknownError`, the plugin
+/// prefixing its message with `No credential available:`
+/// (google_sign_in_android 7.2.11, `_authenticate`). If a plugin update
+/// rewords it or gives it its own code, the generic error is back and the
+/// Sentry level goes back to error.
+bool isGoogleCredentialUnavailable(Object? error) =>
+    error is GoogleSignInException &&
+    error.code == GoogleSignInExceptionCode.unknownError &&
+    (error.description?.contains('No credential available') ?? false);
