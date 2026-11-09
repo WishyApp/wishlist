@@ -28,6 +28,9 @@ class _AddFriendBottomSheetState extends ConsumerState<AddFriendBottomSheet> {
     _searchBarController.addListener(
       () {
         _debouncer.run(() {
+          if (!mounted) {
+            return;
+          }
           ref.read(searchProvider.notifier).search(_searchBarController.text);
         });
       },
@@ -36,6 +39,7 @@ class _AddFriendBottomSheetState extends ConsumerState<AddFriendBottomSheet> {
 
   @override
   void dispose() {
+    _debouncer.cancel();
     _searchBarController.dispose();
     super.dispose();
   }
