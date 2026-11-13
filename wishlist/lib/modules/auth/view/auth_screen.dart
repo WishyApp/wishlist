@@ -216,9 +216,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           error: e,
           // Reported just above, at its own level
           reportToSentry: false,
-          // These messages offer another way in: leave time to read it
+          // These messages offer another way in: a little more time to read
           duration: isSafariUnavailable(e) || isGoogleCredentialUnavailable(e)
-              ? const Duration(seconds: 8)
+              ? const Duration(seconds: 5)
               : const Duration(seconds: 4),
         );
       }
