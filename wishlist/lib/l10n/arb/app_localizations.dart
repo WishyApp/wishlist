@@ -209,7 +209,7 @@ abstract class AppLocalizations {
   /// No description provided for @googleSignInNoAccount.
   ///
   /// In fr, this message translates to:
-  /// **'La connexion avec Google n\'a pas abouti. Vérifiez qu\'un compte Google est ajouté dans les réglages Android, ou connectez-vous avec votre email (« Mot de passe oublié ? » si vous n\'en avez pas encore).'**
+  /// **'La connexion avec Google n\'a pas abouti. Vérifiez qu\'un compte Google est ajouté dans les réglages Android, ou utilisez votre email pour vous connecter ou créer un compte.'**
   String get googleSignInNoAccount;
 
   /// No description provided for @invalidLoginCredentials.

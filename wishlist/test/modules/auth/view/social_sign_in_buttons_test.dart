@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wishlist/app/config/config.dart';
 import 'package:wishlist/modules/auth/view/auth_screen.dart';
 import 'package:wishlist/shared/infra/auth_service.dart';
+import 'package:wishlist/shared/utils/app_snackbar.dart';
 
 import '../../../pump_app.dart';
 
@@ -21,19 +22,27 @@ void main() {
 
   late _MockAuthService authService;
   final captured = <(Object, SentryLevel)>[];
+  final unexpected = <Object>[];
   final defaultCapture = captureSocialSignInFailure;
+  final defaultUnexpectedCapture = captureUnexpectedError;
 
   setUp(() {
     captured.clear();
+    unexpected.clear();
     captureSocialSignInFailure =
         (error, stackTrace, level) async => captured.add((error, level));
+    captureUnexpectedError =
+        (error, stackTrace, {appException}) async => unexpected.add(error);
     SharedPreferences.setMockInitialValues({});
     authService = _MockAuthService();
     when(() => authService.signInWithGoogle()).thenAnswer((_) async => true);
     when(() => authService.signInWithApple()).thenAnswer((_) async => true);
   });
 
-  tearDown(() => captureSocialSignInFailure = defaultCapture);
+  tearDown(() {
+    captureSocialSignInFailure = defaultCapture;
+    captureUnexpectedError = defaultUnexpectedCapture;
+  });
 
   Future<void> pump(
     WidgetTester tester, {
@@ -156,6 +165,11 @@ void main() {
     );
 
     expect(find.textContaining("Google n'a pas abouti"), findsOneWidget);
+    // Long enough to read the email alternative
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    expect(find.textContaining("Google n'a pas abouti"), findsOneWidget);
     expect(find.textContaining('Une erreur'), findsNothing);
     await tester.pumpAndSettle(const Duration(seconds: 5));
   });
@@ -166,6 +180,7 @@ void main() {
       await tapGoogleAfterError(tester, error);
 
       expect(captured, [(error, SentryLevel.error)]);
+      expect(unexpected, isEmpty);
       await tester.pumpAndSettle(const Duration(seconds: 5));
     });
 
@@ -177,6 +192,7 @@ void main() {
       await tapGoogleAfterError(tester, error);
 
       expect(captured, [(error, SentryLevel.warning)]);
+      expect(unexpected, isEmpty);
       await tester.pumpAndSettle(const Duration(seconds: 5));
     });
 
@@ -191,6 +207,7 @@ void main() {
       await tapGoogleAfterError(tester, error);
 
       expect(captured, [(error, SentryLevel.error)]);
+      expect(unexpected, isEmpty);
       await tester.pumpAndSettle(const Duration(seconds: 5));
     });
 

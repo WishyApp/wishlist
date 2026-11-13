@@ -14,6 +14,7 @@ import 'package:wishlist/modules/auth/view/widgets/social_sign_in_buttons.dart';
 import 'package:wishlist/shared/infra/auth_service.dart';
 import 'package:wishlist/shared/infra/first_launch_service.dart';
 import 'package:wishlist/shared/infra/social_sign_in_client.dart';
+import 'package:wishlist/shared/infra/utils/social_sign_in_error.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
@@ -210,8 +211,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         unawaited(captureSocialSignInFailure(e, stackTrace, level));
       }
       if (mounted) {
-        // Reported just above, at its own level
-        showGenericError(context, error: e, reportToSentry: false);
+        showGenericError(
+          context,
+          error: e,
+          // Reported just above, at its own level
+          reportToSentry: false,
+          // These messages offer another way in: leave time to read it
+          duration: isSafariUnavailable(e) || isGoogleCredentialUnavailable(e)
+              ? const Duration(seconds: 8)
+              : const Duration(seconds: 4),
+        );
       }
     } finally {
       if (mounted) {
