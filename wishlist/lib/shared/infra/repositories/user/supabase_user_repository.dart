@@ -24,21 +24,47 @@ class SupabaseUserRepository implements UserRepository {
     return _client.auth.currentUserNonNull.id;
   }
 
+  /// A unique violation (pseudo taken) becomes a 409 with its user message.
+  /// Other database errors keep the generic handling of [executeSafely], so
+  /// Sentry shows their real cause.
   void _handleDuplicateProfileError(Object error) {
-    if (error is PostgrestException) {
+    if (error is PostgrestException && error.code == _uniqueViolation) {
       throw AppException(
         statusCode: 409,
         message: 'User profile already exists',
         userMessageKey: userMessageKeyForPostgrestException(error),
+        cause: error,
       );
     }
   }
+
+  static const _uniqueViolation = '23505';
+
+  /// The account already has its profile, while the session does not know it
+  /// yet (no pseudo in its metadata), so the router showed the pseudo step:
+  /// the reply to a first creation was lost, or the profile was created on
+  /// another device (WISHY-A).
+  static bool _isExistingProfile(PostgrestException e) =>
+      e.code == _uniqueViolation && e.message.contains('profiles_pkey');
 
   @override
   Future<void> createUserProfile(Profile profile) async {
     return executeSafely(
       () async {
-        await _client.from('profiles').insert(profile.toJson());
+        try {
+          await _client.from('profiles').insert(profile.toJson());
+        } on PostgrestException catch (e) {
+          if (!_isExistingProfile(e)) {
+            rethrow;
+          }
+          // Keep the pseudo just typed: the user chose it last. A pseudo
+          // taken by someone else fails here like a creation would.
+          await _client
+              .from('profiles')
+              .update({'pseudo': profile.pseudo}).eq('id', profile.id);
+        }
+        // Brings the pseudo into the session metadata, which the router
+        // reads to leave the pseudo step
         await _client.auth.refreshSession();
       },
       errorMessage: 'Failed to create user profile',

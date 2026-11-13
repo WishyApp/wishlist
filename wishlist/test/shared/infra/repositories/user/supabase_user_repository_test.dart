@@ -4,8 +4,10 @@ import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/repositories/user/supabase_user_repository.dart';
 import 'package:wishlist/shared/models/birthday.dart';
+import 'package:wishlist/shared/models/profile.dart';
 
 import '../../../../fixtures/mock_supabase.dart';
 
@@ -81,6 +83,114 @@ void main() {
       verifyNever(() => session.client.from(any()));
     });
   });
+
+  group('createUserProfile', () {
+    late FakeAuthSession session;
+    late _MockQueryBuilder table;
+
+    final profile = Profile(id: 'user-a', pseudo: 'Tanguy_M');
+    const existingProfile = PostgrestException(
+      message: 'duplicate key value violates unique constraint '
+          '"profiles_pkey"',
+      code: '23505',
+    );
+    const pseudoTaken = PostgrestException(
+      message: 'duplicate key value violates unique constraint '
+          '"profiles_pseudo_key"',
+      code: '23505',
+    );
+
+    setUp(() {
+      session = FakeAuthSession(userId: 'user-a');
+      addTearDown(session.close);
+      table = _MockQueryBuilder();
+      when(() => session.client.from('profiles')).thenAnswer((_) => table);
+      when(() => session.auth.refreshSession())
+          .thenAnswer((_) async => AuthResponse());
+    });
+
+    test('creates the profile and refreshes the session', () async {
+      when(() => table.insert(any())).thenAnswer((_) => _FakeWrite());
+
+      await SupabaseUserRepository(session.client).createUserProfile(profile);
+
+      verify(() => table.insert(profile.toJson())).called(1);
+      verifyNever(() => table.update(any()));
+      verify(() => session.auth.refreshSession()).called(1);
+    });
+
+    test(
+        'an existing profile takes the pseudo just typed, '
+        'and the session is refreshed', () async {
+      when(() => table.insert(any()))
+          .thenAnswer((_) => _FakeWrite(error: existingProfile));
+      final update = _FakeWrite();
+      when(() => table.update(any())).thenAnswer((_) => update);
+
+      await SupabaseUserRepository(session.client).createUserProfile(profile);
+
+      verify(() => table.update({'pseudo': 'Tanguy_M'})).called(1);
+      expect(update.filters, {'id': 'user-a'});
+      verify(() => session.auth.refreshSession()).called(1);
+    });
+
+    test('an existing profile with a pseudo taken says so', () async {
+      when(() => table.insert(any()))
+          .thenAnswer((_) => _FakeWrite(error: existingProfile));
+      when(() => table.update(any()))
+          .thenAnswer((_) => _FakeWrite(error: pseudoTaken));
+
+      await expectLater(
+        SupabaseUserRepository(session.client).createUserProfile(profile),
+        throwsA(
+          isA<AppException>()
+              .having((e) => e.statusCode, 'statusCode', 409)
+              .having(
+                (e) => e.userMessageKey,
+                'userMessageKey',
+                AppUserMessageKey.pseudoAlreadyExists,
+              ),
+        ),
+      );
+      verifyNever(() => session.auth.refreshSession());
+    });
+
+    test('a pseudo taken on creation says so, without updating', () async {
+      when(() => table.insert(any()))
+          .thenAnswer((_) => _FakeWrite(error: pseudoTaken));
+
+      await expectLater(
+        SupabaseUserRepository(session.client).createUserProfile(profile),
+        throwsA(
+          isA<AppException>().having(
+            (e) => e.userMessageKey,
+            'userMessageKey',
+            AppUserMessageKey.pseudoAlreadyExists,
+          ),
+        ),
+      );
+      verifyNever(() => table.update(any()));
+    });
+
+    test('another database error keeps its own code and cause', () async {
+      const rlsRefusal = PostgrestException(
+        message: 'new row violates row-level security policy',
+        code: '42501',
+      );
+      when(() => table.insert(any()))
+          .thenAnswer((_) => _FakeWrite(error: rlsRefusal));
+
+      await expectLater(
+        SupabaseUserRepository(session.client).createUserProfile(profile),
+        throwsA(
+          isA<AppException>()
+              .having((e) => e.statusCode, 'statusCode', 42501)
+              .having((e) => e.message, 'message', rlsRefusal.message)
+              .having((e) => e.cause, 'cause', rlsRefusal),
+        ),
+      );
+    });
+  });
 }
 
 class _MockQueryBuilder extends Mock implements SupabaseQueryBuilder {}
@@ -105,4 +215,30 @@ class _FakeRows extends Fake implements PostgrestFilterBuilder<PostgrestList> {
     Function? onError,
   }) =>
       Future.value(_rows).then(onValue, onError: onError);
+}
+
+/// An insert or update, resolving to null or failing with [error].
+// ignore: must_be_immutable
+class _FakeWrite extends Fake implements PostgrestFilterBuilder<dynamic> {
+  _FakeWrite({this.error});
+  final PostgrestException? error;
+  final filters = <String, Object?>{};
+
+  @override
+  PostgrestFilterBuilder<dynamic> eq(String column, Object value) {
+    filters[column] = value;
+    return this;
+  }
+
+  @override
+  Future<R> then<R>(
+    FutureOr<R> Function(dynamic value) onValue, {
+    Function? onError,
+  }) {
+    final error = this.error;
+    return (error == null
+            ? Future<dynamic>.value()
+            : Future<dynamic>.error(error))
+        .then(onValue, onError: onError);
+  }
 }
