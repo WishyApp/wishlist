@@ -17,6 +17,8 @@ class AddFriendBottomSheet extends ConsumerStatefulWidget {
 }
 
 class _AddFriendBottomSheetState extends ConsumerState<AddFriendBottomSheet> {
+  static const _refreshBarHeight = 4.0;
+
   final _searchBarController = TextEditingController();
 
   @override
@@ -59,7 +61,22 @@ class _AddFriendBottomSheetState extends ConsumerState<AddFriendBottomSheet> {
               UserSearchBar(
                 controller: _searchBarController,
               ),
-              const Gap(20),
+              const Gap(8),
+              // Fixed height: the list doesn't jump when the bar shows up
+              SizedBox(
+                height: _refreshBarHeight,
+                child: searchState.isRefreshing
+                    ? ClipRRect(
+                        borderRadius: BorderRadius.circular(
+                          _refreshBarHeight / 2,
+                        ),
+                        child: const LinearProgressIndicator(
+                          minHeight: _refreshBarHeight,
+                        ),
+                      )
+                    : null,
+              ),
+              const Gap(8),
               searchState.when(
                 loading: () => const CircularProgressIndicator(),
                 error: (error, stackTrace) => const SizedBox.shrink(),

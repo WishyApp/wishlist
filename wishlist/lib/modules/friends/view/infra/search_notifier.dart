@@ -35,7 +35,13 @@ class SearchNotifier extends StateNotifier<AsyncValue<IList<AppUser>>> {
       return;
     }
 
-    state = const AsyncValue.loading();
+    final previous = state;
+    // Keeps the current results on screen while the next ones load, instead
+    // of swapping the list for a spinner on every search. Nothing worth
+    // keeping (first search, no result, error): plain loading.
+    state = previous is AsyncData<IList<AppUser>> && previous.value.isNotEmpty
+        ? const AsyncLoading<IList<AppUser>>().copyWithPrevious(previous)
+        : const AsyncValue.loading();
     final result = await AsyncValue.guard(() async {
       final currentUserId =
           ref.read(supabaseClientProvider).auth.currentUserNonNull.id;
