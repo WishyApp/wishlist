@@ -41,6 +41,17 @@ class WishService {
     );
   }
 
+  Future<void> setFavourite(int wishId, {required bool isFavourite}) async {
+    // Same audit values as updateEntity: the RLS requires
+    // updated_by = current user.
+    await _wishRepository.updateWishFavourite(
+      wishId: wishId,
+      isFavourite: isFavourite,
+      updatedBy: ref.read(userServiceProvider).getCurrentUserId(),
+      updatedAt: DateTime.now(),
+    );
+  }
+
   Future<void> deleteWish(int wishId, {String? iconUrl}) async {
     // Supprimer les images si elles existent (principale + miniature)
     if (iconUrl != null && iconUrl.isNotEmpty) {

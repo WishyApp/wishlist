@@ -507,6 +507,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get iWantToGiveIt => 'Je veux l\'offrir';
 
   @override
+  String get addToFavourites => 'Ajouter aux favoris';
+
+  @override
+  String get removeFromFavourites => 'Retirer des favoris';
+
+  @override
   String get cancelBooking => 'Annuler ma réservation';
 
   @override

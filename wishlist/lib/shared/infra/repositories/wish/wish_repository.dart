@@ -11,6 +11,15 @@ abstract class WishRepository {
   Future<IList<BookedWishWithDetails>> getBookedWishesByUser(String userId);
   Future<Wish> createWish(WishCreateRequest wishlist);
   Future<Wish> updateWish(Wish wish);
+
+  /// Writes only `is_favourite` (plus the audit columns the RLS checks), so a
+  /// stale snapshot of the other fields is never written back.
+  Future<void> updateWishFavourite({
+    required int wishId,
+    required bool isFavourite,
+    required String updatedBy,
+    required DateTime updatedAt,
+  });
   Future<void> deleteWish(int wishId);
 
   // Gestion des images de wishs

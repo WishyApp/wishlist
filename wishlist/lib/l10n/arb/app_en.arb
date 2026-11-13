@@ -145,6 +145,8 @@
   "paste": "Paste",
   "linkNotValid": "The link is not valid!",
   "iWantToGiveIt": "I want to give it",
+  "addToFavourites": "Add to favourites",
+  "removeFromFavourites": "Remove from favourites",
   "cancelBooking": "Cancel my booking",
   "modifyBooking": "Modify my booking",
   "modifyCompletedQuantity": "Modify completed quantity",
