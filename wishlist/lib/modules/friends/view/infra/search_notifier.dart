@@ -12,7 +12,8 @@ class SearchNotifier extends StateNotifier<AsyncValue<IList<AppUser>>> {
   final Ref ref;
   final _debouncer = Debouncer(milliseconds: 500);
   String _lastQuery = '';
-  // Bumped by every search: a response only lands if no newer search started
+  // Bumped by every keystroke and search: a response only lands if nothing
+  // newer happened while it was in flight
   int _generation = 0;
 
   /// Debounced entry point for the search field. Ignores calls that don't
@@ -22,6 +23,8 @@ class SearchNotifier extends StateNotifier<AsyncValue<IList<AppUser>>> {
       return;
     }
     _lastQuery = query;
+    // Any response still in flight now belongs to an outdated text
+    _generation++;
     _debouncer.run(() => search(query));
   }
 
@@ -33,23 +36,23 @@ class SearchNotifier extends StateNotifier<AsyncValue<IList<AppUser>>> {
     }
 
     state = const AsyncValue.loading();
-    try {
-      final appUsers =
-          await ref.read(userServiceProvider).searchUsersByEmailOrPseudo(query);
-      if (!_isCurrent(generation)) {
-        return;
-      }
+    final result = await AsyncValue.guard(() async {
       final currentUserId =
           ref.read(supabaseClientProvider).auth.currentUserNonNull.id;
-      state = AsyncValue.data(
-        appUsers.where((appUser) => appUser.user.id != currentUserId).toIList(),
-      );
-    } catch (e, stackTrace) {
-      if (!_isCurrent(generation)) {
-        return;
-      }
-      state = AsyncValue.error(e, stackTrace);
+      final appUsers =
+          await ref.read(userServiceProvider).searchUsersByEmailOrPseudo(query);
+      return appUsers
+          .where((appUser) => appUser.user.id != currentUserId)
+          .toIList();
+    });
+    if (!_isCurrent(generation)) {
+      return;
     }
+    if (result.hasError) {
+      // Lets the same text (a tap in the field) retry the failed search
+      _lastQuery = '';
+    }
+    state = result;
   }
 
   // The provider is autoDispose: the sheet can close while a request is in

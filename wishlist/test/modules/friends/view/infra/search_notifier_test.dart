@@ -129,6 +129,51 @@ void main() {
       });
     });
 
+    test('ignores a response arriving while a newer text is debounced', () {
+      fakeAsync((async) {
+        final slow = Completer<IList<AppUser>>();
+        when(() => userService.searchUsersByEmailOrPseudo('bob'))
+            .thenAnswer((_) => slow.future);
+        final container = makeContainer();
+        final sub = container.listen(searchProvider, (_, __) {});
+        final notifier = container.read(searchProvider.notifier)
+          ..onQueryChanged('bob');
+        async.elapse(const Duration(milliseconds: 500));
+
+        // Typed again: the 'bob' response lands inside the new debounce
+        notifier.onQueryChanged('bobx');
+        slow.complete([fakeFriendAppUser1].toIList());
+        async.flushMicrotasks();
+
+        expect(sub.read().isLoading, isTrue);
+      });
+    });
+
+    test('the same text retries a search that failed', () {
+      fakeAsync((async) {
+        var calls = 0;
+        when(() => userService.searchUsersByEmailOrPseudo('bob'))
+            .thenAnswer((_) async {
+          if (calls++ == 0) {
+            throw Exception('network');
+          }
+          return [fakeFriendAppUser1].toIList();
+        });
+        final container = makeContainer();
+        final sub = container.listen(searchProvider, (_, __) {});
+        final notifier = container.read(searchProvider.notifier)
+          ..onQueryChanged('bob');
+        async.elapse(const Duration(milliseconds: 500));
+        expect(sub.read().hasError, isTrue);
+
+        // A tap in the field notifies with the unchanged text
+        notifier.onQueryChanged('bob');
+        async.elapse(const Duration(milliseconds: 500));
+
+        expect(sub.read().value, [fakeFriendAppUser1]);
+      });
+    });
+
     test('drops the pending search when the notifier is disposed', () {
       fakeAsync((async) {
         final container = makeContainer();
