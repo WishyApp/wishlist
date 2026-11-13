@@ -91,6 +91,48 @@ void main() {
     expect(sub.read().value, [fakeFriendAppUser1]);
   });
 
+  test('keeps the current results visible while the next ones load', () async {
+    final next = Completer<IList<AppUser>>();
+    when(() => userService.searchUsersByEmailOrPseudo('bo'))
+        .thenAnswer((_) async => [fakeFriendAppUser1].toIList());
+    when(() => userService.searchUsersByEmailOrPseudo('bob'))
+        .thenAnswer((_) => next.future);
+    final container = makeContainer();
+    final sub = container.listen(searchProvider, (_, __) {});
+    final notifier = container.read(searchProvider.notifier);
+    await notifier.search('bo');
+
+    final search = notifier.search('bob');
+
+    expect(sub.read().isRefreshing, isTrue);
+    expect(sub.read().value, [fakeFriendAppUser1]);
+    next.complete([fakeFriendAppUser2].toIList());
+    await search;
+    expect(sub.read().isLoading, isFalse);
+    expect(sub.read().value, [fakeFriendAppUser2]);
+  });
+
+  test('shows a plain loading when there are no results to keep', () async {
+    final next = Completer<IList<AppUser>>();
+    when(() => userService.searchUsersByEmailOrPseudo('zz'))
+        .thenAnswer((_) async => const IListConst([]));
+    when(() => userService.searchUsersByEmailOrPseudo('bob'))
+        .thenAnswer((_) => next.future);
+    final container = makeContainer();
+    final sub = container.listen(searchProvider, (_, __) {});
+    final notifier = container.read(searchProvider.notifier);
+
+    // First search: the initial empty list is not kept
+    unawaited(notifier.search('bob'));
+    expect(sub.read().hasValue, isFalse);
+
+    // After a search without result: no stale "no user found" either
+    next.complete(const IListConst([]));
+    await notifier.search('zz');
+    unawaited(notifier.search('bob'));
+    expect(sub.read().hasValue, isFalse);
+  });
+
   group('onQueryChanged', () {
     test('searches once the debounce delay has elapsed', () {
       fakeAsync((async) {
