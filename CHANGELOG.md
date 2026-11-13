@@ -2,6 +2,26 @@
 
 Toutes les modifications notables de ce projet seront documentées dans ce fichier.
 
+## [1.1.2] - 2026-11-13
+
+### Nouvelles fonctionnalités
+
+- **Favori depuis le détail d'un wish** : le propriétaire touche le cœur pour ajouter ou retirer le wish de ses favoris. Chez un ami, le cœur vide n'apparaît plus, seul un favori affiche son cœur
+
+### Corrections de bugs
+
+- Modifier l'image d'un wish n'affiche plus d'erreur générique. L'ancienne image n'est supprimée qu'une fois le wish enregistré
+- Supprimer une wishlist supprime aussi les images de ses wishs
+- Un double tap rapide sur le cœur d'une carte de wish n'est plus perdu : le cœur change tout de suite et ignore les taps pendant l'enregistrement
+- Les listes gardent leur position de défilement après l'animation d'arrivée
+- **Ajout d'ami** : les résultats restent affichés pendant que la recherche se met à jour, et fermer la fenêtre pendant une recherche ne provoque plus d'erreur
+- **Connexion Google** : quand elle n'aboutit pas sur Android, un message court invite à ajouter un compte Google au téléphone ou à utiliser son email, au lieu d'une erreur générique. Le message « besoin de Safari » sur iPhone est raccourci lui aussi
+
+### Technique
+
+- Les erreurs inattendues montrées à l'utilisateur remontent dans Sentry
+- La prod Supabase peut être migrée sans release, par le workflow `supabase-prod.yml`
+
 ## [1.1.1] - 2026-10-30
 
 ### Nouvelles fonctionnalités
