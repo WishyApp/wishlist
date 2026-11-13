@@ -65,6 +65,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'La connexion avec Google a besoin de Safari, qui n\'est pas disponible sur cet appareil. Connectez-vous avec votre email ou avec Apple.';
 
   @override
+  String get googleSignInNoAccount =>
+      'La connexion avec Google n\'a pas abouti. Vérifiez qu\'un compte Google est ajouté dans les réglages Android, ou utilisez votre email pour vous connecter ou créer un compte.';
+
+  @override
   String get invalidLoginCredentials => 'Identifiants de connexion invalides';
 
   @override

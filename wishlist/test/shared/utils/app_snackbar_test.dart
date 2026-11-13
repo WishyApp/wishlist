@@ -315,18 +315,6 @@ void main() {
       expect(reports, 0);
     });
 
-    testWidgets('does not report a Safari-unavailable sign-in', (tester) async {
-      await trigger(
-        tester,
-        const GoogleSignInException(
-          code: GoogleSignInExceptionCode.unknownError,
-          description: 'Unable to open Safari',
-        ),
-      );
-
-      expect(reports, 0);
-    });
-
     testWidgets('does not report a social sign-in error', (tester) async {
       await trigger(
         tester,

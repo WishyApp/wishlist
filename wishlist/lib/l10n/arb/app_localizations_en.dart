@@ -65,6 +65,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Google sign-in needs Safari, which isn\'t available on this device. Sign in with your email or with Apple.';
 
   @override
+  String get googleSignInNoAccount =>
+      'Google sign-in didn\'t go through. Check that a Google account is added in the Android settings, or use your email to sign in or create an account.';
+
+  @override
   String get invalidLoginCredentials => 'Invalid login credentials';
 
   @override

@@ -127,11 +127,11 @@ bool _isUnexpectedError(Object error) =>
     !(error is AppException && error.userMessageKey != null) &&
     // Expired session and rate limit: expected, not bugs
     !(error is AppException && const [401, 429].contains(error.statusCode)) &&
-    // Safety net for social sign-in failures: the sign-in screen reports the
-    // ones worth it at their own level (and passes reportToSentry: false)
+    // Safety net for social sign-in failures (Safari unavailable and no Google
+    // account included): the sign-in screen reports the ones worth it at
+    // their own level (and passes reportToSentry: false)
     error is! GoogleSignInException &&
     error is! SignInWithAppleAuthorizationException &&
-    !isSafariUnavailable(error) &&
     !isNetworkError(error) &&
     // A passing gateway error: not worth a report
     !isTransientServerError(error);
@@ -154,12 +154,32 @@ void _reportUnexpectedError(Object error, StackTrace? stackTrace) {
   }
 }
 
+/// Message shown for [error], the first matching case winning.
+String _errorMessageOf(Object? error, AppLocalizations l10n) {
+  if (error is AppException) {
+    final message = error.userMessageKey?.toLocalizedString(l10n);
+    if (message != null) {
+      return message;
+    }
+  }
+  if (isSafariUnavailable(error)) {
+    return l10n.googleSignInSafariUnavailable;
+  }
+  if (isGoogleCredentialUnavailable(error)) {
+    return l10n.googleSignInNoAccount;
+  }
+  if (isNetworkError(error)) {
+    return l10n.networkError;
+  }
+  return l10n.genericError;
+}
+
 /// Affiche une erreur : si [error] est une [AppException] avec un message
 /// reconnu (ex. saisie trop longue), affiche ce message ; si la feuille Google
-/// n'a pas pu ouvrir Safari, le dit ; si c'est une erreur réseau, invite à
-/// vérifier la connexion ; sinon erreur générique,
-/// envoyée à Sentry (avec [stackTrace] si l'appelant l'a). [reportToSentry] à
-/// false quand l'appelant a déjà signalé l'erreur.
+/// n'a pas pu ouvrir Safari ou qu'Android n'a aucun compte Google, le dit ;
+/// si c'est une erreur réseau, invite à vérifier la connexion ; sinon erreur
+/// générique, envoyée à Sentry (avec [stackTrace] si l'appelant l'a).
+/// [reportToSentry] à false quand l'appelant a déjà signalé l'erreur.
 void showGenericError(
   BuildContext context, {
   Object? error,
@@ -173,17 +193,9 @@ void showGenericError(
     _reportUnexpectedError(error, stackTrace);
   }
   WidgetsBinding.instance.addPostFrameCallback((_) {
-    final userMessageKey = error is AppException ? error.userMessageKey : null;
-    final message = userMessageKey?.toLocalizedString(context.l10n) ??
-        (isSafariUnavailable(error)
-            ? context.l10n.googleSignInSafariUnavailable
-            : isNetworkError(error)
-                ? context.l10n.networkError
-                : context.l10n.genericError);
-
     showAppSnackBar(
       context,
-      message,
+      _errorMessageOf(error, context.l10n),
       type: SnackBarType.error,
       isTopSnackBar: isTopSnackBar,
       duration: duration,

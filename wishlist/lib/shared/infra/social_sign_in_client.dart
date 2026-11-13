@@ -142,7 +142,9 @@ class SocialSignInClient {
 
   /// Whether [error] is an expected failure of the sheet itself (dismissed,
   /// interrupted, no UI to show it, no Apple ID signed in on the device), as
-  /// opposed to a misconfiguration.
+  /// opposed to a misconfiguration. No usable Google account on Android is
+  /// not one: it may be a misconfiguration, see
+  /// [isGoogleCredentialUnavailable], so it is reported as an error.
   static bool isUserSideFailure(Object error) {
     return switch (error) {
       GoogleSignInException(:final code) => const [
@@ -162,7 +164,9 @@ class SocialSignInClient {
   /// the user closed or a lost connection. A warning for a known cause that
   /// one occurrence does not make a bug, but that must stay visible if it
   /// lasts or spreads: Safari unavailable (WISHY-2), a 502/503/504 (WISHY-6).
-  /// An error otherwise, mostly a misconfigured provider or client ID.
+  /// An error otherwise, mostly a misconfigured provider or client ID. No
+  /// usable Google account on Android (WISHY-8) stays an error: a misconfigured
+  /// Android OAuth client looks the same, and must trigger the alerts.
   static SentryLevel? sentryLevelOf(Object error) {
     if (isNetworkError(error) || isUserSideFailure(error)) {
       return null;
