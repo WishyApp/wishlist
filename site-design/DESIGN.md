@@ -162,7 +162,7 @@ Le registre rejeté est connu : l'illustration « flat » douce et générique, 
 
 **Key Characteristics:**
 - Crème chaud en fond, blanc pour les surfaces posées dessus, encre pour le texte et les actions.
-- Orange réservé au parcours : tracé, numéros d'étape, réservations, mot-clé des grands titres.
+- Orange réservé au parcours : tracé, numéros d'étape, réservations, mots-clés des grands titres.
 - Titres en Plus Jakarta Sans 800, interlignage sous 1, approche négative.
 - Écrans de l'app dans des cadres de téléphone noirs, inclinés de quelques degrés.
 - Illustrations à l'encre noire aux respirations, jamais de pictogrammes décoratifs.
@@ -190,7 +190,7 @@ Une palette chaude et retenue, crème et encre, où l'orange de l'app n'apparaî
 - **Pointillé « bientôt »** (`dash-soon`): la bordure en tirets d'un store pas encore publié, et l'emplacement vide d'un wish non réservé. Bordure décorative uniquement, jamais du texte (2:1 sur crème).
 
 ### Named Rules
-**The Trail Rule.** L'orange marque le parcours et rien d'autre : le tracé, les numéros d'étape, les réservations, l'état actif, et le mot-clé d'un grand titre. Seule exception d'action : « Ouvrir dans Wishy » sur la page de partage, qui prolonge le tracé jusque dans l'app. Un bouton de store, un lien de navigation ou un fond de section ne sont jamais orange.
+**The Trail Rule.** L'orange marque le parcours et rien d'autre : le tracé, les numéros d'étape, les réservations, l'état actif, et les mots-clés des grands titres (voir The Key Word Rule). Seule exception d'action : « Ouvrir dans Wishy » sur la page de partage, qui prolonge le tracé jusque dans l'app. Un bouton de store, un lien de navigation ou un fond de section ne sont jamais orange.
 
 **The Split Orange Rule.** `primary` sert d'aplat sous du texte encre (5,76:1) ou de texte sur encre. Sur crème, un texte orange utilise `primary-text`, et seulement en taille display.
 
@@ -213,7 +213,7 @@ Une palette chaude et retenue, crème et encre, où l'orange de l'app n'apparaî
 ### Named Rules
 **The Tight Display Rule.** Tout titre est en 800, approche négative (-0.04em), interlignage sous 1 pour les tailles display, et `text-wrap: balance`. Le point et la virgule, très larges dans cette police, sont resserrés de -0.1em dans les grands titres.
 
-**The Key Word Rule.** Un grand titre porte au plus un mot-clé coloré, balisé `em` sans italique : `primary-text` sur crème, `primary` sur encre.
+**The Key Word Rule.** Un grand titre porte un seul mot-clé coloré, balisé `em` sans italique : `primary-text` sur crème, `primary` sur encre. Seule exception : un titre en deux parties parallèles, comme celui du premier écran, peut porter un mot-clé par partie, jamais plus de deux.
 
 ## Layout
 

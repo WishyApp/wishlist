@@ -9,9 +9,9 @@ const EN = {
   navHow: "How it works",
   navUs: "Who we are",
   navDownload: "Download",
-  heroTitle: "Gifts, sorted<br /><em>among friends.</em><br />The surprise,<br />all yours.",
+  heroTitle: "Gifts, sorted<br /><em>between us.</em><br />The surprise,<br /><em>all yours.</em>",
   heroLede:
-    "Make your wishlists and share them. Your people split the gifts between themselves, no duplicates, and without telling you a thing.",
+    "Make your wishlists and share them. Your people split the gifts, no duplicates, and without telling you a thing.",
   step1: "Your wishes",
   step2: "Your people",
   step3: "The secret",
@@ -121,7 +121,8 @@ function applyLang(lang) {
   });
 
   tightenPunctuation();
-  document.title = isEn ? "Wishy · Gifts, sorted between friends" : "Wishy · Les cadeaux, entre amis";
+  const frTitle = remember(document.documentElement, "frTitle", document.title);
+  document.title = isEn ? "Wishy · Gifts, sorted between us" : frTitle;
   renderStores(lang);
 }
 
