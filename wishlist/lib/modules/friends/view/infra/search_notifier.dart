@@ -3,14 +3,30 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wishlist/shared/infra/non_null_extensions/go_true_client_non_null_getter_user_extension.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 import 'package:wishlist/shared/infra/user_service.dart';
+import 'package:wishlist/shared/infra/utils/debouncer.dart';
 import 'package:wishlist/shared/models/app_user.dart';
 
 class SearchNotifier extends StateNotifier<AsyncValue<IList<AppUser>>> {
   SearchNotifier(this.ref) : super(const AsyncValue.data(IList.empty()));
 
   final Ref ref;
+  final _debouncer = Debouncer(milliseconds: 500);
+  String _lastQuery = '';
+  // Bumped by every search: a response only lands if no newer search started
+  int _generation = 0;
+
+  /// Debounced entry point for the search field. Ignores calls that don't
+  /// change the text (cursor moves and selections notify the controller too).
+  void onQueryChanged(String query) {
+    if (query == _lastQuery) {
+      return;
+    }
+    _lastQuery = query;
+    _debouncer.run(() => search(query));
+  }
 
   Future<void> search(String query) async {
+    final generation = ++_generation;
     if (query.isEmpty) {
       state = const AsyncValue.data(IList.empty());
       return;
@@ -20,18 +36,30 @@ class SearchNotifier extends StateNotifier<AsyncValue<IList<AppUser>>> {
     try {
       final appUsers =
           await ref.read(userServiceProvider).searchUsersByEmailOrPseudo(query);
-      final appUsersWithoutCurrentUser = appUsers
-          .where(
-            (appUser) =>
-                appUser.user.id !=
-                ref.read(supabaseClientProvider).auth.currentUserNonNull.id,
-          )
-          .toIList();
-
-      state = AsyncValue.data(appUsersWithoutCurrentUser);
-    } catch (e) {
-      state = AsyncValue.error(e, StackTrace.current);
+      if (!_isCurrent(generation)) {
+        return;
+      }
+      final currentUserId =
+          ref.read(supabaseClientProvider).auth.currentUserNonNull.id;
+      state = AsyncValue.data(
+        appUsers.where((appUser) => appUser.user.id != currentUserId).toIList(),
+      );
+    } catch (e, stackTrace) {
+      if (!_isCurrent(generation)) {
+        return;
+      }
+      state = AsyncValue.error(e, stackTrace);
     }
+  }
+
+  // The provider is autoDispose: the sheet can close while a request is in
+  // flight, and touching ref or state after that throws
+  bool _isCurrent(int generation) => mounted && generation == _generation;
+
+  @override
+  void dispose() {
+    _debouncer.cancel();
+    super.dispose();
   }
 }
 

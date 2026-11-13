@@ -74,6 +74,8 @@ void main() {
     // Closed before the 500 ms debounce elapsed
     isOpen.value = false;
     await tester.pump();
+    // Riverpod disposes the autoDispose notifier on the frame after unmount
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
 
     expect(tester.takeException(), isNull);

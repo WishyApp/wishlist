@@ -5,7 +5,6 @@ import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/friends/view/infra/search_notifier.dart';
 import 'package:wishlist/modules/friends/view/widgets/user_pill.dart';
 import 'package:wishlist/modules/friends/view/widgets/user_search_bar.dart';
-import 'package:wishlist/shared/infra/utils/debouncer.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
 import 'package:wishlist/shared/widgets/app_bottom_sheet.dart';
 
@@ -19,27 +18,20 @@ class AddFriendBottomSheet extends ConsumerStatefulWidget {
 
 class _AddFriendBottomSheetState extends ConsumerState<AddFriendBottomSheet> {
   final _searchBarController = TextEditingController();
-  final Debouncer _debouncer = Debouncer(milliseconds: 500);
 
   @override
   void initState() {
     super.initState();
 
     _searchBarController.addListener(
-      () {
-        _debouncer.run(() {
-          if (!mounted) {
-            return;
-          }
-          ref.read(searchProvider.notifier).search(_searchBarController.text);
-        });
-      },
+      () => ref
+          .read(searchProvider.notifier)
+          .onQueryChanged(_searchBarController.text),
     );
   }
 
   @override
   void dispose() {
-    _debouncer.cancel();
     _searchBarController.dispose();
     super.dispose();
   }

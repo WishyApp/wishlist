@@ -34,6 +34,21 @@ void main() {
   });
 
   test('cancel without a pending action is a no-op', () {
-    Debouncer(milliseconds: 500).cancel();
+    expect(() => Debouncer(milliseconds: 500).cancel(), returnsNormally);
+  });
+
+  test('still runs an action scheduled after a cancel', () {
+    fakeAsync((async) {
+      final debouncer = Debouncer(milliseconds: 500);
+      final calls = <int>[];
+
+      debouncer
+        ..run(() => calls.add(1))
+        ..cancel()
+        ..run(() => calls.add(2));
+      async.elapse(const Duration(milliseconds: 500));
+
+      expect(calls, [2]);
+    });
   });
 }
