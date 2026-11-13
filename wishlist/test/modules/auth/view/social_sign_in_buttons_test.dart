@@ -146,22 +146,16 @@ void main() {
 
   testWidgets('explains that Google needs an account on the phone',
       (tester) async {
-    when(() => authService.signInWithGoogle()).thenThrow(
+    await tapGoogleAfterError(
+      tester,
       const GoogleSignInException(
         code: GoogleSignInExceptionCode.unknownError,
         description: 'No credential available: No credentials available on '
             'this device.',
       ),
     );
-    await pump(tester, config: googleConfig);
 
-    await tester.ensureVisible(find.text('Continuer avec Google'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Continuer avec Google'));
-    await tester.pump();
-    await tester.pump();
-
-    expect(find.textContaining('Aucun compte Google'), findsOneWidget);
+    expect(find.textContaining("Google n'a pas abouti"), findsOneWidget);
     expect(find.textContaining('Une erreur'), findsNothing);
     await tester.pumpAndSettle(const Duration(seconds: 5));
   });
@@ -186,7 +180,7 @@ void main() {
       await tester.pumpAndSettle(const Duration(seconds: 5));
     });
 
-    testWidgets('no usable Google account is sent as a warning', (
+    testWidgets('no usable Google account is sent as an error', (
       tester,
     ) async {
       const error = GoogleSignInException(
@@ -196,7 +190,7 @@ void main() {
       );
       await tapGoogleAfterError(tester, error);
 
-      expect(captured, [(error, SentryLevel.warning)]);
+      expect(captured, [(error, SentryLevel.error)]);
       await tester.pumpAndSettle(const Duration(seconds: 5));
     });
 

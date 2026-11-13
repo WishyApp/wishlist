@@ -215,7 +215,7 @@ void main() {
       );
     });
 
-    test('reports no usable Google account as a warning', () {
+    test('reports no usable Google account as an error', () {
       expect(
         SocialSignInClient.sentryLevelOf(
           const GoogleSignInException(
@@ -224,7 +224,7 @@ void main() {
                 'on this device.',
           ),
         ),
-        SentryLevel.warning,
+        SentryLevel.error,
       );
     });
 

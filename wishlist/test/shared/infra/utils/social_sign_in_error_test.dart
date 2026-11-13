@@ -74,5 +74,17 @@ void main() {
       );
       expect(isGoogleCredentialUnavailable(null), isFalse);
     });
+
+    test('needs the plugin prefix, not the phrase anywhere', () {
+      expect(
+        isGoogleCredentialUnavailable(
+          const GoogleSignInException(
+            code: GoogleSignInExceptionCode.unknownError,
+            description: 'Unknown: No credential available: nested',
+          ),
+        ),
+        isFalse,
+      );
+    });
   });
 }

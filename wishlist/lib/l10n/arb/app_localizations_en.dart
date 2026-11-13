@@ -66,7 +66,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get googleSignInNoAccount =>
-      'No Google account could be used on this phone. Check that one is added in the Android settings, or sign up with your email.';
+      'Google sign-in didn\'t go through. Check that a Google account is added in the Android settings, or sign in with your email (\"Forgot password?\" if you don\'t have one yet).';
 
   @override
   String get invalidLoginCredentials => 'Invalid login credentials';

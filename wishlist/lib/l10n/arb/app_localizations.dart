@@ -209,7 +209,7 @@ abstract class AppLocalizations {
   /// No description provided for @googleSignInNoAccount.
   ///
   /// In fr, this message translates to:
-  /// **'Aucun compte Google n\'a pu être utilisé sur ce téléphone. Vérifiez qu\'un compte est ajouté dans les réglages Android, ou inscrivez-vous avec votre email.'**
+  /// **'La connexion avec Google n\'a pas abouti. Vérifiez qu\'un compte Google est ajouté dans les réglages Android, ou connectez-vous avec votre email (« Mot de passe oublié ? » si vous n\'en avez pas encore).'**
   String get googleSignInNoAccount;
 
   /// No description provided for @invalidLoginCredentials.
