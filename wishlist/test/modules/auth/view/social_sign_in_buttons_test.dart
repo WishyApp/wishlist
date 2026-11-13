@@ -164,12 +164,12 @@ void main() {
       ),
     );
 
-    expect(find.textContaining("Google n'a pas abouti"), findsOneWidget);
-    // Long enough to read the email alternative
-    for (var i = 0; i < 12; i++) {
-      await tester.pump(const Duration(milliseconds: 500));
+    expect(find.textContaining('Connexion Google impossible'), findsOneWidget);
+    // Longer than the default 4 s, to read the email alternative
+    for (var i = 0; i < 19; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
     }
-    expect(find.textContaining("Google n'a pas abouti"), findsOneWidget);
+    expect(find.textContaining('Connexion Google impossible'), findsOneWidget);
     expect(find.textContaining('Une erreur'), findsNothing);
     await tester.pumpAndSettle(const Duration(seconds: 5));
   });
