@@ -99,13 +99,15 @@ class WishlistScreenBody extends ConsumerWidget {
       ),
       onAddWish: (context, wishlist) =>
           CreateWishRoute(wishlistId: wishlist.id).push(context),
-      onFavoriteToggle: (wish) async {
+      onFavouriteChanged: (wish, {required isFavourite}) async {
         try {
-          await notifier.toggleFavorite(wish);
-        } catch (e) {
+          await notifier.setFavourite(wish.id, isFavourite: isFavourite);
+          return true;
+        } catch (e, stackTrace) {
           if (context.mounted) {
-            showGenericError(context, error: e);
+            showGenericError(context, error: e, stackTrace: stackTrace);
           }
+          return false;
         }
       },
       onRefresh: notifier.refreshData,

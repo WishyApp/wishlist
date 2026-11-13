@@ -24,7 +24,7 @@ class WishsTab extends StatelessWidget {
     required this.isMyWishlist,
     required this.onTapWish,
     required this.onAddWish,
-    required this.onFavoriteToggle,
+    required this.onFavouriteChanged,
     required this.onRefresh,
     this.isSelectionMode = false,
     this.selectedWishIds = const {},
@@ -51,7 +51,8 @@ class WishsTab extends StatelessWidget {
     WishlistStatsCardType? cardType,
   }) onTapWish;
   final Function(BuildContext, Wishlist) onAddWish;
-  final Function(Wish) onFavoriteToggle;
+  final Future<bool> Function(Wish wish, {required bool isFavourite})
+      onFavouriteChanged;
   final Future<void> Function() onRefresh;
   final bool isSelectionMode;
   final Set<int> selectedWishIds;
@@ -100,7 +101,7 @@ class WishsTab extends StatelessWidget {
                   isMyWishlist: isMyWishlist,
                   statCardSelected: statCardSelected,
                   onTapWish: onTapWish,
-                  onFavoriteToggle: onFavoriteToggle,
+                  onFavouriteChanged: onFavouriteChanged,
                   onRefresh: onRefresh,
                   isSelectionMode: isSelectionMode,
                   selectedWishIds: selectedWishIds,
@@ -130,7 +131,7 @@ class _WishList extends StatelessWidget {
     required this.isMyWishlist,
     required this.statCardSelected,
     required this.onTapWish,
-    required this.onFavoriteToggle,
+    required this.onFavouriteChanged,
     required this.onRefresh,
     this.isSelectionMode = false,
     this.selectedWishIds = const {},
@@ -150,7 +151,8 @@ class _WishList extends StatelessWidget {
     required IList<Wish> wishsToDisplay,
     WishlistStatsCardType? cardType,
   }) onTapWish;
-  final Function(Wish) onFavoriteToggle;
+  final Future<bool> Function(Wish wish, {required bool isFavourite})
+      onFavouriteChanged;
   final Future<void> Function() onRefresh;
   final bool isSelectionMode;
   final Set<int> selectedWishIds;
@@ -180,7 +182,8 @@ class _WishList extends StatelessWidget {
               wishsToDisplay: wishsToDisplay,
               cardType: statCardSelected,
             ),
-            onFavoriteToggle: () => onFavoriteToggle(wish),
+            onFavouriteChanged: ({required isFavourite}) =>
+                onFavouriteChanged(wish, isFavourite: isFavourite),
             isMyWishlist: isMyWishlist,
             cardType: statCardSelected,
             onLongPress: onLongPressWish != null

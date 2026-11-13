@@ -246,11 +246,11 @@ class WishlistScreenNotifier extends _$WishlistScreenNotifier {
         }
       });
 
-  Future<void> toggleFavorite(Wish wish) async {
-    await ref
-        .read(wishMutationsProvider.notifier)
-        .setFavourite(wish.id, isFavourite: !wish.isFavourite);
-  }
+  /// Takes the target value rather than flipping the wish: the card shows
+  /// an optimistic value the realtime snapshot does not have yet.
+  Future<void> setFavourite(int wishId, {required bool isFavourite}) => ref
+      .read(wishMutationsProvider.notifier)
+      .setFavourite(wishId, isFavourite: isFavourite);
 
   Future<void> refreshData() async {
     ref.invalidate(wishlistScreenDataRealtimeProvider(wishlistId));

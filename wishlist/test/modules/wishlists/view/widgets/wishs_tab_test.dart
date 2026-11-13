@@ -30,7 +30,7 @@ Future<void> _pumpEmptyWishsTab(
       isMyWishlist: isMyWishlist,
       onTapWish: (_, __, {required wishsToDisplay, cardType}) {},
       onAddWish: (_, __) {},
-      onFavoriteToggle: (_) {},
+      onFavouriteChanged: (_, {required isFavourite}) async => true,
       onRefresh: () async {},
     ),
   );

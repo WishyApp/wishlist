@@ -336,7 +336,6 @@ class _BookedWishesScreenState extends ConsumerState<BookedWishesScreen> {
               return WishCard(
                 wish: bookedWish.wish,
                 onTap: () => _onWishTap(bookedWish),
-                onFavoriteToggle: () {}, // Non-cliquable pour booked wishes
                 isMyWishlist: false,
                 cardType: WishlistStatsCardType.booked,
                 subtitle: _subtitle(bookedWish),

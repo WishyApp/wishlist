@@ -23,6 +23,7 @@ import 'package:wishlist/shared/utils/link_utils.dart';
 import 'package:wishlist/shared/widgets/dialogs/completion_date_dialog.dart';
 import 'package:wishlist/shared/widgets/dialogs/confirm_dialog.dart';
 import 'package:wishlist/shared/widgets/dialogs/quantity_selection_dialog.dart';
+import 'package:wishlist/shared/widgets/optimistic_favourite.dart';
 
 class ConsultWishInfoContainer extends ConsumerWidget {
   const ConsultWishInfoContainer({
@@ -452,86 +453,44 @@ class ConsultWishInfoContainer extends ConsumerWidget {
   }
 }
 
-class _FavouriteHeart extends StatefulWidget {
+class _FavouriteHeart extends StatelessWidget {
   const _FavouriteHeart({required this.isFavourite, this.onChanged});
 
   final bool isFavourite;
 
-  /// Null where the heart is a plain indicator (a friend's wish). Resolves to
-  /// false when the change failed.
-  final Future<bool> Function({required bool isFavourite})? onChanged;
-
-  @override
-  State<_FavouriteHeart> createState() => _FavouriteHeartState();
-}
-
-class _FavouriteHeartState extends State<_FavouriteHeart> {
-  /// Value shown until the realtime stream confirms it, so the heart reacts
-  /// on tap instead of waiting for the round trip.
-  bool? _optimisticValue;
-  bool _isSaving = false;
-
-  bool get _isFavourite => _optimisticValue ?? widget.isFavourite;
-
-  @override
-  void didUpdateWidget(_FavouriteHeart oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.isFavourite == _optimisticValue) {
-      _optimisticValue = null;
-    }
-  }
-
-  Future<void> _onPressed(
-    Future<bool> Function({required bool isFavourite}) onChanged,
-  ) async {
-    // One request at a time: a tap computed on a value not yet saved would
-    // be lost or reverse the previous one.
-    if (_isSaving) {
-      return;
-    }
-    final target = !_isFavourite;
-    setState(() {
-      _optimisticValue = target;
-      _isSaving = true;
-    });
-    final succeeded = await onChanged(isFavourite: target);
-    if (!mounted) {
-      return;
-    }
-    setState(() {
-      _isSaving = false;
-      if (!succeeded) {
-        _optimisticValue = null;
-      }
-    });
-  }
+  /// Null where the heart is a plain indicator (a friend's wish).
+  final FavouriteChanged? onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final isFavourite = _isFavourite;
-    final icon = Icon(
-      isFavourite ? Icons.favorite : Icons.favorite_border,
-      color: isFavourite ? AppColors.favorite : AppColors.makara,
-      size: 32,
-    );
+    return OptimisticFavourite(
+      isFavourite: isFavourite,
+      onChanged: onChanged,
+      builder: (context, {required isFavourite, required onPressed}) {
+        final icon = Icon(
+          isFavourite ? Icons.favorite : Icons.favorite_border,
+          color: isFavourite ? AppColors.favorite : AppColors.makara,
+          size: 32,
+        );
 
-    final onChanged = widget.onChanged;
-    if (onChanged == null) {
-      return Padding(padding: const EdgeInsets.all(8), child: icon);
-    }
-    // Same footprint as the indicator (32 + 2 * 8) so the title does not
-    // move. Standard density: a compact one (desktop, web) would shrink the
-    // padding.
-    return IconButton(
-      onPressed: () => _onPressed(onChanged),
-      icon: icon,
-      tooltip: isFavourite
-          ? context.l10n.removeFromFavourites
-          : context.l10n.addToFavourites,
-      iconSize: 32,
-      padding: const EdgeInsets.all(8),
-      constraints: const BoxConstraints(),
-      visualDensity: VisualDensity.standard,
+        if (onPressed == null) {
+          return Padding(padding: const EdgeInsets.all(8), child: icon);
+        }
+        // Same footprint as the indicator (32 + 2 * 8) so the title does not
+        // move. Standard density: a compact one (desktop, web) would shrink
+        // the padding.
+        return IconButton(
+          onPressed: onPressed,
+          icon: icon,
+          tooltip: isFavourite
+              ? context.l10n.removeFromFavourites
+              : context.l10n.addToFavourites,
+          iconSize: 32,
+          padding: const EdgeInsets.all(8),
+          constraints: const BoxConstraints(),
+          visualDensity: VisualDensity.standard,
+        );
+      },
     );
   }
 }
