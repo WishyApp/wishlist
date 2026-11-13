@@ -75,7 +75,7 @@ const EN = {
   finalTitle: "No more duplicates.",
   finalPromise: "Free · no ads · your data isn't sold",
   madeBy: "made by Raphaël & Tanguy",
-  legalLabel: "Legal links",
+  legalLabel: "Useful links",
   privacy: "Privacy (in French)",
   terms: "Terms of use (in French)",
   support: "Help (in French)",
