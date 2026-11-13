@@ -161,6 +161,8 @@
   "paste": "Coller",
   "linkNotValid": "Le lien n'est pas valide !",
   "iWantToGiveIt": "Je veux l'offrir",
+  "addToFavourites": "Ajouter aux favoris",
+  "removeFromFavourites": "Retirer des favoris",
   "cancelBooking": "Annuler ma réservation",
   "modifyBooking": "Modifier ma réservation",
   "modifyCompletedQuantity": "Modifier la quantité complétée",

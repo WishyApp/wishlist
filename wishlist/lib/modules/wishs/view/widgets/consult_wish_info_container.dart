@@ -50,15 +50,23 @@ class ConsultWishInfoContainer extends ConsumerWidget {
   /// réservation, marquer comme reçu) sont masquées.
   final int? ownerReceivedQuantity;
 
-  Future<void> _onFavouriteTap(BuildContext context, WidgetRef ref) async {
+  /// Returns false when the change failed (the error is already shown), so
+  /// the heart can roll back its optimistic value.
+  Future<bool> _onFavouriteChanged(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool isFavourite,
+  }) async {
     try {
       await ref
           .read(wishMutationsProvider.notifier)
-          .update(wish.copyWith(isFavourite: !wish.isFavourite));
+          .setFavourite(wish.id, isFavourite: isFavourite);
+      return true;
     } catch (e, stackTrace) {
       if (context.mounted) {
         showGenericError(context, error: e, stackTrace: stackTrace);
       }
+      return false;
     }
   }
 
@@ -348,8 +356,12 @@ class ConsultWishInfoContainer extends ConsumerWidget {
                   if (wish.isFavourite || canToggleFavourite)
                     _FavouriteHeart(
                       isFavourite: wish.isFavourite,
-                      onTap: canToggleFavourite
-                          ? () => _onFavouriteTap(context, ref)
+                      onChanged: canToggleFavourite
+                          ? ({required isFavourite}) => _onFavouriteChanged(
+                                context,
+                                ref,
+                                isFavourite: isFavourite,
+                              )
                           : null,
                     ),
                 ],
@@ -440,33 +452,86 @@ class ConsultWishInfoContainer extends ConsumerWidget {
   }
 }
 
-class _FavouriteHeart extends StatelessWidget {
-  const _FavouriteHeart({required this.isFavourite, this.onTap});
+class _FavouriteHeart extends StatefulWidget {
+  const _FavouriteHeart({required this.isFavourite, this.onChanged});
 
   final bool isFavourite;
 
-  /// Null where the heart is a plain indicator (a friend's wish).
-  final VoidCallback? onTap;
+  /// Null where the heart is a plain indicator (a friend's wish). Resolves to
+  /// false when the change failed.
+  final Future<bool> Function({required bool isFavourite})? onChanged;
+
+  @override
+  State<_FavouriteHeart> createState() => _FavouriteHeartState();
+}
+
+class _FavouriteHeartState extends State<_FavouriteHeart> {
+  /// Value shown until the realtime stream confirms it, so the heart reacts
+  /// on tap instead of waiting for the round trip.
+  bool? _optimisticValue;
+  bool _isSaving = false;
+
+  bool get _isFavourite => _optimisticValue ?? widget.isFavourite;
+
+  @override
+  void didUpdateWidget(_FavouriteHeart oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isFavourite == _optimisticValue) {
+      _optimisticValue = null;
+    }
+  }
+
+  Future<void> _onPressed(
+    Future<bool> Function({required bool isFavourite}) onChanged,
+  ) async {
+    // One request at a time: a tap computed on a value not yet saved would
+    // be lost or reverse the previous one.
+    if (_isSaving) {
+      return;
+    }
+    final target = !_isFavourite;
+    setState(() {
+      _optimisticValue = target;
+      _isSaving = true;
+    });
+    final succeeded = await onChanged(isFavourite: target);
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _isSaving = false;
+      if (!succeeded) {
+        _optimisticValue = null;
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    final isFavourite = _isFavourite;
     final icon = Icon(
       isFavourite ? Icons.favorite : Icons.favorite_border,
       color: isFavourite ? AppColors.favorite : AppColors.makara,
       size: 32,
     );
 
-    final onTap = this.onTap;
-    if (onTap == null) {
+    final onChanged = widget.onChanged;
+    if (onChanged == null) {
       return Padding(padding: const EdgeInsets.all(8), child: icon);
     }
-    // Same footprint as the indicator (32 + 2 * 8) so the title does not move.
+    // Same footprint as the indicator (32 + 2 * 8) so the title does not
+    // move. Standard density: a compact one (desktop, web) would shrink the
+    // padding.
     return IconButton(
-      onPressed: onTap,
+      onPressed: () => _onPressed(onChanged),
       icon: icon,
+      tooltip: isFavourite
+          ? context.l10n.removeFromFavourites
+          : context.l10n.addToFavourites,
       iconSize: 32,
       padding: const EdgeInsets.all(8),
       constraints: const BoxConstraints(),
+      visualDensity: VisualDensity.standard,
     );
   }
 }

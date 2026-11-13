@@ -194,6 +194,32 @@ class SupabaseWishRepository implements WishRepository {
   }
 
   @override
+  Future<void> updateWishFavourite({
+    required int wishId,
+    required bool isFavourite,
+    required String updatedBy,
+    required DateTime updatedAt,
+  }) async {
+    return executeSafely(
+      () async {
+        // select + single: an update the RLS filters out matches no row and
+        // must fail instead of passing silently.
+        await _client
+            .from(_wishsTableName)
+            .update({
+              'is_favourite': isFavourite,
+              'updated_by': updatedBy,
+              'updated_at': updatedAt.toIso8601String(),
+            })
+            .eq('id', wishId)
+            .select('id')
+            .single();
+      },
+      errorMessage: 'Failed to update wish favourite',
+    );
+  }
+
+  @override
   Future<void> deleteWish(int wishId) async {
     return executeSafely(
       () async {

@@ -161,6 +161,43 @@ void main() {
     });
   });
 
+  group('WishService.setFavourite', () {
+    test('writes only the favourite, stamped with the current user', () async {
+      final repository = MockWishRepository();
+      final userService = MockUserService();
+      when(userService.getCurrentUserId).thenReturn('user-1');
+      when(
+        () => repository.updateWishFavourite(
+          wishId: any(named: 'wishId'),
+          isFavourite: any(named: 'isFavourite'),
+          updatedBy: any(named: 'updatedBy'),
+          updatedAt: any(named: 'updatedAt'),
+        ),
+      ).thenAnswer((_) async {});
+      final container = ProviderContainer(
+        overrides: [
+          userServiceProvider.overrideWithValue(userService),
+          wishRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container
+          .read(wishServiceProvider)
+          .setFavourite(7, isFavourite: true);
+
+      verify(
+        () => repository.updateWishFavourite(
+          wishId: 7,
+          isFavourite: true,
+          updatedBy: 'user-1',
+          updatedAt: any(named: 'updatedAt'),
+        ),
+      ).called(1);
+      verifyNever(() => repository.updateWish(any()));
+    });
+  });
+
   group('WishService updated_by on image updates', () {
     late MockWishRepository repository;
     late WishService service;

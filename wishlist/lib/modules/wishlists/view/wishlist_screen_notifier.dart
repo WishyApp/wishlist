@@ -247,8 +247,9 @@ class WishlistScreenNotifier extends _$WishlistScreenNotifier {
       });
 
   Future<void> toggleFavorite(Wish wish) async {
-    final updatedWish = wish.copyWith(isFavourite: !wish.isFavourite);
-    await ref.read(wishMutationsProvider.notifier).update(updatedWish);
+    await ref
+        .read(wishMutationsProvider.notifier)
+        .setFavourite(wish.id, isFavourite: !wish.isFavourite);
   }
 
   Future<void> refreshData() async {

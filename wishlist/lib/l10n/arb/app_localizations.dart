@@ -962,6 +962,18 @@ abstract class AppLocalizations {
   /// **'Je veux l\'offrir'**
   String get iWantToGiveIt;
 
+  /// No description provided for @addToFavourites.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter aux favoris'**
+  String get addToFavourites;
+
+  /// No description provided for @removeFromFavourites.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer des favoris'**
+  String get removeFromFavourites;
+
   /// No description provided for @cancelBooking.
   ///
   /// In fr, this message translates to:
