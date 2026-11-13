@@ -1,7 +1,8 @@
 import 'package:flutter/widgets.dart';
 
 /// Saves the new favourite value. Resolves to false when the change failed
-/// (the error is already shown), so the heart rolls back.
+/// (the error is already shown), so the heart rolls back. It should not
+/// throw: a throw also rolls back, and is reported as an unexpected error.
 typedef FavouriteChanged = Future<bool> Function({required bool isFavourite});
 
 /// Shows a favourite value that flips on tap instead of waiting for the
@@ -63,6 +64,17 @@ class _OptimisticFavouriteState extends State<OptimisticFavourite> {
     var succeeded = false;
     try {
       succeeded = await onChanged(isFavourite: target);
+    } catch (error, stackTrace) {
+      // Nobody awaits onPressed: rethrowing would make it an unhandled
+      // async error. Reported like a build error (Sentry included).
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'wishlist',
+          context: ErrorDescription('while saving a favourite'),
+        ),
+      );
     } finally {
       if (mounted) {
         setState(() {

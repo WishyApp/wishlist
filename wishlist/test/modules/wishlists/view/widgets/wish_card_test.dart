@@ -127,6 +127,43 @@ void main() {
       expect(find.byIcon(Icons.favorite), findsNothing);
     });
 
+    testWidgets('a throwing save rolls back and reports the error',
+        (tester) async {
+      await pumpCard(
+        tester,
+        isFavourite: false,
+        onSave: () => Future.error(StateError('boom')),
+      );
+
+      await tester.tap(find.byIcon(Icons.favorite_border));
+      await tester.pump();
+      await tester.pump();
+
+      expect(tester.takeException(), isA<StateError>());
+      expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+
+      // Not locked: the next tap saves again.
+      await tester.tap(find.byIcon(Icons.favorite_border));
+      await tester.pump();
+      await tester.pump();
+      expect(calls, [true, true]);
+      expect(tester.takeException(), isA<StateError>());
+    });
+
+    testWidgets("the owner's heart is labelled for screen readers",
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpCard(tester, isFavourite: false);
+
+      expect(find.bySemanticsLabel('Ajouter aux favoris'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.favorite_border));
+      await tester.pump();
+
+      expect(find.bySemanticsLabel('Retirer des favoris'), findsOneWidget);
+      semantics.dispose();
+    });
+
     testWidgets("a friend's favourite heart cannot be tapped", (tester) async {
       await pumpCard(tester, isFavourite: true, isMyWishlist: false);
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_stats_card.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/theme/colors.dart';
@@ -402,21 +403,30 @@ class _FavoriteIconButton extends StatelessWidget {
       isFavourite: isFavourite,
       onChanged: onChanged,
       builder: (context, {required isFavourite, required onPressed}) =>
-          Material(
-        color: Colors.transparent,
-        shape: const CircleBorder(),
-        clipBehavior: Clip.hardEdge,
-        child: InkWell(
-          onTap: onPressed,
-          customBorder: const CircleBorder(),
-          child: Container(
-            width: 32,
-            height: 32,
-            alignment: Alignment.center,
-            child: Icon(
-              isFavourite ? Icons.favorite : Icons.favorite_border,
-              color: isFavourite ? AppColors.favorite : AppColors.makara,
-              size: 20,
+          Semantics(
+        // Same labels as the detail heart. No tooltip: a long press on the
+        // card enters selection mode.
+        label: onPressed == null
+            ? null
+            : isFavourite
+                ? context.l10n.removeFromFavourites
+                : context.l10n.addToFavourites,
+        child: Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.hardEdge,
+          child: InkWell(
+            onTap: onPressed,
+            customBorder: const CircleBorder(),
+            child: Container(
+              width: 32,
+              height: 32,
+              alignment: Alignment.center,
+              child: Icon(
+                isFavourite ? Icons.favorite : Icons.favorite_border,
+                color: isFavourite ? AppColors.favorite : AppColors.makara,
+                size: 20,
+              ),
             ),
           ),
         ),
