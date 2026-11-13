@@ -15,7 +15,7 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 - Un double tap rapide sur le cœur d'une carte de wish n'est plus perdu : le cœur change tout de suite et ignore les taps pendant l'enregistrement
 - Les listes gardent leur position de défilement après l'animation d'arrivée
 - **Ajout d'ami** : les résultats restent affichés pendant que la recherche se met à jour, et fermer la fenêtre pendant une recherche ne provoque plus d'erreur
-- **Android** : « Continuer avec Google » explique qu'il faut un compte Google sur l'appareil, au lieu d'une erreur générique
+- **Connexion Google** : quand elle n'aboutit pas sur Android, un message court invite à ajouter un compte Google au téléphone ou à utiliser son email, au lieu d'une erreur générique. Le message « besoin de Safari » sur iPhone est raccourci lui aussi
 
 ### Technique
 
