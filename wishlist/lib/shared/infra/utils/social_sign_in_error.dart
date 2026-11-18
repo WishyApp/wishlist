@@ -18,9 +18,10 @@ bool isSafariUnavailable(Object? error) =>
 /// Whether Android found no Google account to sign in with: none added on the
 /// device, or none chosen in Credential Manager (WISHY-8, seen on a Pixel 8
 /// Pro). A misconfigured Android OAuth client (SHA-1 of the Play signing key,
-/// wrong serverClientId) raises the same exception, and with the button flow
-/// Android may offer to add an account rather than fail: so it stays reported
-/// as an error, and the message does not blame the phone.
+/// wrong serverClientId) raises the same exception: the client was checked
+/// for Play-signed builds, so it is reported as a warning, still visible if
+/// it spreads. With the button flow Android may offer to add an account
+/// rather than fail, so the message does not blame the phone.
 ///
 /// Only the text tells this case apart: Credential Manager's
 /// `NoCredentialException` reaches Dart as `unknownError`, the plugin
