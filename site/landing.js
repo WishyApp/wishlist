@@ -76,8 +76,8 @@ const EN = {
   finalPromise: "Free · no ads · your data isn't sold",
   madeBy: "made by Raphaël & Tanguy",
   legalLabel: "Useful links",
-  privacy: "Privacy (in French)",
-  terms: "Terms of use (in French)",
+  privacy: "Privacy",
+  terms: "Terms of use",
   support: "Help",
 };
 
@@ -105,6 +105,13 @@ function applyLang(lang) {
     const fr = remember(element, "frHtml", element.innerHTML);
     const en = EN[element.dataset.i18nHtml];
     element.innerHTML = isEn && en ? en : fr;
+  });
+
+  // Liens vers une page qui existe en anglais : data-href-en donne l'adresse.
+  document.querySelectorAll("[data-href-en]").forEach((element) => {
+    const frHref = remember(element, "frHref", element.getAttribute("href"));
+    element.setAttribute("href", isEn ? element.dataset.hrefEn : frHref);
+    element.setAttribute("hreflang", lang);
   });
 
   document.querySelectorAll("[data-i18n-attr]").forEach((element) => {

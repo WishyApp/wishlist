@@ -34,11 +34,11 @@ const EN = {
     "On the product page, tap the Share button of your browser or app, then choose Wishy. A new wish opens with the link (or the image) already filled in.",
   deleteTitle: "Delete my account",
   deleteText:
-    'In the app: Settings, then “Delete my account”. Without the app, or to find out what gets deleted, everything is explained in the <a href="/confidentialite#suppression-compte">privacy policy</a> (in French).',
+    'In the app: Settings, then “Delete my account”. Without the app, or to find out what gets deleted, everything is explained in the <a href="/privacy#suppression-compte">privacy policy</a>.',
   madeBy: "Wishy · made by Raphaël &amp; Tanguy",
   footerNav: "Useful links",
-  privacy: "Privacy (in French)",
-  terms: "Terms of use (in French)",
+  privacy: "Privacy",
+  terms: "Terms of use",
 };
 
 (function () {
@@ -57,6 +57,9 @@ const EN = {
     if (text) {
       element.innerHTML = text;
     }
+  });
+  document.querySelectorAll("[data-href-en]").forEach((element) => {
+    element.setAttribute("href", element.dataset.hrefEn);
   });
   document.querySelectorAll("[data-i18n-label]").forEach((element) => {
     const label = EN[element.dataset.i18nLabel];
