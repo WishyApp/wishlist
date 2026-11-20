@@ -6,6 +6,11 @@
 		<string>$(CUSTOM_GROUP_ID)</string>
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
+		<key>CFBundleLocalizations</key>
+		<array>
+			<string>fr</string>
+			<string>en</string>
+		</array>
 		<key>CFBundleDisplayName</key>
 		<string>Wishy</string>
 		<key>CFBundleExecutable</key>
