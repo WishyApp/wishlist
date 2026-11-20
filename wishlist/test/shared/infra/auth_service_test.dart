@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,7 @@ import 'package:wishlist/app/config/config.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/auth_service.dart';
 import 'package:wishlist/shared/infra/social_sign_in_client.dart';
+import 'package:wishlist/shared/infra/utils/auth_user_message_key.dart';
 
 import '../../fixtures/mock_supabase.dart';
 
@@ -306,6 +309,166 @@ void main() {
       await expectLater(
         service.signInWithApple(),
         throwsA(isA<AuthApiException>()),
+      );
+    });
+  });
+
+  group('AuthService.signIn', () {
+    void stubInvokeData(Object? data) {
+      when(
+        () => functions.invoke(any(), body: any(named: 'body')),
+      ).thenAnswer((_) async => FunctionResponse(status: 200, data: data));
+    }
+
+    void stubInvokeError(Object error) {
+      when(
+        () => functions.invoke(any(), body: any(named: 'body')),
+      ).thenThrow(error);
+    }
+
+    setUp(() {
+      when(
+        () => auth.setSession(any(), accessToken: any(named: 'accessToken')),
+      ).thenAnswer((_) async => AuthResponse());
+    });
+
+    test('signs in an email identifier directly, without the function',
+        () async {
+      when(
+        () => auth.signInWithPassword(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ),
+      ).thenAnswer((_) async => AuthResponse());
+
+      await service.signIn(identifier: 'me@example.com', password: 'pwd');
+
+      verify(
+        () => auth.signInWithPassword(email: 'me@example.com', password: 'pwd'),
+      ).called(1);
+      verifyNever(() => functions.invoke(any(), body: any(named: 'body')));
+    });
+
+    test('signs in a pseudo through the function and sets the session',
+        () async {
+      stubInvokeData({'access_token': 'access', 'refresh_token': 'refresh'});
+
+      await service.signIn(identifier: 'alice', password: 'pwd');
+
+      verify(
+        () => functions.invoke(
+          'sign-in-with-pseudo',
+          body: {'pseudo': 'alice', 'password': 'pwd'},
+        ),
+      ).called(1);
+      verify(() => auth.setSession('refresh', accessToken: 'access')).called(1);
+      verifyNever(
+        () => auth.signInWithPassword(
+          email: any(named: 'email'),
+          password: any(named: 'password'),
+        ),
+      );
+    });
+
+    test('passes the pseudo as given by the caller', () async {
+      stubInvokeData({'access_token': 'access', 'refresh_token': 'refresh'});
+
+      await service.signIn(identifier: ' alice ', password: 'pwd');
+
+      verify(
+        () => functions.invoke(
+          'sign-in-with-pseudo',
+          body: {'pseudo': ' alice ', 'password': 'pwd'},
+        ),
+      ).called(1);
+    });
+
+    test('maps a 400 invalid_credentials to an invalid-credentials error',
+        () async {
+      stubInvokeError(
+        const FunctionException(
+          status: 400,
+          details: {
+            'code': 'invalid_credentials',
+            'message': 'Invalid login credentials',
+          },
+        ),
+      );
+
+      await expectLater(
+        service.signIn(identifier: 'alice', password: 'bad'),
+        throwsA(
+          isA<AuthException>()
+              .having((e) => e.statusCode, 'statusCode', '400')
+              .having((e) => e.code, 'code', 'invalid_credentials')
+              .having((e) => e.message, 'message', 'Invalid login credentials')
+              .having(isInvalidCredentialsException, 'invalid', isTrue),
+        ),
+      );
+      verifyNever(
+        () => auth.setSession(any(), accessToken: any(named: 'accessToken')),
+      );
+    });
+
+    for (final status in [401, 404, 429, 500, 502, 546]) {
+      test('turns a $status into a retryable error without status', () async {
+        stubInvokeError(
+          FunctionException(
+            status: status,
+            details: const {'code': 'some_code', 'message': 'Some message'},
+          ),
+        );
+
+        await expectLater(
+          service.signIn(identifier: 'alice', password: 'pwd'),
+          throwsA(
+            isA<AuthRetryableFetchException>()
+                .having((e) => e.statusCode, 'statusCode', isNull),
+          ),
+        );
+      });
+    }
+
+    test('tolerates 400 error details that are not a map', () async {
+      stubInvokeError(
+        const FunctionException(status: 400, details: 'Bad request'),
+      );
+
+      await expectLater(
+        service.signIn(identifier: 'alice', password: 'pwd'),
+        throwsA(
+          isA<AuthException>()
+              .having((e) => e.statusCode, 'statusCode', '400')
+              .having((e) => e.code, 'code', isNull),
+        ),
+      );
+    });
+
+    test('turns a network error into a retryable error without status',
+        () async {
+      stubInvokeError(const SocketException('Failed host lookup'));
+
+      await expectLater(
+        service.signIn(identifier: 'alice', password: 'pwd'),
+        throwsA(
+          isA<AuthRetryableFetchException>()
+              .having((e) => e.statusCode, 'statusCode', isNull),
+        ),
+      );
+    });
+
+    test('fails when the response has no tokens', () async {
+      stubInvokeData({'access_token': 'access'});
+
+      await expectLater(
+        service.signIn(identifier: 'alice', password: 'pwd'),
+        throwsA(
+          isA<AuthException>()
+              .having((e) => e.statusCode, 'statusCode', isNull),
+        ),
+      );
+      verifyNever(
+        () => auth.setSession(any(), accessToken: any(named: 'accessToken')),
       );
     });
   });

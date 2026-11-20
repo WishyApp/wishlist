@@ -104,44 +104,58 @@ class AuthService {
     required String identifier,
     required String password,
   }) async {
-    final isEmail = EmailValidator.validate(identifier);
-    final email =
-        isEmail ? identifier : await _resolveEmailFromPseudo(identifier);
-
-    await _auth.signInWithPassword(email: email, password: password);
+    if (EmailValidator.validate(identifier)) {
+      await _auth.signInWithPassword(email: identifier, password: password);
+      return;
+    }
+    await _signInWithPseudo(identifier, password);
   }
 
-  Future<String> _resolveEmailFromPseudo(String pseudo) async {
-    String? email;
+  /// The email is resolved server-side by an Edge Function, which only returns
+  /// the session tokens: the email of a pseudo never reaches the client.
+  ///
+  /// Every failure is an [AuthException], as for `signInWithPassword`, so the
+  /// sign-in screen handles both identifiers the same way.
+  Future<void> _signInWithPseudo(String pseudo, String password) async {
+    final FunctionResponse response;
     try {
-      email = await supabase.rpc<String?>(
-        'get_email_by_pseudo',
-        params: {'p_pseudo': pseudo},
+      response = await _functions.invoke(
+        'sign-in-with-pseudo',
+        body: {'pseudo': pseudo, 'password': password},
       );
-    } on PostgrestException catch (e) {
-      // PGRST202: the function does not exist yet on a database that has not
-      // received its migration.
-      if (e.code != 'PGRST202') {
-        rethrow;
+    } on FunctionException catch (e) {
+      // Only a 400 is about what the user typed (wrong credentials, invalid
+      // input). Anything else (rate limit, function down or missing, server
+      // error) gets no status, so the screen shows its generic error instead
+      // of nothing or a misleading wrong-credentials message.
+      if (e.status != 400) {
+        throw AuthRetryableFetchException(
+          message: 'Sign-in function failed with status ${e.status}',
+        );
       }
-      email = await _resolveEmailFromPseudoThroughView(pseudo);
+      final details = e.details;
+      final message = details is Map ? details['message'] : null;
+      final code = details is Map ? details['code'] : null;
+      throw AuthException(
+        message is String ? message : 'Sign-in failed',
+        statusCode: '${e.status}',
+        code: code is String ? code : null,
+      );
+    } on AuthException {
+      rethrow;
+    } catch (e) {
+      // Network failure or timeout: no status code, so the screen shows its
+      // generic error instead of a wrong-credentials message.
+      throw AuthRetryableFetchException(message: 'Sign-in request failed: $e');
     }
 
-    if (email == null) {
-      throw const AuthException('User not found', statusCode: '404');
+    final data = response.data;
+    final accessToken = data is Map ? data['access_token'] : null;
+    final refreshToken = data is Map ? data['refresh_token'] : null;
+    if (accessToken is! String || refreshToken is! String) {
+      throw const AuthException('Sign-in response has no session');
     }
-
-    return email;
-  }
-
-  Future<String?> _resolveEmailFromPseudoThroughView(String pseudo) async {
-    final response = await supabase
-        .from('users_profiles')
-        .select('user->>email')
-        .eq('profile->>pseudo', pseudo)
-        .maybeSingle();
-
-    return response?['email'] as String?;
+    await _auth.setSession(refreshToken, accessToken: accessToken);
   }
 
   Future<void> signUp({required String email, required String password}) async {
