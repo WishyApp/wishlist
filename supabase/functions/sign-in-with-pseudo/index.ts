@@ -55,7 +55,7 @@ Deno.serve(async (req)=>{
     const supabaseAdmin = createClient(supabaseUrl, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', {
       auth: authOptions
     });
-    // Exact match, same semantics as get_email_by_pseudo.
+    // Exact match, same semantics as the former get_email_by_pseudo SQL function.
     const { data: profile, error: profileError } = await supabaseAdmin.from('profiles').select('id').eq('pseudo', pseudo).maybeSingle();
     if (profileError) {
       console.error('Error resolving pseudo:', profileError.code);
