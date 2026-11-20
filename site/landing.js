@@ -78,7 +78,7 @@ const EN = {
   legalLabel: "Useful links",
   privacy: "Privacy (in French)",
   terms: "Terms of use (in French)",
-  support: "Help (in French)",
+  support: "Help",
 };
 
 const STORE_LABELS = {
