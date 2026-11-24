@@ -167,7 +167,7 @@ La migration `20261030100001_user_card_states` crée le job pg_cron `purge-user-
 
 ## Purge des journaux d'authentification
 
-La migration `20261124100000_purge_auth_audit_log` crée le job pg_cron `purge-auth-audit-log` (chaque nuit à 03:41 UTC), qui supprime les lignes de `auth.audit_log_entries` de plus de 90 jours. Supabase Auth y écrit chaque événement de compte (connexion, rafraîchissement de jeton, réinitialisation...) avec l'adresse IP, sans jamais les effacer, même à la suppression du compte. La politique de confidentialité promet 90 jours au plus : changer la durée dans `public.purge_auth_audit_log()` impose de changer `site/confidentialite.html` et `site/privacy.html`. Comme pour la purge des cartes, désactiver pg_cron depuis le dashboard supprime ce job.
+La migration `20261124110000_purge_auth_audit_log` crée le job pg_cron `purge-auth-audit-log` (chaque nuit à 03:41 UTC), qui supprime les lignes de `auth.audit_log_entries` de plus de 90 jours. Supabase Auth y écrit chaque événement de compte (connexion, rafraîchissement de jeton, réinitialisation...) avec l'adresse IP, sans jamais les effacer, même à la suppression du compte. La politique de confidentialité promet 90 jours au plus : changer la durée dans `public.purge_auth_audit_log()` impose de changer `site/confidentialite.html` et `site/privacy.html`. Comme pour la purge des cartes, désactiver pg_cron depuis le dashboard supprime ce job.
 
 ## Tester en local
 

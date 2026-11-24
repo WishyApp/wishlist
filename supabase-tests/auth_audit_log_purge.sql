@@ -1,5 +1,5 @@
 -- Purge of auth.audit_log_entries after 90 days
--- (20261124100000_purge_auth_audit_log).
+-- (20261124110000_purge_auth_audit_log).
 --
 -- Runs after all migrations, as postgres, in a transaction rolled back at the
 -- end. Any unexpected result raises an error.
