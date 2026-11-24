@@ -12,6 +12,7 @@ import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/auth_service.dart';
 import 'package:wishlist/shared/infra/social_sign_in_client.dart';
 import 'package:wishlist/shared/infra/utils/auth_user_message_key.dart';
+import 'package:wishlist/shared/infra/utils/network_error.dart';
 
 import '../../fixtures/mock_supabase.dart';
 
@@ -410,8 +411,8 @@ void main() {
       );
     });
 
-    for (final status in [401, 404, 429, 500, 502, 546]) {
-      test('turns a $status into a retryable error without status', () async {
+    for (final status in [401, 404, 429]) {
+      test('keeps the status and code of a $status', () async {
         stubInvokeError(
           FunctionException(
             status: status,
@@ -422,12 +423,60 @@ void main() {
         await expectLater(
           service.signIn(identifier: 'alice', password: 'pwd'),
           throwsA(
-            isA<AuthRetryableFetchException>()
-                .having((e) => e.statusCode, 'statusCode', isNull),
+            isA<AuthApiException>()
+                .having((e) => e.statusCode, 'statusCode', '$status')
+                .having((e) => e.code, 'code', 'some_code')
+                .having(isNetworkError, 'network error', isFalse)
+                .having(isInvalidCredentialsException, 'invalid', isFalse),
           ),
         );
       });
     }
+
+    for (final status in [500, 502, 546]) {
+      test('turns a $status into a retryable error with its status', () async {
+        stubInvokeError(
+          FunctionException(
+            status: status,
+            details: const {
+              'code': 'unexpected_failure',
+              'message': 'Sign-in failed',
+            },
+          ),
+        );
+
+        await expectLater(
+          service.signIn(identifier: 'alice', password: 'pwd'),
+          throwsA(
+            isA<AuthRetryableFetchException>()
+                .having((e) => e.statusCode, 'statusCode', '$status')
+                .having(isNetworkError, 'network error', isFalse),
+          ),
+        );
+      });
+    }
+
+    test('keeps the status of an error without details', () async {
+      stubInvokeError(const FunctionException(status: 404));
+
+      await expectLater(
+        service.signIn(identifier: 'alice', password: 'pwd'),
+        throwsA(
+          isA<AuthApiException>()
+              .having((e) => e.statusCode, 'statusCode', '404')
+              .having((e) => e.code, 'code', isNull),
+        ),
+      );
+    });
+
+    test('lets an unexpected error through', () async {
+      stubInvokeError(StateError('bug'));
+
+      await expectLater(
+        service.signIn(identifier: 'alice', password: 'pwd'),
+        throwsA(isA<StateError>()),
+      );
+    });
 
     test('tolerates 400 error details that are not a map', () async {
       stubInvokeError(
@@ -452,7 +501,8 @@ void main() {
         service.signIn(identifier: 'alice', password: 'pwd'),
         throwsA(
           isA<AuthRetryableFetchException>()
-              .having((e) => e.statusCode, 'statusCode', isNull),
+              .having((e) => e.statusCode, 'statusCode', isNull)
+              .having(isNetworkError, 'network error', isTrue),
         ),
       );
     });

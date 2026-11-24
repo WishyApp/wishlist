@@ -15,6 +15,7 @@ import 'package:wishlist/shared/infra/non_null_extensions/go_true_client_non_nul
 import 'package:wishlist/shared/infra/social_sign_in_client.dart';
 import 'package:wishlist/shared/infra/user_auth_providers_extension.dart';
 import 'package:wishlist/shared/infra/utils/auth_user_message_key.dart';
+import 'package:wishlist/shared/infra/utils/network_error.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 
 class AuthService {
@@ -114,8 +115,9 @@ class AuthService {
   /// The email is resolved server-side by an Edge Function, which only returns
   /// the session tokens: the email of a pseudo never reaches the client.
   ///
-  /// Every failure is an [AuthException], as for `signInWithPassword`, so the
-  /// sign-in screen handles both identifiers the same way.
+  /// Every expected failure is an [AuthException], as for
+  /// `signInWithPassword`, so the sign-in screen handles both identifiers the
+  /// same way. An unexpected error (a bug) is rethrown as is.
   Future<void> _signInWithPseudo(String pseudo, String password) async {
     final FunctionResponse response;
     try {
@@ -124,28 +126,34 @@ class AuthService {
         body: {'pseudo': pseudo, 'password': password},
       );
     } on FunctionException catch (e) {
-      // Only a 400 is about what the user typed (wrong credentials, invalid
-      // input). Anything else (rate limit, function down or missing, server
-      // error) gets no status, so the screen shows its generic error instead
-      // of nothing or a misleading wrong-credentials message.
-      if (e.status != 400) {
-        throw AuthRetryableFetchException(
-          message: 'Sign-in function failed with status ${e.status}',
-        );
-      }
+      // A 400 is about what the user typed (wrong credentials, invalid
+      // input). The other statuses keep their code, so the sign-in screen
+      // tells them from a network failure and reports the unexpected ones:
+      // 5xx as retryable like GoTrue's own, 4xx (429 rate limit, 404 function
+      // missing, 401 key refused by the gateway) as API errors.
       final details = e.details;
       final message = details is Map ? details['message'] : null;
       final code = details is Map ? details['code'] : null;
-      throw AuthException(
-        message is String ? message : 'Sign-in failed',
+      final text = message is String
+          ? message
+          : 'Sign-in function failed with status ${e.status}';
+      if (e.status >= 500) {
+        throw AuthRetryableFetchException(
+          message: text,
+          statusCode: '${e.status}',
+        );
+      }
+      throw AuthApiException(
+        text,
         statusCode: '${e.status}',
         code: code is String ? code : null,
       );
-    } on AuthException {
-      rethrow;
     } catch (e) {
       // Network failure or timeout: no status code, so the screen shows its
-      // generic error instead of a wrong-credentials message.
+      // network error. Anything else (a bug) propagates as is.
+      if (!isNetworkError(e)) {
+        rethrow;
+      }
       throw AuthRetryableFetchException(message: 'Sign-in request failed: $e');
     }
 

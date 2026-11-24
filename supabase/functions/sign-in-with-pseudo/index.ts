@@ -51,6 +51,17 @@ Deno.serve(async (req)=>{
       return errorResponse(validationFailedResponse(parsed.message));
     }
     const { pseudo, password } = parsed.value;
+    // With a secret key, the end-user IP is forwarded so Auth rate-limits per
+    // user instead of per Edge Function IP
+    // (https://supabase.com/docs/guides/auth/rate-limits, "IP address
+    // forwarding": legacy anon/service_role keys are not supported). Without
+    // it, every pseudo sign-in would share one rate limit: refuse instead of
+    // degrading silently, before touching the database.
+    const secretKey = Deno.env.get('SB_SECRET_KEY');
+    if (!secretKey) {
+      console.error('SB_SECRET_KEY is missing: pseudo sign-in is disabled');
+      return errorResponse(errorToResponse(null));
+    }
     const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
     const supabaseAdmin = createClient(supabaseUrl, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', {
       auth: authOptions
@@ -73,28 +84,19 @@ Deno.serve(async (req)=>{
     if (!email) {
       return errorResponse(invalidCredentialsResponse());
     }
-    // Second client, only used to sign in. With a secret key, the end-user IP
-    // is forwarded so Auth rate-limits per user instead of per Edge Function IP
-    // (https://supabase.com/docs/guides/auth/rate-limits, "IP address
-    // forwarding": legacy anon/service_role keys are not supported).
-    const secretKey = Deno.env.get('SB_SECRET_KEY');
+    // Second client, only used to sign in.
     const ip = clientIp(req.headers);
-    let signInClient;
-    if (secretKey) {
-      signInClient = createClient(supabaseUrl, secretKey, {
-        auth: authOptions,
-        global: ip ? {
-          headers: {
-            'sb-forwarded-for': ip
-          }
-        } : undefined
-      });
-    } else {
-      console.warn('IP forwarding disabled: SB_SECRET_KEY is missing, Auth rate limits apply to the Edge Function IP');
-      signInClient = createClient(supabaseUrl, Deno.env.get('SUPABASE_ANON_KEY') ?? '', {
-        auth: authOptions
-      });
+    if (!ip) {
+      console.error('No cf-connecting-ip header: Auth rate limits apply to the Edge Function IP');
     }
+    const signInClient = createClient(supabaseUrl, secretKey, {
+      auth: authOptions,
+      global: ip ? {
+        headers: {
+          'sb-forwarded-for': ip
+        }
+      } : undefined
+    });
     const { data, error } = await signInClient.auth.signInWithPassword({
       email,
       password
