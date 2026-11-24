@@ -155,16 +155,29 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               l10n.invalidLoginCredentials,
               type: SnackBarType.error,
             );
-          case 404:
-            showAppSnackBar(
+          default:
+            // Rate limit, server error, sign-in function missing (404) or
+            // refused (401): never a wrong password. A rate limit is expected,
+            // the others are reported.
+            showGenericError(
               context,
-              l10n.invalidLoginCredentials,
-              type: SnackBarType.error,
+              error: authException,
+              reportToSentry: statusCode != '429',
             );
         }
       } else {
-        showGenericError(context);
+        // Network error message when it is one, reported otherwise
+        showGenericError(context, error: authException);
       }
+    }
+  }
+
+  void _onUnexpectedError(Object error, StackTrace stackTrace) {
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+      });
+      showGenericError(context, error: error, stackTrace: stackTrace);
     }
   }
 
@@ -193,6 +206,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       }
     } on AuthException catch (authException) {
       onError(authException);
+    } catch (e, stackTrace) {
+      _onUnexpectedError(e, stackTrace);
     }
   }
 
