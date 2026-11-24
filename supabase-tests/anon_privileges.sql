@@ -115,10 +115,15 @@ BEGIN
     RAISE EXCEPTION 'FAIL anon can execute % public function(s) other than get_app_version_policy(text)', n;
   END IF;
 
-  -- Pseudo sign-in goes through the sign-in-with-pseudo Edge Function: no
-  -- function may map a pseudo to its email any more.
-  IF to_regprocedure('public.get_email_by_pseudo(text)') IS NOT NULL THEN
-    RAISE EXCEPTION 'FAIL get_email_by_pseudo(text) still exists';
+  -- Pseudo sign-in goes through the sign-in-with-pseudo Edge Function:
+  -- get_email_by_pseudo is gone, whatever its signature. Only that name is
+  -- checked: a function under another name returning auth.users.email would
+  -- not be caught here.
+  SELECT count(*) INTO n FROM pg_proc p
+   WHERE p.pronamespace = 'public'::regnamespace
+     AND p.proname = 'get_email_by_pseudo';
+  IF n <> 0 THEN
+    RAISE EXCEPTION 'FAIL % get_email_by_pseudo function(s) still exist', n;
   END IF;
 
   SELECT count(*) INTO n FROM pg_default_acl d, aclexplode(d.defaclacl) a
