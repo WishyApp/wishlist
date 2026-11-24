@@ -39,16 +39,15 @@ export function parseSignInBody(body: unknown): ValidationResult {
 
 // End-user IP, to forward to Supabase Auth so its rate limits apply per user
 // instead of per Edge Function IP.
-// Verified on 2026-11-20 on the dev project: the Supabase/Cloudflare edge
-// overwrites `sb-forwarded-for`, `cf-connecting-ip` and `x-forwarded-for` with
-// the real client IP and drops client-supplied values, so these headers cannot
-// be spoofed.
+// Only `cf-connecting-ip` is read: Cloudflare documents that its edge sets it
+// to the connecting IP and overwrites any value sent by the client. On
+// 2026-11-20, on the dev project, the edge also overwrote `sb-forwarded-for`
+// and `x-forwarded-for`, but that is not documented, so a platform change
+// could let a client forge them and get a new rate limit on every request.
+// Null when the header is missing: Auth then rate-limits on the function IP,
+// shared by all users (logged as an error by the caller).
 export function clientIp(headers: Headers): string | null {
-  for (const name of ["sb-forwarded-for", "cf-connecting-ip"]) {
-    const first = headers.get(name)?.split(",")[0].trim();
-    if (first) return first;
-  }
-  return null;
+  return headers.get("cf-connecting-ip")?.trim() || null;
 }
 
 export interface ErrorResponse {

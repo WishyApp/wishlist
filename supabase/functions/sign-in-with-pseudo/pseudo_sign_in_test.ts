@@ -56,28 +56,24 @@ Deno.test("parseSignInBody counts the pseudo in characters, like Postgres", () =
   assertEquals(parseSignInBody({ pseudo: emojis + "🎁", password: "pwd" }).ok, false);
 });
 
-Deno.test("clientIp prefers sb-forwarded-for", () => {
-  const headers = new Headers({
-    "sb-forwarded-for": "1.1.1.1",
-    "cf-connecting-ip": "2.2.2.2",
-  });
-  assertEquals(clientIp(headers), "1.1.1.1");
-});
-
-Deno.test("clientIp falls back to cf-connecting-ip", () => {
+Deno.test("clientIp reads cf-connecting-ip", () => {
   assertEquals(clientIp(new Headers({ "cf-connecting-ip": " 2.2.2.2 " })), "2.2.2.2");
 });
 
-Deno.test("clientIp is null without a header or with a blank one", () => {
-  assertEquals(clientIp(new Headers()), null);
-  assertEquals(clientIp(new Headers({ "sb-forwarded-for": "  " })), null);
+Deno.test("clientIp ignores the headers the platform does not document", () => {
+  const headers = new Headers({
+    "sb-forwarded-for": "1.1.1.1",
+    "x-forwarded-for": "3.3.3.3",
+    "cf-connecting-ip": "2.2.2.2",
+  });
+  assertEquals(clientIp(headers), "2.2.2.2");
+  headers.delete("cf-connecting-ip");
+  assertEquals(clientIp(headers), null);
 });
 
-Deno.test("clientIp takes the first entry of a list", () => {
-  assertEquals(
-    clientIp(new Headers({ "sb-forwarded-for": "1.1.1.1, 3.3.3.3" })),
-    "1.1.1.1",
-  );
+Deno.test("clientIp is null without the header or with a blank one", () => {
+  assertEquals(clientIp(new Headers()), null);
+  assertEquals(clientIp(new Headers({ "cf-connecting-ip": "  " })), null);
 });
 
 Deno.test("errorToResponse passes a GoTrue error through", () => {
