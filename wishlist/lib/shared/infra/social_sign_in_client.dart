@@ -163,8 +163,9 @@ class SocialSignInClient {
   /// the user closed or a lost connection. A warning for a known cause that
   /// one occurrence does not make a bug, but that must stay visible if it
   /// lasts or spreads: Safari unavailable (WISHY-2), a 502/503/504 (WISHY-6),
-  /// no usable Google account on Android (WISHY-8: the Android OAuth client was
-  /// checked against the Play signing key, a spike would mean it broke again).
+  /// no usable Google account on Android (WISHY-8: the Android client was
+  /// checked against the Play signing key, but a wrong serverClientId or a new
+  /// signing key looks the same, see [isGoogleCredentialUnavailable]).
   /// An error otherwise, mostly a misconfigured provider or client ID.
   static SentryLevel? sentryLevelOf(Object error) {
     if (isNetworkError(error) || isUserSideFailure(error)) {
