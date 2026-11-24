@@ -27,25 +27,29 @@ class SupabaseUserRepository implements UserRepository {
   /// A unique violation (pseudo taken) becomes a 409 with its user message.
   /// Other database errors keep the generic handling of [executeSafely], so
   /// Sentry shows their real cause.
-  void _handleDuplicateProfileError(Object error) {
+  AppException? _duplicateProfileError(Exception error) {
     if (error is PostgrestException && error.code == _uniqueViolation) {
-      throw AppException(
+      return AppException(
         statusCode: 409,
         message: 'User profile already exists',
         userMessageKey: userMessageKeyForPostgrestException(error),
         cause: error,
       );
     }
+    return null;
   }
 
   static const _uniqueViolation = '23505';
 
-  /// The account already has its profile, while the session does not know it
-  /// yet (no pseudo in its metadata), so the router showed the pseudo step:
-  /// the reply to a first creation was lost, or the profile was created on
-  /// another device (WISHY-A).
-  static bool _isExistingProfile(PostgrestException e) =>
-      e.code == _uniqueViolation && e.message.contains('profiles_pkey');
+  /// Whether the profile [id] exists. Asked after a unique violation, rather
+  /// than reading the constraint name in the error: a retry with the same
+  /// pseudo violates both the primary key and the pseudo, and Postgres
+  /// reports either one.
+  Future<bool> _profileExists(String id) async {
+    final row =
+        await _client.from('profiles').select('id').eq('id', id).maybeSingle();
+    return row != null;
+  }
 
   @override
   Future<void> createUserProfile(Profile profile) async {
@@ -54,21 +58,27 @@ class SupabaseUserRepository implements UserRepository {
         try {
           await _client.from('profiles').insert(profile.toJson());
         } on PostgrestException catch (e) {
-          if (!_isExistingProfile(e)) {
+          // The account already has its profile, while the session does not
+          // know it yet (no pseudo in its metadata), so the router showed the
+          // pseudo step: the reply to a first creation was lost, or the
+          // profile was created on another device (WISHY-A).
+          if (e.code != _uniqueViolation || !await _profileExists(profile.id)) {
             rethrow;
           }
           // Keep the pseudo just typed: the user chose it last. A pseudo
-          // taken by someone else fails here like a creation would.
+          // taken by someone else fails here like a creation would. The
+          // set_user_metadata trigger copies it into the auth metadata.
           await _client
               .from('profiles')
               .update({'pseudo': profile.pseudo}).eq('id', profile.id);
         }
-        // Brings the pseudo into the session metadata, which the router
-        // reads to leave the pseudo step
+        // Brings the pseudo, written into the auth metadata by the
+        // set_user_metadata trigger, into the session: the router reads it
+        // to leave the pseudo step
         await _client.auth.refreshSession();
       },
       errorMessage: 'Failed to create user profile',
-      customErrorHandler: _handleDuplicateProfileError,
+      customErrorHandler: _duplicateProfileError,
     );
   }
 
@@ -82,7 +92,7 @@ class SupabaseUserRepository implements UserRepository {
             .eq('id', profile.id);
       },
       errorMessage: 'Failed to update user profile',
-      customErrorHandler: _handleDuplicateProfileError,
+      customErrorHandler: _duplicateProfileError,
     );
   }
 
