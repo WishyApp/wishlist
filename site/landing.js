@@ -211,7 +211,7 @@ function init() {
   document.querySelectorAll("[data-lang-toggle]").forEach((button) => {
     button.addEventListener("click", () => {
       lang = lang === "fr" ? "en" : "fr";
-      window.WISHY_LANG.store(lang);
+      window.WISHY_LANG.choose(lang);
       applyLang(lang);
     });
   });
