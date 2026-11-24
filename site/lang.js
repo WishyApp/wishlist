@@ -1,6 +1,7 @@
-// Langue du site, partagée par l'accueil (landing.js) et la page de secours
-// (app.js) pour qu'elles affichent toujours la même : ?lang=, puis le choix
-// enregistré par le sélecteur de l'accueil, puis la langue du navigateur.
+// Langue du site, partagée par l'accueil (landing.js), la page d'aide
+// (support.js) et la page de secours (app.js) pour qu'elles affichent toujours
+// la même : ?lang=, puis le choix enregistré (bouton de langue ou ?lang= d'une
+// page déjà visitée), puis la langue du navigateur.
 "use strict";
 
 (function () {
@@ -28,6 +29,14 @@
     imgFriendWl: "/img/app-friendwl-en.webp",
   };
 
+  function store(lang) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, lang);
+    } catch (error) {
+      // Stockage indisponible (navigation privée) : la langue ne sera pas retenue.
+    }
+  }
+
   // Garde la valeur française d'origine d'un élément pour pouvoir y revenir.
   function remember(element, key, value) {
     if (!(key in element.dataset)) {
@@ -43,6 +52,9 @@
     initial() {
       const fromUrl = new URLSearchParams(window.location.search).get("lang");
       if (isSupported(fromUrl)) {
+        // Retenue pour les pages suivantes, qui n'ont pas le paramètre (lien
+        // /support de l'accueil, par exemple).
+        store(fromUrl);
         return fromUrl;
       }
       const stored = readStored();
@@ -63,11 +75,16 @@
       });
     },
 
-    store(lang) {
-      try {
-        window.localStorage.setItem(STORAGE_KEY, lang);
-      } catch (error) {
-        // Stockage indisponible (navigation privée) : la langue ne sera pas retenue.
+    store,
+
+    // Choix fait avec un bouton de langue : enregistré, et ?lang= de l'adresse
+    // mis à jour pour qu'un rechargement ne revienne pas à l'ancienne langue.
+    choose(lang) {
+      store(lang);
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("lang")) {
+        url.searchParams.set("lang", lang);
+        window.history.replaceState(null, "", url);
       }
     },
   });
