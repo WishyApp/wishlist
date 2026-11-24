@@ -1,7 +1,12 @@
 // Page d'aide : le français est écrit dans le HTML (visible sans JavaScript),
-// l'anglais est appliqué ici selon WISHY_LANG (?lang=en, choix de l'accueil ou
-// langue du navigateur). Les textes sont des constantes du site, d'où innerHTML
-// pour garder les liens qu'ils contiennent.
+// l'anglais est appliqué ici selon WISHY_LANG (?lang=en, choix enregistré ou
+// langue du navigateur), avec les mêmes attributs que l'accueil (landing.js) :
+// data-i18n pour du texte, data-i18n-html pour un texte avec lien,
+// data-i18n-attr="attribut:clé" pour un attribut.
+//
+// Chargé sans defer, juste après lang.js : en anglais, la page reste masquée
+// (classe i18n-pending, cf. legal.css) jusqu'à la traduction, pour ne pas
+// afficher le français une fraction de seconde.
 "use strict";
 
 const EN = {
@@ -35,36 +40,90 @@ const EN = {
   deleteTitle: "Delete my account",
   deleteText:
     'In the app: Settings, then “Delete my account”. Without the app, or to find out what gets deleted, everything is explained in the <a href="/privacy#suppression-compte">privacy policy</a>.',
-  madeBy: "Wishy · made by Raphaël &amp; Tanguy",
+  madeBy: "Wishy · made by Raphaël & Tanguy",
   footerNav: "Useful links",
   privacy: "Privacy",
   terms: "Terms of use",
 };
 
 (function () {
-  const lang = window.WISHY_LANG.initial();
-  if (lang !== "en") {
-    return;
-  }
-  document.documentElement.lang = "en";
-  document.title = EN.pageTitle;
-  const description = document.querySelector('meta[name="description"]');
-  if (description) {
-    description.setAttribute("content", EN.pageDescription);
-  }
-  document.querySelectorAll("[data-i18n]").forEach((element) => {
-    const text = EN[element.dataset.i18n];
-    if (text) {
-      element.innerHTML = text;
+  const root = document.documentElement;
+  // lang.js absent (bloqué, erreur réseau) : langue du navigateur, sans pouvoir
+  // retenir de choix.
+  const LANG = window.WISHY_LANG || {
+    initial: () => ((navigator.language || "fr").toLowerCase().startsWith("fr") ? "fr" : "en"),
+    choose: () => {},
+  };
+
+  // Garde la valeur française d'origine d'un élément pour pouvoir y revenir.
+  function remember(element, key, value) {
+    if (!(key in element.dataset)) {
+      element.dataset[key] = value;
     }
-  });
-  document.querySelectorAll("[data-href-en]").forEach((element) => {
-    element.setAttribute("href", element.dataset.hrefEn);
-  });
-  document.querySelectorAll("[data-i18n-label]").forEach((element) => {
-    const label = EN[element.dataset.i18nLabel];
-    if (label) {
-      element.setAttribute("aria-label", label);
+    return element.dataset[key];
+  }
+
+  function applyLang(lang) {
+    const isEn = lang === "en";
+    root.lang = lang;
+
+    document.querySelectorAll("[data-i18n]").forEach((element) => {
+      const fr = remember(element, "fr", element.textContent);
+      const en = EN[element.dataset.i18n];
+      element.textContent = isEn && en ? en : fr;
+    });
+
+    // Textes avec un lien : chaînes écrites dans ce fichier.
+    document.querySelectorAll("[data-i18n-html]").forEach((element) => {
+      const fr = remember(element, "frHtml", element.innerHTML);
+      const en = EN[element.dataset.i18nHtml];
+      element.innerHTML = isEn && en ? en : fr;
+    });
+
+    // Liens vers une page qui existe en anglais : data-href-en donne l'adresse.
+    document.querySelectorAll("[data-href-en]").forEach((element) => {
+      const frHref = remember(element, "frHref", element.getAttribute("href"));
+      element.setAttribute("href", isEn ? element.dataset.hrefEn : frHref);
+      element.setAttribute("hreflang", lang);
+    });
+
+    document.querySelectorAll("[data-i18n-attr]").forEach((element) => {
+      const [attribute, key] = element.dataset.i18nAttr.split(":");
+      const fr = remember(element, "frAttr", element.getAttribute(attribute) || "");
+      element.setAttribute(attribute, isEn && EN[key] ? EN[key] : fr);
+    });
+
+    document.querySelectorAll("[data-lang-toggle]").forEach((button) => {
+      button.textContent = isEn ? "FR" : "EN";
+      button.setAttribute("aria-label", isEn ? "FR, passer en français" : "EN, switch to English");
+    });
+
+    const frTitle = remember(root, "frTitle", document.title);
+    document.title = isEn ? EN.pageTitle : frTitle;
+  }
+
+  function init() {
+    let lang = LANG.initial();
+    applyLang(lang);
+
+    document.querySelectorAll("[data-lang-toggle]").forEach((button) => {
+      button.hidden = false;
+      button.addEventListener("click", () => {
+        lang = lang === "fr" ? "en" : "fr";
+        LANG.choose(lang);
+        applyLang(lang);
+      });
+    });
+  }
+
+  if (LANG.initial() === "en") {
+    root.classList.add("i18n-pending");
+  }
+  document.addEventListener("DOMContentLoaded", () => {
+    try {
+      init();
+    } finally {
+      root.classList.remove("i18n-pending");
     }
   });
 })();
