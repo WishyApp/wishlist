@@ -240,6 +240,36 @@ void main() {
       );
     });
 
+    test('tags no usable Google account for the alert rule', () {
+      expect(
+        SocialSignInClient.sentryTagsOf(
+          const GoogleSignInException(
+            code: GoogleSignInExceptionCode.unknownError,
+            description: 'No credential available: No credentials available '
+                'on this device.',
+          ),
+        ),
+        {'google_sign_in': 'no_credential'},
+      );
+    });
+
+    test('tags no other failure', () {
+      for (final error in <Object>[
+        const GoogleSignInException(
+          code: GoogleSignInExceptionCode.unknownError,
+          description: 'Something else went wrong.',
+        ),
+        safariUnavailable,
+        AuthRetryableFetchException(statusCode: '503'),
+      ]) {
+        expect(
+          SocialSignInClient.sentryTagsOf(error),
+          isEmpty,
+          reason: '$error',
+        );
+      }
+    });
+
     test('skips a lost connection', () {
       for (final error in <Object>[
         AuthRetryableFetchException(),

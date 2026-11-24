@@ -179,6 +179,17 @@ class SocialSignInClient {
     return SentryLevel.error;
   }
 
+  /// Sentry tags of a failed sign-in, for alert rules to filter on.
+  ///
+  /// `google_sign_in: no_credential` marks WISHY-8: a warning, because no
+  /// Google account on the phone is expected, but a wrong serverClientId or a
+  /// new signing key looks the same. An alert rule on this tag (events per
+  /// hour) catches a broken Android configuration, which fails every attempt.
+  static Map<String, String> sentryTagsOf(Object error) => {
+        if (isGoogleCredentialUnavailable(error))
+          'google_sign_in': 'no_credential',
+      };
+
   static String _generateRawNonce() {
     final random = Random.secure();
     final bytes = List<int>.generate(32, (_) => random.nextInt(256));
