@@ -118,6 +118,15 @@ function firstString(v: unknown): string | null {
   return null;
 }
 
+/**
+ * Nom de l'erreur, sans son message : les erreurs de fetch de Deno contiennent
+ * l'adresse complète demandée (paramètres compris), qui ne doit pas finir dans
+ * les journaux. Seul le log "fetch result" en garde le début.
+ */
+function errorName(e: unknown): string {
+  return e instanceof Error ? e.name : typeof e;
+}
+
 async function fetchViaJina(url: string, engine: JinaEngine): Promise<JinaResult> {
   const nothing: JinaResult = { preview: null, cloudflareChallenge: false };
   try {
@@ -154,7 +163,7 @@ async function fetchViaJina(url: string, engine: JinaEngine): Promise<JinaResult
     );
     return { preview: { title, imageUrl }, cloudflareChallenge: false };
   } catch (e) {
-    console.log("[link-preview] Jina error", { engine, error: String(e) });
+    console.log("[link-preview] Jina error", { engine, error: errorName(e) });
     return nothing;
   }
 }
@@ -279,7 +288,7 @@ async function fetchViaHtml(targetUrl: string): Promise<Preview> {
     }
     html = await readTextLimited(res, HTML_MAX_BYTES);
   } catch (e) {
-    console.error("[link-preview] fetch error", e);
+    console.error("[link-preview] fetch error", errorName(e));
   }
   console.log("[link-preview] fetch result", {
     url: targetUrl.slice(0, 60) + (targetUrl.length > 60 ? "…" : ""),
@@ -396,7 +405,7 @@ serve(async (req) => {
           "[link-preview] attempt",
           attempt,
           isTimeout ? "timeout" : "error",
-          isTimeout ? "" : e
+          isTimeout ? "" : errorName(e)
         );
         if (attempt < maxAttempts) {
           console.log("[link-preview] retrying…");
