@@ -75,6 +75,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get userAlreadyRegistered => 'Cet email est déjà enregistré';
 
   @override
+  String get emailNotConfirmed =>
+      'Votre email n\'est pas encore confirmé. Ouvrez le lien reçu par email, puis reconnectez-vous.';
+
+  @override
   String get genericError => 'Une erreur est survenue, veuillez réessayer.';
 
   @override

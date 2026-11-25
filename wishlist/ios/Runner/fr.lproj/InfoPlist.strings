@@ -1,0 +1,3 @@
+/* Permission prompts shown in French. English fallbacks live in Info.plist. */
+"NSCameraUsageDescription" = "Wishy a besoin de l'appareil photo pour prendre ta photo de profil ou celle d'un wish.";
+"NSPhotoLibraryUsageDescription" = "Wishy a besoin de tes photos pour choisir ta photo de profil ou celle d'un wish.";
