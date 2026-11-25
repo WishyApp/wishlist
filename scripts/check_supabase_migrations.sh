@@ -11,6 +11,9 @@
 #      storage schemas, data included, as it found them
 #      (see supabase-tests/README.md).
 #
+# The tables the Supabase Auth server creates on the projects are created
+# first (supabase-tests/setup/auth_server_tables.sql).
+#
 # Usage: scripts/check_supabase_migrations.sh [BASE_REF]
 # Requires Docker. See docs/supabase-migrations.md.
 set -euo pipefail
@@ -153,6 +156,18 @@ apply() {
     exit 1
   fi
 }
+
+# Tables the Supabase Auth server creates on the projects and the image does
+# not (supabase-tests/setup/auth_server_tables.sql), created as supabase_admin:
+# postgres cannot create objects in the auth schema.
+echo "==> Creating the tables of the Supabase Auth server"
+if ! docker exec -i -e PGPASSWORD=postgres "$CONTAINER" \
+  psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -q -f - \
+  <"$TESTS_DIR/setup/auth_server_tables.sql" >/dev/null 2>"$ERR_FILE"; then
+  cat "$ERR_FILE"
+  echo "::error file=$TESTS_DIR/setup/auth_server_tables.sql::Setup failed"
+  exit 1
+fi
 
 echo "==> Applying all migrations"
 for file in "$MIGRATIONS_DIR"/*.sql; do
