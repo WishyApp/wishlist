@@ -508,6 +508,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get linkNotValid => 'Le lien n\'est pas valide !';
 
   @override
+  String get wishLinkTooLong => 'Le lien est trop long (2048 caractères max).';
+
+  @override
   String get iWantToGiveIt => 'Je veux l\'offrir';
 
   @override
