@@ -224,6 +224,12 @@ abstract class AppLocalizations {
   /// **'Cet email est déjà enregistré'**
   String get userAlreadyRegistered;
 
+  /// No description provided for @emailNotConfirmed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre email n\'est pas encore confirmé. Ouvrez le lien reçu par email, puis reconnectez-vous.'**
+  String get emailNotConfirmed;
+
   /// No description provided for @genericError.
   ///
   /// In fr, this message translates to:

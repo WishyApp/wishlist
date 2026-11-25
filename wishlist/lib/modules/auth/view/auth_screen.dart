@@ -14,6 +14,7 @@ import 'package:wishlist/modules/auth/view/widgets/social_sign_in_buttons.dart';
 import 'package:wishlist/shared/infra/auth_service.dart';
 import 'package:wishlist/shared/infra/first_launch_service.dart';
 import 'package:wishlist/shared/infra/social_sign_in_client.dart';
+import 'package:wishlist/shared/infra/utils/auth_user_message_key.dart';
 import 'package:wishlist/shared/infra/utils/social_sign_in_error.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
@@ -151,39 +152,36 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         _isLoading = false;
       });
       final statusCode = authException.statusCode;
+      final code = authException.code;
+      final String? message;
       if (authException is AuthWeakPasswordException) {
-        showAppSnackBar(
-          context,
-          l10n.passwordTooWeak,
-          type: SnackBarType.error,
-        );
-      } else if (statusCode != null) {
-        switch (int.parse(statusCode)) {
-          case 422:
-            showAppSnackBar(
-              context,
-              l10n.userAlreadyRegistered,
-              type: SnackBarType.error,
-            );
-          case 400:
-            showAppSnackBar(
-              context,
-              l10n.invalidLoginCredentials,
-              type: SnackBarType.error,
-            );
-          default:
-            // Rate limit, server error, sign-in function missing (404) or
-            // refused (401): never a wrong password. A rate limit is expected,
-            // the others are reported.
-            showGenericError(
-              context,
-              error: authException,
-              reportToSentry: statusCode != '429',
-            );
-        }
+        message = l10n.passwordTooWeak;
+      } else if (code == ErrorCode.emailNotConfirmed.code) {
+        message = l10n.emailNotConfirmed;
+      } else if (isInvalidCredentialsException(authException) ||
+          code == ErrorCode.validationFailed.code) {
+        message = l10n.invalidLoginCredentials;
+      } else if (code == ErrorCode.userAlreadyExists.code ||
+          code == ErrorCode.emailExists.code ||
+          (!_isSigningIn && statusCode == '422' && code == null)) {
+        // A 422 without code is how older Auth versions refused a sign-up
+        // with an email already taken.
+        message = l10n.userAlreadyRegistered;
       } else {
-        // Network error message when it is one, reported otherwise
-        showGenericError(context, error: authException);
+        message = null;
+      }
+      if (message != null) {
+        showAppSnackBar(context, message, type: SnackBarType.error);
+      } else {
+        // Anything else (rate limit, server error, sign-in function missing
+        // or refused, other Auth codes) is never a wrong password: generic
+        // error, or the network one. A rate limit is expected, the others
+        // are reported.
+        showGenericError(
+          context,
+          error: authException,
+          reportToSentry: statusCode != '429',
+        );
       }
     }
   }
