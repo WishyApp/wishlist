@@ -179,7 +179,6 @@ Future<void> showAppDialog(
       final curvedAnimation = CurvedAnimation(
         parent: animation,
         curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
       );
       final fadedChild = FadeTransition(opacity: curvedAnimation, child: child);
       // Reduced motion: fade only, no scale.
