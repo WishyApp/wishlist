@@ -125,4 +125,37 @@ void main() {
       expect(next.isEnabled, isFalse);
     });
   });
+
+  group('resumesAtNextLaunch', () {
+    test('false while Sentry runs since launch', () {
+      final consent = CrashReportsConsent(enabled: true);
+      expect(consent.resumesAtNextLaunch, isFalse);
+    });
+
+    test('false while off', () async {
+      final consent = CrashReportsConsent(
+        enabled: true,
+        closeSentry: closeSentry,
+      );
+      await consent.setEnabled(enabled: false);
+      expect(consent.resumesAtNextLaunch, isFalse);
+      expect(CrashReportsConsent(enabled: false).resumesAtNextLaunch, isFalse);
+    });
+
+    test('true once turned back on after Sentry was closed', () async {
+      final consent = CrashReportsConsent(
+        enabled: true,
+        closeSentry: closeSentry,
+      );
+      await consent.setEnabled(enabled: false);
+      await consent.setEnabled(enabled: true);
+      expect(consent.resumesAtNextLaunch, isTrue);
+    });
+
+    test('true when turned on after a launch with reports off', () async {
+      final consent = CrashReportsConsent(enabled: false);
+      await consent.setEnabled(enabled: true);
+      expect(consent.resumesAtNextLaunch, isTrue);
+    });
+  });
 }

@@ -1412,6 +1412,12 @@ abstract class AppLocalizations {
   /// **'En cas de plantage ou d\'erreur, des infos techniques nous sont envoyées pour qu\'on puisse corriger le problème.'**
   String get settingsCrashReportsDescription;
 
+  /// No description provided for @settingsCrashReportsNextLaunch.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'envoi reprendra au prochain lancement de l\'app.'**
+  String get settingsCrashReportsNextLaunch;
+
   /// No description provided for @completedWishesScreenTitle.
   ///
   /// In fr, this message translates to:

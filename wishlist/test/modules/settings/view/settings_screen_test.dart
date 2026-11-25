@@ -214,6 +214,43 @@ void main() {
       expect(crashReports.isEnabled, isTrue);
       expect(closeCalls, 0);
     });
+
+    const nextLaunch = "L'envoi reprendra au prochain lancement de l'app.";
+
+    testWidgets('say nothing about the next launch while they are running',
+        (tester) async {
+      await pumpSettings(tester, consent(enabled: true));
+
+      expect(find.textContaining(nextLaunch), findsNothing);
+    });
+
+    testWidgets('turned off then back on, say they resume at the next launch',
+        (tester) async {
+      final crashReports = consent(enabled: true);
+      await pumpSettings(tester, crashReports);
+
+      await tester.tap(crashReportsSwitch());
+      await tester.pumpAndSettle();
+      expect(find.textContaining(nextLaunch), findsNothing);
+
+      await tester.tap(crashReportsSwitch());
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<AppSwitch>(crashReportsSwitch()).value, isTrue);
+      expect(find.textContaining(nextLaunch), findsOneWidget);
+    });
+
+    testWidgets(
+        'off at launch then turned on, say they resume at the next '
+        'launch', (tester) async {
+      await pumpSettings(tester, consent(enabled: false));
+      expect(find.textContaining(nextLaunch), findsNothing);
+
+      await tester.tap(crashReportsSwitch());
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining(nextLaunch), findsOneWidget);
+    });
   });
 
   group('legal pages', () {

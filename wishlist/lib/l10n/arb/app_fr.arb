@@ -264,6 +264,7 @@
   "settingsPrivacy": "Confidentialité",
   "settingsCrashReports": "Envoyer les rapports de plantage",
   "settingsCrashReportsDescription": "En cas de plantage ou d'erreur, des infos techniques nous sont envoyées pour qu'on puisse corriger le problème.",
+  "settingsCrashReportsNextLaunch": "L'envoi reprendra au prochain lancement de l'app.",
   "completedWishesScreenTitle": "Wishs complétés",
   "completedWishesEmptyTitle": "Aucun wish complété",
   "markWishAsCompleted": "Marquer comme complété",

@@ -764,6 +764,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'En cas de plantage ou d\'erreur, des infos techniques nous sont envoyées pour qu\'on puisse corriger le problème.';
 
   @override
+  String get settingsCrashReportsNextLaunch =>
+      'L\'envoi reprendra au prochain lancement de l\'app.';
+
+  @override
   String get completedWishesScreenTitle => 'Wishs complétés';
 
   @override
