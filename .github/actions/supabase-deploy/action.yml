@@ -12,7 +12,7 @@ inputs:
     description: Supabase personal access token
     required: true
   db-password:
-    description: Database password of the project. Optional, the CLI falls back to a temporary login role.
+    description: Database password of the project (secrets SUPABASE_DB_PASSWORD_DEV / _PROD), exported as SUPABASE_DB_PASSWORD for the CLI. Optional, without it the CLI falls back to a temporary login role that any other --linked command on the project resets.
     required: false
     default: ''
   push:
@@ -50,6 +50,9 @@ runs:
             echo "$password"
             echo "$delimiter"
           } >>"$GITHUB_ENV"
+          echo "Using the database password of ${{ inputs.environment }}"
+        else
+          echo "::warning::No database password for ${{ inputs.environment }}: the CLI uses its temporary login role, which any other --linked command on the project resets (see docs/supabase-migrations.md)"
         fi
 
     - name: Link project

@@ -207,3 +207,15 @@ La commande rejoue les migrations du repo dans une base temporaire, la compare a
 - Sortie non vide : quelque chose a été fait sans migration. On l'ajoute au repo dans une nouvelle migration idempotente, qu'on applique (ou qu'on marque `applied`) partout.
 
 Le diff ne compare pas les grants. Après une migration qui en change, vérifier à la main dans `information_schema.routine_privileges` ou `information_schema.role_table_grants`.
+
+### Mot de passe de base en CI
+
+Les jobs qui touchent un projet (déploiement dev, `supabase-prod.yml`, `migrate-database` de `cd.yml`, dérive du lundi) lisent son mot de passe de base dans les secrets du repo `SUPABASE_DB_PASSWORD_DEV` et `SUPABASE_DB_PASSWORD_PROD`. L'action `supabase-deploy` le passe à la CLI dans `SUPABASE_DB_PASSWORD` : elle se connecte alors en `postgres`, sans rôle temporaire.
+
+Le mot de passe se trouve dans le dashboard Supabase du projet, Project Settings > Database > Database password (`https://supabase.com/dashboard/project/<ref>/database/settings`). Le dashboard ne le réaffiche pas : s'il n'a pas été gardé, « Reset database password » en génère un nouveau, et tout ce qui utilise l'ancien (chaîne de connexion locale, outil SQL) doit être mis à jour.
+
+Sans secret, la CI marche quand même (avertissement dans le log) avec le rôle temporaire, avec la limite ci-dessous.
+
+### Pas de commande `--linked` pendant un déploiement sans mot de passe
+
+Sans mot de passe de base, chaque commande `supabase ... --linked` (`db query`, `db diff`, `db push`, `migration list`…) réinitialise le mot de passe du rôle de connexion temporaire `cli_login_postgres` du projet. Une commande lancée à la main pendant que la CI compare le schéma (environ 90 s) lui fait perdre sa connexion : `supabase db diff failed on dev (exit code 1)`. La CI retente le diff une fois ; tant que le secret du projet n'existe pas, ne rien lancer en `--linked` sur un projet pendant que son déploiement tourne (onglet Actions).

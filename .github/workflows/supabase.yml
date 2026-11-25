@@ -33,7 +33,10 @@ on:
   workflow_dispatch:
 
 # A new push on a PR cancels its previous run. Push, schedule and manual runs
-# get their own group, so a deploy is never cancelled.
+# get their own group, so a deploy is never cancelled. Jobs that touch a
+# project (deploy-dev, drift, and the prod jobs of cd.yml and
+# supabase-prod.yml) also share a job-level group per project, so they run one
+# at a time.
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
   cancel-in-progress: true
@@ -178,14 +181,40 @@ jobs:
     if: github.event_name == 'push' && vars.SUPABASE_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # One deploy at a time on dev. GitHub keeps a single pending job per group:
+    # a newer push replaces an older pending deploy, which is fine since each
+    # deploy pushes everything its commit has.
     concurrency:
       group: supabase-dev
       cancel-in-progress: false
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Runs of close merges can reach this job out of order: an older commit
+      # deployed after a newer one lacks the migrations the newer one applied,
+      # and db push fails ("Remote migration versions not found in local
+      # migrations directory"). Its functions would also roll back. A newer
+      # commit changing the paths that trigger this workflow has its own run,
+      # which deploys (or deployed) everything this one has: skip.
+      - name: Skip if a newer commit deploys
+        id: superseded
+        run: |
+          newer="$(git log --format=%h "$GITHUB_SHA..origin/main" -- \
+            supabase/migrations supabase/config.toml supabase/functions \
+            supabase-tests .github/workflows/supabase.yml \
+            .github/actions/supabase-deploy)"
+          if [ -n "$newer" ]; then
+            echo "::notice::Newer commits on main deploy to dev ($(echo "$newer" | tr '\n' ' ')), skipping ${GITHUB_SHA::8}"
+            echo "skip=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >>"$GITHUB_OUTPUT"
+          fi
 
       - name: Push migrations, check drift and deploy functions
+        if: steps.superseded.outputs.skip != 'true'
         uses: ./.github/actions/supabase-deploy
         with:
           environment: dev
