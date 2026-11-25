@@ -31,11 +31,11 @@ StoredAvatar _stored(String name, Duration age) => StoredAvatar(
 
 void main() {
   group('avatarsToCleanUp', () {
-    test('keeps the new avatar and the files younger than an hour', () {
+    test('keeps the new avatar and the files younger than a day', () {
       final paths = avatarsToCleanUp(
         stored: [
           _stored('new.webp', Duration.zero),
-          _stored('other-device.webp', const Duration(minutes: 59)),
+          _stored('other-device.webp', const Duration(hours: 23, minutes: 59)),
           _stored('left-over.webp', const Duration(days: 30)),
           const StoredAvatar(path: 'user-1/no-date.webp', createdAt: null),
         ],
@@ -177,7 +177,7 @@ void main() {
           _stored('new.webp', Duration.zero),
           _stored('previous.webp', const Duration(days: 3)),
           _stored('left-over.webp', const Duration(days: 30)),
-          _stored('other-device.webp', const Duration(minutes: 10)),
+          _stored('other-device.webp', const Duration(hours: 20)),
         ],
       );
 

@@ -11,8 +11,9 @@ import 'package:wishlist/shared/infra/user_service.dart';
 
 /// Files of the avatar folder younger than this are left alone by the clean-up
 /// after a photo change: one may be an upload in progress on another device of
-/// the same account, whose profile is not updated yet.
-const avatarCleanupMinAge = Duration(hours: 1);
+/// the same account, whose profile is not updated yet. A day rather than an
+/// hour: the age is computed with the phone's clock, which may be off.
+const avatarCleanupMinAge = Duration(hours: 24);
 
 /// Storage limit of one remove() call.
 const _removeBatchSize = 100;
