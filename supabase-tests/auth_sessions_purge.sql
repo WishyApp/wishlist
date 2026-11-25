@@ -1,4 +1,4 @@
--- Purge of the auth sessions inactive for more than 89 days
+-- Purge of the auth sessions inactive for more than 13 months minus one day
 -- (20261126110000_purge_inactive_auth_sessions).
 --
 -- Runs after all migrations, as postgres, in a transaction rolled back at the
@@ -34,36 +34,37 @@ END $$;
 
 INSERT INTO auth.users (id) VALUES ('00000000-0000-4000-a5e5-0000000000f1');
 
--- Fixtures: last activity on both sides of the 89-day retention, carried by
+-- Fixtures: last activity on both sides of the retention (13 months minus one
+-- day, the value of the function), carried by
 -- each of the three columns in turn. refreshed_at has no time zone and holds
 -- UTC, as Supabase Auth writes it.
 INSERT INTO auth.sessions (id, user_id, created_at, updated_at, refreshed_at) VALUES
   -- 1. Old everywhere: purged.
   ('00000000-0000-4000-a5e5-000000000001', '00000000-0000-4000-a5e5-0000000000f1',
-   now() - interval '400 days', now() - interval '400 days', (now() - interval '400 days') AT TIME ZONE 'UTC'),
+   now() - interval '500 days', now() - interval '500 days', (now() - interval '500 days') AT TIME ZONE 'UTC'),
   -- 2. Never refreshed, last change just past the retention: purged.
   ('00000000-0000-4000-a5e5-000000000002', '00000000-0000-4000-a5e5-0000000000f1',
-   now() - interval '200 days', now() - interval '89 days 1 hour', NULL),
+   now() - interval '500 days', now() - (interval '13 months' - interval '1 day') - interval '1 hour', NULL),
   -- 3. Never refreshed, last change just inside the retention: kept.
   ('00000000-0000-4000-a5e5-000000000003', '00000000-0000-4000-a5e5-0000000000f1',
-   now() - interval '200 days', now() - interval '88 days 23 hours', NULL),
+   now() - interval '500 days', now() - (interval '13 months' - interval '1 day') + interval '1 hour', NULL),
   -- 4. Old row, refreshed recently: kept (refreshed_at counts).
   ('00000000-0000-4000-a5e5-000000000004', '00000000-0000-4000-a5e5-0000000000f1',
-   now() - interval '200 days', now() - interval '200 days', (now() - interval '1 day') AT TIME ZONE 'UTC'),
+   now() - interval '500 days', now() - interval '500 days', (now() - interval '1 day') AT TIME ZONE 'UTC'),
   -- 5. Refreshed just past the retention: purged.
   ('00000000-0000-4000-a5e5-000000000005', '00000000-0000-4000-a5e5-0000000000f1',
-   now() - interval '200 days', now() - interval '200 days', (now() - interval '89 days 1 hour') AT TIME ZONE 'UTC'),
+   now() - interval '500 days', now() - interval '500 days', (now() - (interval '13 months' - interval '1 day') - interval '1 hour') AT TIME ZONE 'UTC'),
   -- 6. Signed in today, nothing else: kept.
   ('00000000-0000-4000-a5e5-000000000006', '00000000-0000-4000-a5e5-0000000000f1',
    now(), NULL, NULL);
 
 INSERT INTO auth.refresh_tokens (token, user_id, session_id, created_at, updated_at) VALUES
   ('purge-test-token-1', '00000000-0000-4000-a5e5-0000000000f1', '00000000-0000-4000-a5e5-000000000001',
-   now() - interval '400 days', now() - interval '400 days'),
+   now() - interval '500 days', now() - interval '500 days'),
   ('purge-test-token-4', '00000000-0000-4000-a5e5-0000000000f1', '00000000-0000-4000-a5e5-000000000004',
    now() - interval '1 day', now() - interval '1 day');
 
-SELECT pg_temp.expect_true('purge deletes the three sessions inactive for more than 89 days',
+SELECT pg_temp.expect_true('purge deletes the three sessions inactive for longer than the retention',
   public.purge_inactive_auth_sessions() = 3);
 SELECT pg_temp.expect_true('active sessions stay',
   (SELECT array_agg(id ORDER BY id) FROM auth.sessions

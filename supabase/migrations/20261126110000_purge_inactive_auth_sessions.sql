@@ -1,4 +1,4 @@
--- Sign-in sessions: auth.sessions keeps the ones active in the last 90 days.
+-- Sign-in sessions: auth.sessions keeps the ones active in the last 13 months.
 --
 -- Supabase Auth keeps one row per signed-in device in auth.sessions, with the
 -- IP address and the user agent of its last refresh, and the refresh tokens of
@@ -6,11 +6,16 @@
 -- account deletion: a phone thrown away or an app uninstalled keeps its row
 -- forever. The inactivity timeout of Supabase Auth would end them, but it is
 -- not available on the free plan. A pg_cron job deletes, every night, the
--- sessions with no activity for more than 89 days: the job runs once a day, so
--- a session can live up to one day past the retention, and 89 days keeps it
--- under the 90 days of the privacy policy.
+-- sessions with no activity for more than 13 months minus one day: the job
+-- runs once a day, so a session can live up to one day past the retention,
+-- and one day less keeps it under the 13 months of the privacy policy.
 --
--- Effect: a device that has not opened the app for 89 days is signed out (its
+-- Why 13 months and not 90 days: the app is used by season (Christmas, then a
+-- birthday months later). 90 days would sign out many returning users, a
+-- burden for those with a pseudo and a password. 13 months still ends the
+-- sessions of lost phones and uninstalled apps.
+--
+-- Effect: a device that has not opened the app for 13 months is signed out (its
 -- next token refresh fails and the app shows the sign-in screen). An app in use
 -- refreshes its token about every hour, far from the limit.
 --
@@ -34,7 +39,7 @@
 -- Deletes the sessions inactive for longer than the retention and returns how
 -- many. Internal: run by pg_cron as postgres, so no client can call it. The
 -- retention is spelled once, in v_retention, and must stay one day under the
--- 90 days of the privacy policy. plpgsql resolves auth.sessions when it runs,
+-- 13 months of the privacy policy. plpgsql resolves auth.sessions when it runs,
 -- not here, so the function can be created where the table does not exist.
 CREATE OR REPLACE FUNCTION public.purge_inactive_auth_sessions()
 RETURNS integer
@@ -43,7 +48,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
-  v_retention constant interval := interval '89 days';
+  v_retention constant interval := interval '13 months' - interval '1 day';
   v_deleted integer;
 BEGIN
   DELETE FROM auth.sessions s
@@ -88,4 +93,4 @@ SELECT cron.schedule(
 --   WHERE jobname = 'purge-inactive-auth-sessions'; -- one row, 53 3 * * *, postgres
 --   SELECT count(*) FROM auth.sessions
 --   WHERE GREATEST(created_at, updated_at, refreshed_at AT TIME ZONE 'UTC')
---         < now() - interval '90 days'; -- 0 after the first night
+--         < now() - interval '13 months'; -- 0 after the first night
