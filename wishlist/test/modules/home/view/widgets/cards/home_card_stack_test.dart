@@ -18,6 +18,7 @@ import 'package:wishlist/shared/infra/repositories/card_state/card_state_reposit
 import 'package:wishlist/shared/infra/repositories/card_state/card_state_repository_provider.dart';
 import 'package:wishlist/shared/models/booked_wish_removal.dart';
 import 'package:wishlist/shared/models/home_card_definition.dart';
+import 'package:wishlist/shared/navigation/home_tab_visibility.dart';
 
 import '../../../../../fixtures/fake_data.dart';
 import '../../../../../fixtures/fake_providers.dart';
@@ -720,6 +721,36 @@ void main() {
       await tester.pump();
       verify(() => cardStates.dismiss('friend_accepted:a')).called(1);
     });
+  });
+
+  testWidgets('does not record while its home tab is hidden, then does',
+      (tester) async {
+    var visible = false;
+    late StateSetter setVisible;
+    await tester.pumpApp(
+      StatefulBuilder(
+        builder: (context, setState) {
+          setVisible = setState;
+          return HomeTabVisibility(
+            isVisible: visible,
+            child: const Scaffold(
+              body: SafeArea(
+                child: SingleChildScrollView(child: HomeCardsSlot()),
+              ),
+            ),
+          );
+        },
+      ),
+      overrides: overrides(() async => cards),
+    );
+    await tester.pumpAndSettle();
+
+    verifyNever(() => cardStates.recordShown(any()));
+
+    setVisible(() => visible = true);
+    await tester.pumpAndSettle();
+
+    verify(() => cardStates.recordShown('friend_accepted:a')).called(1);
   });
 
   testWidgets('records the top card once, then the next one', (tester) async {

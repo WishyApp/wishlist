@@ -4,6 +4,7 @@ import 'package:wishlist/modules/booked_wishes/view/booked_wishes_screen.dart';
 import 'package:wishlist/modules/friends/view/screens/friends_screen.dart';
 import 'package:wishlist/modules/friends/view/widgets/add_friend_bottom_sheet.dart';
 import 'package:wishlist/modules/home/view/home_screen.dart';
+import 'package:wishlist/shared/navigation/home_tab_visibility.dart';
 import 'package:wishlist/shared/theme/widgets/app_scaffold.dart';
 import 'package:wishlist/shared/widgets/dialogs/create_dialog.dart';
 import 'package:wishlist/shared/widgets/floating_nav_bar.dart';
@@ -29,6 +30,7 @@ class _FloatingNavBarNavigatorState
     with SingleTickerProviderStateMixin {
   late PageController _pageController;
   late TabController _tabController;
+  late int _currentIndex;
   late IconData _floatingActionButtonIcon;
   late VoidCallback _onFloatingActionButtonPressed;
 
@@ -71,6 +73,7 @@ class _FloatingNavBarNavigatorState
 
   void updateFloatingActionButton(int index) {
     setState(() {
+      _currentIndex = index;
       _floatingActionButtonIcon = floatingActionButtonBehaviours[index].icon;
       _onFloatingActionButtonPressed =
           floatingActionButtonBehaviours[index].onPressed;
@@ -124,10 +127,16 @@ class _FloatingNavBarNavigatorState
         physics: const ClampingScrollPhysics(),
         controller: _pageController,
         onPageChanged: _onPageChanged,
-        children: const [
-          KeepAlivePage(child: HomeScreen()),
-          KeepAlivePage(child: FriendsScreen()),
-          KeepAlivePage(child: BookedWishesScreen()),
+        children: [
+          for (final (index, page) in const [
+            HomeScreen(),
+            FriendsScreen(),
+            BookedWishesScreen(),
+          ].indexed)
+            HomeTabVisibility(
+              isVisible: index == _currentIndex,
+              child: KeepAlivePage(child: page),
+            ),
         ],
       ),
     );
