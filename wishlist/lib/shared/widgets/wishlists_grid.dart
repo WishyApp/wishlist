@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/theme/colors.dart';
+import 'package:wishlist/shared/widgets/entrance_replay.dart';
 import 'package:wishlist/shared/widgets/wishlist_card.dart';
 
 const wishlistsGridAnimationDuration = Duration(milliseconds: 500);
@@ -18,9 +19,14 @@ Widget buildWishlistGridCard(Wishlist wishlist, int index) {
     position: index,
     child: ScaleAnimation(
       child: FadeInAnimation(
-        child: WishlistCard(
-          wishlist: wishlist,
-          color: AppColors.getColorFromHexValue(wishlist.color),
+        child: EntranceReplay(
+          position: index,
+          duration: wishlistsGridAnimationDuration,
+          initialScale: 0,
+          child: WishlistCard(
+            wishlist: wishlist,
+            color: AppColors.getColorFromHexValue(wishlist.color),
+          ),
         ),
       ),
     ),

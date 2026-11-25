@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:implicitly_animated_list/implicitly_animated_list.dart';
+import 'package:wishlist/shared/widgets/entrance_replay.dart';
 
 /// Liste animée : les items présents au premier affichage apparaissent en
 /// cascade (staggered), les changements ultérieurs (ajout, suppression) sont
@@ -75,7 +76,17 @@ class AnimatedListView<T> extends StatelessWidget {
             duration: animationDuration,
             child: SlideAnimation(
               verticalOffset: offset,
-              child: FadeInAnimation(child: child),
+              child: FadeInAnimation(
+                // Plays the entrance again when a kept-alive home tab comes
+                // back in front
+                child: EntranceReplay(
+                  position: index,
+                  duration: animationDuration,
+                  delay: Duration(milliseconds: animationDelay),
+                  verticalOffset: offset,
+                  child: child,
+                ),
+              ),
             ),
           );
         },
