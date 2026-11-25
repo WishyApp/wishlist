@@ -46,6 +46,13 @@ final _amazonTrackingParam = RegExp(
   r'starsLeft|skipTwisterOG|_encoding|psc|th)$',
 );
 
+/// Amazon's own domains (www., smile., m. and other subdomains included).
+/// A look-alike host such as `shop.amazon.fakestore.net` is not Amazon.
+final _amazonHost = RegExp(
+  r'^(?:[a-z0-9-]+\.)*amazon\.(?:com|ca|com\.mx|com\.br|co\.uk|de|fr|it|es|'
+  r'nl|be|com\.be|se|pl|ie|com\.tr|ae|sa|eg|in|co\.jp|sg|com\.au|co\.za|cn)$',
+);
+
 /// Amazon product paths that carry the 10-character ASIN.
 final _amazonAsin = RegExp(
   r'/(?:dp|gp/product|gp/aw/d|exec/obidos/ASIN)/([A-Z0-9]{10})(?:[/?]|$)',
@@ -57,17 +64,28 @@ final _amazonAsin = RegExp(
 /// Amazon links (often more than 500 characters with their tracking
 /// parameters) become `https://<host>/dp/<ASIN>`. Other links lose their
 /// tracking query parameters ([_trackingParam], plus [_amazonTrackingParam]
-/// on an Amazon page without an ASIN). Text that is not a web
-/// link is returned trimmed and otherwise untouched.
+/// on an Amazon page without an ASIN). The query is filtered as raw text:
+/// the kept parameters stay byte for byte, and escapes that are not UTF-8
+/// (Latin-1 `%E9`) are never decoded. Text that is not a web link is
+/// returned trimmed and otherwise untouched.
 String cleanWishLink(String raw) {
   final trimmed = raw.trim();
+  try {
+    return _cleanWebLink(trimmed);
+  } on FormatException {
+    // Never block the form (prefill in initState) on a link Uri rejects.
+    return trimmed;
+  }
+}
+
+String _cleanWebLink(String trimmed) {
   final uri = parseWebLink(trimmed);
   if (uri == null) {
     return trimmed;
   }
 
   final host = uri.host.toLowerCase();
-  final isAmazon = RegExp(r'(^|\.)amazon\.[a-z.]+$').hasMatch(host);
+  final isAmazon = _amazonHost.hasMatch(host);
   if (isAmazon) {
     final asin = _amazonAsin.firstMatch(uri.path)?.group(1);
     if (asin != null) {
@@ -75,29 +93,37 @@ String cleanWishLink(String raw) {
     }
   }
 
-  if (!uri.hasQuery) {
+  // '#' cannot appear before the fragment, nor '?' before the query.
+  final hashIndex = trimmed.indexOf('#');
+  final beforeFragment =
+      hashIndex < 0 ? trimmed : trimmed.substring(0, hashIndex);
+  final fragment = hashIndex < 0 ? '' : trimmed.substring(hashIndex);
+  final queryIndex = beforeFragment.indexOf('?');
+  if (queryIndex < 0) {
     return trimmed;
   }
-  final kept = uri.queryParametersAll.entries
-      .where(
-        (e) =>
-            !_trackingParam.hasMatch(e.key) &&
-            !(isAmazon && _amazonTrackingParam.hasMatch(e.key)),
-      )
-      .toList();
-  if (kept.length == uri.queryParametersAll.length) {
+
+  final params = beforeFragment.substring(queryIndex + 1).split('&');
+  final kept = params.where((param) {
+    final key = _decodeKey(param.split('=').first);
+    return !_trackingParam.hasMatch(key) &&
+        !(isAmazon && _amazonTrackingParam.hasMatch(key));
+  }).toList();
+  if (kept.length == params.length) {
     return trimmed;
   }
-  if (kept.isNotEmpty) {
-    return uri.replace(queryParameters: Map.fromEntries(kept)).toString();
+
+  final base = beforeFragment.substring(0, queryIndex);
+  final query = kept.where((param) => param.isNotEmpty).join('&');
+  return '$base${query.isEmpty ? '' : '?$query'}$fragment';
+}
+
+/// Decodes a raw query key (`utm%5Fsource`), or keeps it raw when its escapes
+/// are not valid UTF-8.
+String _decodeKey(String rawKey) {
+  try {
+    return Uri.decodeQueryComponent(rawKey);
+  } on FormatException {
+    return rawKey;
   }
-  // Uri.replace keeps the original query when given null, so rebuild it.
-  return Uri(
-    scheme: uri.scheme,
-    userInfo: uri.userInfo.isEmpty ? null : uri.userInfo,
-    host: uri.host,
-    port: uri.hasPort ? uri.port : null,
-    path: uri.path,
-    fragment: uri.hasFragment ? uri.fragment : null,
-  ).toString();
 }

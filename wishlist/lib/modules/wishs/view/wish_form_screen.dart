@@ -211,13 +211,24 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   }
 
   Future<void> _onSubmit() async {
+    // Chaque enregistrement part avec un lien nettoyé, y compris en
+    // modification et pour un lien collé depuis le clavier sans quitter le
+    // champ.
+    final cleanedLink = cleanWishLink(_linkInputController.text);
+    if (cleanedLink != _linkInputController.text) {
+      _linkInputController.text = cleanedLink;
+    }
+
     // Activer la validation automatique après la première tentative
     _wishFormFieldsKey.currentState?.enableAutovalidation();
 
     if (!_formKey.currentState!.validate()) {
+      // Le message d'erreur du champ est masqué (AppTextField) : le snackbar
+      // nomme le champ fautif.
       showAppSnackBar(
         context,
-        context.l10n.wishNameError,
+        validateWishLink(cleanedLink, context.l10n) ??
+            context.l10n.wishNameError,
         type: SnackBarType.error,
       );
       return;

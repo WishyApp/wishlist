@@ -22,6 +22,14 @@ const wishNameMaxLength = 80;
 /// Same limit as the wishs_link_url_max_length constraint in the database.
 const wishLinkMaxLength = 2048;
 
+/// Refuses a link longer than [wishLinkMaxLength], counted in code points like
+/// `char_length` in the database. The field counter counts characters as
+/// displayed (graphemes), so with combined emoji it can show less than this.
+String? validateWishLink(String? value, AppLocalizations l10n) =>
+    (value?.trim().runes.length ?? 0) > wishLinkMaxLength
+        ? l10n.wishLinkTooLong
+        : null;
+
 /// image_picker's error codes when the user refuses the photo or camera
 /// permission.
 const _permissionDeniedCodes = ['photo_access_denied', 'camera_access_denied'];
@@ -303,14 +311,12 @@ class WishFormFieldsState extends State<WishFormFields> {
             label: l10n.wishLinkLabel,
             icon: Icons.link,
             keyboardType: TextInputType.url,
-            // maxLength only stops typing: a shared or pasted link can still
-            // be longer, so the validator blocks the save before the
-            // database does.
+            // maxLength cuts typing and a paste from the keyboard menu, like
+            // the name field (accepted). A link set in code (share, deep
+            // link, paste button) is not cut: the validator refuses it
+            // before the database does.
             maxLength: wishLinkMaxLength,
-            validator: (value) =>
-                (value?.trim().length ?? 0) > wishLinkMaxLength
-                    ? l10n.wishLinkTooLong
-                    : null,
+            validator: (value) => validateWishLink(value, l10n),
             suffixButtons: [
               DecoratedBox(
                 decoration: BoxDecoration(

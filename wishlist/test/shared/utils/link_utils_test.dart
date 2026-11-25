@@ -114,6 +114,61 @@ void main() {
       );
     });
 
+    test('does not throw on percent escapes that are not UTF-8', () {
+      // Latin-1 escapes (%E9 = é) made Uri.queryParametersAll throw.
+      expect(
+        cleanWishLink('https://boutique.fr/p?nom=%E9t%E9&utm_source=x'),
+        'https://boutique.fr/p?nom=%E9t%E9',
+      );
+      expect(
+        cleanWishLink('https://boutique.fr/p?nom=%E9t%E9&taille=M'),
+        'https://boutique.fr/p?nom=%E9t%E9&taille=M',
+      );
+      expect(
+        cleanWishLink('https://boutique.fr/p?a=%ZZ&b=%&fbclid=1'),
+        'https://boutique.fr/p?a=%ZZ&b=%',
+      );
+    });
+
+    test('keeps the other parameters byte for byte', () {
+      expect(
+        cleanWishLink('https://shop.com/p?flag&filters=a,b&utm_source=x'),
+        'https://shop.com/p?flag&filters=a,b',
+      );
+      expect(
+        cleanWishLink(
+          'https://shop.com/p?c=1&c=2&next=/a:b&gclid=z&q=a+b%20c#/route?x=1',
+        ),
+        'https://shop.com/p?c=1&c=2&next=/a:b&q=a+b%20c#/route?x=1',
+      );
+    });
+
+    test('keeps a link typed without its scheme as typed', () {
+      expect(
+        cleanWishLink('fnac.com/livre?utm_source=x&id=3'),
+        'fnac.com/livre?id=3',
+      );
+    });
+
+    test('only treats real Amazon domains as Amazon', () {
+      expect(
+        cleanWishLink('https://amazon.example-shop.com/item?tag=blue&ref=gift'),
+        'https://amazon.example-shop.com/item?tag=blue&ref=gift',
+      );
+      expect(
+        cleanWishLink('https://shop.amazon.fakestore.net/dp/B0CHX1W1XY?th=1'),
+        'https://shop.amazon.fakestore.net/dp/B0CHX1W1XY?th=1',
+      );
+      expect(
+        cleanWishLink('https://www.amazon.com.be/dp/B0CHX1W1XY?th=1'),
+        'https://www.amazon.com.be/dp/B0CHX1W1XY',
+      );
+      expect(
+        cleanWishLink('https://smile.amazon.co.jp/gp/product/B0CHX1W1XY'),
+        'https://smile.amazon.co.jp/dp/B0CHX1W1XY',
+      );
+    });
+
     test('returns text that is not a web link trimmed', () {
       expect(cleanWishLink('  pas un lien  '), 'pas un lien');
       expect(cleanWishLink(''), '');
