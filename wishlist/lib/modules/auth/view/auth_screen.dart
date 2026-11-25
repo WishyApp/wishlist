@@ -23,16 +23,32 @@ import 'package:wishlist/shared/widgets/text_form_fields/input_email.dart';
 import 'package:wishlist/shared/widgets/text_form_fields/input_password.dart';
 import 'package:wishlist/shared/widgets/text_form_fields/input_pseudo_or_email.dart';
 
-/// Sends a failed social sign-in to Sentry at the given level. Replaced in
-/// tests.
+/// Sends a failed social sign-in to Sentry at the given level, with its
+/// tags. Replaced in tests.
 @visibleForTesting
 Future<void> Function(Object error, StackTrace stackTrace, SentryLevel level)
     captureSocialSignInFailure =
     (error, stackTrace, level) => Sentry.captureException(
           error,
           stackTrace: stackTrace,
-          withScope: (scope) => scope.level = level,
+          withScope: (scope) =>
+              configureSocialSignInScope(scope, error: error, level: level),
         ).then<void>((_) {});
+
+/// Sets the level and the tags of a failed social sign-in on [scope], see
+/// [SocialSignInClient.sentryTagsOf].
+@visibleForTesting
+Future<void> configureSocialSignInScope(
+  Scope scope, {
+  required Object error,
+  required SentryLevel level,
+}) async {
+  scope.level = level;
+  for (final MapEntry(:key, :value)
+      in SocialSignInClient.sentryTagsOf(error).entries) {
+    await scope.setTag(key, value);
+  }
+}
 
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({
