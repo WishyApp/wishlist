@@ -413,6 +413,80 @@ void main() {
     });
   });
 
+  group('swiping between wishes', () {
+    final secondWish = fakeWish2;
+
+    testWidgets('starts the neighbour page providers before the swipe',
+        (tester) async {
+      var neighbourListened = false;
+      await tester.pumpApp(
+        const ConsultWishScreen(wishIds: [1, 2], initialIndex: 0),
+        overrides: [
+          ...wishScreenOverrides(
+            wishId: 1,
+            wishlistId: 1,
+            wish: fakeWish1,
+            wishlist: fakeWishlist1,
+          ),
+          watchWishByIdProvider(2).overrideWith((ref) {
+            neighbourListened = true;
+            return Stream.value(secondWish);
+          }),
+        ],
+      );
+      await tester.pumpAndSettle();
+
+      expect(neighbourListened, isTrue);
+
+      // Swipe from the top strip, away from the selectable texts.
+      await tester.flingFrom(
+        const Offset(700, 30),
+        const Offset(-600, 0),
+        2000,
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // The data is already there while the page slides in: no loader.
+      expect(find.text(fakeWish2.name), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('an update of the neighbour wish does not rebuild this page',
+        (tester) async {
+      final neighbour = StreamController<Wish>();
+      addTearDown(neighbour.close);
+      var currentBuilds = 0;
+      await tester.pumpApp(
+        const ConsultWishScreen(wishIds: [1, 2], initialIndex: 0),
+        overrides: [
+          ...wishScreenOverrides(
+            wishId: 1,
+            wishlistId: 1,
+            wish: fakeWish1,
+            wishlist: fakeWishlist1,
+          ),
+          watchWishByIdProvider(2).overrideWith((ref) => neighbour.stream),
+          watchWishByIdProvider(1).overrideWith((ref) {
+            currentBuilds++;
+            return Stream.value(fakeWish1);
+          }),
+        ],
+      );
+      // The neighbour is still loading: its spinner never settles.
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(currentBuilds, 1);
+
+      neighbour.add(secondWish);
+      await tester.pump(const Duration(milliseconds: 100));
+      neighbour.add(secondWish.copyWith(name: 'Renamed'));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(currentBuilds, 1);
+      expect(find.text(fakeWish1.name), findsOneWidget);
+    });
+  });
+
   group('when loading fails', () {
     final l10n = AppLocalizationsFr();
     final networkError = AppException(
