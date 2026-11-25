@@ -221,8 +221,8 @@ jobs:
             .github/workflows/supabase.yml .github/actions/supabase-deploy)"
           newer=""
           for sha in $commits; do
-            # No pipe into grep -q: under pipefail, SIGPIPE on git would count
-            # as a failure.
+            # No pipe into grep -q: git could die of SIGPIPE when grep exits
+            # early, which would fail the step if pipefail were ever set.
             msg="$(git log -1 --format=%B "$sha")"
             if grep -qiE "$marker" <<<"$msg"; then
               continue
