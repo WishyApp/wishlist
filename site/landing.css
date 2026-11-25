@@ -95,21 +95,6 @@ p {
   text-decoration: none !important;
 }
 
-.lang {
-  padding: 6px 10px;
-  border: 2px solid var(--border);
-  border-radius: 999px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-
-.lang:hover {
-  border-color: var(--ink);
-}
-
 /* Premier écran */
 
 .hero {

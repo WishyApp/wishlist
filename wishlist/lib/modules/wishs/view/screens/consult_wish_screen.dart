@@ -66,23 +66,52 @@ class _ConsultWishScreenState extends ConsumerState<ConsultWishScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-
-    return _buildPageView(l10n);
-  }
-
-  Widget _buildPageView(AppLocalizations l10n) {
     final wishIds = widget.wishIds;
 
+    // Each page watches its own providers (see _ConsultWishPage), so a stream
+    // emission only rebuilds that page. allowImplicitScrolling builds the
+    // neighbouring pages in advance so their streams are already loaded when
+    // the user swipes.
     return PageView.builder(
       controller: _pageController,
+      allowImplicitScrolling: true,
       itemCount: wishIds.length,
       itemBuilder: (context, index) {
-        final wishId = wishIds[index];
-        final wish = ref.watch(watchWishByIdProvider(wishId));
-        return _buildSingleWish(wishId, wish, l10n);
+        return _ConsultWishPage(
+          key: ValueKey(wishIds[index]),
+          wishId: wishIds[index],
+          showActions: widget.showActions,
+          quantityDisplay: widget.quantityDisplay,
+          completedByUserId: widget.completedByUserId,
+          receivedOn: widget.receivedOn,
+        );
       },
     );
+  }
+}
+
+/// One page of the [ConsultWishScreen] carousel. It watches its own providers
+/// so that updates of another page's wish do not rebuild this one.
+class _ConsultWishPage extends ConsumerWidget {
+  const _ConsultWishPage({
+    super.key,
+    required this.wishId,
+    required this.showActions,
+    required this.quantityDisplay,
+    required this.completedByUserId,
+    required this.receivedOn,
+  });
+
+  final int wishId;
+  final bool showActions;
+  final WishQuantityDisplay quantityDisplay;
+  final String? completedByUserId;
+  final DateTime? receivedOn;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final wish = ref.watch(watchWishByIdProvider(wishId));
+    return _buildSingleWish(context, ref, wish, context.l10n);
   }
 
   List<AutoDisposeStreamProvider<Object?>> _sourceProviders(
@@ -96,7 +125,8 @@ class _ConsultWishScreenState extends ConsumerState<ConsultWishScreen> {
   }
 
   Widget _buildSingleWish(
-    int wishId,
+    BuildContext context,
+    WidgetRef ref,
     AsyncValue<Wish> wish,
     AppLocalizations l10n,
   ) {
@@ -130,6 +160,7 @@ class _ConsultWishScreenState extends ConsumerState<ConsultWishScreen> {
                     ?.quantity ??
                 0;
         final quantityToDisplay = _quantityToDisplay(
+          ref,
           wishData,
           ownerReceivedQuantity: ownerReceivedQuantity,
           ignoreBookings:
@@ -175,10 +206,9 @@ class _ConsultWishScreenState extends ConsumerState<ConsultWishScreen> {
                               wish: wishData,
                               descriptionText: descriptionText,
                               isMyWishlist: isMyWishlist,
-                              showActions:
-                                  widget.showActions && isOwnershipKnown,
+                              showActions: showActions && isOwnershipKnown,
                               ownerReceivedQuantity: ownerReceivedQuantity,
-                              receivedOn: widget.receivedOn,
+                              receivedOn: receivedOn,
                             ),
                           ],
                         ),
@@ -217,11 +247,12 @@ class _ConsultWishScreenState extends ConsumerState<ConsultWishScreen> {
   }
 
   int _quantityToDisplay(
+    WidgetRef ref,
     Wish wish, {
     required int? ownerReceivedQuantity,
     required bool ignoreBookings,
   }) {
-    switch (widget.quantityDisplay) {
+    switch (quantityDisplay) {
       case WishQuantityDisplay.total:
         return wish.quantity;
       case WishQuantityDisplay.pending:
@@ -253,7 +284,7 @@ class _ConsultWishScreenState extends ConsumerState<ConsultWishScreen> {
         // Les réceptions de la liste d'où l'on vient (les miennes, ou celles
         // d'un ami), pas celles du propriétaire de la wishlist : une wishlist
         // archivée ne donne plus son propriétaire.
-        final completedByUserId = widget.completedByUserId;
+        final completedByUserId = this.completedByUserId;
         final completedWishes = ref.watch(
           completedByUserId == null
               ? completedWishesRealtimeProvider

@@ -15,6 +15,7 @@ import 'package:wishlist/shared/infra/non_null_extensions/go_true_client_non_nul
 import 'package:wishlist/shared/infra/social_sign_in_client.dart';
 import 'package:wishlist/shared/infra/user_auth_providers_extension.dart';
 import 'package:wishlist/shared/infra/utils/auth_user_message_key.dart';
+import 'package:wishlist/shared/infra/utils/network_error.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 
 class AuthService {
@@ -104,44 +105,65 @@ class AuthService {
     required String identifier,
     required String password,
   }) async {
-    final isEmail = EmailValidator.validate(identifier);
-    final email =
-        isEmail ? identifier : await _resolveEmailFromPseudo(identifier);
-
-    await _auth.signInWithPassword(email: email, password: password);
+    if (EmailValidator.validate(identifier)) {
+      await _auth.signInWithPassword(email: identifier, password: password);
+      return;
+    }
+    await _signInWithPseudo(identifier, password);
   }
 
-  Future<String> _resolveEmailFromPseudo(String pseudo) async {
-    String? email;
+  /// The email is resolved server-side by an Edge Function, which only returns
+  /// the session tokens: the email of a pseudo never reaches the client.
+  ///
+  /// Every expected failure is an [AuthException], as for
+  /// `signInWithPassword`, so the sign-in screen handles both identifiers the
+  /// same way. An unexpected error (a bug) is rethrown as is.
+  Future<void> _signInWithPseudo(String pseudo, String password) async {
+    final FunctionResponse response;
     try {
-      email = await supabase.rpc<String?>(
-        'get_email_by_pseudo',
-        params: {'p_pseudo': pseudo},
+      response = await _functions.invoke(
+        'sign-in-with-pseudo',
+        body: {'pseudo': pseudo, 'password': password},
       );
-    } on PostgrestException catch (e) {
-      // PGRST202: the function does not exist yet on a database that has not
-      // received its migration.
-      if (e.code != 'PGRST202') {
+    } on FunctionException catch (e) {
+      // A 400 is about what the user typed (wrong credentials, invalid
+      // input). The other statuses keep their code, so the sign-in screen
+      // tells them from a network failure and reports the unexpected ones:
+      // 5xx as retryable like GoTrue's own, 4xx (429 rate limit, 404 function
+      // missing, 401 key refused by the gateway) as API errors.
+      final details = e.details;
+      final message = details is Map ? details['message'] : null;
+      final code = details is Map ? details['code'] : null;
+      final text = message is String
+          ? message
+          : 'Sign-in function failed with status ${e.status}';
+      if (e.status >= 500) {
+        throw AuthRetryableFetchException(
+          message: text,
+          statusCode: '${e.status}',
+        );
+      }
+      throw AuthApiException(
+        text,
+        statusCode: '${e.status}',
+        code: code is String ? code : null,
+      );
+    } catch (e) {
+      // Network failure or timeout: no status code, so the screen shows its
+      // network error. Anything else (a bug) propagates as is.
+      if (!isNetworkError(e)) {
         rethrow;
       }
-      email = await _resolveEmailFromPseudoThroughView(pseudo);
+      throw AuthRetryableFetchException(message: 'Sign-in request failed: $e');
     }
 
-    if (email == null) {
-      throw const AuthException('User not found', statusCode: '404');
+    final data = response.data;
+    final accessToken = data is Map ? data['access_token'] : null;
+    final refreshToken = data is Map ? data['refresh_token'] : null;
+    if (accessToken is! String || refreshToken is! String) {
+      throw const AuthException('Sign-in response has no session');
     }
-
-    return email;
-  }
-
-  Future<String?> _resolveEmailFromPseudoThroughView(String pseudo) async {
-    final response = await supabase
-        .from('users_profiles')
-        .select('user->>email')
-        .eq('profile->>pseudo', pseudo)
-        .maybeSingle();
-
-    return response?['email'] as String?;
+    await _auth.setSession(refreshToken, accessToken: accessToken);
   }
 
   Future<void> signUp({required String email, required String password}) async {
