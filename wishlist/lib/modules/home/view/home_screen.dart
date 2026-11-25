@@ -76,7 +76,7 @@ class HomeScreen extends ConsumerWidget {
       data: (data) => data.isEmpty
           ? const SliverToBoxAdapter(child: HomeEmptyWishlists())
           : SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
               sliver: SliverWishlistsGrid(wishlists: data),
             ),
     );
