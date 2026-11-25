@@ -968,6 +968,12 @@ abstract class AppLocalizations {
   /// **'Le lien n\'est pas valide !'**
   String get linkNotValid;
 
+  /// No description provided for @wishLinkTooLong.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le lien est trop long (2048 caractères max).'**
+  String get wishLinkTooLong;
+
   /// No description provided for @iWantToGiveIt.
   ///
   /// In fr, this message translates to:
@@ -1387,6 +1393,24 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Politique de confidentialité'**
   String get settingsPrivacyPolicy;
+
+  /// No description provided for @settingsPrivacy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confidentialité'**
+  String get settingsPrivacy;
+
+  /// No description provided for @settingsCrashReports.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer les rapports de plantage'**
+  String get settingsCrashReports;
+
+  /// No description provided for @settingsCrashReportsDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'En cas de plantage ou d\'erreur, des infos techniques nous sont envoyées pour qu\'on puisse corriger le problème.'**
+  String get settingsCrashReportsDescription;
 
   /// No description provided for @completedWishesScreenTitle.
   ///

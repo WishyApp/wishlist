@@ -1,6 +1,7 @@
 // Link Preview Edge Function: lecture directe de la page (OG / meta) puis Jina Reader en fallback, renvoie title + imageUrl (pas de prix).
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.45.0";
+import { jinaTargetUrl } from "./jina_url.ts";
 import { assertPublicUrl, fetchPublic, UrlRejectedError } from "./url_guard.ts";
 
 const CORS_HEADERS = {
@@ -130,7 +131,7 @@ function errorName(e: unknown): string {
 async function fetchViaJina(url: string, engine: JinaEngine): Promise<JinaResult> {
   const nothing: JinaResult = { preview: null, cloudflareChallenge: false };
   try {
-    const res = await fetch(`https://r.jina.ai/${url}`, {
+    const res = await fetch(`https://r.jina.ai/${jinaTargetUrl(url)}`, {
       headers: {
         Accept: "application/json",
         "X-Engine": engine,
