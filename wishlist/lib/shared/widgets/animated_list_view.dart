@@ -40,7 +40,8 @@ class AnimatedListView<T> extends StatelessWidget {
   /// Durée de l'animation staggered
   final Duration animationDuration;
 
-  /// Délai entre chaque animation staggered (en millisecondes)
+  /// Valeur par défaut de [verticalOffset] (le décalage entre deux items de la
+  /// cascade est un sixième de [animationDuration], comme dans le package)
   final int animationDelay;
 
   /// Offset vertical pour l'animation staggered (par défaut: animationDelay)
@@ -82,7 +83,6 @@ class AnimatedListView<T> extends StatelessWidget {
                 child: EntranceReplay(
                   position: index,
                   duration: animationDuration,
-                  delay: Duration(milliseconds: animationDelay),
                   verticalOffset: offset,
                   child: child,
                 ),
