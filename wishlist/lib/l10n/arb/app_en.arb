@@ -247,6 +247,7 @@
   "settingsPrivacy": "Privacy",
   "settingsCrashReports": "Send crash reports",
   "settingsCrashReportsDescription": "When the app crashes or hits an error, technical details are sent to us so we can fix the problem.",
+  "settingsCrashReportsNextLaunch": "Reports will resume the next time you open the app.",
   "completedWishesScreenTitle": "Completed wishes",
   "completedWishesEmptyTitle": "No completed wishes",
   "markWishAsCompleted": "Mark as completed",

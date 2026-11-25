@@ -95,6 +95,8 @@ class SettingsScreen extends ConsumerWidget {
     final appInfo = ref.watch(appInfoProvider);
     final hasPassword = ref.watch(currentUserHasPasswordProvider);
     final crashReportsEnabled = ref.watch(crashReportsEnabledProvider);
+    final crashReportsNextLaunch =
+        ref.watch(crashReportsResumeAtNextLaunchProvider);
 
     void setCrashReports({required bool enabled}) {
       ref.read(crashReportsEnabledProvider.notifier).set(enabled: enabled);
@@ -137,7 +139,12 @@ class SettingsScreen extends ConsumerWidget {
             children: [
               SettingsLine(
                 title: l10n.settingsCrashReports,
-                description: l10n.settingsCrashReportsDescription,
+                // Turned back on during the session: Sentry only starts at
+                // launch.
+                description: crashReportsNextLaunch
+                    ? '${l10n.settingsCrashReportsDescription}\n'
+                        '${l10n.settingsCrashReportsNextLaunch}'
+                    : l10n.settingsCrashReportsDescription,
                 onTap: () => setCrashReports(enabled: !crashReportsEnabled),
                 trailing: AppSwitch(
                   value: crashReportsEnabled,
