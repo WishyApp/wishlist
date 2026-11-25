@@ -196,7 +196,7 @@ void main() {
       await tester.pumpAndSettle(const Duration(seconds: 5));
     });
 
-    testWidgets('no usable Google account is sent as an error', (
+    testWidgets('no usable Google account is sent as a warning', (
       tester,
     ) async {
       const error = GoogleSignInException(
@@ -206,7 +206,7 @@ void main() {
       );
       await tapGoogleAfterError(tester, error);
 
-      expect(captured, [(error, SentryLevel.error)]);
+      expect(captured, [(error, SentryLevel.warning)]);
       expect(unexpected, isEmpty);
       await tester.pumpAndSettle(const Duration(seconds: 5));
     });
@@ -324,5 +324,40 @@ void main() {
 
     signIn.complete(false);
     await tester.pumpAndSettle();
+  });
+
+  group('configureSocialSignInScope', () {
+    test('sets the level and tags no usable Google account', () async {
+      final scope = Scope(SentryOptions());
+
+      await configureSocialSignInScope(
+        scope,
+        error: const GoogleSignInException(
+          code: GoogleSignInExceptionCode.unknownError,
+          description: 'No credential available: No credentials available on '
+              'this device.',
+        ),
+        level: SentryLevel.warning,
+      );
+
+      expect(scope.level, SentryLevel.warning);
+      expect(scope.tags, {'google_sign_in': 'no_credential'});
+    });
+
+    test('adds no tag to another failure', () async {
+      final scope = Scope(SentryOptions());
+
+      await configureSocialSignInScope(
+        scope,
+        error: const GoogleSignInException(
+          code: GoogleSignInExceptionCode.unknownError,
+          description: 'Something else went wrong.',
+        ),
+        level: SentryLevel.error,
+      );
+
+      expect(scope.level, SentryLevel.error);
+      expect(scope.tags, isEmpty);
+    });
   });
 }
