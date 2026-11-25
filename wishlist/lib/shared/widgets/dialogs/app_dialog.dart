@@ -153,6 +153,9 @@ class _DialogLayoutState extends State<_DialogLayout> {
   }
 }
 
+const _dialogTransitionDuration = Duration(milliseconds: 220);
+const _dialogInitialScale = 0.92;
+
 Future<void> showAppDialog(
   BuildContext context, {
   required String title,
@@ -171,15 +174,24 @@ Future<void> showAppDialog(
     context: context,
     barrierDismissible: true,
     barrierLabel: l10n.closeDialog,
-    transitionDuration: const Duration(milliseconds: 300),
+    transitionDuration: _dialogTransitionDuration,
     transitionBuilder: (context, animation, secondaryAnimation, child) {
       final curvedAnimation = CurvedAnimation(
         parent: animation,
-        curve: Curves.easeInOut,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
       );
+      final fadedChild = FadeTransition(opacity: curvedAnimation, child: child);
+      // Reduced motion: fade only, no scale.
+      if (MediaQuery.disableAnimationsOf(context)) {
+        return fadedChild;
+      }
       return ScaleTransition(
-        scale: curvedAnimation,
-        child: child,
+        scale: Tween<double>(
+          begin: _dialogInitialScale,
+          end: 1,
+        ).animate(curvedAnimation),
+        child: fadedChild,
       );
     },
     pageBuilder: (context, animation, secondaryAnimation) {
