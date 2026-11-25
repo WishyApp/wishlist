@@ -40,6 +40,7 @@ extension EnhancedWidgetTester on WidgetTester {
     Widget widget, {
     WindowConfigData? windowConfig,
     List<Override>? overrides,
+    Locale? locale,
   }) async {
     final app = ProviderScope(
       overrides: [...overrides ?? []],
@@ -47,7 +48,7 @@ extension EnhancedWidgetTester on WidgetTester {
         MaterialApp(
           debugShowCheckedModeBanner: false,
           navigatorObservers: [appRouteObserver],
-          locale: _defaultTestLocale,
+          locale: locale ?? _defaultTestLocale,
           localizationsDelegates: _localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           theme: theme,
