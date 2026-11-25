@@ -32,7 +32,8 @@ if [[ -n "$pending_list" && -s "$pending_list" ]]; then
   done <"$pending_list"
 fi
 
-# Without SUPABASE_DB_PASSWORD, each --linked command of the CLI resets the
+# With SUPABASE_DB_PASSWORD (set by action.yml from the SUPABASE_DB_PASSWORD_DEV
+# / _PROD secrets), the CLI logs in as postgres. Without it, each --linked command of the CLI resets the
 # password of the project's temporary login role (cli_login_postgres). Any
 # other --linked command on the same project (a 'supabase db query --linked'
 # run by hand, another job) during the ~90s the diff spends building its
@@ -60,8 +61,10 @@ for attempt in $(seq 1 "$attempts"); do
   fi
 done
 if [[ $status -ne 0 ]]; then
-  if [[ $login_failed == true ]]; then
-    echo "::error::supabase db diff could not log in to $environment: no 'supabase ... --linked' command on this project while a deploy runs (see docs/supabase-migrations.md)."
+  if [[ $login_failed == true && -n "${SUPABASE_DB_PASSWORD:-}" ]]; then
+    echo "::error::supabase db diff could not log in to $environment: check its database password secret (see docs/supabase-migrations.md)."
+  elif [[ $login_failed == true ]]; then
+    echo "::error::supabase db diff could not log in to $environment: set its database password secret, or run no 'supabase ... --linked' command on this project while a deploy runs (see docs/supabase-migrations.md)."
   fi
   echo "::error::supabase db diff failed on $environment (exit code $status). Run 'supabase db diff --linked --schema public' locally for details."
   exit 1
