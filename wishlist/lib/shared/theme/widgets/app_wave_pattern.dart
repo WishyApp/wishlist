@@ -79,19 +79,22 @@ class AppWavePattern extends StatelessWidget {
     final useExpansion = rotationType == WaveRotationType.deterministic;
 
     // Le motif seul, sans fond ni rayon : le fond et la forme sont portés
-    // une seule fois par le ClipRRect et le Container ci-dessous.
-    final pattern = PatternBoxWidget(
-      pattern: EnhancedWavePainter(
-        frequency: finalParams.frequency,
-        thickness: finalParams.thickness,
-        gap: finalParams.gap,
-        color: finalPatternColor,
-        amplitude: finalParams.amplitude,
-        angleVariation: finalParams.angleVariation,
-        rotationAngleDegrees: finalRotation,
-        useExpansion: useExpansion,
+    // une seule fois par le ClipRRect et le Container ci-dessous. Il est
+    // isolé dans un RepaintBoundary, sans l'enfant : le splash de l'InkWell
+    // et les animations de l'enfant ne repeignent pas les vagues.
+    final pattern = RepaintBoundary(
+      child: PatternBoxWidget(
+        pattern: EnhancedWavePainter(
+          frequency: finalParams.frequency,
+          thickness: finalParams.thickness,
+          gap: finalParams.gap,
+          color: finalPatternColor,
+          amplitude: finalParams.amplitude,
+          angleVariation: finalParams.angleVariation,
+          rotationAngleDegrees: finalRotation,
+          useExpansion: useExpansion,
+        ),
       ),
-      child: onTap == null ? child : null,
     );
 
     // Le fond est peint une seule fois, dans la forme : le ClipRRect (lissé)
@@ -103,7 +106,13 @@ class AppWavePattern extends StatelessWidget {
       width: width,
       color: backgroundColor,
       child: onTap == null
-          ? pattern
+          // L'enfant est posé sur le motif, avec les mêmes contraintes
+          // serrées qu'avant (PatternBoxWidget le mettait dans un SizedBox
+          // de taille maximale).
+          ? Stack(
+              fit: StackFit.expand,
+              children: [pattern, if (child != null) child!],
+            )
           : Stack(
               children: [
                 Positioned.fill(child: pattern),
