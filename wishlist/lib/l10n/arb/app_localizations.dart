@@ -962,6 +962,12 @@ abstract class AppLocalizations {
   /// **'Le lien n\'est pas valide !'**
   String get linkNotValid;
 
+  /// No description provided for @wishLinkTooLong.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le lien est trop long (2048 caractères max).'**
+  String get wishLinkTooLong;
+
   /// No description provided for @iWantToGiveIt.
   ///
   /// In fr, this message translates to:

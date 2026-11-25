@@ -161,6 +161,7 @@
   "openLink": "Ouvrir le lien",
   "paste": "Coller",
   "linkNotValid": "Le lien n'est pas valide !",
+  "wishLinkTooLong": "Le lien est trop long (2048 caractères max).",
   "iWantToGiveIt": "Je veux l'offrir",
   "addToFavourites": "Ajouter aux favoris",
   "removeFromFavourites": "Retirer des favoris",

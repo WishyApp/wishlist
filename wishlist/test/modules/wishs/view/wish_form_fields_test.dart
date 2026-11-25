@@ -25,6 +25,57 @@ void main() {
     });
   });
 
+  testWidgets('limits the link field and refuses a longer prefilled link', (
+    tester,
+  ) async {
+    final nameController = TextEditingController(text: 'Casque');
+    final priceController = TextEditingController();
+    final quantityController = TextEditingController(text: '1');
+    final linkController = TextEditingController(
+      text: 'https://example.com/${'a' * wishLinkMaxLength}',
+    );
+    final descriptionController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+
+    addTearDown(() {
+      nameController.dispose();
+      priceController.dispose();
+      quantityController.dispose();
+      linkController.dispose();
+      descriptionController.dispose();
+    });
+
+    await tester.pumpApp(
+      SingleChildScrollView(
+        child: WishFormFields(
+          formKey: formKey,
+          nameController: nameController,
+          priceController: priceController,
+          quantityController: quantityController,
+          linkController: linkController,
+          descriptionController: descriptionController,
+          onImageSelected: (_) {},
+          wishlistColor: AppColors.primary,
+        ),
+      ),
+    );
+
+    final linkField = find.byWidgetPredicate(
+      (w) => w is TextField && w.controller == linkController,
+    );
+    expect(tester.widget<TextField>(linkField).maxLength, wishLinkMaxLength);
+
+    expect(formKey.currentState!.validate(), isFalse);
+    await tester.pump();
+    expect(
+      find.text('Le lien est trop long (2048 caractères max).'),
+      findsOneWidget,
+    );
+
+    linkController.text = 'https://example.com/produit';
+    expect(formKey.currentState!.validate(), isTrue);
+  });
+
   testWidgets('shows the focused wish name counter from 80% of its limit', (
     tester,
   ) async {
