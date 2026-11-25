@@ -76,8 +76,8 @@ const EN = {
   finalPromise: "Free · no ads · your data isn't sold",
   madeBy: "made by Raphaël & Tanguy",
   legalLabel: "Useful links",
-  privacy: "Privacy (in French)",
-  terms: "Terms of use (in French)",
+  privacy: "Privacy",
+  terms: "Terms of use",
   support: "Help",
 };
 
@@ -92,7 +92,8 @@ const remember = window.WISHY_LANG.remember;
 
 function applyLang(lang) {
   const isEn = lang === "en";
-  // Textes, attributs, liens data-lang-link et boutons de langue (lang.js).
+  // Textes, attributs, liens data-href-en et data-lang-link, boutons de
+  // langue (lang.js).
   window.WISHY_LANG.applyTexts(EN, lang);
   window.WISHY_LANG.applyImages(lang);
 

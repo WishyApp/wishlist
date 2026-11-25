@@ -69,7 +69,8 @@
     // (remember) pour y revenir ; texts contient l'anglais :
     // - data-i18n : texte simple (textContent) ;
     // - data-i18n-html : texte avec balises (lien, <em>), chaînes du site ;
-    // - data-i18n-attr="attribut:clé" : un attribut (aria-label, alt...).
+    // - data-i18n-attr="attribut:clé" : un attribut (aria-label, alt...) ;
+    // - data-href-en : adresse de la version anglaise d'un lien.
     applyTexts(texts, lang) {
       const isEn = lang === "en";
       document.documentElement.lang = lang;
@@ -90,6 +91,13 @@
         const [attribute, key] = element.dataset.i18nAttr.split(":");
         const fr = remember(element, "frAttr", element.getAttribute(attribute) || "");
         element.setAttribute(attribute, isEn && texts[key] ? texts[key] : fr);
+      });
+
+      // Liens vers une page qui existe en anglais : data-href-en donne l'adresse.
+      document.querySelectorAll("[data-href-en]").forEach((element) => {
+        const frHref = remember(element, "frHref", element.getAttribute("href"));
+        element.setAttribute("href", isEn ? element.dataset.hrefEn : frHref);
+        element.setAttribute("hreflang", lang);
       });
 
       // Liens vers une autre page du site qui suivent la langue affichée.

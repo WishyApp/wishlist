@@ -1,6 +1,7 @@
 // Page d'aide : le français est écrit dans le HTML (visible sans JavaScript),
 // l'anglais est appliqué ici avec la logique commune de lang.js
-// (WISHY_LANG.applyTexts : data-i18n, data-i18n-html, data-i18n-attr).
+// (WISHY_LANG.applyTexts : data-i18n, data-i18n-html, data-i18n-attr,
+// data-href-en).
 //
 // Chargé sans defer, juste après lang.js : en anglais, la page reste masquée
 // (classe i18n-pending, cf. legal.css) jusqu'à la traduction, pour ne pas
@@ -37,11 +38,11 @@ const EN = {
     "On the product page, tap the Share button of your browser or app, then choose Wishy. A new wish opens with the link (or the image) already filled in.",
   deleteTitle: "Delete my account",
   deleteText:
-    'In the app: Settings, then “Delete my account”. Without the app, or to find out what gets deleted, everything is explained in the <a href="/confidentialite#suppression-compte" hreflang="fr">privacy policy</a> (in French).',
+    'In the app: Settings, then “Delete my account”. Without the app, or to find out what gets deleted, everything is explained in the <a href="/privacy#suppression-compte" hreflang="en">privacy policy</a>.',
   madeBy: "Wishy · made by Raphaël & Tanguy",
   footerNav: "Useful links",
-  privacy: "Privacy (in French)",
-  terms: "Terms of use (in French)",
+  privacy: "Privacy",
+  terms: "Terms of use",
 };
 
 (function () {
@@ -76,6 +77,10 @@ const EN = {
           if (texts[key]) {
             element.setAttribute(attribute, texts[key]);
           }
+        });
+        document.querySelectorAll("[data-href-en]").forEach((element) => {
+          element.setAttribute("href", element.dataset.hrefEn);
+          element.setAttribute("hreflang", "en");
         });
       },
       remember: (element, key, value) => value,
