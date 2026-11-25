@@ -16,7 +16,8 @@ class EnhancedWavePainter extends PatternBox {
     this.useExpansion =
         false, // Active l'expansion de la zone de dessin avec la rotation
     bool? repaint,
-  })  : rotationAngle = rotationAngleDegrees * (pi / 180),
+  })  : assert(gap == null || gap > 0, 'gap must be > 0'),
+        rotationAngle = rotationAngleDegrees * (pi / 180),
         super(
           color: color ?? Colors.grey,
           thickness: thickness ?? 2,
@@ -33,6 +34,12 @@ class EnhancedWavePainter extends PatternBox {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // Boîte vide (repli animé, SizedBox.shrink) : y / size.height et
+    // x / size.width donneraient NaN.
+    if (size.isEmpty) {
+      return;
+    }
+
     final paint = Paint()
       ..color = color
       ..strokeWidth = thickness
@@ -71,8 +78,57 @@ class EnhancedWavePainter extends PatternBox {
     canvas.restore();
   }
 
+  /// Pas d'échantillonnage horizontal maximal (px logiques) de la courbe.
+  static const double maxSampleStep = 4;
+
+  /// Pas minimal : un point par pixel, comme avant l'échantillonnage.
+  static const double minSampleStep = 1;
+
+  /// Écart maximal toléré (px logiques) entre les segments et la vraie courbe.
+  static const double maxSampleError = 0.25;
+
+  /// Pas d'échantillonnage pour une vague de largeur [width].
+  ///
+  /// Une corde de longueur h s'écarte de la courbe d'au plus h² / 8 × |y''|,
+  /// avec |y''| ≤ amplitude × k² et k = 2π × frequency / width. Le pas est
+  /// borné pour garder cet écart sous [maxSampleError]. Avec les presets de
+  /// l'app, la courbure est faible et le pas vaut [maxSampleStep] ; il ne
+  /// descend que pour des courbes serrées (par exemple frequency 3 et
+  /// amplitude 10 sur 50 px), jusqu'à [minSampleStep].
+  @visibleForTesting
+  double sampleStepFor(double width) {
+    final k = 2 * pi * frequency / width;
+    final curvature = amplitude.abs() * k * k;
+    if (curvature == 0 || !curvature.isFinite) {
+      return maxSampleStep;
+    }
+    final step = sqrt(8 * maxSampleError / curvature);
+    return step.clamp(minSampleStep, maxSampleStep);
+  }
+
+  /// Abscisses échantillonnées de 0 à [width], tous les [step] px, le
+  /// dernier point tombant exactement sur [width].
+  @visibleForTesting
+  static List<double> sampleXs(double width, double step) {
+    final xs = <double>[];
+    for (double x = 0; x < width; x += step) {
+      xs.add(x);
+    }
+    xs.add(width);
+    return xs;
+  }
+
   /// Dessine les vagues avec variation d'angle
   void _drawWaves(Canvas canvas, Paint paint, Size size) {
+    // Garde-fou en release, où l'assert du constructeur ne joue pas : un gap
+    // nul ou négatif ne ferait jamais avancer y.
+    if (gap <= 0) {
+      return;
+    }
+
+    // Même largeur pour toutes les vagues : abscisses calculées une fois.
+    final xs = sampleXs(size.width, sampleStepFor(size.width));
+
     for (double y = 0; y <= size.height; y += gap) {
       final path = Path();
 
@@ -93,7 +149,7 @@ class EnhancedWavePainter extends PatternBox {
 
       // Dessine la vague
       path.moveTo(0, y);
-      for (double x = 0; x <= size.width; x++) {
+      for (final x in xs) {
         path.lineTo(
           x,
           y + sin((x / size.width) * frequency * 2 * pi) * amplitude,

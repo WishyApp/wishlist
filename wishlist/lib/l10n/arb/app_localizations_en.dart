@@ -508,6 +508,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkNotValid => 'The link is not valid!';
 
   @override
+  String get wishLinkTooLong => 'The link is too long (2048 characters max).';
+
+  @override
   String get iWantToGiveIt => 'I want to give it';
 
   @override
@@ -747,6 +750,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsPrivacyPolicy => 'Privacy policy';
+
+  @override
+  String get settingsPrivacy => 'Privacy';
+
+  @override
+  String get settingsCrashReports => 'Send crash reports';
+
+  @override
+  String get settingsCrashReportsDescription =>
+      'When the app crashes or hits an error, technical details are sent to us so we can fix the problem.';
 
   @override
   String get completedWishesScreenTitle => 'Completed wishes';

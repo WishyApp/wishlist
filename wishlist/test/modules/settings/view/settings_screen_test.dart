@@ -2,8 +2,10 @@ import 'package:adaptive_test/adaptive_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wishlist/modules/settings/view/settings_screen.dart';
+import 'package:wishlist/shared/infra/crash_reports_consent.dart';
 import 'package:wishlist/shared/models/birthday.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
+import 'package:wishlist/shared/widgets/app_switch.dart';
 import 'package:wishlist/shared/widgets/avatar/editable_avatar.dart';
 import 'package:wishlist/shared/widgets/settings_line.dart';
 
@@ -146,6 +148,72 @@ void main() {
     // Clear of the home indicator and nothing more: no page padding stacked on
     // the bottom inset.
     expect(tester.getBottomLeft(version).dy, 500 - inset);
+  });
+
+  group('crash reports', () {
+    late int closeCalls;
+
+    setUp(() => closeCalls = 0);
+
+    CrashReportsConsent consent({required bool enabled}) => CrashReportsConsent(
+          enabled: enabled,
+          closeSentry: () async => closeCalls++,
+        );
+
+    Finder crashReportsSwitch() => find.descendant(
+          of: find.ancestor(
+            of: find.text('Envoyer les rapports de plantage'),
+            matching: find.byType(SettingsLine),
+          ),
+          matching: find.byType(AppSwitch),
+        );
+
+    Future<void> pumpSettings(
+      WidgetTester tester,
+      CrashReportsConsent consent,
+    ) async {
+      await tester.pumpApp(
+        const SettingsScreen(),
+        overrides: settingsScreenOverrides(crashReportsConsent: consent),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(crashReportsSwitch());
+    }
+
+    testWidgets('are on by default, with an explanation', (tester) async {
+      await pumpSettings(tester, consent(enabled: true));
+
+      expect(tester.widget<AppSwitch>(crashReportsSwitch()).value, isTrue);
+      expect(
+        find.textContaining('des infos techniques nous sont envoyées'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('can be turned off, which stops Sentry at once',
+        (tester) async {
+      final crashReports = consent(enabled: true);
+      await pumpSettings(tester, crashReports);
+
+      await tester.tap(crashReportsSwitch());
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<AppSwitch>(crashReportsSwitch()).value, isFalse);
+      expect(crashReports.isEnabled, isFalse);
+      expect(closeCalls, 1);
+    });
+
+    testWidgets('toggle from their title too', (tester) async {
+      final crashReports = consent(enabled: false);
+      await pumpSettings(tester, crashReports);
+
+      await tester.tap(find.text('Envoyer les rapports de plantage'));
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<AppSwitch>(crashReportsSwitch()).value, isTrue);
+      expect(crashReports.isEnabled, isTrue);
+      expect(closeCalls, 0);
+    });
   });
 
   group('legal pages', () {

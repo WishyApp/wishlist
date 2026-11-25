@@ -1,5 +1,6 @@
 import { assertEquals } from "https://deno.land/std@0.168.0/testing/asserts.ts";
 import {
+  authErrorLogFields,
   clientIp,
   errorToResponse,
   invalidCredentialsResponse,
@@ -119,6 +120,16 @@ Deno.test("errorToResponse uses a null code when GoTrue sends none or an odd one
   assertEquals(errorToResponse({ status: 400, code: 42 }).body.code, null);
 });
 
+Deno.test("errorToResponse ignores codes inherited from Object.prototype", () => {
+  for (const code of ["constructor", "__proto__"]) {
+    assertEquals(errorToResponse({ status: 400, code, message: "x" }), {
+      status: 400,
+      body: { code, message: "Sign-in refused" },
+    });
+  }
+  assertEquals(errorToResponse({ status: 500, code: "constructor" }).body.message, "Sign-in failed");
+});
+
 Deno.test("errorToResponse turns any other error into a 500", () => {
   const expected = {
     status: 500,
@@ -131,6 +142,11 @@ Deno.test("errorToResponse turns any other error into a 500", () => {
   assertEquals(errorToResponse({ status: "400", message: "x" }), expected);
   assertEquals(errorToResponse({ status: 400.5, message: "x" }), expected);
   assertEquals(errorToResponse({ status: 200, message: "x" }), expected);
+  // Auth unreachable: supabase-js throws an AuthRetryableFetchError, status 0.
+  assertEquals(
+    errorToResponse({ name: "AuthRetryableFetchError", status: 0, message: "x" }),
+    expected,
+  );
   assertEquals(errorToResponse(null), expected);
   assertEquals(errorToResponse("oops"), expected);
 });
@@ -140,4 +156,30 @@ Deno.test("invalidCredentialsResponse matches GoTrue", () => {
     status: 400,
     body: { code: "invalid_credentials", message: "Invalid login credentials" },
   });
+});
+
+Deno.test("authErrorLogFields never logs an email-looking code or the message", () => {
+  const email = "victim@example.com";
+  const fields = authErrorLogFields({
+    status: 500,
+    code: email,
+    name: "AuthApiError",
+    message: email,
+  });
+  assertEquals(fields, [500, null, "AuthApiError"]);
+  assertEquals(JSON.stringify(fields).includes(email), false);
+});
+
+Deno.test("authErrorLogFields keeps a GoTrue code and copes with odd errors", () => {
+  assertEquals(
+    authErrorLogFields({ status: 503, code: "unexpected_failure", name: "AuthApiError" }),
+    [503, "unexpected_failure", "AuthApiError"],
+  );
+  assertEquals(authErrorLogFields({ status: 0, name: "AuthRetryableFetchError" }), [
+    0,
+    null,
+    "AuthRetryableFetchError",
+  ]);
+  assertEquals(authErrorLogFields(null), [null, null, null]);
+  assertEquals(authErrorLogFields("boom"), [null, null, null]);
 });
