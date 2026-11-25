@@ -31,8 +31,6 @@ class _FloatingNavBarNavigatorState
     with SingleTickerProviderStateMixin {
   late PageController _pageController;
   late TabController _tabController;
-  late PageEntranceTracker _entranceTracker;
-  late int _currentIndex;
   late IconData _floatingActionButtonIcon;
   late VoidCallback _onFloatingActionButtonPressed;
 
@@ -58,11 +56,6 @@ class _FloatingNavBarNavigatorState
     _pageController = PageController(
       initialPage: index,
     );
-    _entranceTracker = PageEntranceTracker(
-      controller: _pageController,
-      pageCount: FloatingNavBarTab.values.length,
-      initialPage: index,
-    );
     _tabController = TabController(
       length: FloatingNavBarTab.values.length,
       vsync: this,
@@ -73,7 +66,6 @@ class _FloatingNavBarNavigatorState
 
   @override
   void dispose() {
-    _entranceTracker.dispose();
     _pageController.dispose();
     _tabController.dispose();
     super.dispose();
@@ -81,7 +73,6 @@ class _FloatingNavBarNavigatorState
 
   void updateFloatingActionButton(int index) {
     setState(() {
-      _currentIndex = index;
       _floatingActionButtonIcon = floatingActionButtonBehaviours[index].icon;
       _onFloatingActionButtonPressed =
           floatingActionButtonBehaviours[index].onPressed;
@@ -131,19 +122,110 @@ class _FloatingNavBarNavigatorState
         currentTab: FloatingNavBarTab.values[_tabController.index],
         tabController: _tabController,
       ),
-      body: PageView(
+      body: HomeTabsView(
         controller: _pageController,
         onPageChanged: _onPageChanged,
+        children: const [
+          HomeScreen(),
+          FriendsScreen(),
+          BookedWishesScreen(),
+        ],
+      ),
+    );
+  }
+}
+
+/// The pages of the home tabs. Each one is kept alive once shown
+/// ([KeepAlivePage]) and told by [HomeTabVisibility] whether it is the one in
+/// front, and when it starts coming back into the viewport.
+///
+/// A page is in front once the pages have come to rest on it, not as soon as
+/// a swipe passes the middle (`onPageChanged`, the nav bar): a swipe given up
+/// past the middle does not hide the page it started from. The page left
+/// loses the keyboard focus it had: it is still built, and its text field
+/// would keep the keyboard open over the next one.
+class HomeTabsView extends StatefulWidget {
+  const HomeTabsView({
+    super.key,
+    required this.controller,
+    required this.children,
+    this.onPageChanged,
+  });
+
+  final PageController controller;
+  final ValueChanged<int>? onPageChanged;
+  final List<Widget> children;
+
+  @override
+  State<HomeTabsView> createState() => _HomeTabsViewState();
+}
+
+class _HomeTabsViewState extends State<HomeTabsView> {
+  late final PageEntranceTracker _entrances = PageEntranceTracker(
+    controller: widget.controller,
+    pageCount: widget.children.length,
+    initialPage: widget.controller.initialPage,
+  );
+
+  /// One per page, to know whether the focus is inside it.
+  late final List<FocusNode> _pageFocus = [
+    for (var i = 0; i < widget.children.length; i++)
+      FocusNode(
+        debugLabel: 'Home tab $i',
+        canRequestFocus: false,
+        skipTraversal: true,
+      ),
+  ];
+
+  late int _shown = widget.controller.initialPage;
+
+  @override
+  void dispose() {
+    _entrances.dispose();
+    for (final node in _pageFocus) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  bool _onScrollEnd(ScrollEndNotification notification) {
+    // The pages themselves, not a list inside one of them
+    if (notification.depth != 0) {
+      return false;
+    }
+    final page = widget.controller.page;
+    final width = notification.metrics.viewportDimension;
+    if (page == null || width <= 0) {
+      return false;
+    }
+    final settled = page.round();
+    // At rest on a page (within a pixel: a snap animation stops within its
+    // tolerance), not held by the user between two of them
+    if ((page - settled).abs() * width < 1 && settled != _shown) {
+      if (_pageFocus[_shown].hasFocus) {
+        FocusManager.instance.primaryFocus?.unfocus();
+      }
+      setState(() => _shown = settled);
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollEndNotification>(
+      onNotification: _onScrollEnd,
+      child: PageView(
+        controller: widget.controller,
+        onPageChanged: widget.onPageChanged,
         children: [
-          for (final (index, page) in const [
-            HomeScreen(),
-            FriendsScreen(),
-            BookedWishesScreen(),
-          ].indexed)
+          for (final (index, page) in widget.children.indexed)
             HomeTabVisibility(
-              isVisible: index == _currentIndex,
-              entrance: _entranceTracker.entrance(index),
-              child: KeepAlivePage(child: page),
+              isVisible: index == _shown,
+              entrance: _entrances.entrance(index),
+              child: Focus(
+                focusNode: _pageFocus[index],
+                child: KeepAlivePage(child: page),
+              ),
             ),
         ],
       ),
