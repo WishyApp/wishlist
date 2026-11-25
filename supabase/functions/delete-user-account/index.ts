@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.0';
 import { appleConfigFromEnv, appleUserIdOf, authorizationCodeOf, revokeAppleTokens } from './apple_revocation.ts';
-import { removeFiles } from './storage_cleanup.ts';
+import { removeFiles, listFolderFiles } from './storage_cleanup.ts';
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type'
@@ -96,7 +96,13 @@ Deno.serve(async (req)=>{
         }
       }
     }
-    const avatarPaths = !profileResult.error && profileResult.data?.avatar_url ? [profileResult.data.avatar_url] : [];
+    // Avatars : tout le dossier "<id>/" du bucket, pas seulement l'avatar
+    // actuel. Un ancien avatar reste quand sa suppression échoue au changement
+    // de photo. Si le dossier ne peut pas être listé (journalisé), l'avatar
+    // actuel reste supprimé.
+    const currentAvatar = !profileResult.error && profileResult.data?.avatar_url ? [profileResult.data.avatar_url] : [];
+    const avatarFolder = await listFolderFiles(supabaseAdmin.storage.from('avatars'), 'avatars', userId, userId);
+    const avatarPaths = [...new Set([...currentAvatar, ...(avatarFolder ?? [])])];
     // 3-4. Supprimer les images des wishes (par lots) et l'avatar, en parallèle.
     // Un échec est journalisé (removeFiles) mais ne bloque pas la suppression
     // du compte : des fichiers peuvent alors rester dans le storage.
