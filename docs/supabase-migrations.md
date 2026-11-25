@@ -31,6 +31,8 @@ Grâce à la règle 2, l'oubli de cette étape n'est pas grave : le `db push` su
 
 Au merge de la PR, la CI applique la migration sur dev ; la prod la reçoit au tag suivant, avant les builds (cf. README, section CI/CD). Elle peut aussi partir en prod avant, sans release (cf. ci-dessous).
 
+Les déploiements dev passent un par un. Quand plusieurs PR sont mergées à la suite, le run d'un commit plus ancien peut arriver après celui d'un commit plus récent : il n'aurait pas les migrations que l'autre vient d'appliquer (`db push` échouerait) et remettrait d'anciennes Edge Functions. Le job « Deploy to dev » saute donc son déploiement (job vert, notice « Newer commits on main deploy to dev ») quand un commit plus récent de main touche les fichiers Supabase : le run de ce commit déploie tout. Si ce run échoue (`validate`, `replay` ou le déploiement), rien d'autre ne déploie ces changements : le relancer (Re-run failed jobs) une fois la cause réglée.
+
 `db push` refuse une migration dont le timestamp est plus ancien que la dernière déjà appliquée (cas d'une branche longue mergée après une autre). Dans ce cas, `supabase db push --include-all`, après avoir vérifié la liste avec `supabase migration list`. La CI utilise toujours `--include-all`.
 
 ## Mettre en prod sans release
@@ -199,7 +201,7 @@ psql "postgresql://postgres:postgres@localhost:54322/postgres" -f supabase/migra
 supabase db diff --linked --schema public    # sur le projet lié
 ```
 
-La CI le fait après chaque déploiement et chaque lundi, sur dev et prod.
+La CI le fait avant et après chaque déploiement, et chaque lundi ou à la demande (workflow Supabase lancé à la main) sur dev et prod. Ce contrôle seul ne passe pas sur un projet dont un déploiement est en cours : il pourrait annuler le déploiement en attente, et le déploiement contrôle déjà la dérive.
 
 La commande rejoue les migrations du repo dans une base temporaire, la compare au projet distant et affiche le SQL qui manque au repo pour décrire le distant. Elle ne modifie rien sur le projet distant.
 
@@ -210,12 +212,12 @@ Le diff ne compare pas les grants. Après une migration qui en change, vérifier
 
 ### Mot de passe de base en CI
 
-Les jobs qui touchent un projet (déploiement dev, `supabase-prod.yml`, `migrate-database` de `cd.yml`, dérive du lundi) lisent son mot de passe de base dans les secrets du repo `SUPABASE_DB_PASSWORD_DEV` et `SUPABASE_DB_PASSWORD_PROD`. L'action `supabase-deploy` le passe à la CLI dans `SUPABASE_DB_PASSWORD` : elle se connecte alors en `postgres`, sans rôle temporaire.
+Les jobs qui touchent un projet (déploiement dev, `supabase-prod.yml`, `migrate-database` de `cd.yml`, contrôle de dérive du lundi ou lancé à la main) lisent son mot de passe de base dans les secrets du repo `SUPABASE_DB_PASSWORD_DEV` et `SUPABASE_DB_PASSWORD_PROD`. L'action `supabase-deploy` le passe à la CLI dans `SUPABASE_DB_PASSWORD` : elle se connecte alors en `postgres`, sans rôle temporaire.
 
-Le mot de passe se trouve dans le dashboard Supabase du projet, Project Settings > Database > Database password (`https://supabase.com/dashboard/project/<ref>/database/settings`). Le dashboard ne le réaffiche pas : s'il n'a pas été gardé, « Reset database password » en génère un nouveau, et tout ce qui utilise l'ancien (chaîne de connexion locale, outil SQL) doit être mis à jour.
+Le mot de passe se trouve dans le dashboard Supabase du projet, Project Settings > Database > Database password (`https://supabase.com/dashboard/project/<ref>/database/settings`). Le dashboard ne le réaffiche pas : s'il n'a pas été gardé, « Reset database password » en génère un nouveau, et tout ce qui utilise l'ancien (chaîne de connexion locale, outil SQL) doit être mis à jour. Un mauvais mot de passe ferait sans doute échouer l'étape `Link project`, sinon la première commande qui se connecte (message « could not log in … check its database password secret » pour le diff).
 
 Sans secret, la CI marche quand même (avertissement dans le log) avec le rôle temporaire, avec la limite ci-dessous.
 
 ### Pas de commande `--linked` pendant un déploiement sans mot de passe
 
-Sans mot de passe de base, chaque commande `supabase ... --linked` (`db query`, `db diff`, `db push`, `migration list`…) réinitialise le mot de passe du rôle de connexion temporaire `cli_login_postgres` du projet. Une commande lancée à la main pendant que la CI compare le schéma (environ 90 s) lui fait perdre sa connexion : `supabase db diff failed on dev (exit code 1)`. La CI retente le diff une fois ; tant que le secret du projet n'existe pas, ne rien lancer en `--linked` sur un projet pendant que son déploiement tourne (onglet Actions).
+Sans mot de passe de base, chaque commande `supabase ... --linked` (`db query`, `db diff`, `db push`, `migration list`…) réinitialise le mot de passe du rôle de connexion temporaire `cli_login_postgres` du projet. Une commande lancée à la main pendant qu'un job de la CI travaille sur le projet (`db push --dry-run`, diff de dérive d'environ 90 s, `db push`) lui fait perdre sa connexion. Pour le diff, le message est `supabase db diff could not log in to dev: set its database password secret, or run no 'supabase ... --linked' command on this project while a deploy runs`. La CI retente le diff une fois, mais pas `db push --dry-run` ni `db push`. Tant que le secret du projet n'existe pas, ne rien lancer en `--linked` sur un projet pendant qu'un job Supabase tourne (onglet Actions). Avec le secret, la CLI n'utilise plus ce rôle et le problème disparaît.

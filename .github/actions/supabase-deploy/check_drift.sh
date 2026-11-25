@@ -52,7 +52,7 @@ for attempt in $(seq 1 "$attempts"); do
     status=$?
   fi
   login_failed=false
-  if grep -qiE 'password authentication failed|SASL auth|cli_login_' "$log"; then
+  if grep -qiE 'password authentication failed|SASL auth' "$log"; then
     login_failed=true
   fi
   if [[ $attempt -lt $attempts ]]; then
