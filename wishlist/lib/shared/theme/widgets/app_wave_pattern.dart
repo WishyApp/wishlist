@@ -90,9 +90,12 @@ class AppWavePattern extends StatelessWidget {
           ),
           child: Stack(
             children: [
-              // Le motif peint en arrière-plan
+              // Le motif peint en arrière-plan. Le fond est peint arrondi :
+              // un rectangle plein sous le seul ClipRRect laisse fuir une
+              // ligne d'un pixel sur les bords droits pendant le scroll.
               Positioned.fill(
                 child: PatternBoxWidget(
+                  borderRadius: borderRadius,
                   pattern: EnhancedWavePainter(
                     frequency: finalParams.frequency,
                     thickness: finalParams.thickness,
