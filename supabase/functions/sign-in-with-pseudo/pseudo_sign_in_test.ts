@@ -119,6 +119,16 @@ Deno.test("errorToResponse uses a null code when GoTrue sends none or an odd one
   assertEquals(errorToResponse({ status: 400, code: 42 }).body.code, null);
 });
 
+Deno.test("errorToResponse ignores codes inherited from Object.prototype", () => {
+  for (const code of ["constructor", "__proto__"]) {
+    assertEquals(errorToResponse({ status: 400, code, message: "x" }), {
+      status: 400,
+      body: { code, message: "Sign-in refused" },
+    });
+  }
+  assertEquals(errorToResponse({ status: 500, code: "constructor" }).body.message, "Sign-in failed");
+});
+
 Deno.test("errorToResponse turns any other error into a 500", () => {
   const expected = {
     status: 500,
@@ -131,6 +141,11 @@ Deno.test("errorToResponse turns any other error into a 500", () => {
   assertEquals(errorToResponse({ status: "400", message: "x" }), expected);
   assertEquals(errorToResponse({ status: 400.5, message: "x" }), expected);
   assertEquals(errorToResponse({ status: 200, message: "x" }), expected);
+  // Auth unreachable: supabase-js throws an AuthRetryableFetchError, status 0.
+  assertEquals(
+    errorToResponse({ name: "AuthRetryableFetchError", status: 0, message: "x" }),
+    expected,
+  );
   assertEquals(errorToResponse(null), expected);
   assertEquals(errorToResponse("oops"), expected);
 });

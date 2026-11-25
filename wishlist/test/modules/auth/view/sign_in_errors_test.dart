@@ -150,6 +150,22 @@ void main() {
     });
   }
 
+  testWidgets('a sign-up refused with validation_failed asks for a valid email',
+      (tester) async {
+    stubSignUpError(
+      const AuthApiException(
+        'Unable to validate email address: invalid format',
+        statusCode: '400',
+        code: 'validation_failed',
+      ),
+    );
+
+    final l10n = await signIn(tester, identifier: 'a@b.fr', signUp: true);
+
+    expect(find.text(l10n.validEmailError), findsOneWidget);
+    expect(find.text(l10n.invalidLoginCredentials), findsNothing);
+  });
+
   testWidgets('a sign-up refused with another 422 shows the generic error',
       (tester) async {
     stubSignUpError(

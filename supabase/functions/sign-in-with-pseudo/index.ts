@@ -105,13 +105,15 @@ Deno.serve(async (req)=>{
       password
     });
     if (error) {
-      if (typeof error.status !== 'number') {
-        // Only status and code are logged: the message could echo the email.
-        console.error('Sign-in failed without status:', error.name);
-      } else if (error.status === 401 || error.status === 403) {
-        console.error('Auth refused the API key of the function:', error.status, error.code);
+      const response = errorToResponse(error);
+      if (response.status >= 500) {
+        // Every 500 is logged, with status, code and name only: the message
+        // could echo the email. Covers Auth being unreachable (status 0, an
+        // AuthRetryableFetchError), Auth refusing the function's API key
+        // (401/403) and GoTrue's own 5xx.
+        console.error('Sign-in failed:', error.status, error.code, error.name);
       }
-      return errorResponse(errorToResponse(error));
+      return errorResponse(response);
     }
     return json({
       access_token: data.session.access_token,
