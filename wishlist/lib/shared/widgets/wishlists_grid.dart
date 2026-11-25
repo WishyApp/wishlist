@@ -4,7 +4,12 @@ import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/widgets/wishlist_card.dart';
 
+/// Add/remove transitions of the reorderable grid.
 const wishlistsGridAnimationDuration = Duration(milliseconds: 500);
+
+/// Staggered entrance of the cards. Kept short: each card is a costly painter
+/// and the fade runs an opacity layer per card while it plays.
+const wishlistsGridEntranceDuration = Duration(milliseconds: 300);
 const wishlistsGridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
   crossAxisCount: 2,
 );
@@ -14,7 +19,7 @@ const wishlistsGridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
 Widget buildWishlistGridCard(Wishlist wishlist, int index) {
   return AnimationConfiguration.staggeredList(
     key: Key(wishlist.id.toString()),
-    duration: wishlistsGridAnimationDuration,
+    duration: wishlistsGridEntranceDuration,
     position: index,
     child: ScaleAnimation(
       child: FadeInAnimation(
