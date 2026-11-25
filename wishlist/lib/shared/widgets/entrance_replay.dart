@@ -52,7 +52,7 @@ class _EntranceReplayState extends State<EntranceReplay>
     with SingleTickerProviderStateMixin {
   // Settled (1) unless a replay is running. Only with a signal to listen to.
   AnimationController? _controller;
-  Animation<double>? _curved;
+  CurvedAnimation? _curved;
   Timer? _timer;
 
   Listenable? _entrance;
@@ -136,6 +136,7 @@ class _EntranceReplayState extends State<EntranceReplay>
   void dispose() {
     _stopListening();
     _timer?.cancel();
+    _curved?.dispose();
     _controller?.dispose();
     super.dispose();
   }
