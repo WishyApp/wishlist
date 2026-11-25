@@ -75,6 +75,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get userAlreadyRegistered => 'This email is already registered';
 
   @override
+  String get emailNotConfirmed =>
+      'Your email isn\'t confirmed yet. Open the link we emailed you, then sign in again.';
+
+  @override
   String get genericError => 'An error occurred, please try again!';
 
   @override

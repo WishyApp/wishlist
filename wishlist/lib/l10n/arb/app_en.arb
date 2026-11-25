@@ -21,6 +21,7 @@
   "googleSignInNoAccount": "Google sign-in failed. Add a Google account to the phone, or use your email.",
   "invalidLoginCredentials": "Invalid login credentials",
   "userAlreadyRegistered": "This email is already registered",
+  "emailNotConfirmed": "Your email isn't confirmed yet. Open the link we emailed you, then sign in again.",
   "genericError": "An error occurred, please try again!",
   "inputTooLong": "The input is too long.",
   "wishOverbooked": "This wish has just been booked by someone else. Refresh and try again.",
