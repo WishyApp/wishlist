@@ -6,12 +6,14 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/app_info_provider.dart';
 import 'package:wishlist/shared/infra/auth_service.dart';
+import 'package:wishlist/shared/infra/crash_reports_consent.dart';
 import 'package:wishlist/shared/infra/current_user_email_provider.dart';
 import 'package:wishlist/shared/infra/current_user_has_password_provider.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
+import 'package:wishlist/shared/widgets/app_switch.dart';
 import 'package:wishlist/shared/widgets/dialogs/confirm_dialog.dart';
 import 'package:wishlist/shared/widgets/page_layout.dart';
 import 'package:wishlist/shared/widgets/settings_line.dart';
@@ -92,6 +94,11 @@ class SettingsScreen extends ConsumerWidget {
     final currentUserEmail = ref.watch(currentUserEmailProvider);
     final appInfo = ref.watch(appInfoProvider);
     final hasPassword = ref.watch(currentUserHasPasswordProvider);
+    final crashReportsEnabled = ref.watch(crashReportsEnabledProvider);
+
+    void setCrashReports({required bool enabled}) {
+      ref.read(crashReportsEnabledProvider.notifier).set(enabled: enabled);
+    }
 
     return PageLayout.scrolling(
       title: l10n.settingsScreenTitle,
@@ -121,6 +128,23 @@ class SettingsScreen extends ConsumerWidget {
                 onTap: () {
                   _onDeleteAccountTap(context, ref);
                 },
+              ),
+            ],
+          ),
+          const Gap(16),
+          SettingsSection(
+            title: l10n.settingsPrivacy,
+            children: [
+              SettingsLine(
+                title: l10n.settingsCrashReports,
+                description: l10n.settingsCrashReportsDescription,
+                onTap: () => setCrashReports(enabled: !crashReportsEnabled),
+                trailing: AppSwitch(
+                  value: crashReportsEnabled,
+                  activeIcon: Icons.check_rounded,
+                  inactiveIcon: Icons.close_rounded,
+                  onChanged: (value) => setCrashReports(enabled: value),
+                ),
               ),
             ],
           ),
