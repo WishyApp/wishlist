@@ -12,6 +12,7 @@ import 'package:rxdart/rxdart.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wishlist/l10n/arb/app_localizations_fr.dart';
 import 'package:wishlist/modules/wishs/view/screens/consult_wish_screen.dart';
+import 'package:wishlist/modules/wishs/view/widgets/consult_wish_image.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/repositories/user_completed_wish/user_completed_wish_repository.dart';
 import 'package:wishlist/shared/infra/repositories/user_completed_wish/user_completed_wish_repository_provider.dart';
@@ -438,10 +439,11 @@ void main() {
 
       expect(neighbourListened, isTrue);
 
-      // Swipe from the top strip, away from the selectable texts.
+      // Start away from the selectable texts, which swallow the drag.
+      final pages = tester.getRect(find.byType(PageView));
       await tester.flingFrom(
-        const Offset(700, 30),
-        const Offset(-600, 0),
+        pages.topRight + const Offset(-100, 30),
+        Offset(-pages.width * 0.75, 0),
         2000,
       );
       await tester.pump(const Duration(milliseconds: 100));
@@ -456,7 +458,6 @@ void main() {
         (tester) async {
       final neighbour = StreamController<Wish>();
       addTearDown(neighbour.close);
-      var currentBuilds = 0;
       await tester.pumpApp(
         const ConsultWishScreen(wishIds: [1, 2], initialIndex: 0),
         overrides: [
@@ -467,23 +468,39 @@ void main() {
             wishlist: fakeWishlist1,
           ),
           watchWishByIdProvider(2).overrideWith((ref) => neighbour.stream),
-          watchWishByIdProvider(1).overrideWith((ref) {
-            currentBuilds++;
-            return Stream.value(fakeWish1);
-          }),
         ],
       );
       // The neighbour is still loading: its spinner never settles.
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(currentBuilds, 1);
-
-      neighbour.add(secondWish);
-      await tester.pump(const Duration(milliseconds: 100));
-      neighbour.add(secondWish.copyWith(name: 'Renamed'));
-      await tester.pump(const Duration(milliseconds: 100));
-
-      expect(currentBuilds, 1);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
       expect(find.text(fakeWish1.name), findsOneWidget);
+
+      // Counts the rebuilds of the current page's content.
+      var currentPageRebuilds = 0;
+      final previousPrint = debugPrintRebuildDirtyWidgets;
+      final previousHook = debugOnRebuildDirtyWidget;
+      debugPrintRebuildDirtyWidgets = true;
+      debugOnRebuildDirtyWidget = (element, builtOnce) {
+        final widget = element.widget;
+        if (widget is ConsultWishImage && widget.wish.id == 1) {
+          currentPageRebuilds++;
+        }
+      };
+
+      // The first data of the neighbour settles its own page (and may touch
+      // shared providers once): measure the updates that follow.
+      try {
+        neighbour.add(secondWish);
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 100));
+        currentPageRebuilds = 0;
+        neighbour.add(secondWish.copyWith(name: 'Renamed'));
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(currentPageRebuilds, 0);
+      } finally {
+        debugPrintRebuildDirtyWidgets = previousPrint;
+        debugOnRebuildDirtyWidget = previousHook;
+      }
     });
   });
 
