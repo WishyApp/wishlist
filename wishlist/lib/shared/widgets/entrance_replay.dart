@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:wishlist/shared/navigation/home_tab_visibility.dart';
 
 /// Plays again the entrance of an item (fade, and slide or scale) when the
-/// home tab it is in comes back in front after having been left.
+/// home tab it is in starts coming back into the viewport after having been
+/// left (`HomeTabVisibility.entrance`).
 ///
 /// The home tabs are kept alive, so nothing is rebuilt when coming back and the
 /// staggered animations of the first build (`AnimationLimiter`) do not run
@@ -56,20 +57,18 @@ class _EntranceReplayState extends State<EntranceReplay>
       CurvedAnimation(parent: _controller, curve: Curves.ease);
   Timer? _timer;
 
-  bool? _wasVisible;
-  bool _hasBeenVisible = false;
+  Listenable? _entrance;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final visible = HomeTabVisibility.isVisibleOf(context) ?? true;
-    // Not for a page built during a swipe, hidden then shown for the first
-    // time: its staggered animation has just played
-    if (visible && _wasVisible == false && _hasBeenVisible) {
-      _replay();
+    // A page that is built while coming in is signalled before its items
+    // exist: its staggered animation is the one playing
+    final entrance = HomeTabVisibility.entranceOf(context);
+    if (entrance != _entrance) {
+      _entrance?.removeListener(_replay);
+      _entrance = entrance?..addListener(_replay);
     }
-    _wasVisible = visible;
-    _hasBeenVisible |= visible;
   }
 
   void _replay() {
@@ -82,6 +81,7 @@ class _EntranceReplayState extends State<EntranceReplay>
 
   @override
   void dispose() {
+    _entrance?.removeListener(_replay);
     _timer?.cancel();
     _controller.dispose();
     super.dispose();

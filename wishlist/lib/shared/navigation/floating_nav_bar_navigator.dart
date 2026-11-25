@@ -5,6 +5,7 @@ import 'package:wishlist/modules/friends/view/screens/friends_screen.dart';
 import 'package:wishlist/modules/friends/view/widgets/add_friend_bottom_sheet.dart';
 import 'package:wishlist/modules/home/view/home_screen.dart';
 import 'package:wishlist/shared/navigation/home_tab_visibility.dart';
+import 'package:wishlist/shared/navigation/page_entrance_tracker.dart';
 import 'package:wishlist/shared/theme/widgets/app_scaffold.dart';
 import 'package:wishlist/shared/widgets/dialogs/create_dialog.dart';
 import 'package:wishlist/shared/widgets/floating_nav_bar.dart';
@@ -30,6 +31,7 @@ class _FloatingNavBarNavigatorState
     with SingleTickerProviderStateMixin {
   late PageController _pageController;
   late TabController _tabController;
+  late PageEntranceTracker _entranceTracker;
   late int _currentIndex;
   late IconData _floatingActionButtonIcon;
   late VoidCallback _onFloatingActionButtonPressed;
@@ -56,6 +58,11 @@ class _FloatingNavBarNavigatorState
     _pageController = PageController(
       initialPage: index,
     );
+    _entranceTracker = PageEntranceTracker(
+      controller: _pageController,
+      pageCount: FloatingNavBarTab.values.length,
+      initialPage: index,
+    );
     _tabController = TabController(
       length: FloatingNavBarTab.values.length,
       vsync: this,
@@ -66,6 +73,7 @@ class _FloatingNavBarNavigatorState
 
   @override
   void dispose() {
+    _entranceTracker.dispose();
     _pageController.dispose();
     _tabController.dispose();
     super.dispose();
@@ -135,6 +143,7 @@ class _FloatingNavBarNavigatorState
           ].indexed)
             HomeTabVisibility(
               isVisible: index == _currentIndex,
+              entrance: _entranceTracker.entrance(index),
               child: KeepAlivePage(child: page),
             ),
         ],
