@@ -1,4 +1,5 @@
--- Booked wish removal alerts: a closed alert is deleted the night after.
+-- Booked wish removal alerts: a closed alert is deleted the night after, an
+-- alert never closed one year after the removal.
 --
 -- booked_wish_removals (20261030100002) keeps, for a person who booked a wish
 -- the owner then removed, the wish name, the booked quantity, the wishlist
@@ -9,16 +10,22 @@
 -- the repository reads the table. Yet the row stayed until one of the two
 -- accounts was deleted.
 --
--- A pg_cron job now deletes every night the closed alerts. dismissed_at stays
--- the one signal: an alert never closed is kept, the card still has to show.
+-- A pg_cron job now deletes every night the closed alerts, and the alerts
+-- never closed whose wish was removed more than 364 days ago: a booker who has
+-- not opened the app for a year would otherwise keep them as long as both
+-- accounts exist. The job runs once a day, so an alert can live up to one day
+-- past the retention: 364 days keeps it under one year.
 --
 -- Realtime: a DELETE on a table with RLS reaches every subscriber of the table
 -- with the primary key only (Postgres Changes cannot filter DELETEs), and the
 -- app reloads its pending alerts on any event of its channel. At 03:29 UTC few
 -- apps are open, and the reload only reads the caller's own pending rows.
 
--- Deletes the closed alerts and returns how many. Internal: run by pg_cron as
--- postgres, so no client can call it.
+-- Deletes the closed alerts and the alerts older than the retention, and
+-- returns how many. Internal: run by pg_cron as postgres, so no client can
+-- call it. The retention of the alerts never closed is spelled once, in
+-- v_retention, and must stay one day under the one year of the privacy
+-- policy.
 CREATE OR REPLACE FUNCTION public.purge_dismissed_booked_wish_removals()
 RETURNS integer
 LANGUAGE plpgsql
@@ -26,10 +33,12 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 DECLARE
+  v_retention constant interval := interval '364 days';
   v_deleted integer;
 BEGIN
   DELETE FROM public.booked_wish_removals r
-  WHERE r.dismissed_at IS NOT NULL;
+  WHERE r.dismissed_at IS NOT NULL
+     OR r.removed_at < now() - v_retention;
   GET DIAGNOSTICS v_deleted = ROW_COUNT;
   RETURN v_deleted;
 END;
@@ -64,4 +73,5 @@ SELECT cron.schedule(
 --   SELECT jobname, schedule, username FROM cron.job
 --   WHERE jobname = 'purge-dismissed-booked-wish-removals'; -- one row, 29 3 * * *, postgres
 --   SELECT count(*) FROM public.booked_wish_removals
---   WHERE dismissed_at < now() - interval '1 day'; -- 0 after the first night
+--   WHERE dismissed_at < now() - interval '1 day'
+--      OR removed_at < now() - interval '1 year'; -- 0 after the first night

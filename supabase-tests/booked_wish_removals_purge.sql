@@ -1,4 +1,5 @@
--- Purge of the closed booked wish removal alerts
+-- Purge of the closed booked wish removal alerts, and of the ones never
+-- closed after 364 days
 -- (20261126120000_purge_dismissed_booked_wish_removals).
 --
 -- Runs after all migrations, as postgres, in a transaction rolled back at the
@@ -46,18 +47,22 @@ VALUES
    990001, 'closed long ago', 1, 'List', now() - interval '400 days', now() - interval '300 days'),
   ('00000000-0000-4000-d0e1-0000000000f2', '00000000-0000-4000-d0e1-0000000000f1', 'bwrp_owner',
    990002, 'closed now', 1, 'List', now() - interval '2 days', now() - interval '1 minute'),
-  -- Never closed, however old: kept, the card still has to show.
+  -- Never closed, removed more than 364 days ago: purged.
   ('00000000-0000-4000-d0e1-0000000000f2', '00000000-0000-4000-d0e1-0000000000f1', 'bwrp_owner',
-   990003, 'pending old', 1, 'List', now() - interval '400 days', NULL),
+   990003, 'pending too old', 1, 'List', now() - interval '364 days 1 hour', NULL),
+  -- Never closed, just inside the retention, or recent: kept, the card still
+  -- has to show.
+  ('00000000-0000-4000-d0e1-0000000000f2', '00000000-0000-4000-d0e1-0000000000f1', 'bwrp_owner',
+   990005, 'pending old', 1, 'List', now() - interval '363 days 23 hours', NULL),
   ('00000000-0000-4000-d0e1-0000000000f2', '00000000-0000-4000-d0e1-0000000000f1', 'bwrp_owner',
    990004, 'pending new', 1, 'List', now(), NULL);
 
-SELECT pg_temp.expect_true('purge deletes the two closed alerts',
-  public.purge_dismissed_booked_wish_removals() = 2);
-SELECT pg_temp.expect_true('pending alerts stay',
+SELECT pg_temp.expect_true('purge deletes the two closed alerts and the one open for more than 364 days',
+  public.purge_dismissed_booked_wish_removals() = 3);
+SELECT pg_temp.expect_true('open alerts younger than 364 days stay',
   (SELECT array_agg(wish_id ORDER BY wish_id) FROM public.booked_wish_removals
    WHERE booker_id = '00000000-0000-4000-d0e1-0000000000f2')
-  = ARRAY[990003, 990004]::bigint[]);
+  = ARRAY[990004, 990005]::bigint[]);
 SELECT pg_temp.expect_true('a second purge deletes nothing',
   public.purge_dismissed_booked_wish_removals() = 0);
 
