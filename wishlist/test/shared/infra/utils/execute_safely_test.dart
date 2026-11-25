@@ -105,11 +105,51 @@ void main() {
         executeSafely<void>(
           () async => throw error,
           errorMessage: 'failed',
-          customErrorHandler: (e) => handled = e,
+          customErrorHandler: (e) {
+            handled = e;
+            return null;
+          },
         ),
-        throwsA(isA<AppException>()),
+        throwsA(
+          isA<AppException>()
+              .having((e) => e.statusCode, 'statusCode', 23505)
+              .having((e) => e.cause, 'cause', same(error)),
+        ),
       );
       expect(handled, same(error));
+    });
+
+    test(
+        'throws the AppException of customErrorHandler '
+        'with the original stack trace', () async {
+      final mapped = AppException(statusCode: 409, message: 'exists');
+      StackTrace? originalStackTrace;
+      StackTrace? thrownStackTrace;
+      Object? thrown;
+
+      try {
+        await executeSafely<void>(
+          () async {
+            try {
+              throw const PostgrestException(
+                message: 'duplicate',
+                code: '23505',
+              );
+            } on PostgrestException catch (_, stackTrace) {
+              originalStackTrace = stackTrace;
+              rethrow;
+            }
+          },
+          errorMessage: 'failed',
+          customErrorHandler: (_) => mapped,
+        );
+      } on AppException catch (e, stackTrace) {
+        thrown = e;
+        thrownStackTrace = stackTrace;
+      }
+
+      expect(thrown, same(mapped));
+      expect(thrownStackTrace.toString(), originalStackTrace.toString());
     });
   });
 }

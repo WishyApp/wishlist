@@ -41,7 +41,6 @@ class PageLayout extends StatelessWidget {
         ? SafeArea(
             bottom: false,
             child: CustomScrollView(
-              physics: const ClampingScrollPhysics(),
               slivers: [
                 SliverSafeArea(
                   top: false,
