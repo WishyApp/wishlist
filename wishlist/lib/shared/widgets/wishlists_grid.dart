@@ -9,7 +9,7 @@ const wishlistsGridAnimationDuration = Duration(milliseconds: 500);
 
 /// Staggered entrance of the cards. Kept short: each card is a costly painter
 /// and the fade runs an opacity layer per card while it plays.
-const wishlistsGridEntranceDuration = Duration(milliseconds: 300);
+const wishlistsGridEntranceDuration = Duration(milliseconds: 400);
 const wishlistsGridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
   crossAxisCount: 2,
 );
