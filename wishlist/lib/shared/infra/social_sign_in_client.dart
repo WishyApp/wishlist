@@ -143,8 +143,7 @@ class SocialSignInClient {
   /// Whether [error] is an expected failure of the sheet itself (dismissed,
   /// interrupted, no UI to show it, no Apple ID signed in on the device), as
   /// opposed to a misconfiguration. No usable Google account on Android is
-  /// not one: it may be a misconfiguration, see
-  /// [isGoogleCredentialUnavailable], so it is reported as an error.
+  /// not counted here: it stays reported, as a warning, see [sentryLevelOf].
   static bool isUserSideFailure(Object error) {
     return switch (error) {
       GoogleSignInException(:final code) => const [
@@ -163,19 +162,33 @@ class SocialSignInClient {
   /// Sentry level of a failed sign-in, null when it is not reported: a sheet
   /// the user closed or a lost connection. A warning for a known cause that
   /// one occurrence does not make a bug, but that must stay visible if it
-  /// lasts or spreads: Safari unavailable (WISHY-2), a 502/503/504 (WISHY-6).
-  /// An error otherwise, mostly a misconfigured provider or client ID. No
-  /// usable Google account on Android (WISHY-8) stays an error: a misconfigured
-  /// Android OAuth client looks the same, and must trigger the alerts.
+  /// lasts or spreads: Safari unavailable (WISHY-2), a 502/503/504 (WISHY-6),
+  /// no usable Google account on Android (WISHY-8: the Android client was
+  /// checked against the Play signing key, but a wrong serverClientId or a new
+  /// signing key looks the same, see [isGoogleCredentialUnavailable]).
+  /// An error otherwise, mostly a misconfigured provider or client ID.
   static SentryLevel? sentryLevelOf(Object error) {
     if (isNetworkError(error) || isUserSideFailure(error)) {
       return null;
     }
-    if (isSafariUnavailable(error) || isTransientServerError(error)) {
+    if (isSafariUnavailable(error) ||
+        isGoogleCredentialUnavailable(error) ||
+        isTransientServerError(error)) {
       return SentryLevel.warning;
     }
     return SentryLevel.error;
   }
+
+  /// Sentry tags of a failed sign-in, for alert rules to filter on.
+  ///
+  /// `google_sign_in: no_credential` marks WISHY-8: a warning, because no
+  /// Google account on the phone is expected, but a wrong serverClientId or a
+  /// new signing key looks the same. An alert rule on this tag (events per
+  /// hour) catches a broken Android configuration, which fails every attempt.
+  static Map<String, String> sentryTagsOf(Object error) => {
+        if (isGoogleCredentialUnavailable(error))
+          'google_sign_in': 'no_credential',
+      };
 
   static String _generateRawNonce() {
     final random = Random.secure();
