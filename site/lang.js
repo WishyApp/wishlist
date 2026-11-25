@@ -1,6 +1,9 @@
-// Langue du site, partagée par l'accueil (landing.js) et la page de secours
-// (app.js) pour qu'elles affichent toujours la même : ?lang=, puis le choix
-// enregistré par le sélecteur de l'accueil, puis la langue du navigateur.
+// Langue du site, partagée par l'accueil (landing.js), la page d'aide
+// (support.js) et la page de secours (app.js) pour qu'elles affichent toujours
+// la même : ?lang=, puis le choix enregistré par un bouton de langue, puis la
+// langue du navigateur. Seul un bouton enregistre un choix : un lien avec
+// ?lang= ne change que la page ouverte, et les liens entre pages portent la
+// langue affichée (withLang).
 "use strict";
 
 (function () {
@@ -36,10 +39,17 @@
     return element.dataset[key];
   }
 
+  // Adresse d'une autre page du site, avec la langue affichée en ?lang=.
+  function withLang(href, lang) {
+    const url = new URL(href, window.location.href);
+    url.searchParams.set("lang", lang);
+    return url.pathname + url.search + url.hash;
+  }
+
   window.WISHY_LANG = Object.freeze({
     remember,
 
-    // "fr" ou "en".
+    // "fr" ou "en". Ne fait que lire : rien n'est enregistré.
     initial() {
       const fromUrl = new URLSearchParams(window.location.search).get("lang");
       if (isSupported(fromUrl)) {
@@ -53,6 +63,47 @@
       return browser.startsWith("fr") ? "fr" : "en";
     },
 
+    withLang,
+
+    // Textes des pages traduites. Le français est écrit dans le HTML et gardé
+    // (remember) pour y revenir ; texts contient l'anglais :
+    // - data-i18n : texte simple (textContent) ;
+    // - data-i18n-html : texte avec balises (lien, <em>), chaînes du site ;
+    // - data-i18n-attr="attribut:clé" : un attribut (aria-label, alt...).
+    applyTexts(texts, lang) {
+      const isEn = lang === "en";
+      document.documentElement.lang = lang;
+
+      document.querySelectorAll("[data-i18n]").forEach((element) => {
+        const fr = remember(element, "fr", element.textContent);
+        const en = texts[element.dataset.i18n];
+        element.textContent = isEn && en ? en : fr;
+      });
+
+      document.querySelectorAll("[data-i18n-html]").forEach((element) => {
+        const fr = remember(element, "frHtml", element.innerHTML);
+        const en = texts[element.dataset.i18nHtml];
+        element.innerHTML = isEn && en ? en : fr;
+      });
+
+      document.querySelectorAll("[data-i18n-attr]").forEach((element) => {
+        const [attribute, key] = element.dataset.i18nAttr.split(":");
+        const fr = remember(element, "frAttr", element.getAttribute(attribute) || "");
+        element.setAttribute(attribute, isEn && texts[key] ? texts[key] : fr);
+      });
+
+      // Liens vers une autre page du site qui suivent la langue affichée.
+      document.querySelectorAll("[data-lang-link]").forEach((element) => {
+        const href = remember(element, "frLangHref", element.getAttribute("href"));
+        element.setAttribute("href", withLang(href, lang));
+      });
+
+      document.querySelectorAll("[data-lang-toggle]").forEach((button) => {
+        button.textContent = isEn ? "FR" : "EN";
+        button.setAttribute("aria-label", isEn ? "FR, passer en français" : "EN, switch to English");
+      });
+    },
+
     // Passe les <img data-i18n-src> dans la langue donnée (retour au français
     // possible : le src d'origine est gardé dans data-fr-src).
     applyImages(lang) {
@@ -63,11 +114,18 @@
       });
     },
 
-    store(lang) {
+    // Choix fait avec un bouton de langue : enregistré, et ?lang= de l'adresse
+    // mis à jour pour qu'un rechargement ne revienne pas à l'ancienne langue.
+    choose(lang) {
       try {
         window.localStorage.setItem(STORAGE_KEY, lang);
       } catch (error) {
         // Stockage indisponible (navigation privée) : la langue ne sera pas retenue.
+      }
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("lang")) {
+        url.searchParams.set("lang", lang);
+        window.history.replaceState(null, "", url);
       }
     },
   });
