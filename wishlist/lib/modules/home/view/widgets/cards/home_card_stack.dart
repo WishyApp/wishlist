@@ -173,6 +173,8 @@ class _HomeCardStackState extends ConsumerState<HomeCardStack> {
   /// the next pile starts from it, as from [_topHeight].
   double? _drop;
 
+  bool _wasVisible = true;
+
   @override
   void initState() {
     super.initState();
@@ -186,7 +188,13 @@ class _HomeCardStackState extends ConsumerState<HomeCardStack> {
     // Back in front after another screen was on top of the home, or after the
     // user came back to its tab (the dependency on its visibility is taken
     // here, not only when the post-frame callback reads it)
-    HomeTabVisibility.isVisibleOf(context);
+    final visible = HomeTabVisibility.isVisibleOf(context) ?? true;
+    if (_wasVisible && !visible) {
+      // The tab is kept alive: swiping it away does not dispose the notifier,
+      // which sent what was waiting then. Do it as leaving the screen does.
+      ref.read(homeCardActionsProvider.notifier).flush();
+    }
+    _wasVisible = visible;
     _recordTop();
   }
 

@@ -723,6 +723,45 @@ void main() {
     });
   });
 
+  testWidgets('hiding the home tab sends a swipe and closes its snack-bar',
+      (tester) async {
+    var visible = true;
+    late StateSetter setVisible;
+    await tester.pumpApp(
+      StatefulBuilder(
+        builder: (context, setState) {
+          setVisible = setState;
+          return MediaQuery(
+            data: MediaQuery.of(context).copyWith(accessibleNavigation: true),
+            child: HomeTabVisibility(
+              isVisible: visible,
+              child: const Scaffold(
+                body: SafeArea(
+                  child: SingleChildScrollView(child: HomeCardsSlot()),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+      overrides: overrides(() async => cards),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.text(_firstTitle), const Offset(-500, 0));
+    await letItLeave(tester);
+    expect(find.text('Carte masquée'), findsOneWidget);
+    verifyNever(
+      () => cardStates.dismiss(any(), snoozeUntil: any(named: 'snoozeUntil')),
+    );
+
+    setVisible(() => visible = false);
+    await tester.pumpAndSettle();
+
+    verify(() => cardStates.dismiss('friend_accepted:a')).called(1);
+    expect(find.text('Carte masquée'), findsNothing);
+  });
+
   testWidgets('does not record while its home tab is hidden, then does',
       (tester) async {
     var visible = false;
