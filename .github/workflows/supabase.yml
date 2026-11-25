@@ -211,18 +211,24 @@ jobs:
           # Built in pieces so that the marker never appears as is.
           skip=skip
           ci=ci
-          marker="\[(${skip} ${ci}|${ci} ${skip}|no ${ci}|${skip} actions|actions ${skip})\]"
-          newer=""
+          checks=checks
+          # Bracketed markers anywhere, or the trailer on a line of its own.
+          marker="\[(${skip} ${ci}|${ci} ${skip}|no ${ci}|${skip} actions|actions ${skip})\]|^${skip}-${checks}: ?true\s*$"
           # Keep in sync with on.push.paths.
-          while IFS= read -r sha; do
-            if git log -1 --format=%B "$sha" | grep -qiE "$marker"; then
+          commits="$(git log --first-parent --format=%H "$GITHUB_SHA..origin/main" -- \
+            supabase/migrations supabase/config.toml supabase/functions \
+            supabase-dev supabase-prod supabase-tests \
+            .github/workflows/supabase.yml .github/actions/supabase-deploy)"
+          newer=""
+          for sha in $commits; do
+            # No pipe into grep -q: under pipefail, SIGPIPE on git would count
+            # as a failure.
+            msg="$(git log -1 --format=%B "$sha")"
+            if grep -qiE "$marker" <<<"$msg"; then
               continue
             fi
             newer="$newer ${sha::8}"
-          done < <(git log --first-parent --format=%H "$GITHUB_SHA..origin/main" -- \
-            supabase/migrations supabase/config.toml supabase/functions \
-            supabase-dev supabase-prod supabase-tests \
-            .github/workflows/supabase.yml .github/actions/supabase-deploy)
+          done
           if [ -n "$newer" ]; then
             echo "::notice::Newer commits on main deploy to dev (${newer# }), skipping ${GITHUB_SHA::8}. If the run of the latest one fails, re-run it (Re-run failed jobs): nothing else deploys these changes."
             echo "skip=true" >>"$GITHUB_OUTPUT"
@@ -265,23 +271,31 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Fail closed: if the GitHub API cannot tell, check nothing rather
+          # than risk cancelling a pending deploy. Command substitutions do
+          # not inherit set -e without this.
+          shopt -s inherit_errexit
           # Active runs of a workflow, for one event or all of them.
           active() {
             local workflow="$1" event="${2:-}" status count total=0
             for status in queued in_progress waiting requested pending; do
               count="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$workflow" \
-                ${event:+--event "$event"} --status "$status" --json databaseId --jq length)"
+                ${event:+--event "$event"} --status "$status" --json databaseId --jq length)" || exit 1
+              [[ $count =~ ^[0-9]+$ ]] || exit 1
               total=$((total + count))
             done
             echo "$total"
           }
+          dev_active="$(active supabase.yml push)"
+          cd_active="$(active cd.yml)"
+          prod_manual_active="$(active supabase-prod.yml)"
           envs=()
-          if [ "$(active supabase.yml push)" -gt 0 ]; then
+          if [ "$dev_active" -gt 0 ]; then
             echo "::notice::A deploy to dev is in progress, it checks drift itself: dev skipped"
           else
             envs+=('"dev"')
           fi
-          if [ "$(( $(active cd.yml) + $(active supabase-prod.yml) ))" -gt 0 ]; then
+          if [ "$((cd_active + prod_manual_active))" -gt 0 ]; then
             echo "::notice::A prod deploy (cd.yml or supabase-prod.yml) is in progress, it checks drift itself: prod skipped"
           else
             envs+=('"prod"')

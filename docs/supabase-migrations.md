@@ -201,7 +201,7 @@ psql "postgresql://postgres:postgres@localhost:54322/postgres" -f supabase/migra
 supabase db diff --linked --schema public    # sur le projet lié
 ```
 
-La CI le fait avant et après chaque déploiement, et chaque lundi ou à la demande (workflow Supabase lancé à la main) sur dev et prod. Ce contrôle seul ne passe pas sur un projet dont un déploiement est en cours : il pourrait annuler le déploiement en attente, et le déploiement contrôle déjà la dérive.
+La CI le fait après chaque déploiement, avant aussi tant que `SUPABASE_SKIP_PRE_PUSH_DRIFT_DEV` / `_PROD` n'est pas à `true`, et chaque lundi ou à la demande (workflow Supabase lancé à la main) sur dev et prod. Ce contrôle seul ne passe pas sur un projet dont un déploiement est en cours : il pourrait annuler le déploiement en attente, et le déploiement contrôle déjà la dérive.
 
 La commande rejoue les migrations du repo dans une base temporaire, la compare au projet distant et affiche le SQL qui manque au repo pour décrire le distant. Elle ne modifie rien sur le projet distant.
 
