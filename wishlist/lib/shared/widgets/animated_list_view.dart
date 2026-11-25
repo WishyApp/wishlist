@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:implicitly_animated_list/implicitly_animated_list.dart';
+import 'package:wishlist/shared/widgets/entrance_replay.dart';
 
 /// Liste animée : les items présents au premier affichage apparaissent en
 /// cascade (staggered), les changements ultérieurs (ajout, suppression) sont
@@ -19,6 +20,7 @@ class AnimatedListView<T> extends StatelessWidget {
     this.animationDuration = const Duration(milliseconds: 375),
     this.animationDelay = 20,
     this.verticalOffset,
+    this.obscuredTop = 0,
   });
 
   /// Liste des items à afficher
@@ -39,11 +41,17 @@ class AnimatedListView<T> extends StatelessWidget {
   /// Durée de l'animation staggered
   final Duration animationDuration;
 
-  /// Délai entre chaque animation staggered (en millisecondes)
+  /// Valeur par défaut de [verticalOffset] (le décalage entre deux items de la
+  /// cascade est un sixième de [animationDuration], comme dans le package)
   final int animationDelay;
 
   /// Offset vertical pour l'animation staggered (par défaut: animationDelay)
   final double? verticalOffset;
+
+  /// Hauteur du haut de la liste cachée par un en-tête posé par-dessus : la
+  /// cascade rejouée au retour sur un onglet part du premier item visible
+  /// dessous (voir [EntranceReplay.obscuredTop]).
+  final double obscuredTop;
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +83,17 @@ class AnimatedListView<T> extends StatelessWidget {
             duration: animationDuration,
             child: SlideAnimation(
               verticalOffset: offset,
-              child: FadeInAnimation(child: child),
+              child: FadeInAnimation(
+                // Plays the entrance again when a kept-alive home tab comes
+                // back in front
+                child: EntranceReplay(
+                  position: index,
+                  duration: animationDuration,
+                  verticalOffset: offset,
+                  obscuredTop: obscuredTop,
+                  child: child,
+                ),
+              ),
             ),
           );
         },
