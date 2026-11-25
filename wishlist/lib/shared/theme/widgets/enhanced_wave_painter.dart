@@ -71,6 +71,21 @@ class EnhancedWavePainter extends PatternBox {
     canvas.restore();
   }
 
+  /// Pas d'échantillonnage horizontal (px logiques) de la courbe.
+  static const double sampleStep = 4;
+
+  /// Abscisses échantillonnées de 0 à [width], tous les [sampleStep] px, le
+  /// dernier point tombant exactement sur [width].
+  @visibleForTesting
+  static List<double> sampleXs(double width) {
+    final xs = <double>[];
+    for (double x = 0; x < width; x += sampleStep) {
+      xs.add(x);
+    }
+    xs.add(width);
+    return xs;
+  }
+
   /// Dessine les vagues avec variation d'angle
   void _drawWaves(Canvas canvas, Paint paint, Size size) {
     for (double y = 0; y <= size.height; y += gap) {
@@ -93,7 +108,7 @@ class EnhancedWavePainter extends PatternBox {
 
       // Dessine la vague
       path.moveTo(0, y);
-      for (double x = 0; x <= size.width; x++) {
+      for (final x in sampleXs(size.width)) {
         path.lineTo(
           x,
           y + sin((x / size.width) * frequency * 2 * pi) * amplitude,

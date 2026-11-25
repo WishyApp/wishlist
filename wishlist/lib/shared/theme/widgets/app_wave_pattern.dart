@@ -92,18 +92,21 @@ class AppWavePattern extends StatelessWidget {
             children: [
               // Le motif peint en arrière-plan
               Positioned.fill(
-                child: PatternBoxWidget(
-                  pattern: EnhancedWavePainter(
-                    frequency: finalParams.frequency,
-                    thickness: finalParams.thickness,
-                    gap: finalParams.gap,
-                    color: finalPatternColor,
-                    amplitude: finalParams.amplitude,
-                    angleVariation: finalParams.angleVariation,
-                    rotationAngleDegrees: finalRotation,
-                    useExpansion: useExpansion,
+                // RepaintBoundary : le splash ne repeint pas les vagues
+                child: RepaintBoundary(
+                  child: PatternBoxWidget(
+                    pattern: EnhancedWavePainter(
+                      frequency: finalParams.frequency,
+                      thickness: finalParams.thickness,
+                      gap: finalParams.gap,
+                      color: finalPatternColor,
+                      amplitude: finalParams.amplitude,
+                      angleVariation: finalParams.angleVariation,
+                      rotationAngleDegrees: finalRotation,
+                      useExpansion: useExpansion,
+                    ),
+                    backgroundColor: backgroundColor,
                   ),
-                  backgroundColor: backgroundColor,
                 ),
               ),
               // Le Material + InkWell par-dessus pour le splash
@@ -125,23 +128,37 @@ class AppWavePattern extends StatelessWidget {
       );
     }
 
-    // Architecture normale sans splash
-    return PatternBoxWidget(
+    // Architecture normale sans splash. Reprend le Container de
+    // PatternBoxWidget, mais le motif est isolé dans un RepaintBoundary sous
+    // l'enfant : les animations de l'enfant ne repeignent pas les vagues.
+    return Container(
+      clipBehavior: Clip.hardEdge,
       height: height,
       width: width,
-      pattern: EnhancedWavePainter(
-        frequency: finalParams.frequency,
-        thickness: finalParams.thickness,
-        gap: finalParams.gap,
-        color: finalPatternColor,
-        amplitude: finalParams.amplitude,
-        angleVariation: finalParams.angleVariation,
-        rotationAngleDegrees: finalRotation,
-        useExpansion: useExpansion,
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: borderRadius,
       ),
-      borderRadius: borderRadius,
-      backgroundColor: backgroundColor,
-      child: child,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          RepaintBoundary(
+            child: CustomPaint(
+              painter: EnhancedWavePainter(
+                frequency: finalParams.frequency,
+                thickness: finalParams.thickness,
+                gap: finalParams.gap,
+                color: finalPatternColor,
+                amplitude: finalParams.amplitude,
+                angleVariation: finalParams.angleVariation,
+                rotationAngleDegrees: finalRotation,
+                useExpansion: useExpansion,
+              ),
+            ),
+          ),
+          if (child != null) child!,
+        ],
+      ),
     );
   }
 
