@@ -762,10 +762,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'When the app crashes or hits an error, technical details are sent to us so we can fix the problem.';
 
   @override
-  String get settingsCrashReportsNextLaunch =>
-      'Reports will resume the next time you open the app.';
-
-  @override
   String get completedWishesScreenTitle => 'Completed wishes';
 
   @override
