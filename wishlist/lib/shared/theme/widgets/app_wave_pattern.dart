@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:pattern_box/pattern_box.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/widgets/enhanced_wave_painter.dart';
 
@@ -82,9 +81,17 @@ class AppWavePattern extends StatelessWidget {
     // une seule fois par le ClipRRect et le Container ci-dessous. Il est
     // isolé dans un RepaintBoundary, sans l'enfant : le splash de l'InkWell
     // et les animations de l'enfant ne repeignent pas les vagues.
+    //
+    // Un CustomPaint nu, sans PatternBoxWidget : ce dernier ajoute son propre
+    // clip rectangulaire (Clip.hardEdge). Sous Impeller, ce clip imbriqué
+    // dans le ClipRRect laisse passer une colonne d'un pixel du motif juste
+    // après un bord droit tombant sur un demi-pixel, quand la liste est
+    // rendue hors écran (effet d'étirement Android en overscroll). Le motif
+    // déborde de sa boîte (vagues tournées) : seul le clip de forme
+    // ci-dessous le découpe.
     final pattern = RepaintBoundary(
-      child: PatternBoxWidget(
-        pattern: EnhancedWavePainter(
+      child: CustomPaint(
+        painter: EnhancedWavePainter(
           frequency: finalParams.frequency,
           thickness: finalParams.thickness,
           gap: finalParams.gap,
@@ -106,9 +113,8 @@ class AppWavePattern extends StatelessWidget {
       width: width,
       color: backgroundColor,
       child: onTap == null
-          // L'enfant est posé sur le motif, avec les mêmes contraintes
-          // serrées qu'avant (PatternBoxWidget le mettait dans un SizedBox
-          // de taille maximale).
+          // L'enfant est posé sur le motif, avec des contraintes serrées :
+          // le CustomPaint sans enfant prend toute la boîte.
           ? Stack(
               fit: StackFit.expand,
               children: [pattern, if (child != null) child!],
@@ -136,9 +142,9 @@ class AppWavePattern extends StatelessWidget {
 
     final radius = borderRadius;
     if (radius == null) {
-      // Sans rayon, le motif est déjà découpé à sa boîte et le splash de
-      // l'InkWell reste contenu : pas besoin d'un clip de plus.
-      return content;
+      // Sans rayon, un ClipRect garde le motif, qui déborde de sa boîte, et
+      // le splash de l'InkWell dans la boîte.
+      return ClipRect(child: content);
     }
     return ClipRRect(borderRadius: radius, child: content);
   }

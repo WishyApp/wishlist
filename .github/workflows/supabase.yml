@@ -18,6 +18,8 @@ on:
   push:
     branches:
       - main
+    # Keep in sync with the paths of the "Skip if a newer commit deploys" step
+    # of deploy-dev.
     paths:
       - 'supabase/migrations/**'
       - 'supabase/config.toml'
@@ -36,7 +38,9 @@ on:
 # get their own group, so a deploy is never cancelled. Jobs that touch a
 # project (deploy-dev, drift, and the prod jobs of cd.yml and
 # supabase-prod.yml) also share a job-level group per project, so they run one
-# at a time.
+# at a time. GitHub keeps a single pending job per group and cancels it when
+# another one queues, so drift only queues when no deploy is in progress (see
+# drift-gate).
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
   cancel-in-progress: true
@@ -197,17 +201,36 @@ jobs:
       # deployed after a newer one lacks the migrations the newer one applied,
       # and db push fails ("Remote migration versions not found in local
       # migrations directory"). Its functions would also roll back. A newer
-      # commit changing the paths that trigger this workflow has its own run,
-      # which deploys (or deployed) everything this one has: skip.
+      # commit pushed to main (first parent) changing the paths that trigger
+      # this workflow has its own run, which deploys (or deployed) everything
+      # this one has: skip. Commits carrying a GitHub skip-CI marker have no
+      # run and do not count.
       - name: Skip if a newer commit deploys
         id: superseded
         run: |
-          newer="$(git log --format=%h "$GITHUB_SHA..origin/main" -- \
+          # Built in pieces so that the marker never appears as is.
+          skip=skip
+          ci=ci
+          checks=checks
+          # Bracketed markers anywhere, or the trailer on a line of its own.
+          marker="\[(${skip} ${ci}|${ci} ${skip}|no ${ci}|${skip} actions|actions ${skip})\]|^${skip}-${checks}: ?true\s*$"
+          # Keep in sync with on.push.paths.
+          commits="$(git log --first-parent --format=%H "$GITHUB_SHA..origin/main" -- \
             supabase/migrations supabase/config.toml supabase/functions \
-            supabase-tests .github/workflows/supabase.yml \
-            .github/actions/supabase-deploy)"
+            supabase-dev supabase-prod supabase-tests \
+            .github/workflows/supabase.yml .github/actions/supabase-deploy)"
+          newer=""
+          for sha in $commits; do
+            # No pipe into grep -q: git could die of SIGPIPE when grep exits
+            # early, which would fail the step if pipefail were ever set.
+            msg="$(git log -1 --format=%B "$sha")"
+            if grep -qiE "$marker" <<<"$msg"; then
+              continue
+            fi
+            newer="$newer ${sha::8}"
+          done
           if [ -n "$newer" ]; then
-            echo "::notice::Newer commits on main deploy to dev ($(echo "$newer" | tr '\n' ' ')), skipping ${GITHUB_SHA::8}"
+            echo "::notice::Newer commits on main deploy to dev (${newer# }), skipping ${GITHUB_SHA::8}. If the run of the latest one fails, re-run it (Re-run failed jobs): nothing else deploys these changes."
             echo "skip=true" >>"$GITHUB_OUTPUT"
           else
             echo "skip=false" >>"$GITHUB_OUTPUT"
@@ -225,26 +248,77 @@ jobs:
           # Catch-up of a project changed outside of migrations, see README.
           pre-push-check: ${{ vars.SUPABASE_SKIP_PRE_PUSH_DRIFT_DEV != 'true' }}
 
+  # GitHub keeps one pending job per concurrency group and cancels it when
+  # another one queues, cancel-in-progress or not. A drift check queuing
+  # behind a deploy would cancel the pending deploy of a newer commit (dev,
+  # and deploy-dev then skips the older one: nothing deploys), or the
+  # migrate-database job of a release (prod, cd.yml). So, like
+  # supabase-prod.yml does with the CD, give way: this job runs outside the
+  # groups and only lets drift check the projects no deploy is working on.
+  # A deploy checks drift itself before and after pushing.
+  drift-gate:
+    name: Find projects without a deploy in progress
+    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && vars.SUPABASE_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      envs: ${{ steps.gate.outputs.envs }}
+    steps:
+      - name: Check running deploys
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Fail closed: if the GitHub API cannot tell, check nothing rather
+          # than risk cancelling a pending deploy. Command substitutions do
+          # not inherit set -e without this.
+          shopt -s inherit_errexit
+          # Active runs of a workflow, for one event or all of them.
+          active() {
+            local workflow="$1" event="${2:-}" status count total=0
+            for status in queued in_progress waiting requested pending; do
+              count="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$workflow" \
+                ${event:+--event "$event"} --status "$status" --json databaseId --jq length)" || exit 1
+              [[ $count =~ ^[0-9]+$ ]] || exit 1
+              total=$((total + count))
+            done
+            echo "$total"
+          }
+          dev_active="$(active supabase.yml push)"
+          cd_active="$(active cd.yml)"
+          prod_manual_active="$(active supabase-prod.yml)"
+          envs=()
+          if [ "$dev_active" -gt 0 ]; then
+            echo "::notice::A deploy to dev is in progress, it checks drift itself: dev skipped"
+          else
+            envs+=('"dev"')
+          fi
+          if [ "$((cd_active + prod_manual_active))" -gt 0 ]; then
+            echo "::notice::A prod deploy (cd.yml or supabase-prod.yml) is in progress, it checks drift itself: prod skipped"
+          else
+            envs+=('"prod"')
+          fi
+          echo "envs=[$(IFS=,; echo "${envs[*]}")]" >>"$GITHUB_OUTPUT"
+
   drift:
     name: Check drift (${{ matrix.env }})
-    if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && vars.SUPABASE_DEPLOY_ENABLED == 'true'
+    needs: drift-gate
+    if: needs.drift-gate.outputs.envs != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # Same groups as deploy-dev, migrate-database and supabase-prod.yml: never
-    # check a project while migrations are being pushed to it.
+    # check a project while migrations are being pushed to it. A deploy
+    # queuing after the gate waits for the check, and cancels a pending check
+    # rather than the other way round.
     concurrency:
       group: supabase-${{ matrix.env }}
       cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - env: dev
-            project-ref: qedynftuclpdisocgzuv
-            password-secret: SUPABASE_DB_PASSWORD_DEV
-          - env: prod
-            project-ref: cbcrtjggsmtwvqljzbnl
-            password-secret: SUPABASE_DB_PASSWORD_PROD
+        env: ${{ fromJSON(needs.drift-gate.outputs.envs) }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -253,7 +327,9 @@ jobs:
         uses: ./.github/actions/supabase-deploy
         with:
           environment: ${{ matrix.env }}
-          project-ref: ${{ matrix.project-ref }}
+          project-ref: ${{ matrix.env == 'dev' && 'qedynftuclpdisocgzuv' || 'cbcrtjggsmtwvqljzbnl' }}
           access-token: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          db-password: ${{ secrets[matrix.password-secret] }}
+          # Pick the secret name, not its value: an empty dev secret must not
+          # fall through to the prod one.
+          db-password: ${{ secrets[matrix.env == 'dev' && 'SUPABASE_DB_PASSWORD_DEV' || 'SUPABASE_DB_PASSWORD_PROD'] }}
           push: 'false'
