@@ -1,4 +1,4 @@
--- Purge of auth.audit_log_entries after 90 days
+-- Purge of auth.audit_log_entries after 89 days
 -- (20261124110000_purge_auth_audit_log).
 --
 -- Runs after all migrations, as postgres, in a transaction rolled back at the
@@ -29,15 +29,16 @@ EXCEPTION WHEN insufficient_privilege THEN
   RAISE NOTICE 'ok   % (denied)', label;
 END $$;
 
--- Fixtures: entries on both sides of the 90-day limit. No ip_address: the
--- auth schema of the test image predates that column.
+-- Fixtures: entries on both sides of the 89-day retention, which keeps rows
+-- under the 90 days of the privacy policy despite the daily run. No
+-- ip_address: the auth schema of the test image predates that column.
 INSERT INTO auth.audit_log_entries (id, payload, created_at) VALUES
   ('00000000-0000-4000-a0d1-000000000001', '{"action":"login"}', now() - interval '400 days'),
-  ('00000000-0000-4000-a0d1-000000000002', '{"action":"login"}', now() - interval '91 days'),
-  ('00000000-0000-4000-a0d1-000000000003', '{"action":"login"}', now() - interval '89 days'),
+  ('00000000-0000-4000-a0d1-000000000002', '{"action":"login"}', now() - interval '89 days 1 hour'),
+  ('00000000-0000-4000-a0d1-000000000003', '{"action":"login"}', now() - interval '88 days 23 hours'),
   ('00000000-0000-4000-a0d1-000000000004', '{"action":"login"}', now());
 
-SELECT pg_temp.expect_true('purge deletes the two entries older than 90 days',
+SELECT pg_temp.expect_true('purge deletes the two entries older than 89 days',
   public.purge_auth_audit_log() = 2);
 SELECT pg_temp.expect_true('recent entries stay',
   (SELECT array_agg(id ORDER BY id) FROM auth.audit_log_entries
