@@ -4,7 +4,7 @@ import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/widgets/wishlist_card.dart';
 
-/// Add/remove transitions of the reorderable grid.
+/// Insert transition of the reorderable grid.
 const wishlistsGridAnimationDuration = Duration(milliseconds: 500);
 
 /// Staggered entrance of the cards. Kept short: each card is a costly painter
