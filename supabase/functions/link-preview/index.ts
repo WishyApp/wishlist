@@ -1,6 +1,6 @@
 // Link Preview Edge Function: lecture directe de la page (OG / meta) puis Jina Reader en fallback, renvoie title + imageUrl (pas de prix).
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "npm:@supabase/supabase-js@2.45.0";
+import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import { jinaTargetUrl } from "./jina_url.ts";
 import { assertPublicUrl, fetchPublic, UrlRejectedError } from "./url_guard.ts";
 

@@ -4,6 +4,6 @@
   "type": "module",
   "description": "Seed + capture + render tooling for the Wishy store screenshots",
   "dependencies": {
-    "@supabase/supabase-js": "2.45.4"
+    "@supabase/supabase-js": "2.119.0"
   }
 }
