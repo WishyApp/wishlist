@@ -66,6 +66,52 @@ class SupabaseAvatarRepository implements AvatarRepository {
     return _client.storage.from(_bucketName).getPublicUrl(avatarPath);
   }
 
+  /// Page size of [listUserAvatars]: the default limit of list().
+  static const int _listPageSize = 100;
+
+  @override
+  Future<List<StoredAvatar>> listUserAvatars(String userId) async {
+    return executeSafely(
+      () async {
+        final avatars = <StoredAvatar>[];
+        for (var offset = 0;; offset += _listPageSize) {
+          final page = await _client.storage.from(_bucketName).list(
+                path: userId,
+                searchOptions: SearchOptions(offset: offset),
+              );
+          for (final file in page) {
+            // A sub-folder has no id: avatars are stored flat.
+            if (file.id == null) {
+              continue;
+            }
+            final createdAt = file.createdAt;
+            avatars.add(
+              StoredAvatar(
+                path: '$userId/${file.name}',
+                createdAt:
+                    createdAt == null ? null : DateTime.tryParse(createdAt),
+              ),
+            );
+          }
+          if (page.length < _listPageSize) {
+            return avatars;
+          }
+        }
+      },
+      errorMessage: 'Failed to list avatars',
+    );
+  }
+
+  @override
+  Future<void> deleteAvatars(List<String> avatarPaths) async {
+    return executeSafely(
+      () async {
+        await _client.storage.from(_bucketName).remove(avatarPaths);
+      },
+      errorMessage: 'Failed to delete avatars',
+    );
+  }
+
   @override
   Future<void> deleteAvatar(String avatarPath) async {
     return executeSafely(
