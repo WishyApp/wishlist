@@ -76,22 +76,47 @@ Deno.test("clientIp is null without the header or with a blank one", () => {
   assertEquals(clientIp(new Headers({ "cf-connecting-ip": "  " })), null);
 });
 
-Deno.test("errorToResponse passes a GoTrue error through", () => {
+Deno.test("errorToResponse keeps the status and code of a GoTrue error", () => {
   assertEquals(
     errorToResponse({ status: 429, code: "over_request_rate_limit", message: "Too many" }),
-    { status: 429, body: { code: "over_request_rate_limit", message: "Too many" } },
+    { status: 429, body: { code: "over_request_rate_limit", message: "Too many requests" } },
   );
   assertEquals(
     errorToResponse({ status: 400, code: "invalid_credentials", message: "Invalid login credentials" }),
     invalidCredentialsResponse(),
   );
+  assertEquals(
+    errorToResponse({ status: 400, code: "email_not_confirmed", message: "x" }),
+    { status: 400, body: { code: "email_not_confirmed", message: "Email not confirmed" } },
+  );
 });
 
-Deno.test("errorToResponse uses a null code when GoTrue sends none", () => {
+Deno.test("errorToResponse never passes Auth's message on", () => {
+  const email = "victim@example.com";
+  for (const error of [
+    { status: 400, code: "some_new_code", message: email },
+    { status: 422, code: "hook_failed", message: `No sign-in for ${email}` },
+    { status: 429, message: email },
+    { status: 500, code: "unexpected_failure", message: email },
+    { status: 400, code: email, message: email },
+  ]) {
+    const response = errorToResponse(error);
+    assertEquals(JSON.stringify(response).includes(email), false);
+    assertEquals(response.status, error.status);
+  }
+  assertEquals(errorToResponse({ status: 400, code: "some_new_code", message: email }).body, {
+    code: "some_new_code",
+    message: "Sign-in refused",
+  });
+});
+
+Deno.test("errorToResponse uses a null code when GoTrue sends none or an odd one", () => {
   assertEquals(errorToResponse({ status: 500, message: "boom" }), {
     status: 500,
-    body: { code: null, message: "boom" },
+    body: { code: null, message: "Sign-in failed" },
   });
+  assertEquals(errorToResponse({ status: 400, code: "Bad Code!" }).body.code, null);
+  assertEquals(errorToResponse({ status: 400, code: 42 }).body.code, null);
 });
 
 Deno.test("errorToResponse turns any other error into a 500", () => {
@@ -104,6 +129,7 @@ Deno.test("errorToResponse turns any other error into a 500", () => {
   assertEquals(errorToResponse({ status: 401, code: "no_authorization", message: "x" }), expected);
   assertEquals(errorToResponse({ status: 403, code: "bad_jwt", message: "x" }), expected);
   assertEquals(errorToResponse({ status: "400", message: "x" }), expected);
+  assertEquals(errorToResponse({ status: 400.5, message: "x" }), expected);
   assertEquals(errorToResponse({ status: 200, message: "x" }), expected);
   assertEquals(errorToResponse(null), expected);
   assertEquals(errorToResponse("oops"), expected);

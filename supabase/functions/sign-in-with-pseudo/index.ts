@@ -62,6 +62,13 @@ Deno.serve(async (req)=>{
       console.error('SB_SECRET_KEY is missing: pseudo sign-in is disabled');
       return errorResponse(errorToResponse(null));
     }
+    // Same reason: without the end-user IP, Auth would rate-limit on the
+    // function IP, shared by every pseudo sign-in.
+    const ip = clientIp(req.headers);
+    if (!ip) {
+      console.error('No cf-connecting-ip header: pseudo sign-in is refused');
+      return errorResponse(errorToResponse(null));
+    }
     const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
     const supabaseAdmin = createClient(supabaseUrl, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', {
       auth: authOptions
@@ -85,17 +92,13 @@ Deno.serve(async (req)=>{
       return errorResponse(invalidCredentialsResponse());
     }
     // Second client, only used to sign in.
-    const ip = clientIp(req.headers);
-    if (!ip) {
-      console.error('No cf-connecting-ip header: Auth rate limits apply to the Edge Function IP');
-    }
     const signInClient = createClient(supabaseUrl, secretKey, {
       auth: authOptions,
-      global: ip ? {
+      global: {
         headers: {
           'sb-forwarded-for': ip
         }
-      } : undefined
+      }
     });
     const { data, error } = await signInClient.auth.signInWithPassword({
       email,
