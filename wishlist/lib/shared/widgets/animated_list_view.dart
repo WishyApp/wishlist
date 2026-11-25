@@ -20,6 +20,7 @@ class AnimatedListView<T> extends StatelessWidget {
     this.animationDuration = const Duration(milliseconds: 375),
     this.animationDelay = 20,
     this.verticalOffset,
+    this.obscuredTop = 0,
   });
 
   /// Liste des items à afficher
@@ -46,6 +47,11 @@ class AnimatedListView<T> extends StatelessWidget {
 
   /// Offset vertical pour l'animation staggered (par défaut: animationDelay)
   final double? verticalOffset;
+
+  /// Hauteur du haut de la liste cachée par un en-tête posé par-dessus : la
+  /// cascade rejouée au retour sur un onglet part du premier item visible
+  /// dessous (voir [EntranceReplay.obscuredTop]).
+  final double obscuredTop;
 
   @override
   Widget build(BuildContext context) {
@@ -84,6 +90,7 @@ class AnimatedListView<T> extends StatelessWidget {
                   position: index,
                   duration: animationDuration,
                   verticalOffset: offset,
+                  obscuredTop: obscuredTop,
                   child: child,
                 ),
               ),

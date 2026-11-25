@@ -34,6 +34,7 @@ void main() {
     int itemCount = 30,
     bool pageSnapping = false,
     double? width,
+    double obscuredTop = 0,
   }) async {
     controller = PageController();
     tracker = PageEntranceTracker(
@@ -69,6 +70,7 @@ void main() {
                       child: KeepAlivePage(
                         child: AnimatedListView<int>(
                           items: List.generate(itemCount, (i) => i),
+                          obscuredTop: obscuredTop,
                           itemEquality: (a, b) => a == b,
                           itemBuilder: (context, item, index) => SizedBox(
                             height: 100,
@@ -252,6 +254,25 @@ void main() {
     expect(opacityOf(tester, 'page 0 item ${firstOnScreen + 1}'), 0);
     await tester.pumpAndSettle();
     expect(opacityOf(tester, 'page 0 item $firstOnScreen'), 1);
+  });
+
+  testWidgets('does not count the items under a header over the list',
+      (tester) async {
+    await pump(tester, obscuredTop: 200);
+    final list = find.byType(Scrollable).at(1);
+    // Items 3 and 4 under the header, 5 the first one the user sees
+    await tester.drag(list, const Offset(0, -350));
+    await tester.pumpAndSettle();
+    expect(find.text('page 0 item 3'), findsOneWidget);
+
+    await goToSecondPage(tester);
+    await jumpToPixels(tester, pageWidth - 40);
+    await tester.pump(const Duration(milliseconds: 20));
+
+    final opacity = opacityOf(tester, 'page 0 item 5');
+    expect(opacity, greaterThan(0));
+    expect(opacity, lessThan(1));
+    expect(opacityOf(tester, 'page 0 item 6'), 0);
   });
 
   testWidgets('does nothing with reduced motion', (tester) async {

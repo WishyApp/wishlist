@@ -287,6 +287,8 @@ class _BookedWishesScreenState extends ConsumerState<BookedWishesScreen> {
       ),
       itemSpacing: _itemSpacing,
       verticalOffset: 50,
+      // The fixed header is laid over the top of the list
+      obscuredTop: _headerHeight,
       itemEquality: (oldItem, newItem) {
         // Comparer par l'ID du propriétaire (premier wish du groupe)
         return oldItem.isNotEmpty &&

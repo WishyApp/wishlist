@@ -28,6 +28,7 @@ class EntranceReplay extends StatefulWidget {
     this.duration = const Duration(milliseconds: 375),
     this.verticalOffset = 0,
     this.initialScale = 1,
+    this.obscuredTop = 0,
   });
 
   final int position;
@@ -39,6 +40,10 @@ class EntranceReplay extends StatefulWidget {
 
   /// The scale the item grows from.
   final double initialScale;
+
+  /// The height at the top of the viewport hidden by a header laid over the
+  /// list: the items under it are not on the screen.
+  final double obscuredTop;
 
   @override
   State<EntranceReplay> createState() => _EntranceReplayState();
@@ -95,8 +100,8 @@ class _EntranceReplayState extends State<EntranceReplay>
     }
   }
 
-  /// Whether any of the item is on the screen of the viewport that scrolls it
-  /// (false when it is not laid out).
+  /// Whether any of the item is on the screen of the viewport that scrolls it,
+  /// below [EntranceReplay.obscuredTop] (false when it is not laid out).
   bool get _isOnScreen {
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) {
@@ -108,7 +113,8 @@ class _EntranceReplayState extends State<EntranceReplay>
       return false;
     }
     final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
-    return top < viewport.size.height && top + box.size.height > 0;
+    return top < viewport.size.height &&
+        top + box.size.height > widget.obscuredTop;
   }
 
   void _replay() {
