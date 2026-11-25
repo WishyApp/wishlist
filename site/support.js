@@ -1,8 +1,7 @@
 // Page d'aide : le français est écrit dans le HTML (visible sans JavaScript),
-// l'anglais est appliqué ici selon WISHY_LANG (?lang=en, choix enregistré ou
-// langue du navigateur), avec les mêmes attributs que l'accueil (landing.js) :
-// data-i18n pour du texte, data-i18n-html pour un texte avec lien,
-// data-i18n-attr="attribut:clé" pour un attribut.
+// l'anglais est appliqué ici avec la logique commune de lang.js
+// (WISHY_LANG.applyTexts : data-i18n, data-i18n-html, data-i18n-attr,
+// data-href-en).
 //
 // Chargé sans defer, juste après lang.js : en anglais, la page reste masquée
 // (classe i18n-pending, cf. legal.css) jusqu'à la traduction, pour ne pas
@@ -39,7 +38,7 @@ const EN = {
     "On the product page, tap the Share button of your browser or app, then choose Wishy. A new wish opens with the link (or the image) already filled in.",
   deleteTitle: "Delete my account",
   deleteText:
-    'In the app: Settings, then “Delete my account”. Without the app, or to find out what gets deleted, everything is explained in the <a href="/privacy#suppression-compte">privacy policy</a>.',
+    'In the app: Settings, then “Delete my account”. Without the app, or to find out what gets deleted, everything is explained in the <a href="/privacy#suppression-compte" hreflang="en">privacy policy</a>.',
   madeBy: "Wishy · made by Raphaël & Tanguy",
   footerNav: "Useful links",
   privacy: "Privacy",
@@ -48,64 +47,60 @@ const EN = {
 
 (function () {
   const root = document.documentElement;
-  // lang.js absent (bloqué, erreur réseau) : langue du navigateur, sans pouvoir
-  // retenir de choix.
-  const LANG = window.WISHY_LANG || {
-    initial: () => ((navigator.language || "fr").toLowerCase().startsWith("fr") ? "fr" : "en"),
-    choose: () => {},
-  };
+  const LANG = window.WISHY_LANG || fallback();
 
-  // Garde la valeur française d'origine d'un élément pour pouvoir y revenir.
-  function remember(element, key, value) {
-    if (!(key in element.dataset)) {
-      element.dataset[key] = value;
-    }
-    return element.dataset[key];
+  // lang.js absent (bloqué, erreur réseau) : même ordre sans choix enregistré
+  // (?lang=, puis le navigateur), traduction vers l'anglais seulement, et pas
+  // de bouton de langue.
+  function fallback() {
+    return {
+      initial() {
+        const fromUrl = new URLSearchParams(window.location.search).get("lang");
+        if (fromUrl === "fr" || fromUrl === "en") {
+          return fromUrl;
+        }
+        return (navigator.language || "fr").toLowerCase().startsWith("fr") ? "fr" : "en";
+      },
+      applyTexts(texts, lang) {
+        if (lang !== "en") {
+          return;
+        }
+        root.lang = "en";
+        document.querySelectorAll("[data-i18n]").forEach((element) => {
+          element.textContent = texts[element.dataset.i18n] || element.textContent;
+        });
+        document.querySelectorAll("[data-i18n-html]").forEach((element) => {
+          element.innerHTML = texts[element.dataset.i18nHtml] || element.innerHTML;
+        });
+        document.querySelectorAll("[data-i18n-attr]").forEach((element) => {
+          const [attribute, key] = element.dataset.i18nAttr.split(":");
+          if (texts[key]) {
+            element.setAttribute(attribute, texts[key]);
+          }
+        });
+        document.querySelectorAll("[data-href-en]").forEach((element) => {
+          element.setAttribute("href", element.dataset.hrefEn);
+          element.setAttribute("hreflang", "en");
+        });
+      },
+      remember: (element, key, value) => value,
+    };
   }
 
   function applyLang(lang) {
-    const isEn = lang === "en";
-    root.lang = lang;
-
-    document.querySelectorAll("[data-i18n]").forEach((element) => {
-      const fr = remember(element, "fr", element.textContent);
-      const en = EN[element.dataset.i18n];
-      element.textContent = isEn && en ? en : fr;
-    });
-
-    // Textes avec un lien : chaînes écrites dans ce fichier.
-    document.querySelectorAll("[data-i18n-html]").forEach((element) => {
-      const fr = remember(element, "frHtml", element.innerHTML);
-      const en = EN[element.dataset.i18nHtml];
-      element.innerHTML = isEn && en ? en : fr;
-    });
-
-    // Liens vers une page qui existe en anglais : data-href-en donne l'adresse.
-    document.querySelectorAll("[data-href-en]").forEach((element) => {
-      const frHref = remember(element, "frHref", element.getAttribute("href"));
-      element.setAttribute("href", isEn ? element.dataset.hrefEn : frHref);
-      element.setAttribute("hreflang", lang);
-    });
-
-    document.querySelectorAll("[data-i18n-attr]").forEach((element) => {
-      const [attribute, key] = element.dataset.i18nAttr.split(":");
-      const fr = remember(element, "frAttr", element.getAttribute(attribute) || "");
-      element.setAttribute(attribute, isEn && EN[key] ? EN[key] : fr);
-    });
-
-    document.querySelectorAll("[data-lang-toggle]").forEach((button) => {
-      button.textContent = isEn ? "FR" : "EN";
-      button.setAttribute("aria-label", isEn ? "FR, passer en français" : "EN, switch to English");
-    });
-
-    const frTitle = remember(root, "frTitle", document.title);
-    document.title = isEn ? EN.pageTitle : frTitle;
+    LANG.applyTexts(EN, lang);
+    const frTitle = LANG.remember(root, "frTitle", document.title);
+    document.title = lang === "en" ? EN.pageTitle : frTitle;
   }
 
-  function init() {
-    let lang = LANG.initial();
-    applyLang(lang);
+  // Une seule lecture de la langue, pour le masquage et la traduction.
+  let lang = LANG.initial();
 
+  function init() {
+    applyLang(lang);
+    if (!window.WISHY_LANG) {
+      return;
+    }
     document.querySelectorAll("[data-lang-toggle]").forEach((button) => {
       button.hidden = false;
       button.addEventListener("click", () => {
@@ -116,7 +111,7 @@ const EN = {
     });
   }
 
-  if (LANG.initial() === "en") {
+  if (lang === "en") {
     root.classList.add("i18n-pending");
   }
   document.addEventListener("DOMContentLoaded", () => {
