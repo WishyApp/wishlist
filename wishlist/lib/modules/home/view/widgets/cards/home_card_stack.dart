@@ -191,8 +191,11 @@ class _HomeCardStackState extends ConsumerState<HomeCardStack> {
     final visible = HomeTabVisibility.isVisibleOf(context) ?? true;
     if (_wasVisible && !visible) {
       // The tab is kept alive: swiping it away does not dispose the notifier,
-      // which sent what was waiting then. Do it as leaving the screen does.
-      ref.read(homeCardActionsProvider.notifier).flush();
+      // which sent what was waiting then. Do it as leaving the screen does,
+      // after the frame: this runs during the build, and sending closes the
+      // snack-bars and changes the notifier.
+      final actions = ref.read(homeCardActionsProvider.notifier);
+      WidgetsBinding.instance.addPostFrameCallback((_) => actions.flush());
     }
     _wasVisible = visible;
     _recordTop();
