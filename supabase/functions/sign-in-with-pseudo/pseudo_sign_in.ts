@@ -84,7 +84,11 @@ const MESSAGES_BY_CODE: Record<string, string> = {
 const CODE_PATTERN = /^[a-z0-9_]{1,64}$/;
 
 function messageFor(status: number, code: string | null): string {
-  if (code !== null && code in MESSAGES_BY_CODE) return MESSAGES_BY_CODE[code];
+  // Own properties only: `in` would also match `constructor` or `__proto__`,
+  // inherited from Object.prototype, and return a function or an object.
+  if (code !== null && Object.hasOwn(MESSAGES_BY_CODE, code)) {
+    return MESSAGES_BY_CODE[code];
+  }
   if (status === 429) return "Too many requests";
   if (status >= 500) return "Sign-in failed";
   return "Sign-in refused";
