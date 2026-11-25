@@ -83,6 +83,27 @@ const MESSAGES_BY_CODE: Record<string, string> = {
 // code cannot carry data either.
 const CODE_PATTERN = /^[a-z0-9_]{1,64}$/;
 
+// The error code if it is a GoTrue-like identifier, null otherwise. Used for
+// both the response and the logs: an abnormal code (from a hook, say) could
+// hold the email.
+export function safeErrorCode(code: unknown): string | null {
+  return typeof code === "string" && CODE_PATTERN.test(code) ? code : null;
+}
+
+// What is logged when an Auth call fails: status, sanitized code and error
+// name only. The message could echo the email, and so could a raw code.
+export function authErrorLogFields(
+  error: unknown,
+): [status: number | null, code: string | null, name: string | null] {
+  if (typeof error !== "object" || error === null) return [null, null, null];
+  const { status, code, name } = error as Record<string, unknown>;
+  return [
+    typeof status === "number" ? status : null,
+    safeErrorCode(code),
+    typeof name === "string" ? name : null,
+  ];
+}
+
 function messageFor(status: number, code: string | null): string {
   // Own properties only: `in` would also match `constructor` or `__proto__`,
   // inherited from Object.prototype, and return a function or an object.
@@ -107,9 +128,7 @@ export function errorToResponse(error: unknown): ErrorResponse {
       typeof status === "number" && Number.isInteger(status) &&
       status >= 400 && status <= 599 && status !== 401 && status !== 403
     ) {
-      const safeCode = typeof code === "string" && CODE_PATTERN.test(code)
-        ? code
-        : null;
+      const safeCode = safeErrorCode(code);
       return {
         status,
         body: { code: safeCode, message: messageFor(status, safeCode) },

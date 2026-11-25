@@ -1,5 +1,6 @@
 import { assertEquals } from "https://deno.land/std@0.168.0/testing/asserts.ts";
 import {
+  authErrorLogFields,
   clientIp,
   errorToResponse,
   invalidCredentialsResponse,
@@ -155,4 +156,30 @@ Deno.test("invalidCredentialsResponse matches GoTrue", () => {
     status: 400,
     body: { code: "invalid_credentials", message: "Invalid login credentials" },
   });
+});
+
+Deno.test("authErrorLogFields never logs an email-looking code or the message", () => {
+  const email = "victim@example.com";
+  const fields = authErrorLogFields({
+    status: 500,
+    code: email,
+    name: "AuthApiError",
+    message: email,
+  });
+  assertEquals(fields, [500, null, "AuthApiError"]);
+  assertEquals(JSON.stringify(fields).includes(email), false);
+});
+
+Deno.test("authErrorLogFields keeps a GoTrue code and copes with odd errors", () => {
+  assertEquals(
+    authErrorLogFields({ status: 503, code: "unexpected_failure", name: "AuthApiError" }),
+    [503, "unexpected_failure", "AuthApiError"],
+  );
+  assertEquals(authErrorLogFields({ status: 0, name: "AuthRetryableFetchError" }), [
+    0,
+    null,
+    "AuthRetryableFetchError",
+  ]);
+  assertEquals(authErrorLogFields(null), [null, null, null]);
+  assertEquals(authErrorLogFields("boom"), [null, null, null]);
 });

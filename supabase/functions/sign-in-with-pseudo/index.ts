@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.0';
 import {
+  authErrorLogFields,
   clientIp,
   errorToResponse,
   invalidCredentialsResponse,
@@ -84,7 +85,7 @@ Deno.serve(async (req)=>{
     }
     const { data: userData, error: userError } = await supabaseAdmin.auth.admin.getUserById(profile.id);
     if (userError) {
-      console.error('Error loading user:', userError.status, userError.code);
+      console.error('Error loading user:', ...authErrorLogFields(userError));
       return errorResponse(errorToResponse(null));
     }
     const email = userData.user?.email;
@@ -107,11 +108,11 @@ Deno.serve(async (req)=>{
     if (error) {
       const response = errorToResponse(error);
       if (response.status >= 500) {
-        // Every 500 is logged, with status, code and name only: the message
-        // could echo the email. Covers Auth being unreachable (status 0, an
+        // Every 500 is logged, with status, sanitized code and name only: the
+        // message, or an abnormal code, could echo the email. Covers Auth being unreachable (status 0, an
         // AuthRetryableFetchError), Auth refusing the function's API key
         // (401/403) and GoTrue's own 5xx.
-        console.error('Sign-in failed:', error.status, error.code, error.name);
+        console.error('Sign-in failed:', ...authErrorLogFields(error));
       }
       return errorResponse(response);
     }
