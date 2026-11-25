@@ -4,12 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Aide et contact · Wishy</title>
-    <meta name="description" content="Aide, questions fréquentes et contact de l'application Wishy." />
+    <meta name="description" content="Aide, questions fréquentes et contact de l'application Wishy." data-i18n-attr="content:pageDescription" />
     <meta name="theme-color" content="#F7F6F0" />
     <link rel="icon" type="image/png" href="/icon-180.png" />
     <link rel="apple-touch-icon" href="/icon-180.png" />
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/legal.css" />
+    <script src="/lang.js"></script>
+    <script src="/support.js"></script>
   </head>
   <body class="legal-page">
     <header class="legal-top">
@@ -17,46 +19,49 @@
         <img src="/icon-180.png" alt="" width="32" height="32" />
         <span>Wishy</span>
       </a>
-      <a class="legal-back" href="/">Retour à l'accueil</a>
+      <div class="legal-top-actions">
+        <button class="lang" type="button" data-lang-toggle hidden>EN</button>
+        <a data-i18n="back" class="legal-back" href="/">Retour à l'accueil</a>
+      </div>
     </header>
 
     <main class="legal">
       <article>
-        <h1>Aide et contact</h1>
+        <h1 data-i18n="title">Aide et contact</h1>
 
-        <h2 id="contact">Nous écrire</h2>
-        <p>Une question, un bug, une idée ? Écris-nous à <a href="mailto:wishyapp.contact@gmail.com?subject=Wishy%20%C2%B7%20aide">wishyapp.contact@gmail.com</a>. On est deux à faire Wishy et on lit tous les messages.</p>
-        <p>Pour un bug, dis-nous ce que tu faisais, sur quel téléphone, et la version de l’app. Elle est affichée en bas des Paramètres. Une capture d’écran aide beaucoup.</p>
+        <h2 data-i18n="contactTitle" id="contact">Nous écrire</h2>
+        <p data-i18n-html="contactText1">Une question, un bug, une idée ? Écris-nous à <a href="mailto:wishyapp.contact@gmail.com?subject=Wishy%20%C2%B7%20aide">wishyapp.contact@gmail.com</a>. On est deux à faire Wishy et on lit tous les messages.</p>
+        <p data-i18n="contactText2">Pour un bug, dis-nous ce que tu faisais, sur quel téléphone, et la version de l’app. Elle est affichée en bas des Paramètres. Une capture d’écran aide beaucoup.</p>
 
-        <h2>Questions fréquentes</h2>
+        <h2 data-i18n="faqTitle">Questions fréquentes</h2>
 
-        <h3>Je n’arrive pas à me connecter</h3>
-        <p>Au premier lancement, l’app s’ouvre sur l’inscription. Si tu as déjà un compte, touche « Vous avez déjà un compte ? Connectez-vous ! ». Tu peux te connecter avec ton email ou ton pseudo. Mot de passe perdu : « Mot de passe oublié ? » sur l’écran de connexion t’envoie un lien de réinitialisation par email.</p>
-        <p>Si tu t’es inscrit avec Apple ou Google, reconnecte-toi avec le même bouton. Le bouton Apple n’existe que sur iPhone : sur Android, essaie « Mot de passe oublié ? » avec l’email de ton compte pour te créer un mot de passe, ou écris-nous.</p>
+        <h3 data-i18n="signInTitle">Je n’arrive pas à me connecter</h3>
+        <p data-i18n="signInText1">Au premier lancement, l’app s’ouvre sur l’inscription. Si tu as déjà un compte, touche « Vous avez déjà un compte ? Connectez-vous ! ». Tu peux te connecter avec ton email ou ton pseudo. Mot de passe perdu : « Mot de passe oublié ? » sur l’écran de connexion t’envoie un lien de réinitialisation par email.</p>
+        <p data-i18n="signInText2">Si tu t’es inscrit avec Apple ou Google, reconnecte-toi avec le même bouton. Le bouton Apple n’existe que sur iPhone : sur Android, essaie « Mot de passe oublié ? » avec l’email de ton compte pour te créer un mot de passe, ou écris-nous.</p>
 
-        <h3>Comment partager une wishlist ?</h3>
-        <p>Une wishlist publique peut être vue par toute personne qui a Wishy et qui a le lien ou la trouve dans l’app. Tu peux l’envoyer par lien à n’importe qui. Une wishlist privée n’apparaît plus à tes amis et ne se partage plus par lien. Ceux qui y avaient déjà réservé un wish en voient encore le nom.</p>
+        <h3 data-i18n="shareTitle">Comment partager une wishlist ?</h3>
+        <p data-i18n="shareText">Une wishlist publique peut être vue par toute personne qui a Wishy et qui a le lien ou la trouve dans l’app. Tu peux l’envoyer par lien à n’importe qui. Une wishlist privée n’apparaît plus à tes amis et ne se partage plus par lien. Ceux qui y avaient déjà réservé un wish en voient encore le nom.</p>
 
-        <h3>Est-ce que je vois ce qu’on m’a réservé ?</h3>
-        <p>Non, par défaut : tes amis savent, toi non. Si tu préfères savoir, active « Voir ce qui est réservé » dans les réglages de la wishlist. Tu peux le désactiver à tout moment.</p>
+        <h3 data-i18n="bookedTitle">Est-ce que je vois ce qu’on m’a réservé ?</h3>
+        <p data-i18n="bookedText">Non, par défaut : tes amis savent, toi non. Si tu préfères savoir, active « Voir ce qui est réservé » dans les réglages de la wishlist. Tu peux le désactiver à tout moment.</p>
 
-        <h3>Comment ajouter un ami ?</h3>
-        <p>Dans l’onglet Amis, cherche-le par pseudo ou par email et envoie-lui une demande. Une fois qu’il l’a acceptée, tu retrouves ses wishlists publiques dans l’onglet Amis.</p>
+        <h3 data-i18n="friendTitle">Comment ajouter un ami ?</h3>
+        <p data-i18n="friendText">Dans l’onglet Amis, cherche-le par pseudo ou par email et envoie-lui une demande. Une fois qu’il l’a acceptée, tu retrouves ses wishlists publiques dans l’onglet Amis.</p>
 
-        <h3>Ajouter un wish depuis un site marchand</h3>
-        <p>Sur la page du produit, touche le bouton Partager de ton navigateur ou de l’app, puis choisis Wishy. Un nouveau wish s’ouvre avec le lien (ou l’image) déjà rempli.</p>
+        <h3 data-i18n="shopTitle">Ajouter un wish depuis un site marchand</h3>
+        <p data-i18n="shopText">Sur la page du produit, touche le bouton Partager de ton navigateur ou de l’app, puis choisis Wishy. Un nouveau wish s’ouvre avec le lien (ou l’image) déjà rempli.</p>
 
-        <h2 id="suppression-compte">Supprimer mon compte</h2>
-        <p>Dans l’app : Paramètres, puis « Supprimer mon compte ». Sans l’app, ou pour savoir ce qui est supprimé, tout est expliqué dans la <a href="/confidentialite#suppression-compte">politique de confidentialité</a>.</p>
+        <h2 data-i18n="deleteTitle" id="suppression-compte">Supprimer mon compte</h2>
+        <p data-i18n-html="deleteText">Dans l’app : Paramètres, puis « Supprimer mon compte ». Sans l’app, ou pour savoir ce qui est supprimé, tout est expliqué dans la <a href="/confidentialite#suppression-compte">politique de confidentialité</a>.</p>
 
       </article>
     </main>
 
     <footer class="legal-footer">
-      <p>Wishy · fait par Raphaël &amp; Tanguy</p>
-      <nav aria-label="Liens utiles">
-        <a href="/confidentialite">Confidentialité</a>
-        <a href="/conditions">Conditions d'utilisation</a>
+      <p data-i18n="madeBy">Wishy · fait par Raphaël &amp; Tanguy</p>
+      <nav aria-label="Liens utiles" data-i18n-attr="aria-label:footerNav">
+        <a data-i18n="privacy" href="/confidentialite" hreflang="fr" data-href-en="/privacy">Confidentialité</a>
+        <a data-i18n="terms" href="/conditions" hreflang="fr" data-href-en="/terms">Conditions d'utilisation</a>
         <a href="mailto:wishyapp.contact@gmail.com">Contact</a>
       </nav>
     </footer>

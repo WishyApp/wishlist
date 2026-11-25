@@ -209,7 +209,7 @@ class WishlistScreenBody extends ConsumerWidget {
             // commencé : c'est lui que "Tout sélectionner" coche
             physics: screenState.isSelectionMode
                 ? const NeverScrollableScrollPhysics()
-                : const ClampingScrollPhysics(),
+                : null,
             controller: notifier.pageController,
             onPageChanged: notifier.onPageChanged,
             children: [

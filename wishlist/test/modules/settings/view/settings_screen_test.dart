@@ -147,4 +147,62 @@ void main() {
     // the bottom inset.
     expect(tester.getBottomLeft(version).dy, 500 - inset);
   });
+
+  group('legal pages', () {
+    final launched = <Uri>[];
+    final defaultLaunch = launchLegalPage;
+
+    setUp(() {
+      launched.clear();
+      launchLegalPage = (url) async {
+        launched.add(url);
+        return true;
+      };
+    });
+
+    tearDown(() => launchLegalPage = defaultLaunch);
+
+    Future<void> tapLines(
+      WidgetTester tester, {
+      required Locale locale,
+      required List<String> titles,
+    }) async {
+      await tester.pumpApp(
+        const SettingsScreen(),
+        overrides: settingsScreenOverrides(),
+        locale: locale,
+      );
+      await tester.pumpAndSettle();
+      for (final title in titles) {
+        await tester.ensureVisible(find.text(title));
+        await tester.tap(find.text(title));
+      }
+    }
+
+    testWidgets('opens the French pages in French', (tester) async {
+      await tapLines(
+        tester,
+        locale: const Locale('fr', 'FR'),
+        titles: ["Conditions d'utilisation", 'Politique de confidentialité'],
+      );
+
+      expect(launched, [
+        Uri.parse('https://wishy-app.fr/conditions'),
+        Uri.parse('https://wishy-app.fr/confidentialite'),
+      ]);
+    });
+
+    testWidgets('opens the English pages in English', (tester) async {
+      await tapLines(
+        tester,
+        locale: const Locale('en'),
+        titles: ['Terms of use', 'Privacy policy'],
+      );
+
+      expect(launched, [
+        Uri.parse('https://wishy-app.fr/terms'),
+        Uri.parse('https://wishy-app.fr/privacy'),
+      ]);
+    });
+  });
 }

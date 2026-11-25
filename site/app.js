@@ -89,7 +89,8 @@ function show(element, isVisible) {
 }
 
 function render() {
-  // ?lang=, puis le choix fait sur l'accueil, puis le navigateur (lang.js).
+  // ?lang=, puis le choix fait avec un bouton de langue, puis le navigateur
+  // (lang.js).
   const lang = window.WISHY_LANG.initial();
   const texts = TEXTS[lang];
   const platform = detectPlatform();
@@ -97,6 +98,11 @@ function render() {
 
   document.documentElement.lang = lang;
   window.WISHY_LANG.applyImages(lang);
+  // Liens vers l'accueil : il s'ouvre dans la langue de cette page, même
+  // quand elle vient d'un ?lang= qui n'est pas enregistré.
+  document.querySelectorAll('a[href="/"]').forEach((link) => {
+    link.setAttribute("href", window.WISHY_LANG.withLang("/", lang));
+  });
 
   const title = document.getElementById("title");
   const subtitle = document.getElementById("subtitle");

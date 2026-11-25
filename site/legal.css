@@ -1,5 +1,12 @@
-/* Pages légales (confidentialite.html, conditions.html) : une colonne de
-   lecture, le même en-tête que la page de secours. */
+/* Pages légales (confidentialite.html, conditions.html) et page d'aide
+   (support.html) : une colonne de lecture, le même en-tête que la page de
+   secours. */
+
+/* Page d'aide en anglais : masquée le temps que support.js remplace le
+   français écrit dans le HTML. */
+.i18n-pending body {
+  visibility: hidden;
+}
 
 .legal-page {
   display: flex;
@@ -17,6 +24,12 @@
   width: 100%;
   margin: 0 auto;
   padding: 20px clamp(16px, 4vw, 40px);
+}
+
+.legal-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 
 .legal-back {
