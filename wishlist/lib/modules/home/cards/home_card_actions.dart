@@ -44,8 +44,9 @@ int laterDaysOf(Map<String, HomeCardDefinition>? definitions) {
 ///
 /// A swipe is optimistic and sent late: the card goes at once, and the request
 /// is made when the snack-bar closes (`commit`), unless `undo` came first. What
-/// is still waiting is sent at once when the app goes to the background or the
-/// notifier is disposed (the user left the screen); a timer sends it if the
+/// is still waiting is sent at once when the app goes to the background, when
+/// the home tab is hidden (`flush`) or the notifier is disposed (the user left
+/// the screen); a timer sends it if the
 /// snack-bar never reports. Whatever the cause, the snack-bar is then closed
 /// so that no "Undo" is offered for what was sent.
 final homeCardActionsProvider =
@@ -214,7 +215,11 @@ class HomeCardActions extends AutoDisposeNotifier<Set<String>> {
     unawaited(_sendAndReload(swipe));
   }
 
-  /// Sends everything that is waiting, the cards stay hidden.
+  /// Sends everything that is waiting and closes its snack-bars, the cards stay
+  /// hidden. For the screen when the user leaves it without it being disposed
+  /// (the home tab, kept alive, is swiped away).
+  void flush() => _flush();
+
   void _flush() {
     _waiting.keys.toList().forEach(_commit);
   }

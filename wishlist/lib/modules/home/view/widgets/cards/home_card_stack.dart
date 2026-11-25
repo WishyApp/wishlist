@@ -12,6 +12,7 @@ import 'package:wishlist/modules/home/cards/home_card_candidate.dart';
 import 'package:wishlist/modules/home/cards/home_cards_provider.dart';
 import 'package:wishlist/modules/home/view/widgets/cards/home_card_view.dart';
 import 'package:wishlist/shared/infra/clock_provider.dart';
+import 'package:wishlist/shared/navigation/home_tab_visibility.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
@@ -56,6 +57,25 @@ class _HomeCardsSlotState extends ConsumerState<HomeCardsSlot>
 
   /// The height of the slot as last drawn.
   var _height = 0.0;
+
+  bool _wasVisible = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Watched here, not in the stack: the stack is gone once the last card is
+    // swiped away, while that swipe still waits to be sent.
+    final visible = HomeTabVisibility.isVisibleOf(context) ?? true;
+    if (_wasVisible && !visible) {
+      // The tab is kept alive: hiding it does not dispose the notifier, which
+      // sent what was waiting then. Do it as leaving the screen does, after
+      // the frame: this runs during the build, and sending closes the
+      // snack-bars and changes the notifier.
+      final actions = ref.read(homeCardActionsProvider.notifier);
+      WidgetsBinding.instance.addPostFrameCallback((_) => actions.flush());
+    }
+    _wasVisible = visible;
+  }
 
   @override
   void dispose() {
@@ -182,7 +202,10 @@ class _HomeCardStackState extends ConsumerState<HomeCardStack> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Back in front after another screen was on top of the home
+    // Back in front after another screen was on top of the home, or after the
+    // user came back to its tab (the dependency on its visibility is taken
+    // here, not only when the post-frame callback reads it)
+    HomeTabVisibility.isVisibleOf(context);
     _recordTop();
   }
 
@@ -199,9 +222,9 @@ class _HomeCardStackState extends ConsumerState<HomeCardStack> {
   }
 
   /// Only the top card is in front of the user, and only while the home is the
-  /// screen on top and the app is in front (a live event reloads the cards
-  /// behind another screen or in the background). The notifier records each
-  /// key once.
+  /// screen on top, its tab is in front and the app is in front (a live event
+  /// reloads the cards behind another screen, another tab or in the
+  /// background). The notifier records each key once.
   void _recordTop() {
     final top = widget.cards.firstOrNull;
     if (top == null) {
@@ -219,6 +242,7 @@ class _HomeCardStackState extends ConsumerState<HomeCardStack> {
   bool get _isInFront {
     final state = WidgetsBinding.instance.lifecycleState;
     return (ModalRoute.of(context)?.isCurrent ?? true) &&
+        (HomeTabVisibility.isVisibleOf(context) ?? true) &&
         (state == null || state == AppLifecycleState.resumed);
   }
 

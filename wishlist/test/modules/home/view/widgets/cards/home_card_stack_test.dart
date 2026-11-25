@@ -18,6 +18,7 @@ import 'package:wishlist/shared/infra/repositories/card_state/card_state_reposit
 import 'package:wishlist/shared/infra/repositories/card_state/card_state_repository_provider.dart';
 import 'package:wishlist/shared/models/booked_wish_removal.dart';
 import 'package:wishlist/shared/models/home_card_definition.dart';
+import 'package:wishlist/shared/navigation/home_tab_visibility.dart';
 
 import '../../../../../fixtures/fake_data.dart';
 import '../../../../../fixtures/fake_providers.dart';
@@ -720,6 +721,102 @@ void main() {
       await tester.pump();
       verify(() => cardStates.dismiss('friend_accepted:a')).called(1);
     });
+  });
+
+  /// The slot in a home tab, hidden by the returned callback, with a screen
+  /// reader on: the snack-bar never closes by itself.
+  Future<VoidCallback> pumpInTab(
+    WidgetTester tester,
+    List<HomeCardCandidate> shown,
+  ) async {
+    var visible = true;
+    late StateSetter setVisible;
+    await tester.pumpApp(
+      StatefulBuilder(
+        builder: (context, setState) {
+          setVisible = setState;
+          return MediaQuery(
+            data: MediaQuery.of(context).copyWith(accessibleNavigation: true),
+            child: HomeTabVisibility(
+              isVisible: visible,
+              child: const Scaffold(
+                body: SafeArea(
+                  child: SingleChildScrollView(child: HomeCardsSlot()),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+      overrides: overrides(() async => shown),
+    );
+    await tester.pumpAndSettle();
+    return () => setVisible(() => visible = false);
+  }
+
+  testWidgets(
+      'hiding the home tab sends the swipe of the last card, the stack gone',
+      (tester) async {
+    final hideTab = await pumpInTab(tester, [cards.first]);
+
+    await tester.drag(find.text(_firstTitle), const Offset(-500, 0));
+    await letItLeave(tester);
+    expect(find.byType(HomeCardStack), findsNothing);
+    expect(find.text('Carte masquée'), findsOneWidget);
+
+    hideTab();
+    await tester.pumpAndSettle();
+
+    verify(() => cardStates.dismiss('friend_accepted:a')).called(1);
+    expect(find.text('Carte masquée'), findsNothing);
+  });
+
+  testWidgets('hiding the home tab sends a swipe and closes its snack-bar',
+      (tester) async {
+    final hideTab = await pumpInTab(tester, cards);
+
+    await tester.drag(find.text(_firstTitle), const Offset(-500, 0));
+    await letItLeave(tester);
+    expect(find.text('Carte masquée'), findsOneWidget);
+    verifyNever(
+      () => cardStates.dismiss(any(), snoozeUntil: any(named: 'snoozeUntil')),
+    );
+
+    hideTab();
+    await tester.pumpAndSettle();
+
+    verify(() => cardStates.dismiss('friend_accepted:a')).called(1);
+    expect(find.text('Carte masquée'), findsNothing);
+  });
+
+  testWidgets('does not record while its home tab is hidden, then does',
+      (tester) async {
+    var visible = false;
+    late StateSetter setVisible;
+    await tester.pumpApp(
+      StatefulBuilder(
+        builder: (context, setState) {
+          setVisible = setState;
+          return HomeTabVisibility(
+            isVisible: visible,
+            child: const Scaffold(
+              body: SafeArea(
+                child: SingleChildScrollView(child: HomeCardsSlot()),
+              ),
+            ),
+          );
+        },
+      ),
+      overrides: overrides(() async => cards),
+    );
+    await tester.pumpAndSettle();
+
+    verifyNever(() => cardStates.recordShown(any()));
+
+    setVisible(() => visible = true);
+    await tester.pumpAndSettle();
+
+    verify(() => cardStates.recordShown('friend_accepted:a')).called(1);
   });
 
   testWidgets('records the top card once, then the next one', (tester) async {
