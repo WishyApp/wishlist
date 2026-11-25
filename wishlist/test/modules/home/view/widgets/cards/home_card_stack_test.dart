@@ -723,8 +723,12 @@ void main() {
     });
   });
 
-  testWidgets('hiding the home tab sends a swipe and closes its snack-bar',
-      (tester) async {
+  /// The slot in a home tab, hidden by the returned callback, with a screen
+  /// reader on: the snack-bar never closes by itself.
+  Future<VoidCallback> pumpInTab(
+    WidgetTester tester,
+    List<HomeCardCandidate> shown,
+  ) async {
     var visible = true;
     late StateSetter setVisible;
     await tester.pumpApp(
@@ -744,9 +748,32 @@ void main() {
           );
         },
       ),
-      overrides: overrides(() async => cards),
+      overrides: overrides(() async => shown),
     );
     await tester.pumpAndSettle();
+    return () => setVisible(() => visible = false);
+  }
+
+  testWidgets(
+      'hiding the home tab sends the swipe of the last card, the stack gone',
+      (tester) async {
+    final hideTab = await pumpInTab(tester, [cards.first]);
+
+    await tester.drag(find.text(_firstTitle), const Offset(-500, 0));
+    await letItLeave(tester);
+    expect(find.byType(HomeCardStack), findsNothing);
+    expect(find.text('Carte masquée'), findsOneWidget);
+
+    hideTab();
+    await tester.pumpAndSettle();
+
+    verify(() => cardStates.dismiss('friend_accepted:a')).called(1);
+    expect(find.text('Carte masquée'), findsNothing);
+  });
+
+  testWidgets('hiding the home tab sends a swipe and closes its snack-bar',
+      (tester) async {
+    final hideTab = await pumpInTab(tester, cards);
 
     await tester.drag(find.text(_firstTitle), const Offset(-500, 0));
     await letItLeave(tester);
@@ -755,7 +782,7 @@ void main() {
       () => cardStates.dismiss(any(), snoozeUntil: any(named: 'snoozeUntil')),
     );
 
-    setVisible(() => visible = false);
+    hideTab();
     await tester.pumpAndSettle();
 
     verify(() => cardStates.dismiss('friend_accepted:a')).called(1);

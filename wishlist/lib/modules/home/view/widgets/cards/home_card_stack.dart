@@ -58,6 +58,25 @@ class _HomeCardsSlotState extends ConsumerState<HomeCardsSlot>
   /// The height of the slot as last drawn.
   var _height = 0.0;
 
+  bool _wasVisible = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Watched here, not in the stack: the stack is gone once the last card is
+    // swiped away, while that swipe still waits to be sent.
+    final visible = HomeTabVisibility.isVisibleOf(context) ?? true;
+    if (_wasVisible && !visible) {
+      // The tab is kept alive: hiding it does not dispose the notifier, which
+      // sent what was waiting then. Do it as leaving the screen does, after
+      // the frame: this runs during the build, and sending closes the
+      // snack-bars and changes the notifier.
+      final actions = ref.read(homeCardActionsProvider.notifier);
+      WidgetsBinding.instance.addPostFrameCallback((_) => actions.flush());
+    }
+    _wasVisible = visible;
+  }
+
   @override
   void dispose() {
     _appear.dispose();
@@ -173,8 +192,6 @@ class _HomeCardStackState extends ConsumerState<HomeCardStack> {
   /// the next pile starts from it, as from [_topHeight].
   double? _drop;
 
-  bool _wasVisible = true;
-
   @override
   void initState() {
     super.initState();
@@ -188,16 +205,7 @@ class _HomeCardStackState extends ConsumerState<HomeCardStack> {
     // Back in front after another screen was on top of the home, or after the
     // user came back to its tab (the dependency on its visibility is taken
     // here, not only when the post-frame callback reads it)
-    final visible = HomeTabVisibility.isVisibleOf(context) ?? true;
-    if (_wasVisible && !visible) {
-      // The tab is kept alive: swiping it away does not dispose the notifier,
-      // which sent what was waiting then. Do it as leaving the screen does,
-      // after the frame: this runs during the build, and sending closes the
-      // snack-bars and changes the notifier.
-      final actions = ref.read(homeCardActionsProvider.notifier);
-      WidgetsBinding.instance.addPostFrameCallback((_) => actions.flush());
-    }
-    _wasVisible = visible;
+    HomeTabVisibility.isVisibleOf(context);
     _recordTop();
   }
 
