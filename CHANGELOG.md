@@ -2,6 +2,39 @@
 
 Toutes les modifications notables de ce projet seront documentées dans ce fichier.
 
+## [1.1.3] - 2026-11-25
+
+### Nouvelles fonctionnalités
+
+- **Rapports de plantage** : une section « Confidentialité » dans les Paramètres permet de couper l'envoi des rapports de plantage (activé par défaut)
+- Quand l'app est en anglais, les liens « Conditions d'utilisation » et « Politique de confidentialité » des Paramètres ouvrent les pages en anglais sur wishy-app.fr
+- **Plus fluide** : les onglets Accueil, Amis et Réservés restent chargés d'un passage à l'autre, le wish voisin est préparé avant le swipe, et le motif de vagues des cartes se dessine plus vite
+- **iPhone** : l'accueil, les Paramètres et les onglets d'une wishlist rebondissent en fin de défilement, comme les autres apps
+
+### Corrections de bugs
+
+- Un produit Amazon partagé dans Wishy s'enregistre de nouveau : le lien est réduit à l'adresse du produit, les paramètres de suivi (`utm_*`, `fbclid`…) sont retirés de tous les liens, et un lien peut faire jusqu'à 2048 caractères (500 auparavant). Un lien encore trop long a son propre message
+- L'étape du pseudo ne bloque plus quand le profil existe déjà (réseau instable, compte créé sur un autre appareil) : le pseudo saisi est enregistré et l'inscription continue
+- Changer de photo de profil n'affiche plus d'erreur quand l'ancienne photo n'a pas pu être supprimée
+- **iPhone** : plus de fine ligne de couleur le long des bords des cartes de wishlist et des pastilles d'amis pendant le défilement
+- **iPhone** : l'App Store indique le français parmi les langues de l'app, et les demandes d'accès à l'appareil photo et aux photos s'affichent en français
+- L'accueil a le même espace en bas que les onglets Amis et Réservés
+
+### Sécurité et confidentialité
+
+- **Connexion par pseudo** : elle passe par une fonction du serveur qui ne renvoie que la session, sans exposer d'autres données du compte
+- Les journaux de connexion sont effacés après 90 jours, et la session d'un appareil inactif depuis 13 mois est supprimée
+- L'avis d'un wish réservé que son propriétaire a supprimé est effacé la nuit qui suit sa fermeture, ou un an après s'il n'a jamais été fermé
+- **Photos de profil** : après un changement de photo, les anciennes sont supprimées du serveur, et supprimer son compte efface toutes ses photos de profil, pas seulement l'actuelle
+- L'annulation d'une réservation ou d'un wish reçu n'est plus diffusée en temps réel aux autres utilisateurs
+- **Aperçu des liens** : le service de secours ne reçoit plus que l'adresse sans ses paramètres, et les journaux du serveur ne gardent plus l'adresse complète d'un lien en erreur
+
+### Technique
+
+- Les fichiers qu'une suppression de compte n'a pas pu effacer sont journalisés
+- La connexion Google impossible faute de compte sur le téléphone Android remonte dans Sentry en avertissement, avec un tag pour suivre son volume
+- Le déploiement Supabase sur dev retente la vérification de dérive et ignore les déploiements dépassés
+
 ## [1.1.2] - 2026-11-13
 
 ### Nouvelles fonctionnalités
