@@ -8,6 +8,7 @@ import 'package:wishlist/shared/infra/app_info_provider.dart';
 import 'package:wishlist/shared/infra/booked_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/clock_provider.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
+import 'package:wishlist/shared/infra/crash_reports_consent.dart';
 import 'package:wishlist/shared/infra/current_user_birthday_provider.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/current_user_profile_provider.dart';
@@ -160,6 +161,14 @@ Override appInfoOverride() {
   return appInfoProvider.overrideWith((ref) async => fakePackageInfo);
 }
 
+/// Override pour crashReportsConsentProvider : choix en mémoire, sans
+/// Sentry. Passer [consent] pour suivre ce que l'écran en fait.
+Override crashReportsConsentOverride({CrashReportsConsent? consent}) {
+  return crashReportsConsentProvider.overrideWithValue(
+    consent ?? CrashReportsConsent(enabled: true, closeSentry: () async {}),
+  );
+}
+
 // =============================================================================
 // COMBINED OVERRIDES FOR SCREENS
 // =============================================================================
@@ -249,6 +258,7 @@ List<Override> settingsScreenOverrides({
   bool overrideBirthday = true,
   bool signedOut = false,
   List<String> authProviders = const ['email'],
+  CrashReportsConsent? crashReportsConsent,
 }) {
   return [
     supabaseClientOverride(
@@ -262,6 +272,7 @@ List<Override> settingsScreenOverrides({
     if (overrideBirthday)
       currentUserBirthdayOverride(birthday: currentUserBirthday),
     appInfoOverride(),
+    crashReportsConsentOverride(consent: crashReportsConsent),
   ];
 }
 

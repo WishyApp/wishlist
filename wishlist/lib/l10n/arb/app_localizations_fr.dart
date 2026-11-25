@@ -754,6 +754,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsPrivacyPolicy => 'Politique de confidentialité';
 
   @override
+  String get settingsPrivacy => 'Confidentialité';
+
+  @override
+  String get settingsCrashReports => 'Envoyer les rapports de plantage';
+
+  @override
+  String get settingsCrashReportsDescription =>
+      'En cas de plantage ou d\'erreur, des infos techniques nous sont envoyées pour qu\'on puisse corriger le problème.';
+
+  @override
   String get completedWishesScreenTitle => 'Wishs complétés';
 
   @override

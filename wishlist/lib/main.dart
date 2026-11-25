@@ -16,6 +16,7 @@ import 'package:wishlist/app/config/environment_provider.dart';
 import 'package:wishlist/app/config/environment_service.dart';
 import 'package:wishlist/app/dev/store_screenshot_mode.dart';
 import 'package:wishlist/app/navigation/router.dart';
+import 'package:wishlist/shared/infra/crash_reports_consent.dart';
 import 'package:wishlist/shared/infra/deep_link_navigator.dart';
 import 'package:wishlist/shared/infra/sentry_user_sync.dart';
 import 'package:wishlist/shared/utils/sentry_scrub.dart';
@@ -33,9 +34,13 @@ void main() async {
 
   final config = await Config.load(environment: environment);
 
+  final crashReportsConsent = await CrashReportsConsent.load();
+
   final sentryDsn = config.sentryDsn;
-  // Local debug runs never report, even with the dev DSN.
-  final isSentryEnabled = sentryDsn != null && kReleaseMode;
+  // Local debug runs never report, even with the dev DSN. A user who turned
+  // crash reports off in the settings does not start Sentry at all.
+  final isSentryEnabled =
+      sentryDsn != null && kReleaseMode && crashReportsConsent.isEnabled;
 
   Future<void> startApp() async {
     await Supabase.initialize(
@@ -67,6 +72,7 @@ void main() async {
         overrides: [
           configProvider.overrideWithValue(config),
           environmentProvider.overrideWithValue(environment),
+          crashReportsConsentProvider.overrideWithValue(crashReportsConsent),
         ],
         child: const MyApp(),
       ),
@@ -81,7 +87,9 @@ void main() async {
           ..environment = environment.name
           ..sendDefaultPii = false
           ..attachScreenshot = false
-          ..beforeSend = scrubSentryEvent;
+          // Turned off while the app runs: nothing more leaves the device
+          ..beforeSend = crashReportsConsent.eventFilter(scrubSentryEvent)
+          ..beforeSendTransaction = crashReportsConsent.transactionFilter;
       },
       appRunner: startApp,
     );
