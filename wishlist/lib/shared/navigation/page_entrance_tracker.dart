@@ -30,8 +30,15 @@ class PageEntranceTracker {
     if (page == null) {
       return;
     }
+    final width = controller.position.viewportDimension;
+    if (width <= 0) {
+      return;
+    }
+    // Less than a pixel of a page in the viewport is none: a snap animation
+    // stops within its tolerance, not exactly on the page.
+    final offScreen = 1 - 1 / width;
     for (var i = 0; i < _armed.length; i++) {
-      if ((page - i).abs() >= 1) {
+      if ((page - i).abs() >= offScreen) {
         _armed[i] = true;
       } else if (_armed[i]) {
         _armed[i] = false;

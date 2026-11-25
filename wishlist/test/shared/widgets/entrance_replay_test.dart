@@ -32,6 +32,8 @@ void main() {
     WidgetTester tester, {
     bool reduceMotion = false,
     int itemCount = 30,
+    bool pageSnapping = false,
+    double? width,
   }) async {
     controller = PageController();
     tracker = PageEntranceTracker(
@@ -51,30 +53,35 @@ void main() {
           child: child!,
         ),
         home: Scaffold(
-          body: PageView(
-            // `jumpTo` would otherwise snap to a page: the fractions are wanted
-            // as they are
-            pageSnapping: false,
-            controller: controller,
-            children: [
-              for (var page = 0; page < 2; page++)
-                HomeTabVisibility(
-                  isVisible: true,
-                  entrance: tracker.entrance(page),
-                  child: KeepAlivePage(
-                    child: AnimatedListView<int>(
-                      items: List.generate(itemCount, (i) => i),
-                      itemEquality: (a, b) => a == b,
-                      itemBuilder: (context, item, index) => SizedBox(
-                        height: 100,
-                        child: index == 0
-                            ? const _Counter()
-                            : Text('page $page item $item'),
+          body: Center(
+            child: SizedBox(
+              width: width,
+              child: PageView(
+                // Off by default: `jumpTo` would otherwise snap to a page, the
+                // fractions are wanted as they are
+                pageSnapping: pageSnapping,
+                controller: controller,
+                children: [
+                  for (var page = 0; page < 2; page++)
+                    HomeTabVisibility(
+                      isVisible: true,
+                      entrance: tracker.entrance(page),
+                      child: KeepAlivePage(
+                        child: AnimatedListView<int>(
+                          items: List.generate(itemCount, (i) => i),
+                          itemEquality: (a, b) => a == b,
+                          itemBuilder: (context, item, index) => SizedBox(
+                            height: 100,
+                            child: index == 0
+                                ? const _Counter()
+                                : Text('page $page item $item'),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-            ],
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -154,6 +161,42 @@ void main() {
     // Fully off-screen again: it is armed for the next time
     await jumpToPixels(tester, pageWidth);
     await jumpToPixels(tester, pageWidth - 40);
+    expect(opacityOf(tester, 'page 0 item 1'), lessThan(1));
+  });
+
+  testWidgets('is armed again when a swipe stops a fraction of a pixel short',
+      (tester) async {
+    await pump(tester);
+    // A snap animation ends within its tolerance, not exactly on the page
+    await jumpToPixels(tester, pageWidth - 0.0005);
+    await tester.pumpAndSettle();
+
+    await jumpToPixels(tester, pageWidth - 40);
+    expect(opacityOf(tester, 'page 0 item 1'), lessThan(1));
+  });
+
+  testWidgets('plays again after real swipes on a fractional width',
+      (tester) async {
+    await pump(tester, pageSnapping: true, width: 411.43);
+    final pages = find.byType(PageView);
+
+    await tester.fling(pages, const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(controller.page, closeTo(1, 0.01));
+
+    // Back: the first page comes in again
+    await tester.drag(pages, const Offset(300, 0));
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(opacityOf(tester, 'page 0 item 1'), lessThan(1));
+    await tester.pumpAndSettle();
+    expect(controller.page, closeTo(0, 0.01));
+    expect(opacityOf(tester, 'page 0 item 1'), 1);
+
+    // And once more, the first page having been left by a real swipe
+    await tester.fling(pages, const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    await tester.drag(pages, const Offset(100, 0));
+    await tester.pump(const Duration(milliseconds: 20));
     expect(opacityOf(tester, 'page 0 item 1'), lessThan(1));
   });
 
