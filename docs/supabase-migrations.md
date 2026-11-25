@@ -169,6 +169,10 @@ La migration `20261030100001_user_card_states` crée le job pg_cron `purge-user-
 
 La migration `20261124110000_purge_auth_audit_log` crée le job pg_cron `purge-auth-audit-log` (chaque nuit à 03:41 UTC), qui supprime les lignes de `auth.audit_log_entries` de plus de 89 jours. Supabase Auth y écrit chaque événement de compte (connexion, rafraîchissement de jeton, réinitialisation...) avec l'adresse IP, sans jamais les effacer, même à la suppression du compte. La politique de confidentialité promet 90 jours au plus : le job ne passant qu'une fois par jour, une ligne peut vivre un jour de plus que la rétention, d'où 89 jours. Changer la durée dans `public.purge_auth_audit_log()` impose de changer `site/confidentialite.html` et `site/privacy.html`. La migration échoue si le rôle qui l'applique n'a pas `DELETE` sur la table, pour qu'un droit manquant ne se découvre pas dans `cron.job_run_details`. Comme pour la purge des cartes, désactiver pg_cron depuis le dashboard supprime ce job.
 
+## Purge des alertes de souhait réservé supprimé fermées
+
+La migration `20261126120000_purge_dismissed_booked_wish_removals` crée le job pg_cron `purge-dismissed-booked-wish-removals` (chaque nuit à 03:29 UTC), qui supprime les lignes de `booked_wish_removals` fermées (`dismissed_at` renseigné), et celles jamais fermées dont le souhait a été supprimé il y a plus de 364 jours (`removed_at`). Une fois l'alerte fermée par la personne qui avait réservé (carte balayée, `dismiss_booked_wish_removal`), plus rien ne lit la ligne : l'app ne liste que les alertes ouvertes et rien ne permet d'en rouvrir une. Une alerte jamais fermée est gardée un an au plus (364 jours, le job ne passant qu'une fois par jour), ou jusqu'à sa fermeture ou la suppression d'un des deux comptes. Changer ces durées dans `public.purge_dismissed_booked_wish_removals()` impose de changer `site/confidentialite.html` et `site/privacy.html`. Comme pour la purge des cartes, désactiver pg_cron depuis le dashboard supprime ce job.
+
 ## Tester en local
 
 Docker doit tourner.
