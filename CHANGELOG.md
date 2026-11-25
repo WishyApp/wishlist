@@ -16,6 +16,7 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 - Un produit Amazon partagé dans Wishy s'enregistre de nouveau : le lien est réduit à l'adresse du produit, les paramètres de suivi (`utm_*`, `fbclid`…) sont retirés de tous les liens, et un lien peut faire jusqu'à 2048 caractères (500 auparavant). Un lien encore trop long a son propre message
 - L'étape du pseudo ne bloque plus quand le profil existe déjà (réseau instable, compte créé sur un autre appareil) : le pseudo saisi est enregistré et l'inscription continue
 - Changer de photo de profil n'affiche plus d'erreur quand l'ancienne photo n'a pas pu être supprimée
+- Plus de fine ligne de couleur le long du bord droit des cartes de wishlist pendant le défilement
 - **iPhone** : l'App Store indique le français parmi les langues de l'app, et les demandes d'accès à l'appareil photo et aux photos s'affichent en français
 - L'accueil a le même espace en bas que les onglets Amis et Réservés
 
