@@ -7,7 +7,7 @@ Les actions ponctuelles sont suivies dans le ticket Notion « Protéger le nom W
 - **Renouveler le domaine wishy-app.fr.** Garder le renouvellement automatique activé. Si on perd le domaine, on perd notre principale preuve d'usage public.
 - **Archiver le site sur la Wayback Machine** (https://web.archive.org/save) à chaque grosse mise à jour du site ou de l'app.
 - **Ne jamais afficher « ® »** tant qu'aucune marque n'est déposée.
-- **Garder la section 5.2 « Marques » de `/conditions`** si on modifie le site : un constat daté (« s'appelle Wishy depuis novembre 2025 »), sans revendiquer d'exclusivité sur le nom. L'interdiction ne porte que sur le logo et les illustrations, couverts par le droit d'auteur.
+- **Garder la section 5.2 « Marques » de `/conditions`** (et sa traduction dans `/terms`) si on modifie le site : un constat daté (« s'appelle Wishy depuis novembre 2025 »), sans revendiquer d'exclusivité sur le nom. L'interdiction ne porte que sur le logo et les illustrations, couverts par le droit d'auteur.
 - **Garder les preuves au même endroit** : factures du domaine, captures des fiches store, chiffres de téléchargements.
 
 ## Chaque année (octobre)

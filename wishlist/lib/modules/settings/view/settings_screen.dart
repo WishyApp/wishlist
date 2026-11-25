@@ -17,18 +17,35 @@ import 'package:wishlist/shared/widgets/page_layout.dart';
 import 'package:wishlist/shared/widgets/settings_line.dart';
 import 'package:wishlist/shared/widgets/settings_section.dart';
 
+/// Opens a legal page of the site. Replaced in tests.
+@visibleForTesting
+Future<bool> Function(Uri url) launchLegalPage = launchUrl;
+
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  String get _termsOfUseUrl => 'https://wishy-app.fr/conditions';
-  String get _privacyPolicyUrl => 'https://wishy-app.fr/confidentialite';
+  /// The terms of use in the app's language: the French page, which is
+  /// binding, in French, its English translation otherwise.
+  static Uri _termsOfUseUrl(Locale locale) =>
+      _legalPageUrl(locale, french: 'conditions', english: 'terms');
+
+  /// The privacy policy in the app's language, see [_termsOfUseUrl].
+  static Uri _privacyPolicyUrl(Locale locale) =>
+      _legalPageUrl(locale, french: 'confidentialite', english: 'privacy');
+
+  static Uri _legalPageUrl(
+    Locale locale, {
+    required String french,
+    required String english,
+  }) =>
+      Uri.https('wishy-app.fr', locale.languageCode == 'fr' ? french : english);
 
   void _onTermsOfUseTap(BuildContext context) {
-    launchUrl(Uri.parse(_termsOfUseUrl));
+    launchLegalPage(_termsOfUseUrl(Localizations.localeOf(context)));
   }
 
   void _onPrivacyPolicyTap(BuildContext context) {
-    launchUrl(Uri.parse(_privacyPolicyUrl));
+    launchLegalPage(_privacyPolicyUrl(Localizations.localeOf(context)));
   }
 
   void _onSignOutTap(BuildContext context, WidgetRef ref) {
