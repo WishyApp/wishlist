@@ -72,7 +72,8 @@ void main() {
     expect(tester.getTopLeft(find.byType(SvgPicture)).dy, 32);
     expect(
       tester.getBottomLeft(find.byType(TextFormField)).dy + 16,
-      tester.getTopLeft(find.byType(PrimaryButton)).dy,
+      // The sign-out link, above the button
+      tester.getTopLeft(find.byType(TextButton)).dy,
     );
 
     await pump(const BirthdayStepScreen());

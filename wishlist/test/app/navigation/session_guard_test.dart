@@ -5,10 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:wishlist/app/navigation/app_redirect.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/auth/view/auth_screen.dart';
+import 'package:wishlist/modules/auth/view/pseudo_screen.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/non_null_extensions/go_true_client_non_null_getter_user_extension.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 import 'package:wishlist/shared/navigation/authenticated_route.dart';
+import 'package:wishlist/shared/navigation/floating_nav_bar_navigator.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/theme.dart';
 import 'package:wishlist/shared/widgets/dialogs/create_dialog.dart';
@@ -232,6 +234,34 @@ void main() {
       },
     );
 
+    testWidgets(
+        'signed in without a pseudo, the real routes land on the pseudo step '
+        'and build it', (tester) async {
+      final session = FakeAuthSession(
+        userId: fakeCurrentUserId,
+        hasPseudo: false,
+      );
+      addTearDown(session.close);
+      final router = GoRouter(
+        initialLocation: HomeRoute().location,
+        routes: $appRoutes,
+        redirect: (context, state) =>
+            appRedirect(state, session: session.auth.currentSession),
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(_app(session, router: router));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(
+        router.routerDelegate.currentConfiguration.uri.path,
+        PseudoRoute().location,
+      );
+      expect(find.byType(PseudoScreen), findsOneWidget);
+      expect(find.byType(FloatingNavBarNavigator), findsNothing);
+    });
+
     testWidgets('a route that does not require a pseudo is built',
         (tester) async {
       final session = FakeAuthSession(
@@ -318,6 +348,15 @@ void main() {
         } else {
           // One guarded page per route of the chain, parents included.
           expect(guards, findsNWidgets(c.depth));
+          // A pseudo is needed everywhere but on the step that creates it:
+          // without this exception the signup would be a blank page.
+          final requiresPseudo = tester
+              .widgetList<SessionGuard>(guards)
+              .map((guard) => guard.requiresPseudo);
+          expect(
+            requiresPseudo,
+            everyElement(c.path != PseudoRoute().location),
+          );
         }
       });
     }

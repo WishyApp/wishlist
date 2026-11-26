@@ -79,6 +79,10 @@ class _SessionGuardState extends ConsumerState<SessionGuard> {
 
     if (hasUserId && liveUser != null) {
       _popupsClosed = false;
+      // Only currentUserIdProvider is watched, not the metadata: losing the
+      // pseudo without changing user does not happen today (the database sets
+      // it with the profile, which is never deleted alone), so a route is not
+      // rebuilt for that. A pop rebuilds it (ModalRoute), which is the case.
       if (widget.requiresPseudo && !hasPseudo(liveUser)) {
         return _emptyAndRedirect();
       }

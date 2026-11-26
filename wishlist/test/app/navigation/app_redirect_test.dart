@@ -107,6 +107,40 @@ void main() {
     });
   });
 
+  group('a user without a pseudo', () {
+    testWidgets('keeps a deep link opened on a cold start', (tester) async {
+      final location = await _landing(
+        tester,
+        '/wishlist/1',
+        session: _session(hasPseudo: false),
+      );
+
+      expect(location, '/pseudo?redirectTo=%2Fwishlist%2F1');
+    });
+
+    testWidgets('prefers the redirectTo it already carries', (tester) async {
+      final location = await _landing(
+        tester,
+        '/settings?redirectTo=%2Fwishlist%2F1',
+        session: _session(hasPseudo: false),
+      );
+
+      expect(location, '/pseudo?redirectTo=%2Fwishlist%2F1');
+    });
+
+    for (final start in ['/', '/?tab=1', '/birthday', '/auth']) {
+      testWidgets('does not keep $start as a deep link', (tester) async {
+        final location = await _landing(
+          tester,
+          start,
+          session: _session(hasPseudo: false),
+        );
+
+        expect(location, '/pseudo');
+      });
+    }
+  });
+
   group('redirectTo', () {
     testWidgets('an unsafe one is dropped on the way to the step',
         (tester) async {

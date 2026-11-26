@@ -35,6 +35,20 @@ bool _isOnRoute(GoRouterState state, String routeLocation) {
   return routeLocation.split('/').last == state.matchedLocation.split('/').last;
 }
 
+/// [target] when it is worth reopening after the pseudo step: not home, the
+/// signup steps themselves or the auth screens.
+String? _deepLinkTarget(String? target) {
+  if (target == null) {
+    return null;
+  }
+  final path = Uri.parse(target).path;
+  const notDeepLinks = {'/', '/pseudo', '/birthday'};
+  if (notDeepLinks.contains(path) || path.startsWith('/auth')) {
+    return null;
+  }
+  return target;
+}
+
 /// The router's redirect, taking the live [session] (null when signed out).
 ///
 /// Auth, forgot password and reset password are the only routes reachable
@@ -91,14 +105,12 @@ String? appRedirect(
       return null;
     }
 
-    if (redirectTo != null) {
-      return locationWithRedirectTo(
-        PseudoRoute().location,
-        redirectTo,
-      );
-    }
-
-    return PseudoRoute().location;
+    // A deep link opened on a cold start, before the pseudo, is kept for after
+    // it, like the one carried through the sign-in.
+    return locationWithRedirectTo(
+      PseudoRoute().location,
+      redirectTo ?? _deepLinkTarget(currentTarget),
+    );
   }
 
   // Creating the pseudo refreshes the session, which runs this redirect before

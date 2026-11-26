@@ -169,6 +169,9 @@ class AppLocalizationsFr extends AppLocalizations {
       'C\'est le nom que tes amis verront dans Wishy.';
 
   @override
+  String get pseudoStepSignOut => 'Se déconnecter';
+
+  @override
   String get bookedWishesScreenTitle => 'Réservations';
 
   @override

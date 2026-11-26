@@ -5,6 +5,7 @@ import 'package:wishlist/gen/assets.gen.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/auth/view/widgets/signup_step_layout.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
+import 'package:wishlist/shared/infra/auth_service.dart';
 import 'package:wishlist/shared/infra/non_null_extensions/go_true_client_non_null_getter_user_extension.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 import 'package:wishlist/shared/infra/user_service.dart';
@@ -12,6 +13,8 @@ import 'package:wishlist/shared/models/profile.dart';
 import 'package:wishlist/shared/navigation/pseudo_creation_marker.dart';
 import 'package:wishlist/shared/navigation/redirect_target.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
+import 'package:wishlist/shared/theme/colors.dart';
+import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
 import 'package:wishlist/shared/widgets/text_form_fields/validators/pseudo_validator.dart';
@@ -32,6 +35,10 @@ class _PseudoScreenState extends ConsumerState<PseudoScreen> {
   final _formKey = GlobalKey<FormState>();
   final _pseudoController = TextEditingController();
   bool _isLoading = false;
+  bool _isSigningOut = false;
+
+  /// Height left by the keyboard below which the sign-out link is left out.
+  static const _minHeightForSignOut = 450.0;
 
   void onSuccess() {
     if (mounted) {
@@ -94,6 +101,23 @@ class _PseudoScreenState extends ConsumerState<PseudoScreen> {
     }
   }
 
+  /// The way out of the step (a wrong Google account...): the same sign-out as
+  /// the settings, Google included. The redirect then leads to the sign-in.
+  Future<void> _onSignOut() async {
+    setState(() => _isSigningOut = true);
+    try {
+      await ref.read(authServiceProvider).signOut(context, ref);
+      if (mounted) {
+        AuthRoute().go(context);
+      }
+    } catch (error, stackTrace) {
+      if (mounted) {
+        setState(() => _isSigningOut = false);
+        showGenericError(context, error: error, stackTrace: stackTrace);
+      }
+    }
+  }
+
   @override
   void dispose() {
     _pseudoController.dispose();
@@ -103,6 +127,8 @@ class _PseudoScreenState extends ConsumerState<PseudoScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final visibleHeight = MediaQuery.sizeOf(context).height -
+        MediaQuery.viewInsetsOf(context).bottom;
 
     // Same frame as the birthday step that follows, without the app title of
     // the sign-in screen
@@ -131,6 +157,18 @@ class _PseudoScreenState extends ConsumerState<PseudoScreen> {
         style: BaseButtonStyle.large,
         isLoading: _isLoading,
       ),
+      // Left out when the keyboard leaves little room (small phones), where
+      // it would push the illustration out of sight: closing the keyboard
+      // brings it back.
+      secondaryAction: visibleHeight < _minHeightForSignOut
+          ? null
+          : TextButton(
+              onPressed: _isLoading || _isSigningOut ? null : _onSignOut,
+              child: Text(
+                l10n.pseudoStepSignOut,
+                style: AppTextStyles.small.copyWith(color: AppColors.makara),
+              ),
+            ),
     );
   }
 }

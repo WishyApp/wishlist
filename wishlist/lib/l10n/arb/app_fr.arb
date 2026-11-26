@@ -48,6 +48,7 @@
   "savePseudo": "Enregistrer",
   "pseudoStepTitle": "Choisis ton pseudo",
   "pseudoStepExplanation": "C'est le nom que tes amis verront dans Wishy.",
+  "pseudoStepSignOut": "Se déconnecter",
   "bookedWishesScreenTitle": "Réservations",
   "bookedWishesEmptyTitle": "Aucune réservation",
   "bookedWishesEmptyCallToAction": "Explorer les wishlists de vos amis",

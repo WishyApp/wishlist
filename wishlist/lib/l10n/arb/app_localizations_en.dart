@@ -169,6 +169,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'It\'s the name your friends will see in Wishy.';
 
   @override
+  String get pseudoStepSignOut => 'Sign out';
+
+  @override
   String get bookedWishesScreenTitle => 'Bookings';
 
   @override
