@@ -2,6 +2,14 @@
 
 Toutes les modifications notables de ce projet seront documentées dans ce fichier.
 
+## [1.1.4] - 2026-11-26
+
+La 1.1.3 n'a pas été publiée dans les stores : ses changements sortent avec cette version.
+
+### Corrections de bugs
+
+- Pendant l'inscription, revenir en arrière sur l'étape du pseudo ne mène plus à l'accueil avec un compte incomplet, où créer une wishlist ou ajouter un ami échouait. L'étape du pseudo est obligatoire avant d'accéder à l'app
+
 ## [1.1.3] - 2026-11-25
 
 ### Nouvelles fonctionnalités
