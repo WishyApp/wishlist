@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 
@@ -12,14 +13,29 @@ import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 /// through `currentUserNonNull` there would throw a 401. [SessionGuard] builds
 /// nothing of the route in that case: [buildScreen] is not even called.
 ///
+/// The router redirect also keeps a user without a pseudo (no profile yet) on
+/// the pseudo step, but go_router does not run it on a pop: [SessionGuard]
+/// builds nothing of a route that [requiresPseudo] for such a user and asks
+/// the router to run its redirect again.
+///
 /// Subclasses implement [buildScreen] instead of `build`.
 abstract class AuthenticatedRoute extends GoRouteData {
+  /// Whether the user needs a pseudo (so a profile) to see this route: all of
+  /// them but the pseudo step itself.
+  bool get requiresPseudo => true;
+
   @override
-  Widget build(BuildContext context, GoRouterState state) =>
-      SessionGuard(builder: () => buildScreen(context, state));
+  Widget build(BuildContext context, GoRouterState state) => SessionGuard(
+        requiresPseudo: requiresPseudo,
+        builder: () => buildScreen(context, state),
+      );
 
   Widget buildScreen(BuildContext context, GoRouterState state);
 }
+
+/// Whether [user] has picked a pseudo, as the router redirect tells it: the
+/// `pseudo` key of the metadata, set by the database with the profile.
+bool hasPseudo(User user) => user.userMetadata?.containsKey('pseudo') ?? false;
 
 /// Shows what [builder] returns only while there is a session, an empty page
 /// otherwise.
@@ -35,10 +51,18 @@ abstract class AuthenticatedRoute extends GoRouteData {
 /// sheets) are closed once: they were opened by the screen being removed and
 /// hold its `ref`. Pages are not popups, so this does not interfere with the
 /// router's redirect.
+///
+/// With [requiresPseudo], a user without a pseudo gets an empty page too, and
+/// the router runs its redirect again (once), which leads to the pseudo step.
 class SessionGuard extends ConsumerStatefulWidget {
-  const SessionGuard({required this.builder, super.key});
+  const SessionGuard({
+    required this.builder,
+    this.requiresPseudo = false,
+    super.key,
+  });
 
   final Widget Function() builder;
+  final bool requiresPseudo;
 
   @override
   ConsumerState<SessionGuard> createState() => _SessionGuardState();
@@ -46,15 +70,19 @@ class SessionGuard extends ConsumerStatefulWidget {
 
 class _SessionGuardState extends ConsumerState<SessionGuard> {
   bool _popupsClosed = false;
+  bool _redirectRequested = false;
 
   @override
   Widget build(BuildContext context) {
     final hasUserId = ref.watch(currentUserIdProvider) != null;
-    final hasLiveUser =
-        ref.read(supabaseClientProvider).auth.currentUser != null;
+    final liveUser = ref.read(supabaseClientProvider).auth.currentUser;
 
-    if (hasUserId && hasLiveUser) {
+    if (hasUserId && liveUser != null) {
       _popupsClosed = false;
+      if (widget.requiresPseudo && !hasPseudo(liveUser)) {
+        return _emptyAndRedirect();
+      }
+      _redirectRequested = false;
       return widget.builder();
     }
 
@@ -66,6 +94,26 @@ class _SessionGuardState extends ConsumerState<SessionGuard> {
         }
         Navigator.of(context, rootNavigator: true)
             .popUntil((route) => route is! PopupRoute);
+      });
+    }
+    return const Scaffold();
+  }
+
+  /// Reached by a pop (Android back, iOS edge swipe) onto a route the redirect
+  /// would not let a user without a pseudo see: it sends them to the pseudo
+  /// step when run again. Only once the route is on top (a pop makes it so,
+  /// and rebuilds it): below another one, the redirect would keep things as
+  /// they are.
+  Widget _emptyAndRedirect() {
+    final isCurrent = ModalRoute.isCurrentOf(context) ?? true;
+    if (!isCurrent) {
+      _redirectRequested = false;
+    } else if (!_redirectRequested) {
+      _redirectRequested = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          GoRouter.maybeOf(context)?.refresh();
+        }
       });
     }
     return const Scaffold();

@@ -8,6 +8,7 @@ part of 'routes.dart';
 
 List<RouteBase> get $appRoutes => [
       $homeRoute,
+      $pseudoRoute,
       $authRoute,
     ];
 
@@ -15,10 +16,6 @@ RouteBase get $homeRoute => GoRouteData.$route(
       path: '/',
       factory: $HomeRouteExtension._fromState,
       routes: [
-        GoRouteData.$route(
-          path: 'pseudo',
-          factory: $PseudoRouteExtension._fromState,
-        ),
         GoRouteData.$route(
           path: 'birthday',
           factory: $BirthdayStepRouteExtension._fromState,
@@ -101,23 +98,6 @@ extension $HomeRouteExtension on HomeRoute {
 
   String get location => GoRouteData.$location(
         '/',
-      );
-
-  void go(BuildContext context) => context.go(location);
-
-  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
-
-  void pushReplacement(BuildContext context) =>
-      context.pushReplacement(location);
-
-  void replace(BuildContext context) => context.replace(location);
-}
-
-extension $PseudoRouteExtension on PseudoRoute {
-  static PseudoRoute _fromState(GoRouterState state) => PseudoRoute();
-
-  String get location => GoRouteData.$location(
-        '/pseudo',
       );
 
   void go(BuildContext context) => context.go(location);
@@ -509,6 +489,28 @@ bool _$boolConverter(String value) {
 extension<T extends Enum> on Map<T, String> {
   T _$fromName(String value) =>
       entries.singleWhere((element) => element.value == value).key;
+}
+
+RouteBase get $pseudoRoute => GoRouteData.$route(
+      path: '/pseudo',
+      factory: $PseudoRouteExtension._fromState,
+    );
+
+extension $PseudoRouteExtension on PseudoRoute {
+  static PseudoRoute _fromState(GoRouterState state) => PseudoRoute();
+
+  String get location => GoRouteData.$location(
+        '/pseudo',
+      );
+
+  void go(BuildContext context) => context.go(location);
+
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  void replace(BuildContext context) => context.replace(location);
 }
 
 RouteBase get $authRoute => GoRouteData.$route(

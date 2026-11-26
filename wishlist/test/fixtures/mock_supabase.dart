@@ -90,13 +90,22 @@ MockSupabaseClient createMockSupabaseClient({
 /// avant l'évènement, et peut l'être sans évènement via [setUserSilently]
 /// (cas où `currentUser` passe à null avant `signedOut`).
 class FakeAuthSession {
-  FakeAuthSession({String? userId, String? email}) {
+  /// [hasPseudo] false gives a user who has not picked a pseudo yet (no
+  /// `pseudo` metadata, so no profile), like right after a social sign-in.
+  FakeAuthSession({String? userId, String? email, bool hasPseudo = true}) {
     when(() => client.auth).thenReturn(auth);
     when(() => auth.currentUser).thenAnswer((_) => _user);
-    when(() => auth.currentSession)
-        .thenAnswer((_) => _user == null ? null : createMockSession(_user!));
+    when(() => auth.currentSession).thenAnswer((_) {
+      final user = _user;
+      if (user == null) {
+        return null;
+      }
+      final session = MockSession();
+      when(() => session.user).thenReturn(user);
+      return session;
+    });
     when(() => auth.onAuthStateChange).thenAnswer((_) => _events);
-    setUserSilently(userId, email: email);
+    setUserSilently(userId, email: email, hasPseudo: hasPseudo);
     _events = BehaviorSubject.seeded(
       AuthState(
         userId == null
@@ -117,6 +126,7 @@ class FakeAuthSession {
     String? userId, {
     String? email,
     List<String> providers = const ['email'],
+    bool hasPseudo = true,
   }) {
     if (userId == null) {
       _user = null;
@@ -126,6 +136,8 @@ class FakeAuthSession {
     when(() => user.id).thenReturn(userId);
     when(() => user.email).thenReturn(email);
     when(() => user.appMetadata).thenReturn({'providers': providers});
+    when(() => user.userMetadata)
+        .thenReturn(hasPseudo ? {'pseudo': 'test'} : <String, dynamic>{});
     _user = user;
   }
 

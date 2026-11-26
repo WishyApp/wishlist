@@ -163,6 +163,109 @@ void main() {
     },
   );
 
+  group('a user without a pseudo (WISHY-D)', () {
+    test('the pseudo step is a root route: nothing below it to pop to', () {
+      final router = GoRouter(routes: $appRoutes);
+      addTearDown(router.dispose);
+
+      final matches =
+          router.configuration.findMatch(Uri.parse(PseudoRoute().location));
+
+      expect(matches.matches, hasLength(1));
+      expect(
+        (matches.matches.single.route as GoRoute).path,
+        PseudoRoute().location,
+      );
+    });
+
+    testWidgets(
+      'popped back from the pseudo step onto a guarded route goes back to '
+      'the pseudo step without building the route',
+      (tester) async {
+        final session = FakeAuthSession(
+          userId: fakeCurrentUserId,
+          hasPseudo: false,
+        );
+        addTearDown(session.close);
+
+        // The pseudo step as a child of a guarded route, as it was under home:
+        // go_router does not run its redirect on a pop.
+        final router = GoRouter(
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (_, __) => const SessionGuard(
+                requiresPseudo: true,
+                builder: _UserBoundScreen.new,
+              ),
+              routes: [
+                GoRoute(
+                  path: 'pseudo',
+                  builder: (_, __) => const Scaffold(body: Text('pseudo step')),
+                ),
+              ],
+            ),
+          ],
+          redirect: (context, state) =>
+              appRedirect(state, session: session.auth.currentSession),
+        );
+        addTearDown(router.dispose);
+
+        await tester.pumpWidget(_app(session, router: router));
+        await tester.pumpAndSettle();
+        expect(find.text('pseudo step'), findsOneWidget);
+        expect(find.byKey(_boundKey), findsNothing);
+
+        // Android back
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        expect(find.byKey(_boundKey), findsNothing);
+
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(find.byKey(_boundKey), findsNothing);
+        expect(find.text('pseudo step'), findsOneWidget);
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          PseudoRoute().location,
+        );
+      },
+    );
+
+    testWidgets('a route that does not require a pseudo is built',
+        (tester) async {
+      final session = FakeAuthSession(
+        userId: fakeCurrentUserId,
+        hasPseudo: false,
+      );
+      addTearDown(session.close);
+
+      await tester.pumpWidget(
+        _app(session, home: const SessionGuard(builder: _UserBoundScreen.new)),
+      );
+
+      expect(find.byKey(_boundKey), findsOneWidget);
+    });
+
+    testWidgets('a route that requires one is built once the pseudo is there',
+        (tester) async {
+      final session = FakeAuthSession(userId: fakeCurrentUserId);
+      addTearDown(session.close);
+
+      await tester.pumpWidget(
+        _app(
+          session,
+          home: const SessionGuard(
+            requiresPseudo: true,
+            builder: _UserBoundScreen.new,
+          ),
+        ),
+      );
+
+      expect(find.byKey(_boundKey), findsOneWidget);
+    });
+  });
+
   group('every route but the auth ones is behind the session guard', () {
     // Public routes, the ones appRedirect lets through without a session.
     const publicPaths = {

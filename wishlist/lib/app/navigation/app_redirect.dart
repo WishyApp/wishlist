@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:wishlist/shared/navigation/authenticated_route.dart';
 import 'package:wishlist/shared/navigation/pseudo_creation_marker.dart';
 import 'package:wishlist/shared/navigation/redirect_target.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
@@ -85,8 +86,7 @@ String? appRedirect(
     );
   }
 
-  final hasPseudo = session.user.userMetadata?.containsKey('pseudo');
-  if (hasPseudo == null || !hasPseudo) {
+  if (!hasPseudo(session.user)) {
     if (isOnPseudoScreen) {
       return null;
     }
