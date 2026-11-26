@@ -107,6 +107,78 @@ void main() {
     });
   });
 
+  group('a user without a pseudo', () {
+    testWidgets('keeps a deep link opened on a cold start', (tester) async {
+      final location = await _landing(
+        tester,
+        '/wishlist/1',
+        session: _session(hasPseudo: false),
+      );
+
+      expect(location, '/pseudo?redirectTo=%2Fwishlist%2F1');
+    });
+
+    testWidgets('prefers the redirectTo it already carries', (tester) async {
+      final location = await _landing(
+        tester,
+        '/settings?redirectTo=%2Fwishlist%2F1',
+        session: _session(hasPseudo: false),
+      );
+
+      expect(location, '/pseudo?redirectTo=%2Fwishlist%2F1');
+    });
+
+    testWidgets('keeps home with a tab', (tester) async {
+      final location = await _landing(
+        tester,
+        '/?tab=1',
+        session: _session(hasPseudo: false),
+      );
+
+      expect(location, '/pseudo?redirectTo=%2F%3Ftab%3D1');
+    });
+
+    testWidgets('drops a redirectTo pointing back to a signup step',
+        (tester) async {
+      final location = await _landing(
+        tester,
+        '/birthday?redirectTo=%2Fpseudo',
+        session: _session(hasPseudo: false),
+      );
+
+      expect(location, '/pseudo');
+    });
+
+    for (final start in ['/', '/birthday', '/auth']) {
+      testWidgets('does not keep $start as a deep link', (tester) async {
+        final location = await _landing(
+          tester,
+          start,
+          session: _session(hasPseudo: false),
+        );
+
+        expect(location, '/pseudo');
+      });
+    }
+  });
+
+  group('signed out', () {
+    for (final start in ['/', '/pseudo', '/birthday']) {
+      testWidgets('$start is not kept as the link to open after sign-in',
+          (tester) async {
+        final location = await _landing(tester, start, session: null);
+
+        expect(location, '/auth');
+      });
+    }
+
+    testWidgets('a deep link is kept for after the sign-in', (tester) async {
+      final location = await _landing(tester, '/wishlist/1', session: null);
+
+      expect(location, '/auth?redirectTo=%2Fwishlist%2F1');
+    });
+  });
+
   group('redirectTo', () {
     testWidgets('an unsafe one is dropped on the way to the step',
         (tester) async {

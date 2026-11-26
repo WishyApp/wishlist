@@ -17,6 +17,7 @@ class SignupStepLayout extends StatelessWidget {
     required this.input,
     required this.primaryAction,
     this.secondaryAction,
+    this.topAction,
     super.key,
   });
 
@@ -34,6 +35,9 @@ class SignupStepLayout extends StatelessWidget {
 
   /// Optional button right above the main one.
   final Widget? secondaryAction;
+
+  /// Optional button above the header, on the right, scrolling with it.
+  final Widget? topAction;
 
   /// Below this visible height (scaled by the text size), the actions would
   /// leave no room for the blocks: they scroll with them instead of staying
@@ -97,6 +101,11 @@ class SignupStepLayout extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
+                              if (topAction case final topAction?)
+                                Align(
+                                  alignment: AlignmentDirectional.centerEnd,
+                                  child: topAction,
+                                ),
                               header,
                               // Minimum gap between the blocks when space is
                               // short

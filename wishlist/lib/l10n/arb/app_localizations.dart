@@ -386,6 +386,12 @@ abstract class AppLocalizations {
   /// **'C\'est le nom que tes amis verront dans Wishy.'**
   String get pseudoStepExplanation;
 
+  /// No description provided for @pseudoStepSignOut.
+  ///
+  /// In fr, this message translates to:
+  /// **'Se déconnecter'**
+  String get pseudoStepSignOut;
+
   /// No description provided for @bookedWishesScreenTitle.
   ///
   /// In fr, this message translates to:

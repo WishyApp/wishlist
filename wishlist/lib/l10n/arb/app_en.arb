@@ -48,6 +48,7 @@
   "savePseudo": "Save",
   "pseudoStepTitle": "Pick your pseudo",
   "pseudoStepExplanation": "It's the name your friends will see in Wishy.",
+  "pseudoStepSignOut": "Sign out",
   "bookedWishesScreenTitle": "Bookings",
   "bookedWishesEmptyTitle": "No bookings",
   "bookedWishesEmptyCallToAction": "Explore your friends' wishlists",
