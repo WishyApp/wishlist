@@ -35,15 +35,19 @@ bool _isOnRoute(GoRouterState state, String routeLocation) {
   return routeLocation.split('/').last == state.matchedLocation.split('/').last;
 }
 
-/// [target] when it is worth reopening after the pseudo step: not home, the
-/// signup steps themselves or the auth screens.
+/// [target] when it is worth reopening after the sign-in or the pseudo step:
+/// not plain home (where both lead anyway), the signup steps themselves or the
+/// auth screens. Home with a query (`/?tab=1`) is kept.
 String? _deepLinkTarget(String? target) {
   if (target == null) {
     return null;
   }
-  final path = Uri.parse(target).path;
-  const notDeepLinks = {'/', '/pseudo', '/birthday'};
-  if (notDeepLinks.contains(path) || path.startsWith('/auth')) {
+  final uri = Uri.parse(target);
+  final isPlainHome = uri.path == '/' && uri.query.isEmpty;
+  const signupSteps = {'/pseudo', '/birthday'};
+  if (isPlainHome ||
+      signupSteps.contains(uri.path) ||
+      uri.path.startsWith('/auth')) {
     return null;
   }
   return target;
@@ -90,13 +94,11 @@ String? appRedirect(
       return null;
     }
 
-    if (currentTarget == null) {
-      return AuthRoute().location;
-    }
-
+    // Signing out from the pseudo step must not bring it back as the link to
+    // open after the next sign-in
     return locationWithRedirectTo(
       AuthRoute().location,
-      currentTarget,
+      _deepLinkTarget(currentTarget),
     );
   }
 
@@ -109,7 +111,7 @@ String? appRedirect(
     // it, like the one carried through the sign-in.
     return locationWithRedirectTo(
       PseudoRoute().location,
-      redirectTo ?? _deepLinkTarget(currentTarget),
+      _deepLinkTarget(redirectTo) ?? _deepLinkTarget(currentTarget),
     );
   }
 

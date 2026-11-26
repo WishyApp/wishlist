@@ -183,25 +183,85 @@ void main() {
   });
 
   testWidgets(
-      'on a small screen, the sign-out link waits for the keyboard to close',
-      (tester) async {
+      'on a small screen with the keyboard, the sign-out link scrolls above '
+      'the header and can be reached', (tester) async {
     tester.view
       ..physicalSize = const Size(320, 568)
       ..devicePixelRatio = 1
       ..viewInsets = const FakeViewPadding(bottom: 260);
     addTearDown(tester.view.reset);
+    final authService = _MockAuthService();
+    when(() => authService.signOut(any(), any())).thenAnswer((_) async {});
 
+    await tester.pumpRouterApp(
+      PseudoRoute().location,
+      routes: _signOutRoutes,
+      overrides: [
+        ...pseudoScreenOverrides(),
+        authServiceProvider.overrideWithValue(authService),
+      ],
+    );
+    await tester.pumpAndSettle();
+
+    final signOut = find.text(AppLocalizationsFr().pseudoStepSignOut);
+    expect(signOut, findsOneWidget);
+    // Above the header, not anchored with the button
+    expect(
+      tester.getBottomLeft(signOut).dy,
+      lessThan(tester.getTopLeft(find.byType(SvgPicture)).dy),
+    );
+
+    await tester.ensureVisible(signOut);
+    await tester.pumpAndSettle();
+    await tester.tap(signOut);
+    await tester.pumpAndSettle();
+
+    verify(() => authService.signOut(any(), any())).called(1);
+  });
+
+  testWidgets('in landscape, the sign-out link can be reached', (tester) async {
+    // Landscape phone with the keyboard open: the whole step scrolls
+    tester.view
+      ..physicalSize = const Size(844, 390)
+      ..devicePixelRatio = 1
+      ..viewInsets = const FakeViewPadding(bottom: 190);
+    addTearDown(tester.view.reset);
+    final authService = _MockAuthService();
+    when(() => authService.signOut(any(), any())).thenAnswer((_) async {});
+
+    await tester.pumpRouterApp(
+      PseudoRoute().location,
+      routes: _signOutRoutes,
+      overrides: [
+        ...pseudoScreenOverrides(),
+        authServiceProvider.overrideWithValue(authService),
+      ],
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    final signOut = find.text(AppLocalizationsFr().pseudoStepSignOut);
+    await tester.ensureVisible(signOut);
+    await tester.pumpAndSettle();
+    await tester.tap(signOut);
+    await tester.pumpAndSettle();
+
+    verify(() => authService.signOut(any(), any())).called(1);
+  });
+
+  testWidgets('a tap outside the field closes the keyboard', (tester) async {
     await tester.pumpRouterApp(
       PseudoRoute().location,
       overrides: pseudoScreenOverrides(),
     );
     await tester.pumpAndSettle();
-    final signOut = find.text(AppLocalizationsFr().pseudoStepSignOut);
-    expect(signOut, findsNothing);
+    final field = tester.widget<EditableText>(find.byType(EditableText));
+    expect(field.focusNode.hasFocus, isTrue);
 
-    tester.view.viewInsets = FakeViewPadding.zero;
+    await tester.tapAt(tester.getCenter(find.byType(SvgPicture)));
     await tester.pumpAndSettle();
-    expect(signOut, findsOneWidget);
+
+    expect(field.focusNode.hasFocus, isFalse);
   });
 
   testWidgets('submitting from the keyboard saves the pseudo', (tester) async {

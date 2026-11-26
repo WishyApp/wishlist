@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/app/navigation/app_redirect.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/auth/view/auth_screen.dart';
 import 'package:wishlist/modules/auth/view/pseudo_screen.dart';
+import 'package:wishlist/shared/infra/auth_service.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/non_null_extensions/go_true_client_non_null_getter_user_extension.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
@@ -20,6 +22,12 @@ import '../../fixtures/fake_providers.dart';
 import '../../fixtures/mock_supabase.dart';
 
 const _boundKey = Key('user-bound');
+
+class _MockAuthService extends Mock implements AuthService {}
+
+class _FakeBuildContext extends Fake implements BuildContext {}
+
+class _FakeWidgetRef extends Fake implements WidgetRef {}
 
 /// A user-bound screen like the ones of the app: it follows the user id (so it
 /// rebuilds when the session changes) and reads the user in `build`, which
@@ -47,11 +55,13 @@ Widget _app(
   FakeAuthSession session, {
   GoRouter? router,
   Widget? home,
+  List<Override> overrides = const [],
 }) {
   return ProviderScope(
     overrides: [
       configOverride(),
       supabaseClientProvider.overrideWithValue(session.client),
+      ...overrides,
     ],
     child: router != null
         ? MaterialApp.router(
@@ -70,6 +80,11 @@ Widget _app(
 }
 
 void main() {
+  setUpAll(() {
+    registerFallbackValue(_FakeBuildContext());
+    registerFallbackValue(_FakeWidgetRef());
+  });
+
   testWidgets(
     'signing out on a user-bound screen lands on the auth screen without '
     'building anything bound to the user (real redirect, synchronous notify)',
@@ -260,6 +275,58 @@ void main() {
       );
       expect(find.byType(PseudoScreen), findsOneWidget);
       expect(find.byType(FloatingNavBarNavigator), findsNothing);
+    });
+
+    testWidgets(
+        'signing out from the pseudo step lands on the sign-in, without the '
+        'step as the link to open next', (tester) async {
+      final session = FakeAuthSession(
+        userId: fakeCurrentUserId,
+        hasPseudo: false,
+      );
+      addTearDown(session.close);
+      final authService = _MockAuthService();
+      when(() => authService.signOut(any(), any()))
+          .thenAnswer((_) async => session.signOut());
+
+      // Same wiring as router.dart
+      final refresh = AuthStateNotifier(session.auth.onAuthStateChange);
+      addTearDown(refresh.dispose);
+      final router = GoRouter(
+        initialLocation: HomeRoute().location,
+        refreshListenable: refresh,
+        routes: $appRoutes,
+        redirect: (context, state) =>
+            appRedirect(state, session: session.auth.currentSession),
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        _app(
+          session,
+          router: router,
+          overrides: [authServiceProvider.overrideWithValue(authService)],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(PseudoScreen), findsOneWidget);
+
+      // The sign-out link, the only text button of the step
+      await tester.tap(
+        find.descendant(
+          of: find.byType(PseudoScreen),
+          matching: find.byType(TextButton),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      verify(() => authService.signOut(any(), any())).called(1);
+      expect(
+        router.routerDelegate.currentConfiguration.uri.toString(),
+        AuthRoute().location,
+      );
+      expect(find.byType(AuthScreen), findsOneWidget);
     });
 
     testWidgets('a route that does not require a pseudo is built',
