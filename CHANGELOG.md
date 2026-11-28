@@ -2,6 +2,12 @@
 
 Toutes les modifications notables de ce projet seront documentées dans ce fichier.
 
+## [1.1.5] - 2026-11-28
+
+### Corrections de bugs
+
+- **Android** : l'app ne demande plus l'accès à toutes les photos du téléphone. Les photos se choisissent dans le sélecteur du système, comme l'exige Google Play, qui avait refusé la 1.1.4 pour cette raison
+
 ## [1.1.4] - 2026-11-26
 
 La 1.1.3 n'a pas été publiée dans les stores : ses changements sortent avec cette version.
