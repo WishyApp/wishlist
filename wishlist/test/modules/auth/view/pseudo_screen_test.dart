@@ -249,6 +249,140 @@ void main() {
     verify(() => authService.signOut(any(), any())).called(1);
   });
 
+  group('sign-out link slot', () {
+    final signOut = find.text(AppLocalizationsFr().pseudoStepSignOut);
+
+    /// Pumps the step on a [size] screen with [keyboard] px of keyboard,
+    /// [topPadding] px of safe area and the given [textScale].
+    Future<_MockAuthService> pump(
+      WidgetTester tester, {
+      required Size size,
+      double keyboard = 0,
+      double topPadding = 0,
+      double textScale = 1,
+    }) async {
+      tester.view
+        ..physicalSize = size
+        ..devicePixelRatio = 1
+        ..padding = FakeViewPadding(top: topPadding)
+        ..viewPadding = FakeViewPadding(top: topPadding)
+        ..viewInsets = FakeViewPadding(bottom: keyboard);
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final authService = _MockAuthService();
+      when(() => authService.signOut(any(), any())).thenAnswer((_) async {});
+
+      await tester.pumpRouterApp(
+        PseudoRoute().location,
+        routes: _signOutRoutes,
+        overrides: [
+          ...pseudoScreenOverrides(),
+          authServiceProvider.overrideWithValue(authService),
+        ],
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      return authService;
+    }
+
+    bool isOnTop(WidgetTester tester) =>
+        tester.getBottomLeft(signOut).dy <=
+        tester.getTopLeft(find.byType(SvgPicture)).dy;
+
+    /// Scrolls to the link, checks it is on screen and taps it.
+    Future<void> reachAndTap(
+      WidgetTester tester,
+      _MockAuthService authService,
+      Size size, {
+      double keyboard = 0,
+    }) async {
+      await tester.ensureVisible(signOut);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final rect = tester.getRect(signOut);
+      expect(rect.top, greaterThanOrEqualTo(0));
+      expect(rect.bottom, lessThanOrEqualTo(size.height - keyboard));
+      await tester.tap(signOut);
+      await tester.pumpAndSettle();
+      verify(() => authService.signOut(any(), any())).called(1);
+    }
+
+    for (final (textScale, onTop) in [(1.0, false), (2.0, true)]) {
+      testWidgets(
+          'with text at ${textScale}x on an iPhone 8, '
+          '${onTop ? 'above the header' : 'above the button'}', (tester) async {
+        const size = Size(375, 667);
+        final authService = await pump(
+          tester,
+          size: size,
+          textScale: textScale,
+        );
+
+        expect(isOnTop(tester), onTop);
+        if (!onTop) {
+          // Anchored between the field and the button
+          expect(
+            tester.getBottomLeft(signOut).dy,
+            lessThan(tester.getTopLeft(find.byType(PrimaryButton)).dy),
+          );
+          expect(
+            tester.getTopLeft(signOut).dy,
+            greaterThan(tester.getBottomLeft(find.byType(TextFormField)).dy),
+          );
+        }
+        await reachAndTap(tester, authService, size);
+      });
+    }
+
+    testWidgets(
+        'with text at 2x on a small screen with the keyboard, above the '
+        'header and reachable', (tester) async {
+      const size = Size(320, 568);
+      final authService = await pump(
+        tester,
+        size: size,
+        keyboard: 260,
+        textScale: 2,
+      );
+
+      expect(isOnTop(tester), isTrue);
+      await reachAndTap(tester, authService, size, keyboard: 260);
+    });
+
+    testWidgets(
+        'the threshold counts the safe area: on top when the notch leaves '
+        'too little room above the keyboard', (tester) async {
+      // 812 - 336 = 476 px above the keyboard, but 432 once the notch is
+      // removed: under the 450 threshold
+      const size = Size(375, 812);
+      final authService = await pump(
+        tester,
+        size: size,
+        keyboard: 336,
+        topPadding: 44,
+      );
+
+      expect(isOnTop(tester), isTrue);
+      await reachAndTap(tester, authService, size, keyboard: 336);
+    });
+
+    testWidgets('with enough room once the safe area is removed, anchored',
+        (tester) async {
+      // 812 - 336 - 20 = 456 px: just above the threshold
+      const size = Size(375, 812);
+      final authService = await pump(
+        tester,
+        size: size,
+        keyboard: 336,
+        topPadding: 20,
+      );
+
+      expect(isOnTop(tester), isFalse);
+      await reachAndTap(tester, authService, size, keyboard: 336);
+    });
+  });
+
   testWidgets('a tap outside the field closes the keyboard', (tester) async {
     await tester.pumpRouterApp(
       PseudoRoute().location,
