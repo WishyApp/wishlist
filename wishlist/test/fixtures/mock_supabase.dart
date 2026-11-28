@@ -18,19 +18,38 @@ class MockGoTrueClient extends Mock implements GoTrueClient {}
 // ignore: avoid_implementing_value_types
 class MockUser extends Mock implements User {}
 
+// ignore: avoid_implementing_value_types
+class MockSession extends Mock implements Session {}
+
+/// Session of [user], with the `pseudo` metadata the router redirect expects.
+MockSession createMockSession(User user) {
+  final session = MockSession();
+  when(() => session.user).thenReturn(user);
+  when(() => user.userMetadata).thenReturn({'pseudo': 'test'});
+  return session;
+}
+
 class MockUserService extends Mock implements UserService {}
 
 class MockFriendshipRepository extends Mock implements FriendshipRepository {}
 
 class MockRealtimeChannel extends Mock implements RealtimeChannel {}
 
+class MockRealtimeClient extends Mock implements RealtimeClient {}
+
 // =============================================================================
 // MOCK SUPABASE
 // =============================================================================
 
 /// Crée un MockSupabaseClient configuré avec un utilisateur de test
+///
+/// [signedOut] simule l'absence d'utilisateur (`currentUser` null), comme juste
+/// après une déconnexion. [userEmail] vaut `test@example.com` par défaut.
 MockSupabaseClient createMockSupabaseClient({
   String? userId,
+  String? userEmail,
+  bool signedOut = false,
+  List<String> authProviders = const ['email'],
 }) {
   final mockSupabaseClient = MockSupabaseClient();
   final mockAuth = MockGoTrueClient();
@@ -39,10 +58,23 @@ MockSupabaseClient createMockSupabaseClient({
   final effectiveUserId = userId ?? fakeCurrentUserId;
 
   when(() => mockSupabaseClient.auth).thenReturn(mockAuth);
-  when(() => mockAuth.currentUser).thenReturn(mockUser);
+  when(() => mockAuth.currentUser).thenReturn(signedOut ? null : mockUser);
+  final mockSession = createMockSession(mockUser);
+  when(() => mockAuth.currentSession)
+      .thenReturn(signedOut ? null : mockSession);
   when(() => mockUser.id).thenReturn(effectiveUserId);
+  when(() => mockUser.email).thenReturn(userEmail ?? 'test@example.com');
+  when(() => mockUser.appMetadata).thenReturn({
+    'provider': authProviders.first,
+    'providers': authProviders,
+  });
   when(() => mockAuth.onAuthStateChange)
       .thenAnswer((_) => const Stream.empty());
+
+  // Socket Realtime connecté, lu par les flux pour réabonner un channel.
+  final mockRealtime = MockRealtimeClient();
+  when(() => mockRealtime.isConnected).thenReturn(true);
+  when(() => mockSupabaseClient.realtime).thenReturn(mockRealtime);
 
   return mockSupabaseClient;
 }
@@ -58,11 +90,22 @@ MockSupabaseClient createMockSupabaseClient({
 /// avant l'évènement, et peut l'être sans évènement via [setUserSilently]
 /// (cas où `currentUser` passe à null avant `signedOut`).
 class FakeAuthSession {
-  FakeAuthSession({String? userId}) {
+  /// [hasPseudo] false gives a user who has not picked a pseudo yet (no
+  /// `pseudo` metadata, so no profile), like right after a social sign-in.
+  FakeAuthSession({String? userId, String? email, bool hasPseudo = true}) {
     when(() => client.auth).thenReturn(auth);
     when(() => auth.currentUser).thenAnswer((_) => _user);
+    when(() => auth.currentSession).thenAnswer((_) {
+      final user = _user;
+      if (user == null) {
+        return null;
+      }
+      final session = MockSession();
+      when(() => session.user).thenReturn(user);
+      return session;
+    });
     when(() => auth.onAuthStateChange).thenAnswer((_) => _events);
-    setUserSilently(userId);
+    setUserSilently(userId, email: email, hasPseudo: hasPseudo);
     _events = BehaviorSubject.seeded(
       AuthState(
         userId == null
@@ -78,18 +121,32 @@ class FakeAuthSession {
   late final BehaviorSubject<AuthState> _events;
   User? _user;
 
-  void setUserSilently(String? userId) {
+  /// [providers] are the sign-in methods of `app_metadata.providers`.
+  void setUserSilently(
+    String? userId, {
+    String? email,
+    List<String> providers = const ['email'],
+    bool hasPseudo = true,
+  }) {
     if (userId == null) {
       _user = null;
       return;
     }
     final user = MockUser();
     when(() => user.id).thenReturn(userId);
+    when(() => user.email).thenReturn(email);
+    when(() => user.appMetadata).thenReturn({'providers': providers});
+    when(() => user.userMetadata)
+        .thenReturn(hasPseudo ? {'pseudo': 'test'} : <String, dynamic>{});
     _user = user;
   }
 
-  void signIn(String userId) {
-    setUserSilently(userId);
+  void signIn(
+    String userId, {
+    String? email,
+    List<String> providers = const ['email'],
+  }) {
+    setUserSilently(userId, email: email, providers: providers);
     _events.add(const AuthState(AuthChangeEvent.signedIn, null));
   }
 
@@ -116,14 +173,11 @@ class FakeAuthSession {
 /// Crée un MockUserService configuré avec des données de test
 MockUserService createMockUserService({
   String? userId,
-  String? userEmail,
 }) {
   final mockUserService = MockUserService();
 
   when(mockUserService.getCurrentUserId)
       .thenReturn(userId ?? fakeCurrentUserId);
-  when(mockUserService.getCurrentUserEmail)
-      .thenReturn(userEmail ?? 'test@example.com');
 
   return mockUserService;
 }

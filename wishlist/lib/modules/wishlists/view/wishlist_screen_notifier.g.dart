@@ -7,7 +7,7 @@ part of 'wishlist_screen_notifier.dart';
 // **************************************************************************
 
 String _$wishlistScreenNotifierHash() =>
-    r'0435afdd85ad1c91d4cf20366f014e85ba592b0a';
+    r'5f875e049a2deb65c0761e31e4de40720feacdc8';
 
 /// Copied from Dart SDK
 class _SystemHash {

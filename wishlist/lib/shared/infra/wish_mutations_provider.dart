@@ -47,6 +47,15 @@ class WishMutations extends _$WishMutations with Mutation<void> {
     );
   }
 
+  Future<void> setFavourite(int wishId, {required bool isFavourite}) async {
+    await mutateAsync(
+      () async {
+        final service = ref.read(wishServiceProvider);
+        await service.setFavourite(wishId, isFavourite: isFavourite);
+      },
+    );
+  }
+
   Future<void> updateWithImage({
     required Wish wish,
     File? imageFile,

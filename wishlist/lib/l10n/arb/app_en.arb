@@ -14,8 +14,14 @@
   "signUp": "Sign up",
   "dontHaveAccount": "Don't have an account ?\nCreate one !",
   "haveAccount": "Already have an account ?\nSign in !",
+  "socialSignInSeparator": "or",
+  "continueWithGoogle": "Continue with Google",
+  "continueWithApple": "Continue with Apple",
+  "googleSignInSafariUnavailable": "Google sign-in needs Safari. Use your email or Apple.",
+  "googleSignInNoAccount": "Google sign-in failed. Add a Google account to the phone, or use your email.",
   "invalidLoginCredentials": "Invalid login credentials",
   "userAlreadyRegistered": "This email is already registered",
+  "emailNotConfirmed": "Your email isn't confirmed yet. Open the link we emailed you, then sign in again.",
   "genericError": "An error occurred, please try again!",
   "inputTooLong": "The input is too long.",
   "wishOverbooked": "This wish has just been booked by someone else. Refresh and try again.",
@@ -40,17 +46,12 @@
   "validPseudoError": "Pseudo cannot be empty",
   "pseudoAlreadyExists": "This pseudo is already used",
   "savePseudo": "Save",
+  "pseudoStepTitle": "Pick your pseudo",
+  "pseudoStepExplanation": "It's the name your friends will see in Wishy.",
+  "pseudoStepSignOut": "Sign out",
   "bookedWishesScreenTitle": "Bookings",
   "bookedWishesEmptyTitle": "No bookings",
   "bookedWishesEmptyCallToAction": "Explore your friends' wishlists",
-  "bookedWishCount": "{count, plural, =1{1 booking} other{{count} bookings}}",
-  "@bookedWishCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "settingsScreenTitle": "Settings",
   "settingsScreenEmail": "Email",
   "settingsScreenEmailModify": "Modify",
@@ -58,7 +59,6 @@
   "settingsScreenDisconnectDialogTitle": "Disconnect",
   "settingsScreenDisconnectDialogExplanation": "Are you sure you want to disconnect ?",
   "settingsScreenPasswordModify": "Change my password",
-  "settingsScreenPseudoModify": "Change my pseudo",
   "changePasswordScreenTitle": "Password",
   "oldPasswordField": "Old password",
   "newPasswordField": "New password",
@@ -73,6 +73,22 @@
   "newPseudoField": "New pseudo",
   "changePseudoConfirm": "Change",
   "changePseudoSuccess": "Pseudo changed successfully!",
+  "editProfileScreenTitle": "Edit profile",
+  "editProfilePseudo": "Pseudo",
+  "editProfileBirthday": "Birthday",
+  "editProfileBirthdayNotSet": "Not set",
+  "editProfilePrivacy": "Only your friends see your birthday. Your pseudo and photo are visible to everyone.",
+  "changeBirthdayScreenTitle": "Birthday",
+  "changeBirthdayExplanation": "Only your friends will see it.",
+  "changeBirthdayConfirm": "Save",
+  "changeBirthdayRemove": "Remove my birthday",
+  "changeBirthdaySuccess": "Birthday saved!",
+  "changeBirthdayRemoved": "Birthday removed!",
+  "birthdayStepTitle": "When is your birthday?",
+  "birthdayStepExplanation": "Only your friends will see it.",
+  "birthdayStepLater": "Later",
+  "friendBirthdayBadge": "{days, plural, =0{today} =1{tomorrow} other{in {days} d}}",
+  "friendBirthdayWithCountdown": "{date} · {days, plural, =0{today!} =1{tomorrow} other{in {days} days}}",
   "changePasswordSuccess": "Password changed successfully!",
   "settingsScreenDeleteAccount": "Delete my account",
   "settingsScreenDeleteAccountDialogTitle": "Delete my account",
@@ -130,21 +146,18 @@
   "openLink": "Open link",
   "paste": "Paste",
   "linkNotValid": "The link is not valid!",
+  "wishLinkTooLong": "The link is too long (2048 characters max).",
   "iWantToGiveIt": "I want to give it",
+  "addToFavourites": "Add to favourites",
+  "removeFromFavourites": "Remove from favourites",
   "cancelBooking": "Cancel my booking",
   "modifyBooking": "Modify my booking",
   "modifyCompletedQuantity": "Modify completed quantity",
+  "completedWishOptions": "Wish options",
+  "modifyCompletionDate": "Change the completion date",
   "cancelBookingDialogTitle": "Cancel booking",
   "cancelBookingDialogExplanation": "Are you sure you want to cancel this booking?",
   "noDescription": "No description",
-  "wishlistVisibility": "Wishlist visibility",
-  "private": "Private",
-  "public": "Public",
-  "seeTakenWishs": "See taken wishes",
-  "yes": "Yes",
-  "no": "No",
-  "wishlistSharedWith": "Wishlist shared with",
-  "addCollaborator": "Add a collaborator",
   "save": "Save",
   "updateSuccess": "Update successfully completed!",
   "deleteWishlist": "Delete my wishlist",
@@ -153,7 +166,6 @@
   "deleteWishlistSuccess": "Wishlist successfully deleted!",
   "wishlistDeleted": "This wishlist has been deleted",
   "wishUnavailable": "This wish is no longer available",
-  "wishlistColor": "Wishlist color",
   "sortWishs": "Sort wishes",
   "sortByFavorite": "By favorites",
   "sortByAlphabetical": "By alphabetical order",
@@ -228,17 +240,18 @@
   "resetPasswordConfirm": "Reset",
   "resetPasswordSuccess": "Password reset successfully! Please sign in with your new password.",
   "resetPasswordLinkExpired": "The reset link has expired. Please request a new one.",
+  "settingsSignedInAs": "Signed in as",
   "settingsGeneral": "General",
   "settingsAbout": "About",
   "settingsTermsOfUse": "Terms of use",
   "settingsPrivacyPolicy": "Privacy policy",
-  "comingSoonTitle": "Coming Soon",
-  "comingSoonMessage": "This feature is coming soon!",
+  "settingsPrivacy": "Privacy",
+  "settingsCrashReports": "Send crash reports",
+  "settingsCrashReportsDescription": "When the app crashes or hits an error, technical details are sent to us so we can fix the problem.",
   "completedWishesScreenTitle": "Completed wishes",
   "completedWishesEmptyTitle": "No completed wishes",
   "markWishAsCompleted": "Mark as completed",
   "unmarkWishAsCompleted": "Remove from completed",
-  "settingsCompletedWishes": "My completed wishes",
   "unmarkWishConfirmTitle": "Remove from completed",
   "unmarkWishConfirmMessage": "This wish will become visible again in the wishlist \"{wishlistName}\".",
   "@unmarkWishConfirmMessage": {
@@ -251,12 +264,507 @@
   "unmarkWishArchivedConfirmMessage": "Choose a wishlist in which to restore this wish.",
   "deletedWishlist": "Deleted wishlist",
   "friendCompletedWishesTitle": "Completed wishes",
-  "completeSelectedWishes": "Complete",
-  "completedWishFromWishlist": "Wishlist: {wishlistName}",
-  "@completedWishFromWishlist": {
+  "seeAllCompletedWishes": "See all",
+  "completionDateDialogTitle": "{count, plural, =1{When did you receive it?} other{When did you receive them?}}",
+  "@completionDateDialogTitle": {
     "placeholders": {
-      "wishlistName": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "completionDateDialogExplanation": "{count, plural, =1{Select the date this wish was given to you.} other{Select the date these {count} wishes were given to you.}}",
+  "@completionDateDialogExplanation": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "completeButton": "Complete",
+  "continueButton": "Continue",
+  "wishesCompletedSnackBar": "Added to your completed wishes!",
+  "@wishesCompletedSnackBar": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "snackBarSeeAction": "See",
+  "relativeDateToday": "Today",
+  "relativeDateYesterday": "Yesterday",
+  "relativeDateDaysAgo": "{count} days ago",
+  "@relativeDateDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "relativeDateWeeksAgo": "{count, plural, =1 {1 week ago} other {{count} weeks ago}}",
+  "@relativeDateWeeksAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookedWishesTabToGive": "To give",
+  "bookedWishesTabGiven": "Given",
+  "bookedWishesToGiveCount": "{count, plural, =1{1 to give} other{{count} to give}}",
+  "@bookedWishesToGiveCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookedWishesGivenCount": "{count, plural, =1{1 given} other{{count} given}}",
+  "@bookedWishesGivenCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookedWishesNothingToGive": "Nothing left to give: everything was received",
+  "bookedWishesNothingGiven": "Booked wishes your friends received will show up here",
+  "bookedWishReceivedOn": "Received on {date}",
+  "@bookedWishReceivedOn": {
+    "placeholders": {
+      "date": {
         "type": "String"
+      }
+    }
+  },
+  "wishlistSelectionCountLabel": "{count, plural, other{selected}}",
+  "@wishlistSelectionCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wishlistSelectionCount": "{count} selected",
+  "@wishlistSelectionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wishlistSelectAll": "Select all",
+  "wishlistExitSelection": "Exit selection",
+  "wishlistSelectionComplete": "Complete",
+  "wishlistSelectionMove": "Move",
+  "wishlistSelectionDelete": "Delete",
+  "wishlistSettingsTitle": "Settings",
+  "wishlistNameLabel": "Wishlist name",
+  "wishlistNameRequired": "Give your wishlist a name",
+  "wishlistColorLabel": "Color",
+  "colorBlue": "Blue",
+  "colorPurple": "Purple",
+  "colorYellow": "Yellow",
+  "colorGreen": "Green",
+  "publicWishlistLabel": "Public wishlist",
+  "wishlistPublicDescription": "Your loved ones can see it and you can share it with a link.",
+  "wishlistPrivateDescription": "Only you can see it. Sharing with a link is turned off.",
+  "seeBookedWishesLabel": "See what is booked",
+  "seeBookedWishesOnDescription": "You can see which wishes have been booked. Goodbye surprise!",
+  "seeBookedWishesOffDescription": "You don't know what has been booked: the surprise stays whole.",
+  "deleteButton": "Delete",
+  "unsavedChangesTitle": "Leave without saving?",
+  "unsavedChangesMessage": "Your changes will be lost.",
+  "unsavedChangesLeave": "Leave without saving",
+  "unsavedChangesKeepEditing": "Keep editing",
+  "wishlistSettingsOwnerOnly": "Only the owner of this wishlist can change its settings",
+  "homeMyWishlists": "My wishlists",
+  "homeNoWishlist": "No wishlist yet",
+  "homeReceivedWishes": "{count, plural, =1 {1 wish received} other {{count} wishes received}}",
+  "homeCardHide": "Hide",
+  "homeCardLater": "Later",
+  "homeCardHidden": "Card hidden",
+  "homeCardPostponed": "{days, plural, =1{Postponed to tomorrow} other{Postponed for {days} days}}",
+  "@homeCardPostponed": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCardFriendBirthdayTodayOverline": "It's today!",
+  "homeCardFriendBirthdayTodayTitle": "Happy birthday to {pseudo}",
+  "@homeCardFriendBirthdayTodayTitle": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardSeeTheirList": "See their list",
+  "homeCardFriendBirthdaySoonTitle": "{pseudo}'s birthday",
+  "@homeCardFriendBirthdaySoonTitle": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardSeeTheirWishlists": "See their wishlists",
+  "homeCardAfterPartyBirthdayOverline": "{days, plural, =1{Your birthday was yesterday} other{Your birthday was {days} days ago}}",
+  "@homeCardAfterPartyBirthdayOverline": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCardAfterPartyChristmasOverline": "{days, plural, =1{Christmas was yesterday} other{Christmas was {days} days ago}}",
+  "@homeCardAfterPartyChristmasOverline": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCardAfterPartyChristmasTitle": "Did Santa come by?",
+  "homeCardAfterPartyBirthdayTitle": "Were you spoiled?",
+  "homeCardAfterPartyAction": "Tick what I received",
+  "homeCardAfterPartyNoList": "Open the right list below to tick what you received.",
+  "homeCardBookedReminderBirthdayOverline": "Reminder · {pseudo}'s birthday is {days, plural, =0{today} =1{tomorrow} other{in {days} days}}",
+  "@homeCardBookedReminderBirthdayOverline": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCardBookedReminderChristmasOverline": "Reminder · {days, plural, =0{it's Christmas today} =1{Christmas is tomorrow} other{Christmas is in {days} days}}",
+  "@homeCardBookedReminderChristmasOverline": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCardBookedReminderTitle": "You booked {wish}",
+  "@homeCardBookedReminderTitle": {
+    "placeholders": {
+      "wish": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardSeeTheWish": "See the wish",
+  "homeCardRemovedOverline": "A change at {pseudo}'s",
+  "@homeCardRemovedOverline": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardRemovedOverlineNoPseudo": "A change in a wishlist",
+  "homeCardRemovedTitle": "{pseudo} removed {wish}, which you had booked",
+  "@homeCardRemovedTitle": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      },
+      "wish": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardRemovedTitleNoPseudo": "A wish you had booked was removed",
+  "homeCardRemovedBody": "If you already bought it, you can still give it. If not, their list has other ideas.",
+  "homeCardRemovedBodyNoList": "If you already bought it, you can still give it.",
+  "homeCardAcceptedTitle": "{pseudo} accepted your request",
+  "@homeCardAcceptedTitle": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardChristmasOverline": "{days, plural, =0{The big day} =1{Christmas is tomorrow} other{Christmas is in {days} days}}",
+  "@homeCardChristmasOverline": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCardChristmasListTitle": "{count, plural, =0{Your list \"{name}\" is empty} =1{Your list \"{name}\" has 1 wish} other{Your list \"{name}\" has {count} wishes}}",
+  "@homeCardChristmasListTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCardChristmasListTitleNoCount": "Your list \"{name}\"",
+  "@homeCardChristmasListTitleNoCount": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardChristmasListAction": "Complete it",
+  "homeCardChristmasNoListTitle": "Christmas is coming",
+  "homeCardChristmasNoListAction": "Create my Christmas list",
+  "homeCardChristmasDayTitle": "Did Santa read your list?",
+  "homeCardChristmasDayAction": "See my list",
+  "homeCardOnboardingStep": "Step {step} of {total}",
+  "@homeCardOnboardingStep": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCardOnboardingWishlistTitle": "Create your first wishlist",
+  "homeCardOnboardingWishlistAction": "Create a wishlist",
+  "homeCardOnboardingFriendTitle": "Add a friend",
+  "homeCardOnboardingFriendAction": "Add a friend",
+  "homeCardOnboardingBirthdayTitle": "Add your birthday",
+  "homeCardOnboardingBirthdayAction": "Add",
+  "homeCardOnboardingPhotoTitle": "Add a photo",
+  "homeCardOnboardingPhotoAction": "Choose a photo",
+  "homeCardStaleOverline": "Untouched for {months, plural, =1{1 month} other{{months} months}}",
+  "@homeCardStaleOverline": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCardStaleTitle": "Is \"{name}\" still up to date?",
+  "@homeCardStaleTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardStaleConfirm": "Yes, it's fine",
+  "homeCardStaleReview": "Review it",
+  "homeCardYearRecapOverline": "Your Wishy year {year}",
+  "@homeCardYearRecapOverline": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardYearRecapTitle": "{received}, {offered}",
+  "@homeCardYearRecapTitle": {
+    "placeholders": {
+      "received": {
+        "type": "String"
+      },
+      "offered": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardYearRecapOffered": "{count, plural, =1{1 given} other{{count} given}}",
+  "@homeCardYearRecapOffered": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeCardYearRecapAwaited": "And {wish}, which had been waiting for you since {year}",
+  "@homeCardYearRecapAwaited": {
+    "placeholders": {
+      "wish": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardYearRecapAction": "Discover",
+  "yearRecapScreenTitle": "Your Wishy year {year}",
+  "@yearRecapScreenTitle": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "yearRecapReceived": "{count, plural, =1{1 wish received} other{{count} wishes received}}",
+  "@yearRecapReceived": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yearRecapOffered": "{count, plural, =1{1 wish given} other{{count} wishes given}}",
+  "@yearRecapOffered": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yearRecapLongestAwaited": "Most awaited: {wish}, on your list since {date}",
+  "@yearRecapLongestAwaited": {
+    "placeholders": {
+      "wish": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "yearRecapMostGifted": "Your most spoiled friend: {pseudo}",
+  "@yearRecapMostGifted": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "yearRecapBack": "Back",
+  "yearRecapProfileIntro": "In {year}, I was",
+  "@yearRecapProfileIntro": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "yearRecapShareButton": "Share my year",
+  "yearRecapShareImageHeader": "My year {year}",
+  "@yearRecapShareImageHeader": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "yearRecapShareFooter": "And you, who are you?",
+  "yearRecapShareText": "My Wishy year {year} · wishy-app.fr",
+  "@yearRecapShareText": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "yearRecapProfilePatientTitle": "The patient one",
+  "yearRecapProfilePatientTagline": "I wanted it. I waited. I got it.",
+  "yearRecapProfilePereNoelDiscretTitle": "The secret Santa",
+  "yearRecapProfilePereNoelDiscretTagline": "Nobody knows it was me.",
+  "yearRecapProfileGateTitle": "The spoiled one",
+  "yearRecapProfileGateTagline": "I was very good. I think.",
+  "yearRecapProfileEquilibristeTitle": "The balancer",
+  "yearRecapProfileEquilibristeTagline": "Give and take.",
+  "yearRecapProfileReveurTitle": "The dreamer",
+  "yearRecapProfileReveurTagline": "Dreaming is free.",
+  "yearRecapProfileRassembleurTitle": "The gatherer",
+  "yearRecapProfileRassembleurTagline": "The more, the merrier, the more gifts.",
+  "yearRecapProfileAmiFideleTitle": "The loyal friend",
+  "yearRecapProfileAmiFideleTagline": "They know who they are.",
+  "yearRecapProfileDernierMomentTitle": "The last-minute one",
+  "yearRecapProfileDernierMomentTagline": "I work better under pressure.",
+  "yearRecapProfileOrganiseTitle": "The organised one",
+  "yearRecapProfileOrganiseTagline": "Wrapping paper barely torn, list already up to date.",
+  "yearRecapProfileMinimalisteTitle": "The minimalist",
+  "yearRecapProfileMinimalisteTagline": "Few, but good.",
+  "yearRecapReceivedShort": "{count, plural, =1{1 received} other{{count} received}}",
+  "@yearRecapReceivedShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yearRecapStatPatient": "{days, plural, =1{1 day} other{{days} days}} for {wish}",
+  "@yearRecapStatPatient": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "wish": {
+        "type": "String"
+      }
+    }
+  },
+  "yearRecapStatPatientShare": "{days, plural, =1{1 day of waiting} other{{days} days of waiting}}",
+  "@yearRecapStatPatientShare": {
+    "description": "Figure of the patient profile on the share image: it never names the wish",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "yearRecapStatOfferedReceived": "{offered}, {received}",
+  "@yearRecapStatOfferedReceived": {
+    "placeholders": {
+      "offered": {
+        "type": "String"
+      },
+      "received": {
+        "type": "String"
+      }
+    }
+  },
+  "yearRecapStatReveur": "{count, plural, =1{1 wish added} other{{count} wishes added}}",
+  "@yearRecapStatReveur": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yearRecapStatRassembleur": "{count, plural, =1{1 new friend} other{{count} new friends}}",
+  "@yearRecapStatRassembleur": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yearRecapStatAmiFidele": "{count, plural, =1{1 gift for the same person} other{{count} gifts for the same person}}",
+  "@yearRecapStatAmiFidele": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yearRecapStatDernierMoment": "{count, plural, =1{1 gift booked at the last minute} other{{count} gifts booked at the last minute}}",
+  "@yearRecapStatDernierMoment": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yearRecapStatOrganise": "{count, plural, =1{1 wish ticked off on the big day} other{{count} wishes ticked off on the big day}}",
+  "@yearRecapStatOrganise": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   }

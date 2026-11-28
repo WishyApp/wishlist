@@ -4,34 +4,50 @@ import 'package:gap/gap.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wishlist/l10n/l10n.dart';
-import 'package:wishlist/modules/settings/widgets/settings_line.dart';
-import 'package:wishlist/modules/settings/widgets/settings_section.dart';
 import 'package:wishlist/shared/infra/app_info_provider.dart';
 import 'package:wishlist/shared/infra/auth_service.dart';
-import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
-import 'package:wishlist/shared/infra/user_service.dart';
+import 'package:wishlist/shared/infra/crash_reports_consent.dart';
+import 'package:wishlist/shared/infra/current_user_email_provider.dart';
+import 'package:wishlist/shared/infra/current_user_has_password_provider.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
-import 'package:wishlist/shared/widgets/avatar/editable_avatar.dart';
+import 'package:wishlist/shared/widgets/app_switch.dart';
 import 'package:wishlist/shared/widgets/dialogs/confirm_dialog.dart';
 import 'package:wishlist/shared/widgets/page_layout.dart';
+import 'package:wishlist/shared/widgets/settings_line.dart';
+import 'package:wishlist/shared/widgets/settings_section.dart';
+
+/// Opens a legal page of the site. Replaced in tests.
+@visibleForTesting
+Future<bool> Function(Uri url) launchLegalPage = launchUrl;
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  String get _termsOfUseUrl =>
-      'https://worried-vise-c54.notion.site/Conditions-d-utilisation-2a357ab93afe80a5a8aed27983db886c';
-  String get _privacyPolicyUrl =>
-      'https://worried-vise-c54.notion.site/Politique-de-confidentialit-Application-Wishlist-29557ab93afe80a59b49ead8425b9ca2';
+  /// The terms of use in the app's language: the French page, which is
+  /// binding, in French, its English translation otherwise.
+  static Uri _termsOfUseUrl(Locale locale) =>
+      _legalPageUrl(locale, french: 'conditions', english: 'terms');
+
+  /// The privacy policy in the app's language, see [_termsOfUseUrl].
+  static Uri _privacyPolicyUrl(Locale locale) =>
+      _legalPageUrl(locale, french: 'confidentialite', english: 'privacy');
+
+  static Uri _legalPageUrl(
+    Locale locale, {
+    required String french,
+    required String english,
+  }) =>
+      Uri.https('wishy-app.fr', locale.languageCode == 'fr' ? french : english);
 
   void _onTermsOfUseTap(BuildContext context) {
-    launchUrl(Uri.parse(_termsOfUseUrl));
+    launchLegalPage(_termsOfUseUrl(Localizations.localeOf(context)));
   }
 
   void _onPrivacyPolicyTap(BuildContext context) {
-    launchUrl(Uri.parse(_privacyPolicyUrl));
+    launchLegalPage(_privacyPolicyUrl(Localizations.localeOf(context)));
   }
 
   void _onSignOutTap(BuildContext context, WidgetRef ref) {
@@ -56,6 +72,8 @@ class SettingsScreen extends ConsumerWidget {
       explanation: l10n.settingsScreenDeleteAccountDialogExplanation,
       onConfirm: () async {
         try {
+          // Returns without deleting when the user closes the Apple sheet:
+          // the dialog is already closed, the screen stays as it is.
           await ref.read(authServiceProvider).deleteAccount();
         } catch (e) {
           if (context.mounted) {
@@ -73,102 +91,86 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final currentUserEmail =
-        ref.read(userServiceProvider).getCurrentUserEmail();
-    final currentUserProfile = ref.watch(watchCurrentUserProfileProvider);
+    final currentUserEmail = ref.watch(currentUserEmailProvider);
     final appInfo = ref.watch(appInfoProvider);
+    final hasPassword = ref.watch(currentUserHasPasswordProvider);
+    final crashReportsEnabled = ref.watch(crashReportsEnabledProvider);
 
-    return PageLayout(
+    void setCrashReports({required bool enabled}) {
+      ref.read(crashReportsEnabledProvider.notifier).set(enabled: enabled);
+    }
+
+    return PageLayout.scrolling(
       title: l10n.settingsScreenTitle,
-      child: SafeArea(
-        child: SingleChildScrollView(
-          physics: const ClampingScrollPhysics(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Gap(8),
+          SettingsSection(
+            title: l10n.settingsGeneral,
             children: [
-              const Gap(8),
-              Column(
-                children: [
-                  const EditableAvatar(),
-                  const Gap(16),
-                  currentUserProfile.when(
-                    loading: CircularProgressIndicator.new,
-                    data: (profile) {
-                      if (profile == null) {
-                        return const SizedBox.shrink();
-                      }
-                      return Text(
-                        profile.pseudo,
-                        style: AppTextStyles.small.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      );
-                    },
-                    error: (error, stackTrace) => const SizedBox.shrink(),
-                  ),
-                  Text(
-                    currentUserEmail,
-                    style: AppTextStyles.smaller.copyWith(
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
+              // Null in the frame after a sign-out, before the
+              // redirect
+              if (currentUserEmail != null)
+                SettingsLine(
+                  title: l10n.settingsSignedInAs,
+                  value: currentUserEmail,
+                ),
+              if (hasPassword)
+                SettingsLine(
+                  title: l10n.settingsScreenPasswordModify,
+                  onTap: () {
+                    ChangePasswordRoute().push(context);
+                  },
+                ),
+              SettingsLine(
+                title: l10n.settingsScreenDeleteAccount,
+                onTap: () {
+                  _onDeleteAccountTap(context, ref);
+                },
               ),
-              const Gap(24),
-              SettingsSection(
-                title: l10n.settingsGeneral,
-                children: [
-                  SettingsLine(
-                    title: l10n.settingsScreenPseudoModify,
-                    onTap: () {
-                      ChangePseudoRoute().push(context);
-                    },
-                  ),
-                  SettingsLine(
-                    title: l10n.settingsScreenPasswordModify,
-                    onTap: () {
-                      ChangePasswordRoute().push(context);
-                    },
-                  ),
-                  SettingsLine(
-                    title: l10n.settingsCompletedWishes,
-                    onTap: () {
-                      CompletedWishesRoute().push(context);
-                    },
-                  ),
-                  SettingsLine(
-                    title: l10n.settingsScreenDeleteAccount,
-                    onTap: () {
-                      _onDeleteAccountTap(context, ref);
-                    },
-                  ),
-                ],
-              ),
-              const Gap(16),
-              SettingsSection(
-                title: l10n.settingsAbout,
-                children: [
-                  SettingsLine(
-                    title: l10n.settingsTermsOfUse,
-                    onTap: () => _onTermsOfUseTap(context),
-                  ),
-                  SettingsLine(
-                    title: l10n.settingsPrivacyPolicy,
-                    onTap: () => _onPrivacyPolicyTap(context),
-                  ),
-                ],
-              ),
-              const Gap(24),
-              PrimaryButton(
-                text: l10n.settingsScreenDisconnect,
-                onPressed: () => _onSignOutTap(context, ref),
-                style: BaseButtonStyle.medium,
-              ),
-              const Gap(24),
-              _AppVersionInfo(appInfo: appInfo),
             ],
           ),
-        ),
+          const Gap(16),
+          SettingsSection(
+            title: l10n.settingsPrivacy,
+            children: [
+              SettingsLine(
+                title: l10n.settingsCrashReports,
+                description: l10n.settingsCrashReportsDescription,
+                onTap: () => setCrashReports(enabled: !crashReportsEnabled),
+                trailing: AppSwitch(
+                  value: crashReportsEnabled,
+                  activeIcon: Icons.check_rounded,
+                  inactiveIcon: Icons.close_rounded,
+                  onChanged: (value) => setCrashReports(enabled: value),
+                ),
+              ),
+            ],
+          ),
+          const Gap(16),
+          SettingsSection(
+            title: l10n.settingsAbout,
+            children: [
+              SettingsLine(
+                title: l10n.settingsTermsOfUse,
+                onTap: () => _onTermsOfUseTap(context),
+              ),
+              SettingsLine(
+                title: l10n.settingsPrivacyPolicy,
+                onTap: () => _onPrivacyPolicyTap(context),
+              ),
+            ],
+          ),
+          const Gap(24),
+          PrimaryButton(
+            text: l10n.settingsScreenDisconnect,
+            onPressed: () => _onSignOutTap(context, ref),
+            style: BaseButtonStyle.medium,
+          ),
+          const Gap(24),
+          _AppVersionInfo(appInfo: appInfo),
+        ],
       ),
     );
   }

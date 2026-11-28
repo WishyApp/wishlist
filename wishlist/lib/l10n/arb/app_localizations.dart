@@ -182,6 +182,36 @@ abstract class AppLocalizations {
   /// **'Vous avez déjà un compte ?\nConnectez-vous !'**
   String get haveAccount;
 
+  /// No description provided for @socialSignInSeparator.
+  ///
+  /// In fr, this message translates to:
+  /// **'ou'**
+  String get socialSignInSeparator;
+
+  /// No description provided for @continueWithGoogle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer avec Google'**
+  String get continueWithGoogle;
+
+  /// No description provided for @continueWithApple.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer avec Apple'**
+  String get continueWithApple;
+
+  /// No description provided for @googleSignInSafariUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'La connexion Google a besoin de Safari. Utilisez votre email ou Apple.'**
+  String get googleSignInSafariUnavailable;
+
+  /// No description provided for @googleSignInNoAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connexion Google impossible. Ajoutez un compte Google au téléphone, ou utilisez votre email.'**
+  String get googleSignInNoAccount;
+
   /// No description provided for @invalidLoginCredentials.
   ///
   /// In fr, this message translates to:
@@ -193,6 +223,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Cet email est déjà enregistré'**
   String get userAlreadyRegistered;
+
+  /// No description provided for @emailNotConfirmed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre email n\'est pas encore confirmé. Ouvrez le lien reçu par email, puis reconnectez-vous.'**
+  String get emailNotConfirmed;
 
   /// No description provided for @genericError.
   ///
@@ -335,8 +371,26 @@ abstract class AppLocalizations {
   /// No description provided for @savePseudo.
   ///
   /// In fr, this message translates to:
-  /// **'Sauvegarder'**
+  /// **'Enregistrer'**
   String get savePseudo;
+
+  /// No description provided for @pseudoStepTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisis ton pseudo'**
+  String get pseudoStepTitle;
+
+  /// No description provided for @pseudoStepExplanation.
+  ///
+  /// In fr, this message translates to:
+  /// **'C\'est le nom que tes amis verront dans Wishy.'**
+  String get pseudoStepExplanation;
+
+  /// No description provided for @pseudoStepSignOut.
+  ///
+  /// In fr, this message translates to:
+  /// **'Se déconnecter'**
+  String get pseudoStepSignOut;
 
   /// No description provided for @bookedWishesScreenTitle.
   ///
@@ -355,12 +409,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Explorer les wishlists de vos amis'**
   String get bookedWishesEmptyCallToAction;
-
-  /// No description provided for @bookedWishCount.
-  ///
-  /// In fr, this message translates to:
-  /// **'{count, plural, =1{1 réservation} other{{count} réservations}}'**
-  String bookedWishCount(int count);
 
   /// No description provided for @settingsScreenTitle.
   ///
@@ -403,12 +451,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Modifier mon mot de passe'**
   String get settingsScreenPasswordModify;
-
-  /// No description provided for @settingsScreenPseudoModify.
-  ///
-  /// In fr, this message translates to:
-  /// **'Modifier mon pseudo'**
-  String get settingsScreenPseudoModify;
 
   /// No description provided for @changePasswordScreenTitle.
   ///
@@ -493,6 +535,102 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Pseudo modifié avec succès !'**
   String get changePseudoSuccess;
+
+  /// No description provided for @editProfileScreenTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier le profil'**
+  String get editProfileScreenTitle;
+
+  /// No description provided for @editProfilePseudo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pseudo'**
+  String get editProfilePseudo;
+
+  /// No description provided for @editProfileBirthday.
+  ///
+  /// In fr, this message translates to:
+  /// **'Anniversaire'**
+  String get editProfileBirthday;
+
+  /// No description provided for @editProfileBirthdayNotSet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non renseigné'**
+  String get editProfileBirthdayNotSet;
+
+  /// No description provided for @editProfilePrivacy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seuls tes amis voient ton anniversaire. Ton pseudo et ta photo sont visibles par tous.'**
+  String get editProfilePrivacy;
+
+  /// No description provided for @changeBirthdayScreenTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Anniversaire'**
+  String get changeBirthdayScreenTitle;
+
+  /// No description provided for @changeBirthdayExplanation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seuls tes amis le verront.'**
+  String get changeBirthdayExplanation;
+
+  /// No description provided for @changeBirthdayConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer'**
+  String get changeBirthdayConfirm;
+
+  /// No description provided for @changeBirthdayRemove.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer mon anniversaire'**
+  String get changeBirthdayRemove;
+
+  /// No description provided for @changeBirthdaySuccess.
+  ///
+  /// In fr, this message translates to:
+  /// **'Anniversaire enregistré !'**
+  String get changeBirthdaySuccess;
+
+  /// No description provided for @changeBirthdayRemoved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Anniversaire supprimé !'**
+  String get changeBirthdayRemoved;
+
+  /// No description provided for @birthdayStepTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'C\'est quand ton anniversaire ?'**
+  String get birthdayStepTitle;
+
+  /// No description provided for @birthdayStepExplanation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seuls tes amis le verront.'**
+  String get birthdayStepExplanation;
+
+  /// No description provided for @birthdayStepLater.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus tard'**
+  String get birthdayStepLater;
+
+  /// No description provided for @friendBirthdayBadge.
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, =0{aujourd\'hui} =1{demain} other{dans {days} j}}'**
+  String friendBirthdayBadge(int days);
+
+  /// No description provided for @friendBirthdayWithCountdown.
+  ///
+  /// In fr, this message translates to:
+  /// **'{date} · {days, plural, =0{aujourd\'hui !} =1{demain} other{dans {days} jours}}'**
+  String friendBirthdayWithCountdown(String date, int days);
 
   /// No description provided for @changePasswordSuccess.
   ///
@@ -836,11 +974,29 @@ abstract class AppLocalizations {
   /// **'Le lien n\'est pas valide !'**
   String get linkNotValid;
 
+  /// No description provided for @wishLinkTooLong.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le lien est trop long (2048 caractères max).'**
+  String get wishLinkTooLong;
+
   /// No description provided for @iWantToGiveIt.
   ///
   /// In fr, this message translates to:
   /// **'Je veux l\'offrir'**
   String get iWantToGiveIt;
+
+  /// No description provided for @addToFavourites.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter aux favoris'**
+  String get addToFavourites;
+
+  /// No description provided for @removeFromFavourites.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer des favoris'**
+  String get removeFromFavourites;
 
   /// No description provided for @cancelBooking.
   ///
@@ -860,6 +1016,18 @@ abstract class AppLocalizations {
   /// **'Modifier la quantité complétée'**
   String get modifyCompletedQuantity;
 
+  /// No description provided for @completedWishOptions.
+  ///
+  /// In fr, this message translates to:
+  /// **'Options du wish'**
+  String get completedWishOptions;
+
+  /// No description provided for @modifyCompletionDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier la date de complétion'**
+  String get modifyCompletionDate;
+
   /// No description provided for @cancelBookingDialogTitle.
   ///
   /// In fr, this message translates to:
@@ -877,54 +1045,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Aucune description'**
   String get noDescription;
-
-  /// No description provided for @wishlistVisibility.
-  ///
-  /// In fr, this message translates to:
-  /// **'Visibilité de la wishlist'**
-  String get wishlistVisibility;
-
-  /// No description provided for @private.
-  ///
-  /// In fr, this message translates to:
-  /// **'Privée'**
-  String get private;
-
-  /// No description provided for @public.
-  ///
-  /// In fr, this message translates to:
-  /// **'Publique'**
-  String get public;
-
-  /// No description provided for @seeTakenWishs.
-  ///
-  /// In fr, this message translates to:
-  /// **'Voir les wishs réservés'**
-  String get seeTakenWishs;
-
-  /// No description provided for @yes.
-  ///
-  /// In fr, this message translates to:
-  /// **'Oui'**
-  String get yes;
-
-  /// No description provided for @no.
-  ///
-  /// In fr, this message translates to:
-  /// **'Non'**
-  String get no;
-
-  /// No description provided for @wishlistSharedWith.
-  ///
-  /// In fr, this message translates to:
-  /// **'Wishlist partagée avec'**
-  String get wishlistSharedWith;
-
-  /// No description provided for @addCollaborator.
-  ///
-  /// In fr, this message translates to:
-  /// **'Ajouter un collaborateur'**
-  String get addCollaborator;
 
   /// No description provided for @save.
   ///
@@ -973,12 +1093,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Ce wish n\'est plus disponible'**
   String get wishUnavailable;
-
-  /// No description provided for @wishlistColor.
-  ///
-  /// In fr, this message translates to:
-  /// **'Couleur de la wishlist'**
-  String get wishlistColor;
 
   /// No description provided for @sortWishs.
   ///
@@ -1256,6 +1370,12 @@ abstract class AppLocalizations {
   /// **'Le lien de réinitialisation a expiré. Veuillez en demander un nouveau.'**
   String get resetPasswordLinkExpired;
 
+  /// No description provided for @settingsSignedInAs.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connecté en tant que'**
+  String get settingsSignedInAs;
+
   /// No description provided for @settingsGeneral.
   ///
   /// In fr, this message translates to:
@@ -1280,17 +1400,23 @@ abstract class AppLocalizations {
   /// **'Politique de confidentialité'**
   String get settingsPrivacyPolicy;
 
-  /// No description provided for @comingSoonTitle.
+  /// No description provided for @settingsPrivacy.
   ///
   /// In fr, this message translates to:
-  /// **'Bientôt disponible'**
-  String get comingSoonTitle;
+  /// **'Confidentialité'**
+  String get settingsPrivacy;
 
-  /// No description provided for @comingSoonMessage.
+  /// No description provided for @settingsCrashReports.
   ///
   /// In fr, this message translates to:
-  /// **'Cette fonctionnalité arrivera prochainement !'**
-  String get comingSoonMessage;
+  /// **'Envoyer les rapports de plantage'**
+  String get settingsCrashReports;
+
+  /// No description provided for @settingsCrashReportsDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'En cas de plantage ou d\'erreur, des infos techniques nous sont envoyées pour qu\'on puisse corriger le problème.'**
+  String get settingsCrashReportsDescription;
 
   /// No description provided for @completedWishesScreenTitle.
   ///
@@ -1315,12 +1441,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Retirer des complétés'**
   String get unmarkWishAsCompleted;
-
-  /// No description provided for @settingsCompletedWishes.
-  ///
-  /// In fr, this message translates to:
-  /// **'Mes wishs complétés'**
-  String get settingsCompletedWishes;
 
   /// No description provided for @unmarkWishConfirmTitle.
   ///
@@ -1352,17 +1472,845 @@ abstract class AppLocalizations {
   /// **'Wishs complétés'**
   String get friendCompletedWishesTitle;
 
-  /// No description provided for @completeSelectedWishes.
+  /// No description provided for @seeAllCompletedWishes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout voir'**
+  String get seeAllCompletedWishes;
+
+  /// No description provided for @completionDateDialogTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Quand l\'as-tu reçu ?} other{Quand les as-tu reçus ?}}'**
+  String completionDateDialogTitle(int count);
+
+  /// No description provided for @completionDateDialogExplanation.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Sélectionne la date à laquelle ce wish t\'a été offert.} other{Sélectionne la date à laquelle ces {count} wishs t\'ont été offerts.}}'**
+  String completionDateDialogExplanation(int count);
+
+  /// No description provided for @completeButton.
   ///
   /// In fr, this message translates to:
   /// **'Compléter'**
-  String get completeSelectedWishes;
+  String get completeButton;
 
-  /// No description provided for @completedWishFromWishlist.
+  /// No description provided for @continueButton.
   ///
   /// In fr, this message translates to:
-  /// **'Wishlist : {wishlistName}'**
-  String completedWishFromWishlist(String wishlistName);
+  /// **'Continuer'**
+  String get continueButton;
+
+  /// No description provided for @wishesCompletedSnackBar.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Ajouté à tes wishs complétés !} other{Ajoutés à tes wishs complétés !}}'**
+  String wishesCompletedSnackBar(int count);
+
+  /// No description provided for @snackBarSeeAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir'**
+  String get snackBarSeeAction;
+
+  /// No description provided for @relativeDateToday.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aujourd\'hui'**
+  String get relativeDateToday;
+
+  /// No description provided for @relativeDateYesterday.
+  ///
+  /// In fr, this message translates to:
+  /// **'Hier'**
+  String get relativeDateYesterday;
+
+  /// No description provided for @relativeDateDaysAgo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il y a {count} jours'**
+  String relativeDateDaysAgo(int count);
+
+  /// No description provided for @relativeDateWeeksAgo.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1 {Il y a 1 semaine} other {Il y a {count} semaines}}'**
+  String relativeDateWeeksAgo(int count);
+
+  /// No description provided for @bookedWishesTabToGive.
+  ///
+  /// In fr, this message translates to:
+  /// **'À offrir'**
+  String get bookedWishesTabToGive;
+
+  /// No description provided for @bookedWishesTabGiven.
+  ///
+  /// In fr, this message translates to:
+  /// **'Offerts'**
+  String get bookedWishesTabGiven;
+
+  /// No description provided for @bookedWishesToGiveCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{0 à offrir} =1{1 à offrir} other{{count} à offrir}}'**
+  String bookedWishesToGiveCount(int count);
+
+  /// No description provided for @bookedWishesGivenCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{0 offert} =1{1 offert} other{{count} offerts}}'**
+  String bookedWishesGivenCount(int count);
+
+  /// No description provided for @bookedWishesNothingToGive.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus rien à offrir : tout a été reçu'**
+  String get bookedWishesNothingToGive;
+
+  /// No description provided for @bookedWishesNothingGiven.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les wishs réservés que tes amis ont reçus apparaîtront ici'**
+  String get bookedWishesNothingGiven;
+
+  /// No description provided for @bookedWishReceivedOn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reçu le {date}'**
+  String bookedWishReceivedOn(String date);
+
+  /// No description provided for @wishlistSelectionCountLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{sélectionné} =1{sélectionné} other{sélectionnés}}'**
+  String wishlistSelectionCountLabel(int count);
+
+  /// No description provided for @wishlistSelectionCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{0 sélectionné} =1{1 sélectionné} other{{count} sélectionnés}}'**
+  String wishlistSelectionCount(int count);
+
+  /// No description provided for @wishlistSelectAll.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout sélectionner'**
+  String get wishlistSelectAll;
+
+  /// No description provided for @wishlistExitSelection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quitter la sélection'**
+  String get wishlistExitSelection;
+
+  /// No description provided for @wishlistSelectionComplete.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compléter'**
+  String get wishlistSelectionComplete;
+
+  /// No description provided for @wishlistSelectionMove.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déplacer'**
+  String get wishlistSelectionMove;
+
+  /// No description provided for @wishlistSelectionDelete.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer'**
+  String get wishlistSelectionDelete;
+
+  /// No description provided for @wishlistSettingsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Paramètres'**
+  String get wishlistSettingsTitle;
+
+  /// No description provided for @wishlistNameLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom de la wishlist'**
+  String get wishlistNameLabel;
+
+  /// No description provided for @wishlistNameRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Donne un nom à ta wishlist'**
+  String get wishlistNameRequired;
+
+  /// No description provided for @wishlistColorLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Couleur'**
+  String get wishlistColorLabel;
+
+  /// No description provided for @colorBlue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bleu'**
+  String get colorBlue;
+
+  /// No description provided for @colorPurple.
+  ///
+  /// In fr, this message translates to:
+  /// **'Violet'**
+  String get colorPurple;
+
+  /// No description provided for @colorYellow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jaune'**
+  String get colorYellow;
+
+  /// No description provided for @colorGreen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vert'**
+  String get colorGreen;
+
+  /// No description provided for @publicWishlistLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wishlist publique'**
+  String get publicWishlistLabel;
+
+  /// No description provided for @wishlistPublicDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tes proches peuvent la voir et tu peux la partager par lien.'**
+  String get wishlistPublicDescription;
+
+  /// No description provided for @wishlistPrivateDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toi seul la vois. Le partage par lien est désactivé.'**
+  String get wishlistPrivateDescription;
+
+  /// No description provided for @seeBookedWishesLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir ce qui est réservé'**
+  String get seeBookedWishesLabel;
+
+  /// No description provided for @seeBookedWishesOnDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu vois quels wishs ont été réservés. Adieu la surprise !'**
+  String get seeBookedWishesOnDescription;
+
+  /// No description provided for @seeBookedWishesOffDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu ne sais pas ce qui a été réservé : la surprise reste entière.'**
+  String get seeBookedWishesOffDescription;
+
+  /// No description provided for @deleteButton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer'**
+  String get deleteButton;
+
+  /// No description provided for @unsavedChangesTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quitter sans enregistrer ?'**
+  String get unsavedChangesTitle;
+
+  /// No description provided for @unsavedChangesMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tes modifications seront perdues.'**
+  String get unsavedChangesMessage;
+
+  /// No description provided for @unsavedChangesLeave.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quitter sans enregistrer'**
+  String get unsavedChangesLeave;
+
+  /// No description provided for @unsavedChangesKeepEditing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer à modifier'**
+  String get unsavedChangesKeepEditing;
+
+  /// No description provided for @wishlistSettingsOwnerOnly.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seul le propriétaire de cette wishlist peut modifier ses paramètres'**
+  String get wishlistSettingsOwnerOnly;
+
+  /// No description provided for @homeMyWishlists.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mes wishlists'**
+  String get homeMyWishlists;
+
+  /// No description provided for @homeNoWishlist.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore de wishlist'**
+  String get homeNoWishlist;
+
+  /// No description provided for @homeReceivedWishes.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1 {1 wish reçu} other {{count} wishs reçus}}'**
+  String homeReceivedWishes(num count);
+
+  /// No description provided for @homeCardHide.
+  ///
+  /// In fr, this message translates to:
+  /// **'Masquer'**
+  String get homeCardHide;
+
+  /// No description provided for @homeCardLater.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus tard'**
+  String get homeCardLater;
+
+  /// No description provided for @homeCardHidden.
+  ///
+  /// In fr, this message translates to:
+  /// **'Carte masquée'**
+  String get homeCardHidden;
+
+  /// No description provided for @homeCardPostponed.
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, =1{Reportée à demain} other{Reportée de {days} jours}}'**
+  String homeCardPostponed(int days);
+
+  /// No description provided for @homeCardFriendBirthdayTodayOverline.
+  ///
+  /// In fr, this message translates to:
+  /// **'C\'est aujourd\'hui !'**
+  String get homeCardFriendBirthdayTodayOverline;
+
+  /// No description provided for @homeCardFriendBirthdayTodayTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Joyeux anniversaire à {pseudo}'**
+  String homeCardFriendBirthdayTodayTitle(String pseudo);
+
+  /// No description provided for @homeCardSeeTheirList.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir sa liste'**
+  String get homeCardSeeTheirList;
+
+  /// No description provided for @homeCardFriendBirthdaySoonTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Anniversaire de {pseudo}'**
+  String homeCardFriendBirthdaySoonTitle(String pseudo);
+
+  /// No description provided for @homeCardSeeTheirWishlists.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir ses wishlists'**
+  String get homeCardSeeTheirWishlists;
+
+  /// No description provided for @homeCardAfterPartyBirthdayOverline.
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, =1{Ton anniversaire, c\'était hier} other{Ton anniversaire, c\'était il y a {days} jours}}'**
+  String homeCardAfterPartyBirthdayOverline(int days);
+
+  /// No description provided for @homeCardAfterPartyChristmasOverline.
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, =1{Noël, c\'était hier} other{Noël, c\'était il y a {days} jours}}'**
+  String homeCardAfterPartyChristmasOverline(int days);
+
+  /// No description provided for @homeCardAfterPartyChristmasTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le Père Noël est passé ?'**
+  String get homeCardAfterPartyChristmasTitle;
+
+  /// No description provided for @homeCardAfterPartyBirthdayTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu as été gâté ?'**
+  String get homeCardAfterPartyBirthdayTitle;
+
+  /// No description provided for @homeCardAfterPartyAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cocher ce que j\'ai reçu'**
+  String get homeCardAfterPartyAction;
+
+  /// No description provided for @homeCardAfterPartyNoList.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvre la bonne liste ci-dessous pour cocher ce que tu as reçu.'**
+  String get homeCardAfterPartyNoList;
+
+  /// No description provided for @homeCardBookedReminderBirthdayOverline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rappel · {pseudo} fête son anniversaire {days, plural, =0{aujourd\'hui} =1{demain} other{dans {days} jours}}'**
+  String homeCardBookedReminderBirthdayOverline(String pseudo, int days);
+
+  /// No description provided for @homeCardBookedReminderChristmasOverline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rappel · {days, plural, =0{c\'est Noël aujourd\'hui} =1{Noël demain} other{Noël dans {days} jours}}'**
+  String homeCardBookedReminderChristmasOverline(int days);
+
+  /// No description provided for @homeCardBookedReminderTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu as réservé {wish}'**
+  String homeCardBookedReminderTitle(String wish);
+
+  /// No description provided for @homeCardSeeTheWish.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir le wish'**
+  String get homeCardSeeTheWish;
+
+  /// No description provided for @homeCardRemovedOverline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changement chez {pseudo}'**
+  String homeCardRemovedOverline(String pseudo);
+
+  /// No description provided for @homeCardRemovedOverlineNoPseudo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changement dans une wishlist'**
+  String get homeCardRemovedOverlineNoPseudo;
+
+  /// No description provided for @homeCardRemovedTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'{pseudo} a retiré {wish} que tu avais réservé'**
+  String homeCardRemovedTitle(String pseudo, String wish);
+
+  /// No description provided for @homeCardRemovedTitleNoPseudo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un wish que tu avais réservé a été retiré'**
+  String get homeCardRemovedTitleNoPseudo;
+
+  /// No description provided for @homeCardRemovedBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si tu l\'as déjà acheté, tu peux toujours l\'offrir. Sinon, sa liste a d\'autres idées.'**
+  String get homeCardRemovedBody;
+
+  /// No description provided for @homeCardRemovedBodyNoList.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si tu l\'as déjà acheté, tu peux toujours l\'offrir.'**
+  String get homeCardRemovedBodyNoList;
+
+  /// No description provided for @homeCardAcceptedTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'{pseudo} a accepté ta demande'**
+  String homeCardAcceptedTitle(String pseudo);
+
+  /// No description provided for @homeCardChristmasOverline.
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, =0{C\'est le grand jour} =1{Noël demain} other{Noël dans {days} jours}}'**
+  String homeCardChristmasOverline(int days);
+
+  /// No description provided for @homeCardChristmasListTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Ta liste « {name} » est vide} =1{Ta liste « {name} » a 1 wish} other{Ta liste « {name} » a {count} wishs}}'**
+  String homeCardChristmasListTitle(String name, int count);
+
+  /// No description provided for @homeCardChristmasListTitleNoCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ta liste « {name} »'**
+  String homeCardChristmasListTitleNoCount(String name);
+
+  /// No description provided for @homeCardChristmasListAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compléter'**
+  String get homeCardChristmasListAction;
+
+  /// No description provided for @homeCardChristmasNoListTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Noël approche'**
+  String get homeCardChristmasNoListTitle;
+
+  /// No description provided for @homeCardChristmasNoListAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer ma liste de Noël'**
+  String get homeCardChristmasNoListAction;
+
+  /// No description provided for @homeCardChristmasDayTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le Père Noël a lu ta liste ?'**
+  String get homeCardChristmasDayTitle;
+
+  /// No description provided for @homeCardChristmasDayAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir ma liste'**
+  String get homeCardChristmasDayAction;
+
+  /// No description provided for @homeCardOnboardingStep.
+  ///
+  /// In fr, this message translates to:
+  /// **'Étape {step} sur {total}'**
+  String homeCardOnboardingStep(int step, int total);
+
+  /// No description provided for @homeCardOnboardingWishlistTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Crée ta première wishlist'**
+  String get homeCardOnboardingWishlistTitle;
+
+  /// No description provided for @homeCardOnboardingWishlistAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer une wishlist'**
+  String get homeCardOnboardingWishlistAction;
+
+  /// No description provided for @homeCardOnboardingFriendTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoute un ami'**
+  String get homeCardOnboardingFriendTitle;
+
+  /// No description provided for @homeCardOnboardingFriendAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter un ami'**
+  String get homeCardOnboardingFriendAction;
+
+  /// No description provided for @homeCardOnboardingBirthdayTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoute ton anniversaire'**
+  String get homeCardOnboardingBirthdayTitle;
+
+  /// No description provided for @homeCardOnboardingBirthdayAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter'**
+  String get homeCardOnboardingBirthdayAction;
+
+  /// No description provided for @homeCardOnboardingPhotoTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mets une photo'**
+  String get homeCardOnboardingPhotoTitle;
+
+  /// No description provided for @homeCardOnboardingPhotoAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir une photo'**
+  String get homeCardOnboardingPhotoAction;
+
+  /// No description provided for @homeCardStaleOverline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas touchée depuis {months, plural, =0{0 mois} =1{1 mois} other{{months} mois}}'**
+  String homeCardStaleOverline(int months);
+
+  /// No description provided for @homeCardStaleTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'« {name} » est toujours à jour ?'**
+  String homeCardStaleTitle(String name);
+
+  /// No description provided for @homeCardStaleConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Oui, c\'est bon'**
+  String get homeCardStaleConfirm;
+
+  /// No description provided for @homeCardStaleReview.
+  ///
+  /// In fr, this message translates to:
+  /// **'La revoir'**
+  String get homeCardStaleReview;
+
+  /// No description provided for @homeCardYearRecapOverline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton année Wishy {year}'**
+  String homeCardYearRecapOverline(String year);
+
+  /// No description provided for @homeCardYearRecapTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'{received}, {offered}'**
+  String homeCardYearRecapTitle(String received, String offered);
+
+  /// No description provided for @homeCardYearRecapOffered.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{0 offert} =1{1 offert} other{{count} offerts}}'**
+  String homeCardYearRecapOffered(int count);
+
+  /// No description provided for @homeCardYearRecapAwaited.
+  ///
+  /// In fr, this message translates to:
+  /// **'Et {wish} qui t\'attendait depuis {year}'**
+  String homeCardYearRecapAwaited(String wish, String year);
+
+  /// No description provided for @homeCardYearRecapAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Découvrir'**
+  String get homeCardYearRecapAction;
+
+  /// No description provided for @yearRecapScreenTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton année Wishy {year}'**
+  String yearRecapScreenTitle(String year);
+
+  /// No description provided for @yearRecapReceived.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{0 wish reçu} =1{1 wish reçu} other{{count} wishs reçus}}'**
+  String yearRecapReceived(int count);
+
+  /// No description provided for @yearRecapOffered.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{0 wish offert} =1{1 wish offert} other{{count} wishs offerts}}'**
+  String yearRecapOffered(int count);
+
+  /// No description provided for @yearRecapLongestAwaited.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le plus attendu : {wish}, sur ta liste depuis {date}'**
+  String yearRecapLongestAwaited(String wish, String date);
+
+  /// No description provided for @yearRecapMostGifted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton ami le plus gâté : {pseudo}'**
+  String yearRecapMostGifted(String pseudo);
+
+  /// No description provided for @yearRecapBack.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retour'**
+  String get yearRecapBack;
+
+  /// No description provided for @yearRecapProfileIntro.
+  ///
+  /// In fr, this message translates to:
+  /// **'En {year}, j\'étais'**
+  String yearRecapProfileIntro(String year);
+
+  /// No description provided for @yearRecapShareButton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Partager mon année'**
+  String get yearRecapShareButton;
+
+  /// No description provided for @yearRecapShareImageHeader.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mon année {year}'**
+  String yearRecapShareImageHeader(String year);
+
+  /// No description provided for @yearRecapShareFooter.
+  ///
+  /// In fr, this message translates to:
+  /// **'Et toi, t\'es qui ?'**
+  String get yearRecapShareFooter;
+
+  /// No description provided for @yearRecapShareText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mon année Wishy {year} · wishy-app.fr'**
+  String yearRecapShareText(String year);
+
+  /// No description provided for @yearRecapProfilePatientTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le marathonien / La marathonienne'**
+  String get yearRecapProfilePatientTitle;
+
+  /// No description provided for @yearRecapProfilePatientTagline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Je l\'ai voulu. J\'ai attendu. Je l\'ai eu.'**
+  String get yearRecapProfilePatientTagline;
+
+  /// No description provided for @yearRecapProfilePereNoelDiscretTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le Père Noël / La Mère Noël'**
+  String get yearRecapProfilePereNoelDiscretTitle;
+
+  /// No description provided for @yearRecapProfilePereNoelDiscretTagline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Personne ne sait que c\'était moi.'**
+  String get yearRecapProfilePereNoelDiscretTagline;
+
+  /// No description provided for @yearRecapProfileGateTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le gâté / La gâtée'**
+  String get yearRecapProfileGateTitle;
+
+  /// No description provided for @yearRecapProfileGateTagline.
+  ///
+  /// In fr, this message translates to:
+  /// **'J\'ai été très sage. Enfin, je crois.'**
+  String get yearRecapProfileGateTagline;
+
+  /// No description provided for @yearRecapProfileEquilibristeTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'équilibriste'**
+  String get yearRecapProfileEquilibristeTitle;
+
+  /// No description provided for @yearRecapProfileEquilibristeTagline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Donnant, donnant.'**
+  String get yearRecapProfileEquilibristeTagline;
+
+  /// No description provided for @yearRecapProfileReveurTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le rêveur / La rêveuse'**
+  String get yearRecapProfileReveurTitle;
+
+  /// No description provided for @yearRecapProfileReveurTagline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rêver, c\'est gratuit.'**
+  String get yearRecapProfileReveurTagline;
+
+  /// No description provided for @yearRecapProfileRassembleurTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le rassembleur / La rassembleuse'**
+  String get yearRecapProfileRassembleurTitle;
+
+  /// No description provided for @yearRecapProfileRassembleurTagline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus on est de fous, plus on offre.'**
+  String get yearRecapProfileRassembleurTagline;
+
+  /// No description provided for @yearRecapProfileAmiFideleTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'ami fidèle / L\'amie fidèle'**
+  String get yearRecapProfileAmiFideleTitle;
+
+  /// No description provided for @yearRecapProfileAmiFideleTagline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette personne se reconnaîtra.'**
+  String get yearRecapProfileAmiFideleTagline;
+
+  /// No description provided for @yearRecapProfileDernierMomentTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le roi / La reine du dernier moment'**
+  String get yearRecapProfileDernierMomentTitle;
+
+  /// No description provided for @yearRecapProfileDernierMomentTagline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Je travaille mieux sous pression.'**
+  String get yearRecapProfileDernierMomentTagline;
+
+  /// No description provided for @yearRecapProfileOrganiseTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'organisé / L\'organisée'**
+  String get yearRecapProfileOrganiseTitle;
+
+  /// No description provided for @yearRecapProfileOrganiseTagline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Papier cadeau à peine déchiré, liste déjà à jour.'**
+  String get yearRecapProfileOrganiseTagline;
+
+  /// No description provided for @yearRecapProfileMinimalisteTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le minimaliste / La minimaliste'**
+  String get yearRecapProfileMinimalisteTitle;
+
+  /// No description provided for @yearRecapProfileMinimalisteTagline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Peu, mais bien.'**
+  String get yearRecapProfileMinimalisteTagline;
+
+  /// No description provided for @yearRecapReceivedShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{0 reçu} =1{1 reçu} other{{count} reçus}}'**
+  String yearRecapReceivedShort(int count);
+
+  /// No description provided for @yearRecapStatPatient.
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, =0{0 jour} =1{1 jour} other{{days} jours}} pour {wish}'**
+  String yearRecapStatPatient(int days, String wish);
+
+  /// Figure of the patient profile on the share image: it never names the wish
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, =0{0 jour d\'attente} =1{1 jour d\'attente} other{{days} jours d\'attente}}'**
+  String yearRecapStatPatientShare(int days);
+
+  /// No description provided for @yearRecapStatOfferedReceived.
+  ///
+  /// In fr, this message translates to:
+  /// **'{offered}, {received}'**
+  String yearRecapStatOfferedReceived(String offered, String received);
+
+  /// No description provided for @yearRecapStatReveur.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{0 wish ajouté} =1{1 wish ajouté} other{{count} wishs ajoutés}}'**
+  String yearRecapStatReveur(int count);
+
+  /// No description provided for @yearRecapStatRassembleur.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{0 nouvel ami} =1{1 nouvel ami} other{{count} nouveaux amis}}'**
+  String yearRecapStatRassembleur(int count);
+
+  /// No description provided for @yearRecapStatAmiFidele.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{0 cadeau pour la même personne} =1{1 cadeau pour la même personne} other{{count} cadeaux pour la même personne}}'**
+  String yearRecapStatAmiFidele(int count);
+
+  /// No description provided for @yearRecapStatDernierMoment.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{0 cadeau réservé au dernier moment} =1{1 cadeau réservé au dernier moment} other{{count} cadeaux réservés au dernier moment}}'**
+  String yearRecapStatDernierMoment(int count);
+
+  /// No description provided for @yearRecapStatOrganise.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{0 wish coché le jour J} =1{1 wish coché le jour J} other{{count} wishs cochés le jour J}}'**
+  String yearRecapStatOrganise(int count);
 }
 
 class _AppLocalizationsDelegate

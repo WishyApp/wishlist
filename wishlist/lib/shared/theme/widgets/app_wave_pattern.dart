@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:pattern_box/pattern_box.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/widgets/enhanced_wave_painter.dart';
 
@@ -78,71 +77,76 @@ class AppWavePattern extends StatelessWidget {
     // Active l'expansion uniquement pour les rotations déterministes
     final useExpansion = rotationType == WaveRotationType.deterministic;
 
-    // Si onTap est fourni, utiliser l'architecture avec splash
-    if (onTap != null) {
-      return ClipRRect(
-        borderRadius: borderRadius ?? BorderRadius.zero,
-        child: Container(
-          height: height,
-          width: width,
-          decoration: BoxDecoration(
-            borderRadius: borderRadius,
-          ),
-          child: Stack(
-            children: [
-              // Le motif peint en arrière-plan
-              Positioned.fill(
-                child: PatternBoxWidget(
-                  pattern: EnhancedWavePainter(
-                    frequency: finalParams.frequency,
-                    thickness: finalParams.thickness,
-                    gap: finalParams.gap,
-                    color: finalPatternColor,
-                    amplitude: finalParams.amplitude,
-                    angleVariation: finalParams.angleVariation,
-                    rotationAngleDegrees: finalRotation,
-                    useExpansion: useExpansion,
-                  ),
-                  backgroundColor: backgroundColor,
-                ),
-              ),
-              // Le Material + InkWell par-dessus pour le splash
-              Positioned.fill(
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: onTap,
-                    highlightColor: Colors.transparent,
-                    splashColor: AppColors.darken(backgroundColor)
-                        .withValues(alpha: 0.5),
-                    child: child ?? const SizedBox.shrink(),
-                  ),
-                ),
-              ),
-            ],
-          ),
+    // Le motif seul, sans fond ni rayon : le fond et la forme sont portés
+    // une seule fois par le ClipRRect et le Container ci-dessous. Il est
+    // isolé dans un RepaintBoundary, sans l'enfant : le splash de l'InkWell
+    // et les animations de l'enfant ne repeignent pas les vagues.
+    //
+    // Un CustomPaint nu, sans PatternBoxWidget : ce dernier ajoute son propre
+    // clip rectangulaire (Clip.hardEdge). Sous Impeller, ce clip imbriqué
+    // dans le ClipRRect laisse passer une colonne d'un pixel du motif juste
+    // après un bord droit tombant sur un demi-pixel, quand la liste est
+    // rendue hors écran (effet d'étirement Android en overscroll). Le motif
+    // déborde de sa boîte (vagues tournées) : seul le clip de forme
+    // ci-dessous le découpe.
+    final pattern = RepaintBoundary(
+      child: CustomPaint(
+        painter: EnhancedWavePainter(
+          frequency: finalParams.frequency,
+          thickness: finalParams.thickness,
+          gap: finalParams.gap,
+          color: finalPatternColor,
+          amplitude: finalParams.amplitude,
+          angleVariation: finalParams.angleVariation,
+          rotationAngleDegrees: finalRotation,
+          useExpansion: useExpansion,
         ),
-      );
-    }
+      ),
+    );
 
-    // Architecture normale sans splash
-    return PatternBoxWidget(
+    // Le fond est peint une seule fois, dans la forme : le ClipRRect (lissé)
+    // découpe à la fois ce fond, le motif et le splash. Un second fond peint
+    // sous ce clip laisse fuir une ligne d'un pixel ou un halo aux coins
+    // pendant le scroll.
+    final content = Container(
       height: height,
       width: width,
-      pattern: EnhancedWavePainter(
-        frequency: finalParams.frequency,
-        thickness: finalParams.thickness,
-        gap: finalParams.gap,
-        color: finalPatternColor,
-        amplitude: finalParams.amplitude,
-        angleVariation: finalParams.angleVariation,
-        rotationAngleDegrees: finalRotation,
-        useExpansion: useExpansion,
-      ),
-      borderRadius: borderRadius,
-      backgroundColor: backgroundColor,
-      child: child,
+      color: backgroundColor,
+      child: onTap == null
+          // L'enfant est posé sur le motif, avec des contraintes serrées :
+          // le CustomPaint sans enfant prend toute la boîte.
+          ? Stack(
+              fit: StackFit.expand,
+              children: [pattern, if (child != null) child!],
+            )
+          : Stack(
+              children: [
+                Positioned.fill(child: pattern),
+                // Le Material + InkWell par-dessus pour le splash
+                Positioned.fill(
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: onTap,
+                      highlightColor: Colors.transparent,
+                      splashColor: AppColors.darken(
+                        backgroundColor,
+                      ).withValues(alpha: 0.5),
+                      child: child ?? const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
     );
+
+    final radius = borderRadius;
+    if (radius == null) {
+      // Sans rayon, un ClipRect garde le motif, qui déborde de sa boîte, et
+      // le splash de l'InkWell dans la boîte.
+      return ClipRect(child: content);
+    }
+    return ClipRRect(borderRadius: radius, child: content);
   }
 
   /// Retourne les paramètres selon le preset choisi

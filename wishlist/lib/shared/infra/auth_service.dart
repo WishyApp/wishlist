@@ -1,71 +1,169 @@
+import 'dart:async';
+
 import 'package:email_validator/email_validator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:wishlist/app/config/config.dart';
+import 'package:wishlist/app/config/config_provider.dart';
 import 'package:wishlist/app/config/deeplink_config.dart';
 import 'package:wishlist/main.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/non_null_extensions/go_true_client_non_null_getter_user_extension.dart';
+import 'package:wishlist/shared/infra/social_sign_in_client.dart';
+import 'package:wishlist/shared/infra/user_auth_providers_extension.dart';
 import 'package:wishlist/shared/infra/utils/auth_user_message_key.dart';
+import 'package:wishlist/shared/infra/utils/network_error.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 
 class AuthService {
-  AuthService({GoTrueClient? auth}) : _authOverride = auth;
+  AuthService({
+    GoTrueClient? auth,
+    FunctionsClient? functions,
+    SocialSignInClient? socialSignIn,
+    GoogleSignInConfig? googleSignInConfig,
+  })  : _authOverride = auth,
+        _functionsOverride = functions,
+        _socialSignIn = socialSignIn ?? SocialSignInClient(),
+        _googleSignInConfig = googleSignInConfig;
 
   final GoTrueClient? _authOverride;
+  final FunctionsClient? _functionsOverride;
+  final SocialSignInClient _socialSignIn;
+
+  /// Null when Google sign-in is not configured.
+  final GoogleSignInConfig? _googleSignInConfig;
 
   GoTrueClient get _auth => _authOverride ?? supabase.auth;
 
-  static final AuthService _instance = AuthService();
-
-  static AuthService get instance => _instance;
+  FunctionsClient get _functions => _functionsOverride ?? supabase.functions;
 
   Future<void> signOut(BuildContext context, WidgetRef ref) async {
+    // Read before the sign-out, which clears the current user.
+    final hasGoogleSignIn = _auth.currentUser?.hasGoogleSignIn ?? false;
     await _auth.signOut();
+    if (hasGoogleSignIn) {
+      await _signOutOfGoogle();
+    }
+  }
+
+  Future<void> _signOutOfGoogle() async {
+    final config = _googleSignInConfig;
+    if (config == null) {
+      return;
+    }
+    try {
+      await _socialSignIn.signOutOfGoogle(config);
+    } catch (e) {
+      // The Supabase session is gone, which is what signing out means: a
+      // Google account still remembered only skips the picker next time.
+      debugPrint('Could not sign out of Google: $e');
+    }
+  }
+
+  /// Returns false when the user dismissed the Google sheet.
+  ///
+  /// A first sign-in creates the account: the router then asks for the
+  /// pseudo, as after an email sign-up. Only called when Google sign-in is
+  /// configured: the button is hidden otherwise.
+  Future<bool> signInWithGoogle() async {
+    final config = _googleSignInConfig;
+    if (config == null) {
+      throw StateError('Google sign-in is not configured');
+    }
+    final token = await _socialSignIn.googleIdToken(config);
+    if (token == null) {
+      return false;
+    }
+
+    await _auth.signInWithIdToken(
+      provider: OAuthProvider.google,
+      idToken: token.idToken,
+      nonce: token.rawNonce,
+    );
+    return true;
+  }
+
+  /// Returns false when the user dismissed the Apple sheet.
+  Future<bool> signInWithApple() async {
+    final token = await _socialSignIn.appleIdToken();
+    if (token == null) {
+      return false;
+    }
+
+    await _auth.signInWithIdToken(
+      provider: OAuthProvider.apple,
+      idToken: token.idToken,
+      nonce: token.rawNonce,
+    );
+    return true;
   }
 
   Future<void> signIn({
     required String identifier,
     required String password,
   }) async {
-    final isEmail = EmailValidator.validate(identifier);
-    final email =
-        isEmail ? identifier : await _resolveEmailFromPseudo(identifier);
-
-    await _auth.signInWithPassword(email: email, password: password);
+    if (EmailValidator.validate(identifier)) {
+      await _auth.signInWithPassword(email: identifier, password: password);
+      return;
+    }
+    await _signInWithPseudo(identifier, password);
   }
 
-  Future<String> _resolveEmailFromPseudo(String pseudo) async {
-    String? email;
+  /// The email is resolved server-side by an Edge Function, which only returns
+  /// the session tokens: the email of a pseudo never reaches the client.
+  ///
+  /// Every expected failure is an [AuthException], as for
+  /// `signInWithPassword`, so the sign-in screen handles both identifiers the
+  /// same way. An unexpected error (a bug) is rethrown as is.
+  Future<void> _signInWithPseudo(String pseudo, String password) async {
+    final FunctionResponse response;
     try {
-      email = await supabase.rpc<String?>(
-        'get_email_by_pseudo',
-        params: {'p_pseudo': pseudo},
+      response = await _functions.invoke(
+        'sign-in-with-pseudo',
+        body: {'pseudo': pseudo, 'password': password},
       );
-    } on PostgrestException catch (e) {
-      // PGRST202: the function does not exist yet on a database that has not
-      // received its migration.
-      if (e.code != 'PGRST202') {
+    } on FunctionException catch (e) {
+      // A 400 is about what the user typed (wrong credentials, invalid
+      // input). The other statuses keep their code, so the sign-in screen
+      // tells them from a network failure and reports the unexpected ones:
+      // 5xx as retryable like GoTrue's own, 4xx (429 rate limit, 404 function
+      // missing, 401 key refused by the gateway) as API errors.
+      final details = e.details;
+      final message = details is Map ? details['message'] : null;
+      final code = details is Map ? details['code'] : null;
+      final text = message is String
+          ? message
+          : 'Sign-in function failed with status ${e.status}';
+      if (e.status >= 500) {
+        throw AuthRetryableFetchException(
+          message: text,
+          statusCode: '${e.status}',
+        );
+      }
+      throw AuthApiException(
+        text,
+        statusCode: '${e.status}',
+        code: code is String ? code : null,
+      );
+    } catch (e) {
+      // Network failure or timeout: no status code, so the screen shows its
+      // network error. Anything else (a bug) propagates as is.
+      if (!isNetworkError(e)) {
         rethrow;
       }
-      email = await _resolveEmailFromPseudoThroughView(pseudo);
+      throw AuthRetryableFetchException(message: 'Sign-in request failed: $e');
     }
 
-    if (email == null) {
-      throw const AuthException('User not found', statusCode: '404');
+    final data = response.data;
+    final accessToken = data is Map ? data['access_token'] : null;
+    final refreshToken = data is Map ? data['refresh_token'] : null;
+    if (accessToken is! String || refreshToken is! String) {
+      throw const AuthException('Sign-in response has no session');
     }
-
-    return email;
-  }
-
-  Future<String?> _resolveEmailFromPseudoThroughView(String pseudo) async {
-    final response = await supabase
-        .from('users_profiles')
-        .select('user->>email')
-        .eq('profile->>pseudo', pseudo)
-        .maybeSingle();
-
-    return response?['email'] as String?;
+    await _auth.setSession(refreshToken, accessToken: accessToken);
   }
 
   Future<void> signUp({required String email, required String password}) async {
@@ -179,14 +277,53 @@ class AuthService {
     }
   }
 
+  /// An Apple account first goes through the Apple sheet again: its fresh
+  /// authorization code lets the server revoke the account's Apple tokens,
+  /// as the App Store requires. Closing the sheet cancels the deletion;
+  /// an Apple failure (no Apple ID on the device…) deletes the account
+  /// without revoking, reported to Sentry.
+  ///
+  /// Only where Apple sign-in is offered: an Apple account deleted from
+  /// Android (it also has a password or Google) is not revoked, which the
+  /// server logs.
   Future<void> deleteAccount() async {
+    // Read before the deletion, which signs the user out.
+    final user = _auth.currentUser;
+    final hasGoogleSignIn = user?.hasGoogleSignIn ?? false;
     try {
+      String? appleAuthorizationCode;
+      if (SocialSignInClient.isAppleAvailable &&
+          (user?.hasAppleSignIn ?? false)) {
+        try {
+          appleAuthorizationCode = await _socialSignIn.appleAuthorizationCode();
+          if (appleAuthorizationCode == null) {
+            return;
+          }
+        } on SignInWithAppleException catch (e, stackTrace) {
+          // The user must still be able to leave, as when the server fails
+          // to revoke. Any other error is a bug and fails the deletion. No
+          // Apple ID on the device is expected: not worth a Sentry event.
+          if (!SocialSignInClient.isUserSideFailure(e)) {
+            unawaited(Sentry.captureException(e, stackTrace: stackTrace));
+          }
+        }
+      }
+
       // Appeler une Edge Function qui gère toute la suppression côté serveur
       // (fichiers du storage + suppression de l'utilisateur)
-      await supabase.functions.invoke('delete-user-account');
+      await _functions.invoke(
+        'delete-user-account',
+        body: {
+          if (appleAuthorizationCode != null)
+            'appleAuthorizationCode': appleAuthorizationCode,
+        },
+      );
 
       // Déconnecter l'utilisateur après la suppression
       await _auth.signOut();
+      if (hasGoogleSignIn) {
+        await _signOutOfGoogle();
+      }
     } catch (e) {
       if (e is AuthException) {
         final statusCode = e.statusCode;
@@ -205,4 +342,14 @@ class AuthService {
   }
 }
 
-final authServiceProvider = Provider((ref) => AuthService.instance);
+final authServiceProvider = Provider(
+  (ref) => AuthService(
+    googleSignInConfig: ref.watch(googleSignInConfigProvider),
+  ),
+);
+
+/// Null when the environment has no Google client ID: the Google button is
+/// then hidden.
+final googleSignInConfigProvider = Provider<GoogleSignInConfig?>(
+  (ref) => ref.watch(configProvider).googleSignInConfig,
+);

@@ -6,6 +6,11 @@
 		<string>$(CUSTOM_GROUP_ID)</string>
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
+		<key>CFBundleLocalizations</key>
+		<array>
+			<string>fr</string>
+			<string>en</string>
+		</array>
 		<key>CFBundleDisplayName</key>
 		<string>Wishy</string>
 		<key>CFBundleExecutable</key>
@@ -24,6 +29,10 @@
 		<string>????</string>
 		<key>CFBundleVersion</key>
 		<string>$(FLUTTER_BUILD_NUMBER)</string>
+		<!-- Chiffrement standard uniquement (HTTPS via le système) : exempté des
+		     déclarations d'export. Évite la question à chaque build TestFlight. -->
+		<key>ITSAppUsesNonExemptEncryption</key>
+		<false/>
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
 		<key>UILaunchStoryboardName</key>
@@ -55,6 +64,10 @@
 		     Flutter est coupé pour qu'un lien ne soit traité qu'une fois. -->
 		<key>FlutterDeepLinkingEnabled</key>
 		<false/>
+		<!-- Client OAuth iOS de la connexion Google, lu par le plugin. Le même pour
+		     dev et prod (un seul bundle ID). -->
+		<key>GIDClientID</key>
+		<string>581924542057-mri9147jm9hnospuvi6aeqerqv04min6.apps.googleusercontent.com</string>
 		<key>CFBundleURLTypes</key>
 		<array>
 			<dict>
@@ -65,6 +78,16 @@
 				<key>CFBundleURLSchemes</key>
 				<array>
 					<string>wishy</string>
+				</array>
+			</dict>
+			<!-- Retour de la connexion Google : GIDClientID inversé (un test vérifie
+			     qu'ils correspondent) -->
+			<dict>
+				<key>CFBundleTypeRole</key>
+				<string>Editor</string>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<string>com.googleusercontent.apps.581924542057-mri9147jm9hnospuvi6aeqerqv04min6</string>
 				</array>
 			</dict>
 			<!-- Scheme utilisé par ShareExtension (share_intent_package) pour rouvrir l’app -->

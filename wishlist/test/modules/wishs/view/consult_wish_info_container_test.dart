@@ -1,8 +1,12 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/modules/wishs/view/widgets/consult_wish_info_container.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 import 'package:wishlist/shared/infra/user_service.dart';
+import 'package:wishlist/shared/infra/wish_service.dart';
 import 'package:wishlist/shared/infra/wish_taken_by_user_service.dart';
 
 import '../../../fixtures/fake_data.dart';
@@ -11,6 +15,8 @@ import '../../../pump_app.dart';
 
 class MockWishTakenByUserService extends Mock
     implements WishTakenByUserService {}
+
+class MockWishService extends Mock implements WishService {}
 
 void main() {
   testWidgets('tapping "give it" while signed out does nothing',
@@ -45,5 +51,187 @@ void main() {
 
     expect(tester.takeException(), isNull);
     verifyZeroInteractions(wishTakenByUserService);
+  });
+
+  group('favourite heart', () {
+    Future<void> pumpInfo(
+      WidgetTester tester, {
+      required bool isFavourite,
+      required bool isMyWishlist,
+      bool showActions = true,
+      WishService? wishService,
+    }) async {
+      final session = FakeAuthSession(userId: 'user-a');
+      addTearDown(session.close);
+      await tester.pumpApp(
+        ConsultWishInfoContainer(
+          wish: fakeWish1.copyWith(isFavourite: isFavourite),
+          descriptionText: '',
+          ownerReceivedQuantity: 0,
+          isMyWishlist: isMyWishlist,
+          showActions: showActions,
+        ),
+        overrides: [
+          supabaseClientProvider.overrideWithValue(session.client),
+          if (wishService != null)
+            wishServiceProvider.overrideWithValue(wishService),
+        ],
+      );
+      await tester.pump();
+    }
+
+    testWidgets('friend sees a filled heart on a favourite wish',
+        (tester) async {
+      await pumpInfo(tester, isFavourite: true, isMyWishlist: false);
+
+      expect(find.byIcon(Icons.favorite), findsOneWidget);
+    });
+
+    testWidgets('friend sees no heart on a non-favourite wish', (tester) async {
+      await pumpInfo(tester, isFavourite: false, isMyWishlist: false);
+
+      expect(find.byIcon(Icons.favorite), findsNothing);
+      expect(find.byIcon(Icons.favorite_border), findsNothing);
+    });
+
+    testWidgets('owner sees an empty heart on a non-favourite wish',
+        (tester) async {
+      await pumpInfo(tester, isFavourite: false, isMyWishlist: true);
+
+      expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+    });
+
+    MockWishService ownerWishService({Future<void> Function()? onSave}) {
+      final wishService = MockWishService();
+      when(
+        () => wishService.setFavourite(
+          any(),
+          isFavourite: any(named: 'isFavourite'),
+        ),
+      ).thenAnswer((_) => onSave?.call() ?? Future.value());
+      return wishService;
+    }
+
+    testWidgets('owner taps the empty heart to make the wish a favourite',
+        (tester) async {
+      final wishService = ownerWishService();
+      await pumpInfo(
+        tester,
+        isFavourite: false,
+        isMyWishlist: true,
+        wishService: wishService,
+      );
+
+      await tester.tap(find.byIcon(Icons.favorite_border));
+      await tester.pump();
+
+      verify(() => wishService.setFavourite(fakeWish1.id, isFavourite: true))
+          .called(1);
+      // Optimistic: filled before the realtime stream confirms it.
+      expect(find.byIcon(Icons.favorite), findsOneWidget);
+    });
+
+    testWidgets('owner taps the filled heart to remove the favourite',
+        (tester) async {
+      final wishService = ownerWishService();
+      await pumpInfo(
+        tester,
+        isFavourite: true,
+        isMyWishlist: true,
+        wishService: wishService,
+      );
+
+      await tester.tap(find.byIcon(Icons.favorite));
+      await tester.pump();
+
+      verify(() => wishService.setFavourite(fakeWish1.id, isFavourite: false))
+          .called(1);
+      expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+    });
+
+    testWidgets('a second tap while saving is ignored', (tester) async {
+      final pending = Completer<void>();
+      final wishService = ownerWishService(onSave: () => pending.future);
+      await pumpInfo(
+        tester,
+        isFavourite: false,
+        isMyWishlist: true,
+        wishService: wishService,
+      );
+
+      await tester.tap(find.byIcon(Icons.favorite_border));
+      await tester.pump();
+      await tester.tap(find.byIcon(Icons.favorite));
+      await tester.pump();
+
+      verify(
+        () => wishService.setFavourite(
+          any(),
+          isFavourite: any(named: 'isFavourite'),
+        ),
+      ).called(1);
+      expect(find.byIcon(Icons.favorite), findsOneWidget);
+
+      pending.complete();
+      await tester.pump();
+    });
+
+    testWidgets('a failed save rolls the heart back and shows the error',
+        (tester) async {
+      final wishService = ownerWishService(
+        onSave: () => Future.error(Exception('network')),
+      );
+      await pumpInfo(
+        tester,
+        isFavourite: false,
+        isMyWishlist: true,
+        wishService: wishService,
+      );
+
+      await tester.tap(find.byIcon(Icons.favorite_border));
+      await tester.pump();
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+      expect(find.byIcon(Icons.favorite), findsNothing);
+      expect(
+        find.text('Une erreur est survenue, veuillez réessayer.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('owner heart has a tooltip describing its action',
+        (tester) async {
+      await pumpInfo(tester, isFavourite: false, isMyWishlist: true);
+
+      expect(find.byTooltip('Ajouter aux favoris'), findsOneWidget);
+    });
+
+    testWidgets("friend's tap on the heart changes nothing", (tester) async {
+      final wishService = MockWishService();
+      await pumpInfo(
+        tester,
+        isFavourite: true,
+        isMyWishlist: false,
+        wishService: wishService,
+      );
+
+      await tester.tap(find.byIcon(Icons.favorite), warnIfMissed: false);
+      await tester.pump();
+
+      verifyZeroInteractions(wishService);
+    });
+
+    testWidgets('read-only owner screen shows no empty heart', (tester) async {
+      await pumpInfo(
+        tester,
+        isFavourite: false,
+        isMyWishlist: true,
+        showActions: false,
+      );
+
+      expect(find.byIcon(Icons.favorite_border), findsNothing);
+    });
   });
 }

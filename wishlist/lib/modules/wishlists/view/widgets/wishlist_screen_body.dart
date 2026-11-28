@@ -2,7 +2,9 @@ import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wishlist/modules/wishlists/infra/wishlist_screen_data_realtime_provider.dart';
+import 'package:wishlist/modules/wishlists/view/default_received_day.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_search_bar.dart';
+import 'package:wishlist/modules/wishlists/view/widgets/wishlist_selection_card.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_stats_card.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_stats_section.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishs_tab.dart';
@@ -13,6 +15,7 @@ import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
+import 'package:wishlist/shared/widgets/inert.dart';
 
 class WishlistScreenBody extends ConsumerWidget {
   const WishlistScreenBody({
@@ -20,11 +23,17 @@ class WishlistScreenBody extends ConsumerWidget {
     required this.wishlistId,
     required this.wishlistScreenData,
     required this.isMyWishlist,
+    this.receivedOn,
   });
+
+  static const Duration _cardsFadeDuration = Duration(milliseconds: 250);
 
   final int wishlistId;
   final WishlistScreenData wishlistScreenData;
   final bool isMyWishlist;
+
+  /// The party day the list was opened for, handed to the wish detail
+  final DateTime? receivedOn;
 
   void _onTapWish(
     BuildContext context,
@@ -48,6 +57,7 @@ class WishlistScreenBody extends ConsumerWidget {
       wish.wishlistId,
       wish.id,
       wishIds: wishIds,
+      receivedOn: receivedOn == null ? null : formatReceivedOn(receivedOn!),
       quantityDisplay: cardType == WishlistStatsCardType.pending
           ? WishQuantityDisplay.pending
           : WishQuantityDisplay.booked,
@@ -89,13 +99,15 @@ class WishlistScreenBody extends ConsumerWidget {
       ),
       onAddWish: (context, wishlist) =>
           CreateWishRoute(wishlistId: wishlist.id).push(context),
-      onFavoriteToggle: (wish) async {
+      onFavouriteChanged: (wish, {required isFavourite}) async {
         try {
-          await notifier.toggleFavorite(wish);
-        } catch (e) {
+          await notifier.setFavourite(wish.id, isFavourite: isFavourite);
+          return true;
+        } catch (e, stackTrace) {
           if (context.mounted) {
-            showGenericError(context, error: e);
+            showGenericError(context, error: e, stackTrace: stackTrace);
           }
+          return false;
         }
       },
       onRefresh: notifier.refreshData,
@@ -118,23 +130,70 @@ class WishlistScreenBody extends ConsumerWidget {
     final display = ref.watch(wishlistScreenDisplayProvider(wishlistId));
     final wishs = display.all;
     final wishsBooked = display.booked;
-    final pendingQuantityOverrides = display.pendingQuantityOverrides;
     final bookedQuantityOverrides = display.bookedQuantityOverrides;
-    final isWishsBookedHidden = !wishlist.canOwnerSeeTakenWish && isMyWishlist;
-    final wishsPending = isWishsBookedHidden ? wishs : display.available;
+    final isWishsBookedHidden = display.bookingsHidden;
+    final pendingQuantityOverrides = display.pendingQuantityOverrides;
+    final wishsPending = display.pending;
 
     final nbWishsPending = wishsPending.length;
     final nbWishsBooked = wishsBooked.length;
 
+    // Wishs affichés par l'onglet courant, avec la recherche et le tri en
+    // cours : ceux que "Tout sélectionner" coche
+    final visibleWishIds = switch (screenState.statCardSelected) {
+      WishlistStatsCardType.pending =>
+        isWishsBookedHidden ? display.allIds : display.availableIds,
+      WishlistStatsCardType.booked =>
+        isWishsBookedHidden ? const IListConst<int>([]) : display.bookedIds,
+    };
+    final areAllVisibleSelected = screenState.areAllSelected(visibleWishIds);
+
     return Column(
       children: [
-        WishlistStatsSection(
-          statCardSelected: screenState.statCardSelected,
-          nbWishsTotal: wishs.length,
-          nbWishsPending: nbWishsPending,
-          nbWishsBooked: nbWishsBooked,
-          isWishsBookedHidden: isWishsBookedHidden,
-          onTapStatCard: notifier.selectStatCard,
+        // La carte de sélection prend la place des stats, qui restent dans
+        // l'arbre (invisibles, sans touche ni focus) pour lui donner
+        // exactement leur hauteur
+        Stack(
+          children: [
+            Inert(
+              inert: screenState.isSelectionMode,
+              child: AnimatedOpacity(
+                duration: _cardsFadeDuration,
+                opacity: screenState.isSelectionMode ? 0 : 1,
+                child: WishlistStatsSection(
+                  statCardSelected: screenState.statCardSelected,
+                  nbWishsTotal: wishs.length,
+                  nbWishsPending: nbWishsPending,
+                  nbWishsBooked: nbWishsBooked,
+                  isWishsBookedHidden: isWishsBookedHidden,
+                  onTapStatCard: notifier.selectStatCard,
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: Padding(
+                padding: WishlistStatsSection.padding,
+                child: AnimatedSwitcher(
+                  duration: _cardsFadeDuration,
+                  layoutBuilder: inertSwitcherLayout(fit: StackFit.expand),
+                  child: screenState.isSelectionMode
+                      // Inerte pendant une action sur la sélection, comme la
+                      // barre d'actions
+                      ? Inert(
+                          inert: screenState.isSelectionActionRunning,
+                          child: WishlistSelectionCard(
+                            selectedCount: screenState.selectedWishIds.length,
+                            onSelectAll: areAllVisibleSelected
+                                ? null
+                                : () => notifier.selectAll(visibleWishIds),
+                            onExit: notifier.exitSelectionMode,
+                          ),
+                        )
+                      : null,
+                ),
+              ),
+            ),
+          ],
         ),
         WishlistSearchBar(
           searchController: notifier.searchController,
@@ -146,7 +205,11 @@ class WishlistScreenBody extends ConsumerWidget {
         ),
         Expanded(
           child: PageView(
-            physics: const ClampingScrollPhysics(),
+            // En mode sélection, l'onglet reste celui où la sélection a
+            // commencé : c'est lui que "Tout sélectionner" coche
+            physics: screenState.isSelectionMode
+                ? const NeverScrollableScrollPhysics()
+                : null,
             controller: notifier.pageController,
             onPageChanged: notifier.onPageChanged,
             children: [
@@ -172,9 +235,7 @@ class WishlistScreenBody extends ConsumerWidget {
                 isWishsBookedHidden: isWishsBookedHidden,
                 screenState: screenState,
                 notifier: notifier,
-                quantityOverrideMap: bookedQuantityOverrides.isNotEmpty
-                    ? bookedQuantityOverrides.unlockView
-                    : null,
+                quantityOverrideMap: bookedQuantityOverrides.unlockView,
               ),
             ],
           ),

@@ -4,17 +4,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:wishlist/l10n/l10n.dart';
+import 'package:wishlist/modules/completed_wishes/view/widgets/completed_wish_image.dart';
 import 'package:wishlist/modules/friends/view/widgets/friend_details_app_bar.dart';
 import 'package:wishlist/modules/friends/view/widgets/friend_pill.dart';
+import 'package:wishlist/modules/wishs/view/screens/consult_wish_screen.dart';
+import 'package:wishlist/shared/infra/clock_provider.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/friend_details_realtime_provider.dart';
+import 'package:wishlist/shared/infra/visible_birthdays_provider.dart';
 import 'package:wishlist/shared/models/completed_wish_with_details/completed_wish_with_details.dart';
 import 'package:wishlist/shared/models/friend_details/friend_details.dart';
+import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/page_layout_error/page_layout_error.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/app_refresh_indicator.dart';
 import 'package:wishlist/shared/utils/app_user_utils.dart';
+import 'package:wishlist/shared/utils/relative_date_utils.dart';
 import 'package:wishlist/shared/utils/retry_providers_extension.dart';
 import 'package:wishlist/shared/widgets/avatar/app_avatar.dart';
 import 'package:wishlist/shared/widgets/wishlists_grid.dart';
@@ -39,14 +45,21 @@ class FriendDetailsScreen extends ConsumerWidget {
     // The back button stays available whatever the state of the data
     return Scaffold(
       appBar: FriendDetailsAppBar(friend: loadedDetails?.appUser),
-      body: SafeArea(
-        child: friendDetails.when(
-          data: (friendDetails) => _FriendDetailsScreen(
+      body: friendDetails.when(
+        data: (friendDetails) => SafeArea(
+          // The list scrolls under the home indicator, its SliverSafeArea
+          // keeps the last item clear of it
+          bottom: false,
+          child: _FriendDetailsScreen(
             friendDetails: friendDetails,
             onRefresh: refreshFriendDetails,
           ),
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, stack) => PageLayoutError(
+        ),
+        loading: () => const SafeArea(
+          child: Center(child: CircularProgressIndicator()),
+        ),
+        error: (error, stack) => SafeArea(
+          child: PageLayoutError(
             error: error,
             onRetry: () =>
                 ref.retryFailed([friendDetailsRealtimeProvider(friendId)]),
@@ -58,6 +71,8 @@ class FriendDetailsScreen extends ConsumerWidget {
     );
   }
 }
+
+const double _horizontalPadding = 30;
 
 class _FriendDetailsScreen extends StatelessWidget {
   const _FriendDetailsScreen({
@@ -73,34 +88,57 @@ class _FriendDetailsScreen extends StatelessWidget {
       onRefresh: onRefresh,
       child: CustomScrollView(
         slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(30, 16, 30, 16),
+          SliverSafeArea(
+            top: false,
+            left: false,
+            right: false,
             sliver: SliverMainAxisGroup(
               slivers: [
-                SliverList(
-                  delegate: SliverChildListDelegate([
-                    // Stats
-                    _FriendStatsSection(friendDetails: friendDetails),
-                    const Gap(24),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    _horizontalPadding,
+                    16,
+                    _horizontalPadding,
+                    0,
+                  ),
+                  sliver: SliverList(
+                    delegate: SliverChildListDelegate([
+                      // Stats
+                      _FriendStatsSection(friendDetails: friendDetails),
+                      const Gap(24),
 
-                    // Mutual friends
-                    _MutualFriendsTitleAndSection(
-                      friendDetails: friendDetails,
-                    ),
-                    const Gap(24),
-
-                    // Completed wishes
-                    _FriendCompletedWishesSection(
-                      friendId: friendDetails.appUser.user.id,
-                    ),
-                    const Gap(24),
-
-                    // Wishlists
-                    const _WishlistsTitle(),
-                    const Gap(12),
-                  ]),
+                      // Mutual friends
+                      _MutualFriendsTitleAndSection(
+                        friendDetails: friendDetails,
+                      ),
+                      const Gap(24),
+                    ]),
+                  ),
                 ),
-                _WishlistsSection(friendDetails: friendDetails),
+
+                // Completed wishes: the carousel runs edge to edge, so it
+                // sits outside the horizontal padding
+                SliverToBoxAdapter(
+                  child: _FriendCompletedWishesSection(
+                    friendId: friendDetails.appUser.user.id,
+                  ),
+                ),
+
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    _horizontalPadding,
+                    0,
+                    _horizontalPadding,
+                    16,
+                  ),
+                  sliver: SliverMainAxisGroup(
+                    slivers: [
+                      const SliverToBoxAdapter(child: _WishlistsTitle()),
+                      const SliverGap(12),
+                      _WishlistsSection(friendDetails: friendDetails),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -129,21 +167,72 @@ class _FriendStatsSection extends ConsumerWidget {
           size: avatarSize,
         ),
         const Gap(16),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              friendDetails.appUser.profile.pseudo,
-              style: AppTextStyles.titleSmall,
-            ),
-            Text(
-              personalStats,
-              style: AppTextStyles.smaller.copyWith(
-                color: AppColors.makara,
-                height: 0,
+        // Bounded, so that a long pseudo wraps instead of overflowing
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                friendDetails.appUser.profile.pseudo,
+                style: AppTextStyles.titleSmall,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
+              Text(
+                personalStats,
+                style: AppTextStyles.smaller.copyWith(
+                  color: AppColors.makara,
+                  height: 0,
+                ),
+              ),
+              _FriendBirthdayLine(friendId: friendDetails.appUser.user.id),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Cake icon + "12 mars · dans 5 jours" (countdown within 30 days only),
+/// nothing without a visible birthday.
+class _FriendBirthdayLine extends ConsumerWidget {
+  const _FriendBirthdayLine({required this.friendId});
+  final String friendId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final birthday = ref.watch(friendBirthdayProvider(friendId));
+    if (birthday == null) {
+      return const SizedBox.shrink();
+    }
+
+    final l10n = context.l10n;
+    final locale = Localizations.localeOf(context).toString();
+    final date = birthday.format(locale);
+    // Read at build time: a screen left open past midnight updates on its
+    // next rebuild.
+    final days = birthday.upcomingIn(ref.watch(clockProvider)());
+    final text =
+        days == null ? date : l10n.friendBirthdayWithCountdown(date, days);
+
+    return Row(
+      children: [
+        const Icon(
+          Icons.cake_rounded,
+          size: 16,
+          color: AppColors.makara,
+        ),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTextStyles.smaller.copyWith(
+              color: AppColors.makara,
             ),
-          ],
+          ),
         ),
       ],
     );
@@ -297,7 +386,6 @@ class _WishlistsSection extends StatelessWidget {
 
     return WishlistsGrid(
       wishlists: friendDetails.publicWishlists.toList(),
-      isReorderable: false,
     );
   }
 }
@@ -306,6 +394,9 @@ class _FriendCompletedWishesSection extends ConsumerWidget {
   const _FriendCompletedWishesSection({required this.friendId});
 
   final String friendId;
+
+  /// The most recent ones only: "See all" opens the whole list
+  static const int _maxVisibleWishes = 10;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -321,74 +412,155 @@ class _FriendCompletedWishesSection extends ConsumerWidget {
           return const SizedBox.shrink();
         }
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.friendCompletedWishesTitle,
-              style: AppTextStyles.small.copyWith(
-                color: AppColors.makara,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const Gap(12),
-            for (final item in completedWishes)
+        // Already the most recent first (the query sorts them)
+        final recentWishes = completedWishes.take(_maxVisibleWishes).toList();
+
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: _FriendCompletedWishTile(item: item),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: _horizontalPadding,
+                ),
+                child: Row(
+                  children: [
+                    // The title only gives way to "See all" on narrow screens
+                    Expanded(
+                      child: Text(
+                        l10n.friendCompletedWishesTitle,
+                        style: AppTextStyles.small.copyWith(
+                          color: AppColors.makara,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () =>
+                          FriendCompletedWishesRoute(friendId).push(
+                        context,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            l10n.seeAllCompletedWishes,
+                            style: AppTextStyles.smaller.copyWith(
+                              color: AppColors.makara,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const Icon(
+                            Icons.chevron_right,
+                            color: AppColors.makara,
+                            size: 18,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-          ],
+              const Gap(8),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: _horizontalPadding,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final (index, item) in recentWishes.indexed) ...[
+                      if (index > 0) const Gap(12),
+                      _FriendCompletedWishCard(item: item, friendId: friendId),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
   }
 }
 
-class _FriendCompletedWishTile extends StatelessWidget {
-  const _FriendCompletedWishTile({required this.item});
+class _FriendCompletedWishCard extends StatelessWidget {
+  const _FriendCompletedWishCard({required this.item, required this.friendId});
 
   final CompletedWishWithDetails item;
+  final String friendId;
+
+  static const double _width = 112;
+  static const double _imageBorderRadius = 18;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
+    final wish = item.wish;
 
-    return Row(
-      children: [
-        const Icon(
-          Icons.check_circle,
-          color: AppColors.makara,
-          size: 18,
-        ),
-        const Gap(8),
-        Expanded(
-          child: Column(
+    return SizedBox(
+      width: _width,
+      child: Stack(
+        // The quantity overflows the image, as on the completed wishes screen
+        clipBehavior: Clip.none,
+        children: [
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              CompletedWishImage(
+                iconUrl: wish.iconUrl,
+                quantity: item.quantity,
+                size: _width,
+                borderRadius: _imageBorderRadius,
+                showCompletedBadge: true,
+              ),
+              const Gap(8),
               Text(
-                item.wish.name,
+                wish.name,
                 style: AppTextStyles.smaller.copyWith(
                   fontWeight: FontWeight.bold,
+                  height: 1.25,
                 ),
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
+              const Gap(2),
               Text(
-                l10n.completedWishFromWishlist(
-                  item.isFromDeletedWishlist
-                      ? l10n.deletedWishlist
-                      : item.fromWishlistName,
+                formatRelativeDate(
+                  context.l10n,
+                  item.completedAt,
+                  now: DateTime.now(),
+                  locale: Localizations.localeOf(context).toString(),
                 ),
-                style: AppTextStyles.smaller.copyWith(
-                  color: AppColors.makara,
-                ),
+                style: AppTextStyles.tiny.copyWith(color: AppColors.makara),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
-        ),
-      ],
+          // Above the image, which is opaque: the ripple shows on the whole
+          // card
+          Positioned.fill(
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: () => ConsultWishRoute(
+                  wish.wishlistId,
+                  wish.id,
+                  wishIds: [wish.id],
+                  showActions: false,
+                  quantityDisplay: WishQuantityDisplay.completed,
+                  completedByUserId: friendId,
+                ).push(context),
+                borderRadius: BorderRadius.circular(_imageBorderRadius),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

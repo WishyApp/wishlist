@@ -3,19 +3,19 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Wishy · Les cadeaux, entre amis</title>
+    <title>Wishy · Les cadeaux, entre nous</title>
     <meta
       name="description"
-      content="Fais tes listes d'envies et partage-les. Tes proches se répartissent les cadeaux entre eux, sans doublon, et sans rien te dévoiler."
+      content="Fais tes listes d'envies et partage-les. Tes proches se répartissent les cadeaux, sans doublon, et sans rien te dévoiler."
     />
     <meta name="theme-color" content="#F7F6F0" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Wishy" />
-    <meta property="og:title" content="Wishy · Les cadeaux, entre amis" />
+    <meta property="og:title" content="Wishy · Les cadeaux, entre nous" />
     <meta
       property="og:description"
-      content="Tes proches se répartissent les cadeaux entre eux, sans doublon. Toi, tu gardes la surprise."
+      content="Tes proches se répartissent les cadeaux, sans doublon. Toi, tu gardes la surprise."
     />
     <meta property="og:image" content="https://wishy-app.fr/icon-512.png" />
 
@@ -32,7 +32,7 @@
     <a class="skip" href="#contenu" data-i18n="skip">Aller au contenu</a>
 
     <header class="topbar">
-      <a class="brand" href="/">
+      <a class="brand" href="/" data-lang-link>
         <img src="/icon-180.png" alt="" width="36" height="36" />
         <span>Wishy</span>
       </a>
@@ -48,11 +48,11 @@
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-copy">
           <h1 id="hero-title" data-i18n-html="heroTitle">
-            Les cadeaux,<br />entre <em>amis.</em><br />La surprise,<br />pour toi.
+            Les cadeaux,<br />entre <em>nous.</em><br />La surprise,<br />pour <em>toi.</em>
           </h1>
           <p class="hero-lede" data-i18n="heroLede">
-            Fais tes listes d'envies, partage-les. Tes proches se répartissent les cadeaux
-            entre eux, sans doublon, et sans rien te dévoiler.
+            Fais tes listes d'envies, partage-les. Tes proches se répartissent les cadeaux,
+            sans doublon, et sans rien te dévoiler.
           </p>
           <div class="stores-row" data-stores>
             <span class="store store-soon">App Store <small>· bientôt</small></span>
@@ -292,9 +292,10 @@
 
     <footer class="footer">
       <p>Wishy · <span data-i18n="madeBy">fait par Raphaël &amp; Tanguy</span></p>
-      <nav aria-label="Liens légaux" data-i18n-attr="aria-label:legalLabel">
-        <a href="/confidentialite" hreflang="fr" data-i18n="privacy">Confidentialité</a>
-        <a href="/conditions" hreflang="fr" data-i18n="terms">Conditions d'utilisation</a>
+      <nav aria-label="Liens utiles" data-i18n-attr="aria-label:legalLabel">
+        <a href="/confidentialite" hreflang="fr" data-href-en="/privacy" data-i18n="privacy">Confidentialité</a>
+        <a href="/conditions" hreflang="fr" data-href-en="/terms" data-i18n="terms">Conditions d'utilisation</a>
+        <a href="/support" data-lang-link data-i18n="support">Aide</a>
         <a href="mailto:wishyapp.contact@gmail.com">Contact</a>
         <button class="lang" type="button" data-lang-toggle>EN</button>
       </nav>

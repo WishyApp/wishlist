@@ -25,6 +25,121 @@ void main() {
     });
   });
 
+  testWidgets('limits the link field and refuses a longer prefilled link', (
+    tester,
+  ) async {
+    final nameController = TextEditingController(text: 'Casque');
+    final priceController = TextEditingController();
+    final quantityController = TextEditingController(text: '1');
+    final linkController = TextEditingController(
+      text: 'https://example.com/${'a' * wishLinkMaxLength}',
+    );
+    final descriptionController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+
+    addTearDown(() {
+      nameController.dispose();
+      priceController.dispose();
+      quantityController.dispose();
+      linkController.dispose();
+      descriptionController.dispose();
+    });
+
+    await tester.pumpApp(
+      SingleChildScrollView(
+        child: WishFormFields(
+          formKey: formKey,
+          nameController: nameController,
+          priceController: priceController,
+          quantityController: quantityController,
+          linkController: linkController,
+          descriptionController: descriptionController,
+          onImageSelected: (_) {},
+          wishlistColor: AppColors.primary,
+        ),
+      ),
+    );
+
+    final linkField = find.byWidgetPredicate(
+      (w) => w is TextField && w.controller == linkController,
+    );
+    expect(tester.widget<TextField>(linkField).maxLength, wishLinkMaxLength);
+
+    expect(formKey.currentState!.validate(), isFalse);
+    await tester.pump();
+    expect(
+      find.text('Le lien est trop long (2048 caractères max).'),
+      findsOneWidget,
+    );
+
+    linkController.text = 'https://example.com/produit';
+    expect(formKey.currentState!.validate(), isTrue);
+  });
+
+  group('link field', () {
+    late TextEditingController linkController;
+    late List<TextEditingController> others;
+    late GlobalKey<FormState> formKey;
+
+    setUp(() {
+      linkController = TextEditingController();
+      others = List.generate(4, (_) => TextEditingController(text: 'Casque'));
+      formKey = GlobalKey<FormState>();
+    });
+
+    tearDown(() {
+      linkController.dispose();
+      for (final c in others) {
+        c.dispose();
+      }
+    });
+
+    Future<void> pumpFields(WidgetTester tester) => tester.pumpApp(
+          SingleChildScrollView(
+            child: WishFormFields(
+              formKey: formKey,
+              nameController: others[0],
+              priceController: others[1],
+              quantityController: others[2],
+              linkController: linkController,
+              descriptionController: others[3],
+              onImageSelected: (_) {},
+              wishlistColor: AppColors.primary,
+            ),
+          ),
+        );
+
+    Finder linkField() => find.byWidgetPredicate(
+          (w) => w is TextField && w.controller == linkController,
+        );
+
+    testWidgets('cuts a link pasted from the keyboard, like the name field', (
+      tester,
+    ) async {
+      await pumpFields(tester);
+      final longLink = 'https://example.com/p?${'a' * wishLinkMaxLength}';
+
+      await tester.enterText(linkField(), longLink);
+      await tester.pump();
+
+      expect(linkController.text, longLink.substring(0, wishLinkMaxLength));
+    });
+
+    testWidgets('counts the link in code points, like the database', (
+      tester,
+    ) async {
+      await pumpFields(tester);
+      // 2048 code points, 2072 UTF-16 units: char_length accepts it.
+      const base = 'https://example.com/';
+      linkController.text =
+          '$base${'🎁' * 24}${'a' * (wishLinkMaxLength - base.length - 24)}';
+      expect(formKey.currentState!.validate(), isTrue);
+
+      linkController.text = '${linkController.text}a';
+      expect(formKey.currentState!.validate(), isFalse);
+    });
+  });
+
   testWidgets('shows the focused wish name counter from 80% of its limit', (
     tester,
   ) async {

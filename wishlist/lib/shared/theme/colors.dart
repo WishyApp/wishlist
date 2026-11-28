@@ -1,5 +1,4 @@
 import 'dart:math';
-import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:flutter/material.dart';
 
 abstract final class AppColors {
@@ -27,6 +26,10 @@ abstract final class AppColors {
 
   static const Color favorite = Color(0xFFFF675C);
 
+  /// Destructive actions and errors written as text: dark enough to be read
+  /// on [background] and [gainsboro].
+  static const Color danger = Color(0xFFC62828);
+
   static final Map<Color, String> colorPalette = {
     blue: 'blue',
     purple: 'purple',
@@ -49,6 +52,35 @@ abstract final class AppColors {
     return Color.from(alpha: color.a, red: red, green: green, blue: blue);
   }
 
+  /// Rapport de contraste WCAG entre deux couleurs, de 1 à 21
+  static double contrastRatio(Color a, Color b) {
+    final luminanceA = a.computeLuminance();
+    final luminanceB = b.computeLuminance();
+
+    return (max(luminanceA, luminanceB) + 0.05) /
+        (min(luminanceA, luminanceB) + 0.05);
+  }
+
+  /// Fonce [color] par petits pas jusqu'à ce que [foreground] y soit lisible
+  /// ([minContrast] : 4.5, le minimum WCAG AA pour un texte normal). Une
+  /// couleur déjà assez foncée est rendue telle quelle.
+  static Color darkenForContrast(
+    Color color, {
+    required Color foreground,
+    double minContrast = 4.5,
+  }) {
+    var result = color;
+    // Le noir contraste à plus de 18:1 avec un texte clair : la boucle
+    // s'arrête bien avant la limite
+    for (var step = 0;
+        step < 50 && contrastRatio(result, foreground) < minContrast;
+        step++) {
+      result = darken(result, 0.95);
+    }
+
+    return result;
+  }
+
   static Color lighten(Color color, [double factor = 1.07]) {
     final red = color.r * factor;
     final green = color.g * factor;
@@ -64,9 +96,4 @@ abstract final class AppColors {
   static Color getColorFromHexValue(String hexColor) {
     return Color(int.parse(hexColor.substring(1, 7), radix: 16) + 0xFF000000);
   }
-
-  static final Map<ColorSwatch<Object>, String> colorSwatches = {
-    for (var entry in colorPalette.entries)
-      ColorTools.createPrimarySwatch(entry.key): entry.value,
-  };
 }

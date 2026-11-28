@@ -20,6 +20,7 @@ import 'package:wishlist/shared/theme/providers/wishlist_theme_provider.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
 import 'package:wishlist/shared/utils/double_extension.dart';
+import 'package:wishlist/shared/utils/link_utils.dart';
 import 'package:wishlist/shared/utils/optional.dart';
 import 'package:wishlist/shared/utils/retry_providers_extension.dart';
 import 'package:wishlist/shared/widgets/dialogs/confirm_dialog.dart';
@@ -114,12 +115,12 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
       );
       _quantityInputController = TextEditingController(text: '1');
       _linkInputController =
-          TextEditingController(text: prefill?.linkUrl ?? '');
+          TextEditingController(text: cleanWishLink(prefill?.linkUrl ?? ''));
       _descriptionInputController =
           TextEditingController(text: prefill?.description ?? '');
       _isFavourite = false;
 
-      final prefillLink = prefill?.linkUrl?.trim() ?? '';
+      final prefillLink = _linkInputController.text;
       _previewUrl = prefillLink.isEmpty ? null : prefillLink;
       _linkFocusNode = FocusNode();
       _linkFocusNode!.addListener(_onLinkFocusChange);
@@ -141,12 +142,18 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   }
 
   /// Relance la prévisualisation sur le lien saisi (collage ou sortie du
-  /// champ). Réaffiche aussi l'image si l'utilisateur l'avait supprimée.
+  /// champ), après l'avoir nettoyé (cleanWishLink). Réaffiche aussi l'image
+  /// si l'utilisateur l'avait supprimée.
   void _refreshPreviewUrl() {
     if (!mounted || widget.isEditMode) {
       return;
     }
-    final url = _linkInputController.text.trim();
+    // Couvre aussi les liens collés depuis le menu du clavier, qui ne passent
+    // pas par le bouton coller.
+    final url = cleanWishLink(_linkInputController.text);
+    if (url != _linkInputController.text.trim()) {
+      _linkInputController.text = url;
+    }
     setState(() {
       _previewUrl = url.isEmpty ? null : url;
       _showPreviewImage = true;
@@ -204,13 +211,24 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   }
 
   Future<void> _onSubmit() async {
+    // Chaque enregistrement part avec un lien nettoyé, y compris en
+    // modification et pour un lien collé depuis le clavier sans quitter le
+    // champ.
+    final cleanedLink = cleanWishLink(_linkInputController.text);
+    if (cleanedLink != _linkInputController.text) {
+      _linkInputController.text = cleanedLink;
+    }
+
     // Activer la validation automatique après la première tentative
     _wishFormFieldsKey.currentState?.enableAutovalidation();
 
     if (!_formKey.currentState!.validate()) {
+      // Le message d'erreur du champ est masqué (AppTextField) : le snackbar
+      // nomme le champ fautif.
       showAppSnackBar(
         context,
-        context.l10n.wishNameError,
+        validateWishLink(cleanedLink, context.l10n) ??
+            context.l10n.wishNameError,
         type: SnackBarType.error,
       );
       return;
@@ -284,9 +302,9 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
       if (mounted) {
         context.pop();
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
       if (mounted) {
-        showGenericError(context, error: e);
+        showGenericError(context, error: e, stackTrace: stackTrace);
       }
     }
   }
@@ -340,9 +358,9 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
         );
         context.pop();
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
       if (mounted) {
-        showGenericError(context, error: e);
+        showGenericError(context, error: e, stackTrace: stackTrace);
       }
     }
   }
@@ -371,11 +389,14 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
               l10n.deleteWishSuccess,
               type: SnackBarType.success,
             );
+            // The `received-on` day of the list the wish was opened from is
+            // not carried here: it would have to go through the consult and
+            // edit routes
             WishlistRoute(wishlistId: widget.wishlistId).go(context);
           }
-        } catch (e) {
+        } catch (e, stackTrace) {
           if (context.mounted) {
-            showGenericError(context, error: e);
+            showGenericError(context, error: e, stackTrace: stackTrace);
           }
         }
       },

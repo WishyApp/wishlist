@@ -9,9 +9,9 @@ const EN = {
   navHow: "How it works",
   navUs: "Who we are",
   navDownload: "Download",
-  heroTitle: "Gifts, sorted<br /><em>among friends.</em><br />The surprise,<br />all yours.",
+  heroTitle: "Gifts, sorted<br /><em>between us.</em><br />The surprise,<br /><em>all yours.</em>",
   heroLede:
-    "Make your wishlists and share them. Your people split the gifts between themselves, no duplicates, and without telling you a thing.",
+    "Make your wishlists and share them. Your people split the gifts, no duplicates, and without telling you a thing.",
   step1: "Your wishes",
   step2: "Your people",
   step3: "The secret",
@@ -75,9 +75,10 @@ const EN = {
   finalTitle: "No more duplicates.",
   finalPromise: "Free · no ads · your data isn't sold",
   madeBy: "made by Raphaël & Tanguy",
-  legalLabel: "Legal links",
-  privacy: "Privacy (in French)",
-  terms: "Terms of use (in French)",
+  legalLabel: "Useful links",
+  privacy: "Privacy",
+  terms: "Terms of use",
+  support: "Help",
 };
 
 const STORE_LABELS = {
@@ -91,36 +92,14 @@ const remember = window.WISHY_LANG.remember;
 
 function applyLang(lang) {
   const isEn = lang === "en";
-  document.documentElement.lang = lang;
-
-  document.querySelectorAll("[data-i18n]").forEach((element) => {
-    const fr = remember(element, "fr", element.textContent);
-    const en = EN[element.dataset.i18n];
-    element.textContent = isEn && en ? en : fr;
-  });
-
-  // Textes avec balises (titres avec <em>) : chaînes écrites dans ce fichier.
-  document.querySelectorAll("[data-i18n-html]").forEach((element) => {
-    const fr = remember(element, "frHtml", element.innerHTML);
-    const en = EN[element.dataset.i18nHtml];
-    element.innerHTML = isEn && en ? en : fr;
-  });
-
-  document.querySelectorAll("[data-i18n-attr]").forEach((element) => {
-    const [attribute, key] = element.dataset.i18nAttr.split(":");
-    const fr = remember(element, "frAttr", element.getAttribute(attribute) || "");
-    element.setAttribute(attribute, isEn && EN[key] ? EN[key] : fr);
-  });
-
+  // Textes, attributs, liens data-href-en et data-lang-link, boutons de
+  // langue (lang.js).
+  window.WISHY_LANG.applyTexts(EN, lang);
   window.WISHY_LANG.applyImages(lang);
 
-  document.querySelectorAll("[data-lang-toggle]").forEach((button) => {
-    button.textContent = isEn ? "FR" : "EN";
-    button.setAttribute("aria-label", isEn ? "FR, passer en français" : "EN, switch to English");
-  });
-
   tightenPunctuation();
-  document.title = isEn ? "Wishy · Gifts, sorted between friends" : "Wishy · Les cadeaux, entre amis";
+  const frTitle = remember(document.documentElement, "frTitle", document.title);
+  document.title = isEn ? "Wishy · Gifts, sorted between us" : frTitle;
   renderStores(lang);
 }
 
@@ -209,7 +188,7 @@ function init() {
   document.querySelectorAll("[data-lang-toggle]").forEach((button) => {
     button.addEventListener("click", () => {
       lang = lang === "fr" ? "en" : "fr";
-      window.WISHY_LANG.store(lang);
+      window.WISHY_LANG.choose(lang);
       applyLang(lang);
     });
   });

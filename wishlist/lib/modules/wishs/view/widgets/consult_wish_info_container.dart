@@ -4,10 +4,13 @@ import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wishlist/l10n/l10n.dart';
+import 'package:wishlist/modules/completed_wishes/view/widgets/wishes_completed_snack_bar.dart';
 import 'package:wishlist/modules/wishs/view/widgets/consult_box_shadow.dart';
 import 'package:wishlist/modules/wishs/view/widgets/scrollable_content_with_indicator.dart';
 import 'package:wishlist/shared/infra/completed_wish_mutations_provider.dart';
+import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
+import 'package:wishlist/shared/infra/wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/wish_taken_by_user_service.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
@@ -17,8 +20,10 @@ import 'package:wishlist/shared/theme/widgets/buttons.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
 import 'package:wishlist/shared/utils/formatters.dart';
 import 'package:wishlist/shared/utils/link_utils.dart';
+import 'package:wishlist/shared/widgets/dialogs/completion_date_dialog.dart';
 import 'package:wishlist/shared/widgets/dialogs/confirm_dialog.dart';
 import 'package:wishlist/shared/widgets/dialogs/quantity_selection_dialog.dart';
+import 'package:wishlist/shared/widgets/optimistic_favourite.dart';
 
 class ConsultWishInfoContainer extends ConsumerWidget {
   const ConsultWishInfoContainer({
@@ -28,6 +33,7 @@ class ConsultWishInfoContainer extends ConsumerWidget {
     required this.ownerReceivedQuantity,
     this.isMyWishlist = false,
     this.showActions = true,
+    this.receivedOn,
   });
 
   final Wish wish;
@@ -35,11 +41,35 @@ class ConsultWishInfoContainer extends ConsumerWidget {
   final bool isMyWishlist;
   final bool showActions;
 
+  /// The party day the wishlist was opened for, proposed by default when
+  /// marking the wish received (today when null).
+  final DateTime? receivedOn;
+
   /// Quantité de ce wish déjà reçue par le propriétaire de la wishlist, ou
   /// null tant que ses réceptions ne sont pas connues : elle vaudrait 0 à
   /// tort, donc les actions qui en dépendent (offrir, modifier ma
   /// réservation, marquer comme reçu) sont masquées.
   final int? ownerReceivedQuantity;
+
+  /// Returns false when the change failed (the error is already shown), so
+  /// the heart can roll back its optimistic value.
+  Future<bool> _onFavouriteChanged(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool isFavourite,
+  }) async {
+    try {
+      await ref
+          .read(wishMutationsProvider.notifier)
+          .setFavourite(wish.id, isFavourite: isFavourite);
+      return true;
+    } catch (e, stackTrace) {
+      if (context.mounted) {
+        showGenericError(context, error: e, stackTrace: stackTrace);
+      }
+      return false;
+    }
+  }
 
   Future<void> _onOpenLinkTap(BuildContext context, Uri linkUri) async {
     var isLaunched = false;
@@ -113,9 +143,9 @@ class ConsultWishInfoContainer extends ConsumerWidget {
           type: SnackBarType.success,
         );
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
       if (context.mounted) {
-        showGenericError(context, error: e);
+        showGenericError(context, error: e, stackTrace: stackTrace);
       }
     }
   }
@@ -126,42 +156,66 @@ class ConsultWishInfoContainer extends ConsumerWidget {
     required int completedQuantity,
   }) async {
     final l10n = context.l10n;
+    final needsQuantity = wish.quantity > 1;
 
-    if (wish.quantity > 1) {
+    final completedAt = await showCompletionDateDialog(
+      context,
+      title: l10n.completionDateDialogTitle(1),
+      explanation: l10n.completionDateDialogExplanation(1),
+      initialValue: receivedOn,
+      confirmButtonLabel:
+          needsQuantity ? l10n.continueButton : l10n.completeButton,
+    );
+    if (completedAt == null || !context.mounted) {
+      return;
+    }
+
+    // Relue après le dialog : le wish a pu être complété ailleurs pendant
+    // qu'il était ouvert, et la quantité ne doit pas dépasser celle du wish.
+    // Les réceptions du propriétaire (moi) : celles que l'écran écoute
+    final currentUserId = ref.read(currentUserIdProvider);
+    final receipts = currentUserId == null
+        ? null
+        : ref
+            .read(completedWishesByUserRealtimeProvider(currentUserId))
+            .valueOrNull;
+    final alreadyCompletedQuantity = receipts == null
+        ? completedQuantity
+        : receipts.where((c) => c.wish.id == wish.id).firstOrNull?.quantity ??
+            0;
+    if (alreadyCompletedQuantity >= wish.quantity) {
+      return;
+    }
+
+    if (needsQuantity) {
       final confirmed = await showCompleteWishQuantityDialog(
         context,
         ref,
         wish: wish,
-        alreadyCompletedQuantity: completedQuantity,
+        alreadyCompletedQuantity: alreadyCompletedQuantity,
+        completedAt: completedAt,
       );
-      if (confirmed && context.mounted) {
-        context.pop();
-        showAppSnackBar(
-          context,
-          l10n.updateSuccess,
-          type: SnackBarType.success,
-        );
+      if (!confirmed || !context.mounted) {
+        return;
       }
-      return;
+    } else {
+      try {
+        await ref
+            .read(completedWishMutationsProvider.notifier)
+            .markAsCompleted(wish, completedAt: completedAt);
+      } catch (e, stackTrace) {
+        if (context.mounted) {
+          showGenericError(context, error: e, stackTrace: stackTrace);
+        }
+        return;
+      }
+      if (!context.mounted) {
+        return;
+      }
     }
 
-    try {
-      await ref.read(completedWishMutationsProvider.notifier).markAsCompleted(
-            wish,
-          );
-      if (context.mounted) {
-        context.pop();
-        showAppSnackBar(
-          context,
-          l10n.updateSuccess,
-          type: SnackBarType.success,
-        );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        showGenericError(context, error: e);
-      }
-    }
+    showWishesCompletedSnackBar(context, 1);
+    context.pop();
   }
 
   Future<void> _onCancelGiveItTap(BuildContext context, WidgetRef ref) async {
@@ -178,9 +232,9 @@ class ConsultWishInfoContainer extends ConsumerWidget {
           if (context.mounted) {
             context.pop();
           }
-        } catch (e) {
+        } catch (e, stackTrace) {
           if (context.mounted) {
-            showGenericError(context, error: e);
+            showGenericError(context, error: e, stackTrace: stackTrace);
           }
         }
       },
@@ -204,6 +258,10 @@ class ConsultWishInfoContainer extends ConsumerWidget {
     final isFullyCompleted = (receivedQuantity ?? 0) >= wish.quantity;
     final canMarkAsCompleted =
         isMyWishlist && areReceiptsKnown && !isFullyCompleted;
+
+    // Read-only screens (received wishes, friend details) pass
+    // showActions: false, so the heart stays a plain indicator there.
+    final canToggleFavourite = isMyWishlist && showActions;
 
     final hasQuantity = wish.quantity > 1;
     // La quantité déjà reçue par le propriétaire consomme d'abord les
@@ -294,16 +352,19 @@ class ConsultWishInfoContainer extends ConsumerWidget {
                       ),
                       iconSize: 32,
                     ),
-                  Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Icon(
-                      wish.isFavourite ? Icons.favorite : Icons.favorite_border,
-                      color: wish.isFavourite
-                          ? AppColors.favorite
-                          : AppColors.makara,
-                      size: 32,
+                  // The empty heart only makes sense where it can be tapped:
+                  // the owner toggles it, a friend only sees a favourite.
+                  if (wish.isFavourite || canToggleFavourite)
+                    _FavouriteHeart(
+                      isFavourite: wish.isFavourite,
+                      onChanged: canToggleFavourite
+                          ? ({required isFavourite}) => _onFavouriteChanged(
+                                context,
+                                ref,
+                                isFavourite: isFavourite,
+                              )
+                          : null,
                     ),
-                  ),
                 ],
               ),
               const Gap(4),
@@ -388,6 +449,48 @@ class ConsultWishInfoContainer extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _FavouriteHeart extends StatelessWidget {
+  const _FavouriteHeart({required this.isFavourite, this.onChanged});
+
+  final bool isFavourite;
+
+  /// Null where the heart is a plain indicator (a friend's wish).
+  final FavouriteChanged? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return OptimisticFavourite(
+      isFavourite: isFavourite,
+      onChanged: onChanged,
+      builder: (context, {required isFavourite, required onPressed}) {
+        final icon = Icon(
+          isFavourite ? Icons.favorite : Icons.favorite_border,
+          color: isFavourite ? AppColors.favorite : AppColors.makara,
+          size: 32,
+        );
+
+        if (onPressed == null) {
+          return Padding(padding: const EdgeInsets.all(8), child: icon);
+        }
+        // Same footprint as the indicator (32 + 2 * 8) so the title does not
+        // move. Standard density: a compact one (desktop, web) would shrink
+        // the padding.
+        return IconButton(
+          onPressed: onPressed,
+          icon: icon,
+          tooltip: isFavourite
+              ? context.l10n.removeFromFavourites
+              : context.l10n.addToFavourites,
+          iconSize: 32,
+          padding: const EdgeInsets.all(8),
+          constraints: const BoxConstraints(),
+          visualDensity: VisualDensity.standard,
+        );
+      },
     );
   }
 }

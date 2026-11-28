@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_stats_card.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/theme/colors.dart';
@@ -9,6 +10,7 @@ import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/pill.dart';
 import 'package:wishlist/shared/utils/formatters.dart';
 import 'package:wishlist/shared/widgets/avatar/stacked_avatars.dart';
+import 'package:wishlist/shared/widgets/optimistic_favourite.dart';
 import 'package:wishlist/shared/widgets/wish_image.dart';
 
 class WishCard extends ConsumerWidget {
@@ -16,7 +18,7 @@ class WishCard extends ConsumerWidget {
     super.key,
     required this.wish,
     required this.onTap,
-    required this.onFavoriteToggle,
+    this.onFavouriteChanged,
     required this.isMyWishlist,
     required this.cardType,
     this.subtitle,
@@ -24,6 +26,7 @@ class WishCard extends ConsumerWidget {
     this.onLongPress,
     this.isSelected = false,
     this.showAvatars = true,
+    this.showReceivedBadge = false,
   });
 
   static const double _cardPadding = 12;
@@ -31,7 +34,10 @@ class WishCard extends ConsumerWidget {
 
   final Wish wish;
   final void Function() onTap;
-  final void Function() onFavoriteToggle;
+
+  /// Lets the owner toggle the favourite from the heart. Without it the
+  /// heart is a plain indicator.
+  final FavouriteChanged? onFavouriteChanged;
   final bool isMyWishlist;
   final WishlistStatsCardType cardType;
   final String? subtitle;
@@ -39,6 +45,9 @@ class WishCard extends ConsumerWidget {
   final VoidCallback? onLongPress;
   final bool isSelected;
   final bool showAvatars;
+
+  /// Marks the wish as received by its owner
+  final bool showReceivedBadge;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -98,6 +107,7 @@ class WishCard extends ConsumerWidget {
                     iconUrl: wish.iconUrl,
                     quantityToDisplay: quantityToDisplay,
                     primaryColor: primaryColor,
+                    showReceivedBadge: showReceivedBadge,
                   ),
                   const Gap(16),
                   Expanded(
@@ -133,9 +143,11 @@ class WishCard extends ConsumerWidget {
                 top: 4,
                 right: 4,
                 child: _FavoriteIconButton(
+                  // The list reorders on a favourite change: the optimistic
+                  // value must stay with its wish.
+                  key: ValueKey(wish.id),
                   isFavourite: wish.isFavourite,
-                  isMyWishlist: isMyWishlist,
-                  onTap: onFavoriteToggle,
+                  onChanged: isMyWishlist ? onFavouriteChanged : null,
                 ),
               ),
           ],
@@ -160,11 +172,13 @@ class _WishImageWithQuantity extends StatelessWidget {
     required this.iconUrl,
     required this.quantityToDisplay,
     required this.primaryColor,
+    required this.showReceivedBadge,
   });
 
   final String? iconUrl;
   final int quantityToDisplay;
   final Color primaryColor;
+  final bool showReceivedBadge;
 
   @override
   Widget build(BuildContext context) {
@@ -174,6 +188,21 @@ class _WishImageWithQuantity extends StatelessWidget {
         WishImage(
           iconUrl: iconUrl,
         ),
+        if (showReceivedBadge)
+          Positioned(
+            top: -4,
+            right: -4,
+            child: Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                color: AppColors.green,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.background, width: 2),
+              ),
+              child: const Icon(Icons.check, color: Colors.white, size: 14),
+            ),
+          ),
         if (quantityToDisplay > 1)
           Positioned(
             bottom: -4,
@@ -360,32 +389,45 @@ class _WishPriceOnly extends StatelessWidget {
 /// Widget affichant l'icône de favori
 class _FavoriteIconButton extends StatelessWidget {
   const _FavoriteIconButton({
+    super.key,
     required this.isFavourite,
-    required this.isMyWishlist,
-    required this.onTap,
+    required this.onChanged,
   });
 
   final bool isFavourite;
-  final bool isMyWishlist;
-  final VoidCallback onTap;
+  final FavouriteChanged? onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      shape: const CircleBorder(),
-      clipBehavior: Clip.hardEdge,
-      child: InkWell(
-        onTap: isMyWishlist ? onTap : null,
-        customBorder: const CircleBorder(),
-        child: Container(
-          width: 32,
-          height: 32,
-          alignment: Alignment.center,
-          child: Icon(
-            isFavourite ? Icons.favorite : Icons.favorite_border,
-            color: isFavourite ? AppColors.favorite : AppColors.makara,
-            size: 20,
+    return OptimisticFavourite(
+      isFavourite: isFavourite,
+      onChanged: onChanged,
+      builder: (context, {required isFavourite, required onPressed}) =>
+          Semantics(
+        // Same labels as the detail heart. No tooltip: a long press on the
+        // card enters selection mode.
+        label: onPressed == null
+            ? null
+            : isFavourite
+                ? context.l10n.removeFromFavourites
+                : context.l10n.addToFavourites,
+        child: Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.hardEdge,
+          child: InkWell(
+            onTap: onPressed,
+            customBorder: const CircleBorder(),
+            child: Container(
+              width: 32,
+              height: 32,
+              alignment: Alignment.center,
+              child: Icon(
+                isFavourite ? Icons.favorite : Icons.favorite_border,
+                color: isFavourite ? AppColors.favorite : AppColors.makara,
+                size: 20,
+              ),
+            ),
           ),
         ),
       ),

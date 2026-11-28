@@ -17,6 +17,16 @@ on:
         description: 'Publier sur Google Play / TestFlight'
         type: boolean
         default: false
+      # Valider un correctif propre à une plateforme sans payer le build de
+      # l'autre (le runner macOS compte x10 sur un repo privé).
+      platform:
+        description: 'Plateforme(s) à builder'
+        type: choice
+        options:
+          - all
+          - android
+          - ios
+        default: all
 
 # Un seul déploiement à la fois, tous tags confondus : deux releases ne
 # doivent ni se doubler sur les stores ni migrer la prod en même temps. On ne
@@ -144,6 +154,7 @@ jobs:
   build-android:
     name: Build & Deploy Android
     needs: migrate-database
+    if: inputs.platform != 'ios'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -152,6 +163,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      # Pinned: ubuntu-latest moved its default JDK to 25, which Gradle 8.11
+      # cannot read ("Unsupported class file major version 69").
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -188,26 +207,33 @@ jobs:
           EOF
 
       - name: Create .env.prod
+        # GOOGLE_WEB_CLIENT_ID is a repository variable, not a secret: the
+        # client ID ships in the app anyway. The iOS client is in Info.plist.
         run: |
           cat > env/.env.prod << EOF
           SUPABASE_URL=${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
           SENTRY_DSN=${{ secrets.SENTRY_DSN }}
+          GOOGLE_WEB_CLIENT_ID=${{ vars.GOOGLE_WEB_CLIENT_ID }}
           EOF
 
       - name: Build App Bundle
         run: flutter build appbundle --release --dart-define=APP_ENV=prod
 
+      # Kept one day only, as a fallback if the store upload fails: the free
+      # plan caps artifact storage at 500 MB, and the stores keep the builds.
       - name: Upload App Bundle artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-release-aab
           path: wishlist/build/app/outputs/bundle/release/app-release.aab
-          retention-days: 7
+          retention-days: 1
           if-no-files-found: error
 
       - name: Upload to Google Play (Internal Testing)
+        id: play-upload
         if: github.event_name == 'push' || inputs.publish
+        continue-on-error: true
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
@@ -216,12 +242,33 @@ jobs:
           track: internal
           status: completed
 
+      # When the app is rejected or has changes pending review, Play refuses an
+      # edit that is sent for review automatically ("Changes cannot be sent for
+      # review automatically"). Retry once without sending it: the build lands
+      # on the internal track and the review is sent from Play Console
+      # (Publishing overview). Any other upload error fails here too.
+      - name: Upload to Google Play (Internal Testing, review sent manually)
+        if: steps.play-upload.outcome == 'failure'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.raphtang.wishy
+          releaseFiles: wishlist/build/app/outputs/bundle/release/app-release.aab
+          track: internal
+          status: completed
+          changesNotSentForReview: true
+
+      - name: Remind to send the Play review manually
+        if: steps.play-upload.outcome == 'failure'
+        run: echo "::warning::First Play upload failed (see the error above), build uploaded to the internal track without sending it for review. Send the changes for review from Play Console > Publishing overview."
+
   # ============================================================================
   # iOS - Build et deploy sur TestFlight
   # ============================================================================
   build-ios:
     name: Build & Deploy iOS
     needs: migrate-database
+    if: inputs.platform != 'android'
     runs-on: macos-26
     timeout-minutes: 60
     defaults:
@@ -250,11 +297,14 @@ jobs:
         run: dart run build_runner build --delete-conflicting-outputs
 
       - name: Create .env.prod
+        # GOOGLE_WEB_CLIENT_ID is a repository variable, not a secret: the
+        # client ID ships in the app anyway. The iOS client is in Info.plist.
         run: |
           cat > env/.env.prod << EOF
           SUPABASE_URL=${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
           SENTRY_DSN=${{ secrets.SENTRY_DSN }}
+          GOOGLE_WEB_CLIENT_ID=${{ vars.GOOGLE_WEB_CLIENT_ID }}
           EOF
 
       - name: Install Apple Certificate
@@ -327,7 +377,7 @@ jobs:
         with:
           name: app-release-ipa
           path: wishlist/${{ env.IPA_PATH }}
-          retention-days: 7
+          retention-days: 1
           if-no-files-found: error
 
       - name: Upload to TestFlight

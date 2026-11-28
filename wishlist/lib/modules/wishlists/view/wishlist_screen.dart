@@ -5,24 +5,26 @@ import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:wishlist/app/config/deeplink_config.dart';
 import 'package:wishlist/l10n/l10n.dart';
+import 'package:wishlist/modules/completed_wishes/view/widgets/wishes_completed_snack_bar.dart';
 import 'package:wishlist/modules/wishlists/infra/wishlist_screen_data_realtime_provider.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/move_wishes_dialog.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_app_bar.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_floating_actions.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_screen_body.dart';
-import 'package:wishlist/modules/wishlists/view/widgets/wishlist_settings_bottom_sheet.dart';
 import 'package:wishlist/modules/wishlists/view/wishlist_screen_notifier.dart';
 import 'package:wishlist/shared/infra/completed_wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_streams_providers.dart';
+import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/utils/get_wishlist_theme.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
 import 'package:wishlist/shared/utils/retry_providers_extension.dart';
+import 'package:wishlist/shared/widgets/dialogs/completion_date_dialog.dart';
 import 'package:wishlist/shared/widgets/dialogs/confirm_dialog.dart';
 import 'package:wishlist/shared/widgets/dialogs/quantity_selection_dialog.dart';
 import 'package:wishlist/shared/widgets/error_page_with_back.dart';
@@ -31,9 +33,14 @@ class WishlistScreen extends ConsumerWidget {
   const WishlistScreen({
     super.key,
     required this.wishlistId,
+    this.receivedOn,
   });
 
   final int wishlistId;
+
+  /// The party day the list was opened for (after-party card): proposed by
+  /// default as received date.
+  final DateTime? receivedOn;
 
   Future<void> _deleteSelectedWishs(
     BuildContext context,
@@ -45,6 +52,10 @@ class WishlistScreen extends ConsumerWidget {
         .read(wishlistScreenNotifierProvider(wishlistId))
         .selectedWishIds
         .length;
+    // La sélection a pu se vider entre-temps (wishs supprimés ailleurs)
+    if (count == 0) {
+      return;
+    }
     final l10n = context.l10n;
 
     final explanation = count == 1
@@ -57,11 +68,15 @@ class WishlistScreen extends ConsumerWidget {
       explanation: explanation,
       onConfirm: () async {
         try {
-          await notifier.deleteSelectedWishs();
-          if (context.mounted) {
+          // La sélection a pu changer pendant la confirmation (wishs
+          // supprimés ailleurs) : le message compte les wishs traités
+          final deleted = await notifier.deleteSelectedWishs();
+          if (deleted > 0 && context.mounted) {
             showAppSnackBar(
               context,
-              count == 1 ? l10n.deleteWishSuccess : l10n.wishesDeleted(count),
+              deleted == 1
+                  ? l10n.deleteWishSuccess
+                  : l10n.wishesDeleted(deleted),
               type: SnackBarType.success,
             );
           }
@@ -84,6 +99,10 @@ class WishlistScreen extends ConsumerWidget {
         .read(wishlistScreenNotifierProvider(wishlistId))
         .selectedWishIds
         .length;
+    // La sélection a pu se vider entre-temps (wishs supprimés ailleurs)
+    if (count == 0) {
+      return;
+    }
     final l10n = context.l10n;
 
     await showMoveWishesDialog(
@@ -92,11 +111,12 @@ class WishlistScreen extends ConsumerWidget {
       wishCount: count,
       onConfirm: (targetWishlistId) async {
         try {
-          await notifier.moveSelectedWishs(targetWishlistId);
-          if (context.mounted) {
+          // Comme pour la suppression : les wishs traités, pas ceux annoncés
+          final moved = await notifier.moveSelectedWishs(targetWishlistId);
+          if (moved > 0 && context.mounted) {
             showAppSnackBar(
               context,
-              l10n.wishesMoved(count),
+              l10n.wishesMoved(moved),
               type: SnackBarType.success,
             );
           }
@@ -115,82 +135,104 @@ class WishlistScreen extends ConsumerWidget {
   ) async {
     final notifier =
         ref.read(wishlistScreenNotifierProvider(wishlistId).notifier);
-    final selectedIds =
-        ref.read(wishlistScreenNotifierProvider(wishlistId)).selectedWishIds;
-    final wishs = ref
+    // Lu avant et après le dialog de la date : les wishs ont pu changer
+    // pendant qu'il était ouvert
+    IList<Wish> readWishs() =>
+        ref
             .read(wishlistScreenDataRealtimeProvider(wishlistId))
             .valueOrNull
             ?.wishs ??
         const IListConst([]);
-    final completedWishs =
-        ref.read(completedWishesRealtimeProvider).valueOrNull;
+    final selectedIds =
+        ref.read(wishlistScreenNotifierProvider(wishlistId)).selectedWishIds;
+    final selectedWishs =
+        readWishs().where((w) => selectedIds.contains(w.id)).toList();
+    // La sélection a pu se vider entre-temps (wishs supprimés ailleurs)
+    if (selectedWishs.isEmpty) {
+      return;
+    }
+    final l10n = context.l10n;
 
-    var anyCompleted = false;
-    for (final wishId in selectedIds) {
-      if (!context.mounted) {
-        break;
-      }
-      final matching = wishs.where((w) => w.id == wishId);
-      if (matching.isEmpty) {
-        continue;
-      }
-      final wish = matching.first;
+    // Un seul jour pour toute la sélection, demandé avant les quantités
+    final count = selectedWishs.length;
+    final completedAt = await showCompletionDateDialog(
+      context,
+      title: l10n.completionDateDialogTitle(count),
+      explanation: l10n.completionDateDialogExplanation(count),
+      wishName: count == 1 ? selectedWishs.single.name : null,
+      initialValue: receivedOn,
+      confirmButtonLabel: selectedWishs.any((w) => w.quantity > 1)
+          ? l10n.continueButton
+          : l10n.completeButton,
+    );
+    if (completedAt == null || !context.mounted) {
+      return;
+    }
 
-      final completedEntry =
-          completedWishs?.where((c) => c.wish.id == wish.id).firstOrNull;
-      final alreadyCompletedQuantity = completedEntry?.quantity ?? 0;
+    final wishs = readWishs();
+    // Mes réceptions : celles que l'écran écoute (la wishlist est à moi), lues
+    // après le dialog comme les wishs
+    final currentUserId = ref.read(currentUserIdProvider);
+    final completedWishs = currentUserId == null
+        ? null
+        : ref
+            .read(completedWishesByUserRealtimeProvider(currentUserId))
+            .valueOrNull;
 
-      if (wish.quantity > 1) {
-        final confirmed = await showCompleteWishQuantityDialog(
-          context,
-          ref,
-          wish: wish,
-          alreadyCompletedQuantity: alreadyCompletedQuantity,
-        );
-        if (confirmed) {
-          anyCompleted = true;
+    var completedCount = 0;
+    // Chaque wish reçu quitte la liste pendant la boucle : runOnSelection
+    // garde le mode sélection ouvert jusqu'à la fin
+    await notifier.runOnSelection((selectedIds) async {
+      for (final wishId in selectedIds) {
+        if (!context.mounted) {
+          break;
         }
-      } else {
-        try {
-          await ref
-              .read(completedWishMutationsProvider.notifier)
-              .markAsCompleted(wish);
-          anyCompleted = true;
-        } catch (e) {
-          if (context.mounted) {
-            showGenericError(context, error: e);
+        final matching = wishs.where((w) => w.id == wishId);
+        if (matching.isEmpty) {
+          continue;
+        }
+        final wish = matching.first;
+
+        final completedEntry =
+            completedWishs?.where((c) => c.wish.id == wish.id).firstOrNull;
+        final alreadyCompletedQuantity = completedEntry?.quantity ?? 0;
+
+        if (wish.quantity > 1) {
+          final confirmed = await showCompleteWishQuantityDialog(
+            context,
+            ref,
+            wish: wish,
+            alreadyCompletedQuantity: alreadyCompletedQuantity,
+            completedAt: completedAt,
+          );
+          if (confirmed) {
+            completedCount++;
+          }
+        } else {
+          try {
+            await ref
+                .read(completedWishMutationsProvider.notifier)
+                .markAsCompleted(wish, completedAt: completedAt);
+            completedCount++;
+          } catch (e) {
+            if (context.mounted) {
+              showGenericError(context, error: e);
+            }
           }
         }
       }
-    }
+    });
 
-    notifier.exitSelectionMode();
-    if (anyCompleted && context.mounted) {
-      showAppSnackBar(
-        context,
-        context.l10n.updateSuccess,
-        type: SnackBarType.success,
-      );
+    if (completedCount > 0 && context.mounted) {
+      showWishesCompletedSnackBar(context, completedCount);
     }
   }
 
-  Future<void> _shareWishlist(
-    BuildContext context,
-    Wishlist wishlist,
-  ) async {
+  ShareParams _wishlistShareParams(Wishlist wishlist) {
     final shareLink =
         DeeplinkConfig.buildWishlistShareUri(wishlistId: wishlist.id)
             .toString();
-
-    try {
-      await SharePlus.instance.share(
-        ShareParams(text: '${wishlist.name}\n$shareLink'),
-      );
-    } catch (e) {
-      if (context.mounted) {
-        showGenericError(context, error: e);
-      }
-    }
+    return ShareParams(text: '${wishlist.name}\n$shareLink');
   }
 
   void _onWishlistDeleted(BuildContext context) {
@@ -235,12 +277,13 @@ class WishlistScreen extends ConsumerWidget {
       }
     });
 
-    // Seul le mode sélection est utilisé ici : la recherche, le tri et la
-    // sélection sont watchés par le body et les actions flottantes, sinon tout
-    // l'écran se reconstruirait à chaque frappe
-    final isSelectionMode = ref.watch(
-      wishlistScreenNotifierProvider(wishlistId)
-          .select((state) => state.isSelectionMode),
+    // Seuls le mode sélection et l'action en cours sont utilisés ici : la
+    // recherche, le tri et la sélection sont watchés par le body et les
+    // actions flottantes, sinon tout l'écran se reconstruirait à chaque frappe
+    final (isSelectionMode, isSelectionActionRunning) = ref.watch(
+      wishlistScreenNotifierProvider(wishlistId).select(
+        (state) => (state.isSelectionMode, state.isSelectionActionRunning),
+      ),
     );
     final notifier =
         ref.read(wishlistScreenNotifierProvider(wishlistId).notifier);
@@ -283,7 +326,9 @@ class WishlistScreen extends ConsumerWidget {
               return PopScope(
                 canPop: !isSelectionMode,
                 onPopInvokedWithResult: (didPop, result) {
-                  if (!didPop && isSelectionMode) {
+                  // Le retour fait comme la croix, inerte pendant une action
+                  // sur la sélection : il attend la fin de l'action
+                  if (!didPop && isSelectionMode && !isSelectionActionRunning) {
                     notifier.exitSelectionMode();
                   }
                 },
@@ -294,14 +339,11 @@ class WishlistScreen extends ConsumerWidget {
                     wishlistTheme: wishlistTheme,
                     isMyWishlist: isMyWishlist,
                     canShareWishlist: canShareWishlist,
-                    onShare: () => _shareWishlist(
-                      context,
-                      wishlist,
-                    ),
-                    onSettings: () => showWishlistSettingsBottomSheet(
-                      context,
-                      wishlist,
-                    ),
+                    shareParams: () => _wishlistShareParams(wishlist),
+                    onShareError: (e) => showGenericError(context, error: e),
+                    onSettings: () => WishlistSettingsRoute(
+                      wishlistId: wishlist.id,
+                    ).push(context),
                   ),
                   body: SafeArea(
                     // Le bas est géré par les enfants pour que le fond gris
@@ -313,11 +355,11 @@ class WishlistScreen extends ConsumerWidget {
                           wishlistId: wishlistId,
                           wishlistScreenData: data,
                           isMyWishlist: isMyWishlist,
+                          receivedOn: receivedOn,
                         ),
                         if (isMyWishlist)
                           WishlistFloatingActions(
                             wishlistId: wishlistId,
-                            wishlistTheme: wishlistTheme,
                             onAdd: () => CreateWishRoute(
                               wishlistId: wishlist.id,
                             ).push(context),

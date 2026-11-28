@@ -52,10 +52,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get haveAccount => 'Already have an account ?\nSign in !';
 
   @override
+  String get socialSignInSeparator => 'or';
+
+  @override
+  String get continueWithGoogle => 'Continue with Google';
+
+  @override
+  String get continueWithApple => 'Continue with Apple';
+
+  @override
+  String get googleSignInSafariUnavailable =>
+      'Google sign-in needs Safari. Use your email or Apple.';
+
+  @override
+  String get googleSignInNoAccount =>
+      'Google sign-in failed. Add a Google account to the phone, or use your email.';
+
+  @override
   String get invalidLoginCredentials => 'Invalid login credentials';
 
   @override
   String get userAlreadyRegistered => 'This email is already registered';
+
+  @override
+  String get emailNotConfirmed =>
+      'Your email isn\'t confirmed yet. Open the link we emailed you, then sign in again.';
 
   @override
   String get genericError => 'An error occurred, please try again!';
@@ -141,6 +162,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get savePseudo => 'Save';
 
   @override
+  String get pseudoStepTitle => 'Pick your pseudo';
+
+  @override
+  String get pseudoStepExplanation =>
+      'It\'s the name your friends will see in Wishy.';
+
+  @override
+  String get pseudoStepSignOut => 'Sign out';
+
+  @override
   String get bookedWishesScreenTitle => 'Bookings';
 
   @override
@@ -149,17 +180,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get bookedWishesEmptyCallToAction =>
       'Explore your friends\' wishlists';
-
-  @override
-  String bookedWishCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count bookings',
-      one: '1 booking',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get settingsScreenTitle => 'Settings';
@@ -182,9 +202,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsScreenPasswordModify => 'Change my password';
-
-  @override
-  String get settingsScreenPseudoModify => 'Change my pseudo';
 
   @override
   String get changePasswordScreenTitle => 'Password';
@@ -230,6 +247,73 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get changePseudoSuccess => 'Pseudo changed successfully!';
+
+  @override
+  String get editProfileScreenTitle => 'Edit profile';
+
+  @override
+  String get editProfilePseudo => 'Pseudo';
+
+  @override
+  String get editProfileBirthday => 'Birthday';
+
+  @override
+  String get editProfileBirthdayNotSet => 'Not set';
+
+  @override
+  String get editProfilePrivacy =>
+      'Only your friends see your birthday. Your pseudo and photo are visible to everyone.';
+
+  @override
+  String get changeBirthdayScreenTitle => 'Birthday';
+
+  @override
+  String get changeBirthdayExplanation => 'Only your friends will see it.';
+
+  @override
+  String get changeBirthdayConfirm => 'Save';
+
+  @override
+  String get changeBirthdayRemove => 'Remove my birthday';
+
+  @override
+  String get changeBirthdaySuccess => 'Birthday saved!';
+
+  @override
+  String get changeBirthdayRemoved => 'Birthday removed!';
+
+  @override
+  String get birthdayStepTitle => 'When is your birthday?';
+
+  @override
+  String get birthdayStepExplanation => 'Only your friends will see it.';
+
+  @override
+  String get birthdayStepLater => 'Later';
+
+  @override
+  String friendBirthdayBadge(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'in $days d',
+      one: 'tomorrow',
+      zero: 'today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String friendBirthdayWithCountdown(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'in $days days',
+      one: 'tomorrow',
+      zero: 'today!',
+    );
+    return '$date · $_temp0';
+  }
 
   @override
   String get changePasswordSuccess => 'Password changed successfully!';
@@ -427,7 +511,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get linkNotValid => 'The link is not valid!';
 
   @override
+  String get wishLinkTooLong => 'The link is too long (2048 characters max).';
+
+  @override
   String get iWantToGiveIt => 'I want to give it';
+
+  @override
+  String get addToFavourites => 'Add to favourites';
+
+  @override
+  String get removeFromFavourites => 'Remove from favourites';
 
   @override
   String get cancelBooking => 'Cancel my booking';
@@ -439,6 +532,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modifyCompletedQuantity => 'Modify completed quantity';
 
   @override
+  String get completedWishOptions => 'Wish options';
+
+  @override
+  String get modifyCompletionDate => 'Change the completion date';
+
+  @override
   String get cancelBookingDialogTitle => 'Cancel booking';
 
   @override
@@ -447,30 +546,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noDescription => 'No description';
-
-  @override
-  String get wishlistVisibility => 'Wishlist visibility';
-
-  @override
-  String get private => 'Private';
-
-  @override
-  String get public => 'Public';
-
-  @override
-  String get seeTakenWishs => 'See taken wishes';
-
-  @override
-  String get yes => 'Yes';
-
-  @override
-  String get no => 'No';
-
-  @override
-  String get wishlistSharedWith => 'Wishlist shared with';
-
-  @override
-  String get addCollaborator => 'Add a collaborator';
 
   @override
   String get save => 'Save';
@@ -497,9 +572,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wishUnavailable => 'This wish is no longer available';
-
-  @override
-  String get wishlistColor => 'Wishlist color';
 
   @override
   String get sortWishs => 'Sort wishes';
@@ -668,6 +740,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'The reset link has expired. Please request a new one.';
 
   @override
+  String get settingsSignedInAs => 'Signed in as';
+
+  @override
   String get settingsGeneral => 'General';
 
   @override
@@ -680,10 +755,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsPrivacyPolicy => 'Privacy policy';
 
   @override
-  String get comingSoonTitle => 'Coming Soon';
+  String get settingsPrivacy => 'Privacy';
 
   @override
-  String get comingSoonMessage => 'This feature is coming soon!';
+  String get settingsCrashReports => 'Send crash reports';
+
+  @override
+  String get settingsCrashReportsDescription =>
+      'When the app crashes or hits an error, technical details are sent to us so we can fix the problem.';
 
   @override
   String get completedWishesScreenTitle => 'Completed wishes';
@@ -696,9 +775,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unmarkWishAsCompleted => 'Remove from completed';
-
-  @override
-  String get settingsCompletedWishes => 'My completed wishes';
 
   @override
   String get unmarkWishConfirmTitle => 'Remove from completed';
@@ -719,10 +795,695 @@ class AppLocalizationsEn extends AppLocalizations {
   String get friendCompletedWishesTitle => 'Completed wishes';
 
   @override
-  String get completeSelectedWishes => 'Complete';
+  String get seeAllCompletedWishes => 'See all';
 
   @override
-  String completedWishFromWishlist(String wishlistName) {
-    return 'Wishlist: $wishlistName';
+  String completionDateDialogTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'When did you receive them?',
+      one: 'When did you receive it?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String completionDateDialogExplanation(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Select the date these $count wishes were given to you.',
+      one: 'Select the date this wish was given to you.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get completeButton => 'Complete';
+
+  @override
+  String get continueButton => 'Continue';
+
+  @override
+  String wishesCompletedSnackBar(int count) {
+    return 'Added to your completed wishes!';
+  }
+
+  @override
+  String get snackBarSeeAction => 'See';
+
+  @override
+  String get relativeDateToday => 'Today';
+
+  @override
+  String get relativeDateYesterday => 'Yesterday';
+
+  @override
+  String relativeDateDaysAgo(int count) {
+    return '$count days ago';
+  }
+
+  @override
+  String relativeDateWeeksAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weeks ago',
+      one: '1 week ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bookedWishesTabToGive => 'To give';
+
+  @override
+  String get bookedWishesTabGiven => 'Given';
+
+  @override
+  String bookedWishesToGiveCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count to give',
+      one: '1 to give',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bookedWishesGivenCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count given',
+      one: '1 given',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bookedWishesNothingToGive =>
+      'Nothing left to give: everything was received';
+
+  @override
+  String get bookedWishesNothingGiven =>
+      'Booked wishes your friends received will show up here';
+
+  @override
+  String bookedWishReceivedOn(String date) {
+    return 'Received on $date';
+  }
+
+  @override
+  String wishlistSelectionCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'selected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String wishlistSelectionCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get wishlistSelectAll => 'Select all';
+
+  @override
+  String get wishlistExitSelection => 'Exit selection';
+
+  @override
+  String get wishlistSelectionComplete => 'Complete';
+
+  @override
+  String get wishlistSelectionMove => 'Move';
+
+  @override
+  String get wishlistSelectionDelete => 'Delete';
+
+  @override
+  String get wishlistSettingsTitle => 'Settings';
+
+  @override
+  String get wishlistNameLabel => 'Wishlist name';
+
+  @override
+  String get wishlistNameRequired => 'Give your wishlist a name';
+
+  @override
+  String get wishlistColorLabel => 'Color';
+
+  @override
+  String get colorBlue => 'Blue';
+
+  @override
+  String get colorPurple => 'Purple';
+
+  @override
+  String get colorYellow => 'Yellow';
+
+  @override
+  String get colorGreen => 'Green';
+
+  @override
+  String get publicWishlistLabel => 'Public wishlist';
+
+  @override
+  String get wishlistPublicDescription =>
+      'Your loved ones can see it and you can share it with a link.';
+
+  @override
+  String get wishlistPrivateDescription =>
+      'Only you can see it. Sharing with a link is turned off.';
+
+  @override
+  String get seeBookedWishesLabel => 'See what is booked';
+
+  @override
+  String get seeBookedWishesOnDescription =>
+      'You can see which wishes have been booked. Goodbye surprise!';
+
+  @override
+  String get seeBookedWishesOffDescription =>
+      'You don\'t know what has been booked: the surprise stays whole.';
+
+  @override
+  String get deleteButton => 'Delete';
+
+  @override
+  String get unsavedChangesTitle => 'Leave without saving?';
+
+  @override
+  String get unsavedChangesMessage => 'Your changes will be lost.';
+
+  @override
+  String get unsavedChangesLeave => 'Leave without saving';
+
+  @override
+  String get unsavedChangesKeepEditing => 'Keep editing';
+
+  @override
+  String get wishlistSettingsOwnerOnly =>
+      'Only the owner of this wishlist can change its settings';
+
+  @override
+  String get homeMyWishlists => 'My wishlists';
+
+  @override
+  String get homeNoWishlist => 'No wishlist yet';
+
+  @override
+  String homeReceivedWishes(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wishes received',
+      one: '1 wish received',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeCardHide => 'Hide';
+
+  @override
+  String get homeCardLater => 'Later';
+
+  @override
+  String get homeCardHidden => 'Card hidden';
+
+  @override
+  String homeCardPostponed(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Postponed for $days days',
+      one: 'Postponed to tomorrow',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeCardFriendBirthdayTodayOverline => 'It\'s today!';
+
+  @override
+  String homeCardFriendBirthdayTodayTitle(String pseudo) {
+    return 'Happy birthday to $pseudo';
+  }
+
+  @override
+  String get homeCardSeeTheirList => 'See their list';
+
+  @override
+  String homeCardFriendBirthdaySoonTitle(String pseudo) {
+    return '$pseudo\'s birthday';
+  }
+
+  @override
+  String get homeCardSeeTheirWishlists => 'See their wishlists';
+
+  @override
+  String homeCardAfterPartyBirthdayOverline(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Your birthday was $days days ago',
+      one: 'Your birthday was yesterday',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homeCardAfterPartyChristmasOverline(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Christmas was $days days ago',
+      one: 'Christmas was yesterday',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeCardAfterPartyChristmasTitle => 'Did Santa come by?';
+
+  @override
+  String get homeCardAfterPartyBirthdayTitle => 'Were you spoiled?';
+
+  @override
+  String get homeCardAfterPartyAction => 'Tick what I received';
+
+  @override
+  String get homeCardAfterPartyNoList =>
+      'Open the right list below to tick what you received.';
+
+  @override
+  String homeCardBookedReminderBirthdayOverline(String pseudo, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'in $days days',
+      one: 'tomorrow',
+      zero: 'today',
+    );
+    return 'Reminder · $pseudo\'s birthday is $_temp0';
+  }
+
+  @override
+  String homeCardBookedReminderChristmasOverline(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Christmas is in $days days',
+      one: 'Christmas is tomorrow',
+      zero: 'it\'s Christmas today',
+    );
+    return 'Reminder · $_temp0';
+  }
+
+  @override
+  String homeCardBookedReminderTitle(String wish) {
+    return 'You booked $wish';
+  }
+
+  @override
+  String get homeCardSeeTheWish => 'See the wish';
+
+  @override
+  String homeCardRemovedOverline(String pseudo) {
+    return 'A change at $pseudo\'s';
+  }
+
+  @override
+  String get homeCardRemovedOverlineNoPseudo => 'A change in a wishlist';
+
+  @override
+  String homeCardRemovedTitle(String pseudo, String wish) {
+    return '$pseudo removed $wish, which you had booked';
+  }
+
+  @override
+  String get homeCardRemovedTitleNoPseudo =>
+      'A wish you had booked was removed';
+
+  @override
+  String get homeCardRemovedBody =>
+      'If you already bought it, you can still give it. If not, their list has other ideas.';
+
+  @override
+  String get homeCardRemovedBodyNoList =>
+      'If you already bought it, you can still give it.';
+
+  @override
+  String homeCardAcceptedTitle(String pseudo) {
+    return '$pseudo accepted your request';
+  }
+
+  @override
+  String homeCardChristmasOverline(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Christmas is in $days days',
+      one: 'Christmas is tomorrow',
+      zero: 'The big day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homeCardChristmasListTitle(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Your list \"$name\" has $count wishes',
+      one: 'Your list \"$name\" has 1 wish',
+      zero: 'Your list \"$name\" is empty',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homeCardChristmasListTitleNoCount(String name) {
+    return 'Your list \"$name\"';
+  }
+
+  @override
+  String get homeCardChristmasListAction => 'Complete it';
+
+  @override
+  String get homeCardChristmasNoListTitle => 'Christmas is coming';
+
+  @override
+  String get homeCardChristmasNoListAction => 'Create my Christmas list';
+
+  @override
+  String get homeCardChristmasDayTitle => 'Did Santa read your list?';
+
+  @override
+  String get homeCardChristmasDayAction => 'See my list';
+
+  @override
+  String homeCardOnboardingStep(int step, int total) {
+    return 'Step $step of $total';
+  }
+
+  @override
+  String get homeCardOnboardingWishlistTitle => 'Create your first wishlist';
+
+  @override
+  String get homeCardOnboardingWishlistAction => 'Create a wishlist';
+
+  @override
+  String get homeCardOnboardingFriendTitle => 'Add a friend';
+
+  @override
+  String get homeCardOnboardingFriendAction => 'Add a friend';
+
+  @override
+  String get homeCardOnboardingBirthdayTitle => 'Add your birthday';
+
+  @override
+  String get homeCardOnboardingBirthdayAction => 'Add';
+
+  @override
+  String get homeCardOnboardingPhotoTitle => 'Add a photo';
+
+  @override
+  String get homeCardOnboardingPhotoAction => 'Choose a photo';
+
+  @override
+  String homeCardStaleOverline(int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: '$months months',
+      one: '1 month',
+    );
+    return 'Untouched for $_temp0';
+  }
+
+  @override
+  String homeCardStaleTitle(String name) {
+    return 'Is \"$name\" still up to date?';
+  }
+
+  @override
+  String get homeCardStaleConfirm => 'Yes, it\'s fine';
+
+  @override
+  String get homeCardStaleReview => 'Review it';
+
+  @override
+  String homeCardYearRecapOverline(String year) {
+    return 'Your Wishy year $year';
+  }
+
+  @override
+  String homeCardYearRecapTitle(String received, String offered) {
+    return '$received, $offered';
+  }
+
+  @override
+  String homeCardYearRecapOffered(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count given',
+      one: '1 given',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String homeCardYearRecapAwaited(String wish, String year) {
+    return 'And $wish, which had been waiting for you since $year';
+  }
+
+  @override
+  String get homeCardYearRecapAction => 'Discover';
+
+  @override
+  String yearRecapScreenTitle(String year) {
+    return 'Your Wishy year $year';
+  }
+
+  @override
+  String yearRecapReceived(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wishes received',
+      one: '1 wish received',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearRecapOffered(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wishes given',
+      one: '1 wish given',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearRecapLongestAwaited(String wish, String date) {
+    return 'Most awaited: $wish, on your list since $date';
+  }
+
+  @override
+  String yearRecapMostGifted(String pseudo) {
+    return 'Your most spoiled friend: $pseudo';
+  }
+
+  @override
+  String get yearRecapBack => 'Back';
+
+  @override
+  String yearRecapProfileIntro(String year) {
+    return 'In $year, I was';
+  }
+
+  @override
+  String get yearRecapShareButton => 'Share my year';
+
+  @override
+  String yearRecapShareImageHeader(String year) {
+    return 'My year $year';
+  }
+
+  @override
+  String get yearRecapShareFooter => 'And you, who are you?';
+
+  @override
+  String yearRecapShareText(String year) {
+    return 'My Wishy year $year · wishy-app.fr';
+  }
+
+  @override
+  String get yearRecapProfilePatientTitle => 'The patient one';
+
+  @override
+  String get yearRecapProfilePatientTagline =>
+      'I wanted it. I waited. I got it.';
+
+  @override
+  String get yearRecapProfilePereNoelDiscretTitle => 'The secret Santa';
+
+  @override
+  String get yearRecapProfilePereNoelDiscretTagline =>
+      'Nobody knows it was me.';
+
+  @override
+  String get yearRecapProfileGateTitle => 'The spoiled one';
+
+  @override
+  String get yearRecapProfileGateTagline => 'I was very good. I think.';
+
+  @override
+  String get yearRecapProfileEquilibristeTitle => 'The balancer';
+
+  @override
+  String get yearRecapProfileEquilibristeTagline => 'Give and take.';
+
+  @override
+  String get yearRecapProfileReveurTitle => 'The dreamer';
+
+  @override
+  String get yearRecapProfileReveurTagline => 'Dreaming is free.';
+
+  @override
+  String get yearRecapProfileRassembleurTitle => 'The gatherer';
+
+  @override
+  String get yearRecapProfileRassembleurTagline =>
+      'The more, the merrier, the more gifts.';
+
+  @override
+  String get yearRecapProfileAmiFideleTitle => 'The loyal friend';
+
+  @override
+  String get yearRecapProfileAmiFideleTagline => 'They know who they are.';
+
+  @override
+  String get yearRecapProfileDernierMomentTitle => 'The last-minute one';
+
+  @override
+  String get yearRecapProfileDernierMomentTagline =>
+      'I work better under pressure.';
+
+  @override
+  String get yearRecapProfileOrganiseTitle => 'The organised one';
+
+  @override
+  String get yearRecapProfileOrganiseTagline =>
+      'Wrapping paper barely torn, list already up to date.';
+
+  @override
+  String get yearRecapProfileMinimalisteTitle => 'The minimalist';
+
+  @override
+  String get yearRecapProfileMinimalisteTagline => 'Few, but good.';
+
+  @override
+  String yearRecapReceivedShort(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count received',
+      one: '1 received',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearRecapStatPatient(int days, String wish) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return '$_temp0 for $wish';
+  }
+
+  @override
+  String yearRecapStatPatientShare(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days of waiting',
+      one: '1 day of waiting',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearRecapStatOfferedReceived(String offered, String received) {
+    return '$offered, $received';
+  }
+
+  @override
+  String yearRecapStatReveur(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wishes added',
+      one: '1 wish added',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearRecapStatRassembleur(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new friends',
+      one: '1 new friend',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearRecapStatAmiFidele(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count gifts for the same person',
+      one: '1 gift for the same person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearRecapStatDernierMoment(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count gifts booked at the last minute',
+      one: '1 gift booked at the last minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String yearRecapStatOrganise(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wishes ticked off on the big day',
+      one: '1 wish ticked off on the big day',
+    );
+    return '$_temp0';
   }
 }

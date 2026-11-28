@@ -24,12 +24,24 @@ class ConsultWishScreen extends ConsumerStatefulWidget {
     required this.initialIndex,
     this.showActions = true,
     this.quantityDisplay = WishQuantityDisplay.total,
+    this.completedByUserId,
+    this.receivedOn,
   });
 
   final List<int> wishIds;
   final int initialIndex;
   final bool showActions;
   final WishQuantityDisplay quantityDisplay;
+
+  /// With [WishQuantityDisplay.completed], the user whose receipts give the
+  /// quantity (a friend's completed wishes): the current user's when null.
+  /// Read directly rather than through the owner of the wishlist, which is
+  /// unknown once the wishlist is archived.
+  final String? completedByUserId;
+
+  /// The party day the wishlist was opened for: the day proposed by default
+  /// when marking a wish received.
+  final DateTime? receivedOn;
 
   @override
   ConsumerState<ConsultWishScreen> createState() => _ConsultWishScreenState();
@@ -54,23 +66,52 @@ class _ConsultWishScreenState extends ConsumerState<ConsultWishScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-
-    return _buildPageView(l10n);
-  }
-
-  Widget _buildPageView(AppLocalizations l10n) {
     final wishIds = widget.wishIds;
 
+    // Each page watches its own providers (see _ConsultWishPage), so a stream
+    // emission only rebuilds that page. allowImplicitScrolling builds the
+    // neighbouring pages in advance so their streams are already loaded when
+    // the user swipes.
     return PageView.builder(
       controller: _pageController,
+      allowImplicitScrolling: true,
       itemCount: wishIds.length,
       itemBuilder: (context, index) {
-        final wishId = wishIds[index];
-        final wish = ref.watch(watchWishByIdProvider(wishId));
-        return _buildSingleWish(wishId, wish, l10n);
+        return _ConsultWishPage(
+          key: ValueKey(wishIds[index]),
+          wishId: wishIds[index],
+          showActions: widget.showActions,
+          quantityDisplay: widget.quantityDisplay,
+          completedByUserId: widget.completedByUserId,
+          receivedOn: widget.receivedOn,
+        );
       },
     );
+  }
+}
+
+/// One page of the [ConsultWishScreen] carousel. It watches its own providers
+/// so that updates of another page's wish do not rebuild this one.
+class _ConsultWishPage extends ConsumerWidget {
+  const _ConsultWishPage({
+    super.key,
+    required this.wishId,
+    required this.showActions,
+    required this.quantityDisplay,
+    required this.completedByUserId,
+    required this.receivedOn,
+  });
+
+  final int wishId;
+  final bool showActions;
+  final WishQuantityDisplay quantityDisplay;
+  final String? completedByUserId;
+  final DateTime? receivedOn;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final wish = ref.watch(watchWishByIdProvider(wishId));
+    return _buildSingleWish(context, ref, wish, context.l10n);
   }
 
   List<AutoDisposeStreamProvider<Object?>> _sourceProviders(
@@ -84,7 +125,8 @@ class _ConsultWishScreenState extends ConsumerState<ConsultWishScreen> {
   }
 
   Widget _buildSingleWish(
-    int wishId,
+    BuildContext context,
+    WidgetRef ref,
     AsyncValue<Wish> wish,
     AppLocalizations l10n,
   ) {
@@ -118,8 +160,12 @@ class _ConsultWishScreenState extends ConsumerState<ConsultWishScreen> {
                     ?.quantity ??
                 0;
         final quantityToDisplay = _quantityToDisplay(
+          ref,
           wishData,
           ownerReceivedQuantity: ownerReceivedQuantity,
+          ignoreBookings:
+              wishlistAsync.valueOrNull?.hidesBookingsFrom(currentUserId) ??
+                  false,
         );
         // Tant que le propriétaire n'est pas connu, on masque les actions
         // pour ne pas afficher brièvement celles d'un invité au propriétaire.
@@ -160,9 +206,9 @@ class _ConsultWishScreenState extends ConsumerState<ConsultWishScreen> {
                               wish: wishData,
                               descriptionText: descriptionText,
                               isMyWishlist: isMyWishlist,
-                              showActions:
-                                  widget.showActions && isOwnershipKnown,
+                              showActions: showActions && isOwnershipKnown,
                               ownerReceivedQuantity: ownerReceivedQuantity,
+                              receivedOn: receivedOn,
                             ),
                           ],
                         ),
@@ -201,10 +247,12 @@ class _ConsultWishScreenState extends ConsumerState<ConsultWishScreen> {
   }
 
   int _quantityToDisplay(
+    WidgetRef ref,
     Wish wish, {
     required int? ownerReceivedQuantity,
+    required bool ignoreBookings,
   }) {
-    switch (widget.quantityDisplay) {
+    switch (quantityDisplay) {
       case WishQuantityDisplay.total:
         return wish.quantity;
       case WishQuantityDisplay.pending:
@@ -212,14 +260,18 @@ class _ConsultWishScreenState extends ConsumerState<ConsultWishScreen> {
         if (ownerReceivedQuantity == null) {
           return 0;
         }
-        return wish.pendingQuantity(receivedQuantity: ownerReceivedQuantity);
+        // Propriétaire qui ne voit pas les réservations : elles ne se
+        // déduisent pas de l'attente.
+        return wish.pendingQuantity(
+          receivedQuantity: ownerReceivedQuantity,
+          ignoreBookings: ignoreBookings,
+        );
       case WishQuantityDisplay.booked:
         if (ownerReceivedQuantity == null) {
           return 0;
         }
-        return (wish.totalBookedQuantity - ownerReceivedQuantity).clamp(
-          0,
-          wish.totalBookedQuantity,
+        return wish.remainingBookedQuantity(
+          receivedQuantity: ownerReceivedQuantity,
         );
       case WishQuantityDisplay.myBooked:
         final currentUserId = ref.watch(currentUserIdProvider);
@@ -229,9 +281,15 @@ class _ConsultWishScreenState extends ConsumerState<ConsultWishScreen> {
                 ?.quantity ??
             0;
       case WishQuantityDisplay.completed:
-        // Mes propres réceptions (liste des wishs que j'ai reçus), pas
-        // celles du propriétaire de la wishlist.
-        final completedWishes = ref.watch(completedWishesRealtimeProvider);
+        // Les réceptions de la liste d'où l'on vient (les miennes, ou celles
+        // d'un ami), pas celles du propriétaire de la wishlist : une wishlist
+        // archivée ne donne plus son propriétaire.
+        final completedByUserId = this.completedByUserId;
+        final completedWishes = ref.watch(
+          completedByUserId == null
+              ? completedWishesRealtimeProvider
+              : completedWishesByUserRealtimeProvider(completedByUserId),
+        );
         if (!completedWishes.hasValue) {
           return 0;
         }

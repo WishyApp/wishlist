@@ -2,6 +2,144 @@
 
 Toutes les modifications notables de ce projet seront documentées dans ce fichier.
 
+## [1.1.5] - 2026-11-28
+
+### Corrections de bugs
+
+- **Android** : l'app ne demande plus l'accès à toutes les photos du téléphone. Les photos se choisissent dans le sélecteur du système, comme l'exige Google Play, qui avait refusé la 1.1.4 pour cette raison
+
+## [1.1.4] - 2026-11-26
+
+La 1.1.3 n'a pas été publiée dans les stores : ses changements sortent avec cette version.
+
+### Corrections de bugs
+
+- Pendant l'inscription, revenir en arrière sur l'étape du pseudo ne mène plus à l'accueil avec un compte incomplet, où créer une wishlist ou ajouter un ami échouait. L'étape du pseudo est obligatoire avant d'accéder à l'app
+
+## [1.1.3] - 2026-11-25
+
+### Nouvelles fonctionnalités
+
+- **Rapports de plantage** : une section « Confidentialité » dans les Paramètres permet de couper l'envoi des rapports de plantage (activé par défaut)
+- Quand l'app est en anglais, les liens « Conditions d'utilisation » et « Politique de confidentialité » des Paramètres ouvrent les pages en anglais sur wishy-app.fr
+- **Plus fluide** : les onglets Accueil, Amis et Réservés restent chargés d'un passage à l'autre, le wish voisin est préparé avant le swipe, et le motif de vagues des cartes se dessine plus vite
+- **iPhone** : l'accueil, les Paramètres et les onglets d'une wishlist rebondissent en fin de défilement, comme les autres apps
+
+### Corrections de bugs
+
+- Un produit Amazon partagé dans Wishy s'enregistre de nouveau : le lien est réduit à l'adresse du produit, les paramètres de suivi (`utm_*`, `fbclid`…) sont retirés de tous les liens, et un lien peut faire jusqu'à 2048 caractères (500 auparavant). Un lien encore trop long a son propre message
+- L'étape du pseudo ne bloque plus quand le profil existe déjà (réseau instable, compte créé sur un autre appareil) : le pseudo saisi est enregistré et l'inscription continue
+- Changer de photo de profil n'affiche plus d'erreur quand l'ancienne photo n'a pas pu être supprimée
+- Plus de fine ligne de couleur le long du bord droit des cartes de wishlist pendant le défilement
+- **iPhone** : l'App Store indique le français parmi les langues de l'app, et les demandes d'accès à l'appareil photo et aux photos s'affichent en français
+- L'accueil a le même espace en bas que les onglets Amis et Réservés
+
+### Sécurité et confidentialité
+
+- **Connexion par pseudo** : elle passe par une fonction du serveur qui ne renvoie que la session, sans exposer d'autres données du compte
+- Les journaux de connexion sont effacés après 90 jours, et la session d'un appareil inactif depuis 13 mois est supprimée
+- L'avis d'un wish réservé que son propriétaire a supprimé est effacé la nuit qui suit sa fermeture, ou un an après s'il n'a jamais été fermé
+- **Photos de profil** : après un changement de photo, les anciennes sont supprimées du serveur, et supprimer son compte efface toutes ses photos de profil, pas seulement l'actuelle
+- L'annulation d'une réservation ou d'un wish reçu n'est plus diffusée en temps réel aux autres utilisateurs
+- **Aperçu des liens** : le service de secours ne reçoit plus que l'adresse sans ses paramètres, et les journaux du serveur ne gardent plus l'adresse complète d'un lien en erreur
+
+### Technique
+
+- Les fichiers qu'une suppression de compte n'a pas pu effacer sont journalisés
+- La connexion Google impossible faute de compte sur le téléphone Android remonte dans Sentry en avertissement, avec un tag pour suivre son volume
+- Le déploiement Supabase sur dev retente la vérification de dérive et ignore les déploiements dépassés
+
+## [1.1.2] - 2026-11-13
+
+### Nouvelles fonctionnalités
+
+- **Favori depuis le détail d'un wish** : le propriétaire touche le cœur pour ajouter ou retirer le wish de ses favoris. Chez un ami, le cœur vide n'apparaît plus, seul un favori affiche son cœur
+
+### Corrections de bugs
+
+- Modifier l'image d'un wish n'affiche plus d'erreur générique. L'ancienne image n'est supprimée qu'une fois le wish enregistré
+- Supprimer une wishlist supprime aussi les images de ses wishs
+- Un double tap rapide sur le cœur d'une carte de wish n'est plus perdu : le cœur change tout de suite et ignore les taps pendant l'enregistrement
+- Les listes gardent leur position de défilement après l'animation d'arrivée
+- **Ajout d'ami** : les résultats restent affichés pendant que la recherche se met à jour, et fermer la fenêtre pendant une recherche ne provoque plus d'erreur
+- **Connexion Google** : quand elle n'aboutit pas sur Android, un message court invite à ajouter un compte Google au téléphone ou à utiliser son email, au lieu d'une erreur générique. Le message « besoin de Safari » sur iPhone est raccourci lui aussi
+
+### Technique
+
+- Les erreurs inattendues montrées à l'utilisateur remontent dans Sentry
+- La prod Supabase peut être migrée sans release, par le workflow `supabase-prod.yml`
+
+## [1.1.1] - 2026-10-30
+
+### Nouvelles fonctionnalités
+
+- **Ton année Wishy** arrive après Noël : la carte s'affiche du 26 décembre au 15 janvier, avec le récap de l'année qui se termine, cadeaux de Noël compris. L'écran et l'image à partager disent « En 2026, j'étais » plutôt que « Cette année, j'étais »
+
+### À savoir
+
+- La 1.1.0 n'affiche plus la carte « Ton année Wishy » : il faut la 1.1.1 pour voir son récap
+
+### CI/CD
+
+- Le build Android de la CD utilise Java 17, l'image Ubuntu de GitHub étant passée à Java 25
+
+## [1.1.0] - 2026-10-30
+
+### Nouvelles fonctionnalités
+
+- **Nouvel accueil** : en haut, ta photo et ton pseudo, avec « Modifier le profil » ; en dessous, le nombre de wishs reçus et la date du dernier, qui mène à « Mes wishs complétés ». Sans wishlist, l'accueil garde l'en-tête au-dessus d'un bloc « Pas encore de wishlist »
+- **Page « Modifier le profil »** : photo, pseudo et anniversaire quittent les Réglages pour leur propre page, qui précise que le pseudo et la photo sont visibles par tous
+- **Cartes du moment** sur l'accueil, en pile : glisser à gauche pour masquer une carte, à droite pour la revoir le lendemain. La carte penche sous le doigt et se teinte en orange (masquer) ou en gris (plus tard), les cartes suivantes se devinent derrière, et « Annuler » la fait revenir du côté par lequel elle est partie. Selon le moment :
+  - l'anniversaire d'un ami qui approche, puis le jour J ;
+  - Noël qui approche, avec ta liste de Noël, puis « C'est le grand jour » le 25 décembre ;
+  - après Noël ou ton anniversaire, « Cocher ce que j'ai reçu » ouvre la bonne liste, avec la date de la fête déjà proposée ;
+  - un rappel pour les cadeaux que tu as réservés avant la fête ;
+  - un wish que tu avais réservé et que son propriétaire a retiré ;
+  - une demande d'ami acceptée ;
+  - une liste sans activité depuis 3 mois (« Liste à l'abandon »), la plus ancienne d'abord ; une fois l'une d'elles passée, aucune autre n'arrive avant le lendemain ;
+  - les premiers pas pour un nouveau compte
+- **Ton année Wishy** : en décembre, une carte ouvre le récap de ton année (wishs reçus et offerts, le plus attendu…), avec ton profil de l'année, du Père Noël discret au roi du dernier moment, et une image à partager
+- **Date de réception d'un wish** : en complétant un wish, l'app demande le jour où il a été reçu. La date se modifie ensuite depuis « Wishs complétés », dont chaque carte a un menu ⋮ (modifier la date, modifier la quantité, retirer des complétés)
+
+### Corrections de bugs
+
+- **iPad** : le partage d'une wishlist fonctionne (il affichait une erreur)
+- En sélection, l'action de complétion s'appelle « Compléter » au lieu de « Valider »
+- Le bouton des messages en bas de l'écran (« Annuler », « Voir »…) est en gris foncé, bien lisible quelle que soit la couleur de la wishlist
+- « Continuer avec Google » explique que la connexion a besoin de Safari quand il est bloqué sur l'iPhone, au lieu d'une erreur générique
+- Une erreur passagère du serveur pendant la vérification de la version est réessayée au lieu d'être remontée
+- **Android** : dans « Wishs complétés » et le choix de la wishlist à l'ajout d'un wish, le dernier élément de la liste n'est plus caché par la barre de navigation
+
+## [1.0.0] - 2026-10-28
+
+### À savoir
+
+- **Première version publique** : cette version part d'abord aux testeurs, puis sur l'App Store et le Google Play Store
+
+### Nouvelles fonctionnalités
+
+- **Connexion avec Google et Apple** : « Continuer avec Google » (iPhone et Android) et « Continuer avec Apple » (iPhone) à côté de l'email et du mot de passe. Un nouveau compte passe par le choix du pseudo, comme après une inscription par email ; avec l'adresse d'un compte Wishy existant, on retrouve ce compte. Supprimer un compte Apple révoque aussi l'autorisation donnée à Wishy chez Apple
+- **Écran de connexion revu** : logo de l'app, boutons Apple et Google, liens « Mot de passe oublié ? » et « Vous avez déjà un compte ? » toujours visibles en bas de l'écran, y compris sur les petits téléphones ; à l'inscription, les critères du mot de passe s'affichent au moment de le saisir
+- **Anniversaires** : chacun peut indiquer son anniversaire (jour et mois, sans l'année) dans les Réglages ou à l'inscription, à une étape facultative après le pseudo. Seuls les amis le voient : un badge dans la liste d'amis quand il approche (30 jours), et la date sur la fiche de l'ami
+- **Inscription illustrée** : les étapes du pseudo et de l'anniversaire ont leur illustration
+- **Réservations en deux onglets** : « À offrir » et « Offerts ». Un cadeau que l'ami a marqué comme reçu passe dans « Offerts » et ne compte plus dans les cadeaux à acheter
+- **Souhaits reçus d'un ami en carrousel** sur sa fiche, avec « Tout voir » : ses wishlists restent visibles sans faire défiler
+- **Sélection de plusieurs souhaits** : une carte affiche le nombre de souhaits sélectionnés, avec « Tout sélectionner » et un bouton pour quitter la sélection ; les actions (valider, déplacer, supprimer) ne cachent plus la liste
+- **Paramètres d'une wishlist sur leur propre page** : un seul bouton « Enregistrer », et plus de modification perdue en fermant
+- **Erreurs de chargement illustrées** : une illustration pour les problèmes de réseau, une autre pour les autres erreurs
+
+### Corrections de bugs
+
+- L'app ne plante plus en revenant au premier plan juste après l'avoir quittée, et les écrans se mettent à jour à ce retour
+- À la déconnexion, plus d'écran d'erreur affiché un court instant
+- **Android** : la barre de navigation n'est plus collée à la barre système sur certains téléphones (Android 10 à 14, navigation à 3 boutons)
+- Dans une wishlist, un souhait déjà reçu ne reste plus dans l'onglet « Réservés »
+- Écran des réservations : « 0 offert » et « 0 à offrir » au lieu de « 1 » quand l'onglet est vide
+- Les liens « Conditions d'utilisation » et « Politique de confidentialité » des Réglages ouvrent les pages à jour sur wishy-app.fr
+- Les écrans vides et les erreurs en pleine page ont une marge sur les côtés
+- Fiche d'un ami : plus de bande vide en bas de l'écran
+- Barre de navigation : plus d'ondulation au toucher des onglets
+
 ## [0.3.1] - 2026-10-22
 
 ### Corrections de bugs

@@ -396,7 +396,7 @@
     "overview": "**Creative North Star: \"La boucle à l'encre\"**\n\nLe site prolonge l'app au lieu de la présenter. Même crème chaud, même encre presque noire, même Plus Jakarta Sans, mêmes illustrations à l'encre épaisse et à l'humour absurde. Ce qui appartient au site, c'est la boucle : Wishy est un cycle (tes envies, tes proches, le secret, le jour J), et un tracé orange en pointillés fléchés relie les étapes, d'abord autour de quatre téléphones dans le premier écran, puis entre les sections jusqu'à leur numéro.\n\nLa page est aérée mais pas vide : de grands titres très gras et serrés, peu de texte, et les écrans de l'app toujours montrés dans des téléphones noirs légèrement inclinés, jamais à plat. La profondeur vient d'ombres douces posées sous les objets (téléphones, légendes, tableau du secret), pas de cartes empilées. Une seule bande sombre, celle du secret, inverse la page pour marquer le moment pivot.\n\nLe registre rejeté est connu : l'illustration « flat » douce et générique, et le gabarit titre à gauche, téléphone à droite, puis sections alternées texte et capture.",
     "keyCharacteristics": [
       "Crème chaud en fond, blanc pour les surfaces posées dessus, encre pour le texte et les actions.",
-      "Orange réservé au parcours : tracé, numéros d'étape, réservations, mot-clé des grands titres.",
+      "Orange réservé au parcours : tracé, numéros d'étape, réservations, mots-clés des grands titres.",
       "Titres en Plus Jakarta Sans 800, interlignage sous 1, approche négative.",
       "Écrans de l'app dans des cadres de téléphone noirs, inclinés de quelques degrés.",
       "Illustrations à l'encre noire aux respirations, jamais de pictogrammes décoratifs.",
@@ -405,7 +405,7 @@
     "rules": [
       {
         "name": "The Trail Rule",
-        "body": "L'orange marque le parcours et rien d'autre : le tracé, les numéros d'étape, les réservations, l'état actif, et le mot-clé d'un grand titre. Seule exception d'action : « Ouvrir dans Wishy » sur la page de partage, qui prolonge le tracé jusque dans l'app. Un bouton de store, un lien de navigation ou un fond de section ne sont jamais orange.",
+        "body": "L'orange marque le parcours et rien d'autre : le tracé, les numéros d'étape, les réservations, l'état actif, et les mots-clés des grands titres (voir The Key Word Rule). Seule exception d'action : « Ouvrir dans Wishy » sur la page de partage, qui prolonge le tracé jusque dans l'app. Un bouton de store, un lien de navigation ou un fond de section ne sont jamais orange.",
         "section": "colors"
       },
       {
@@ -420,7 +420,7 @@
       },
       {
         "name": "The Key Word Rule",
-        "body": "Un grand titre porte au plus un mot-clé coloré, balisé `em` sans italique : `primary-text` sur crème, `primary` sur encre.",
+        "body": "Un grand titre porte un seul mot-clé coloré, balisé `em` sans italique : `primary-text` sur crème, `primary` sur encre. Seule exception : un titre en deux parties parallèles, comme celui du premier écran, peut porter un mot-clé par partie, jamais plus de deux.",
         "section": "typography"
       },
       {
@@ -430,10 +430,10 @@
       }
     ],
     "dos": [
-      "Do réserver l'orange au parcours (The Trail Rule) : tracé, pastilles, réservations, état actif, mot-clé d'un titre.",
+      "Do réserver l'orange au parcours (The Trail Rule) : tracé, pastilles, réservations, état actif, mot-clé des titres.",
       "Do mettre `primary-text` (#c8612b) pour tout mot orange sur crème, et `primary` (#f28c57) uniquement en aplat ou sur encre.",
       "Do montrer chaque capture de l'app dans le cadre de téléphone encre, incliné de quelques degrés.",
-      "Do composer les titres en 800, approche -0.04em, interlignage sous 1, un seul mot-clé coloré.",
+      "Do composer les titres en 800, approche -0.04em, interlignage sous 1, un seul mot-clé coloré (deux pour un titre en deux parties parallèles).",
       "Do placer les illustrations à l'encre noire de l'app aux respirations (bandes de tracé, « Qui on est », appel final), à plein contraste, ou à 22 % d'opacité quand elles ne font qu'habiller la page de partage.",
       "Do garder les ombres pour les objets posés, toujours douces et à étalement négatif.",
       "Do soumettre tout mouvement à `prefers-reduced-motion: no-preference`, avec la courbe `cubic-bezier(0.16, 1, 0.3, 1)`."

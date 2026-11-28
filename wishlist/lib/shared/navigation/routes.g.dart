@@ -8,6 +8,7 @@ part of 'routes.dart';
 
 List<RouteBase> get $appRoutes => [
       $homeRoute,
+      $pseudoRoute,
       $authRoute,
     ];
 
@@ -16,8 +17,22 @@ RouteBase get $homeRoute => GoRouteData.$route(
       factory: $HomeRouteExtension._fromState,
       routes: [
         GoRouteData.$route(
-          path: 'pseudo',
-          factory: $PseudoRouteExtension._fromState,
+          path: 'birthday',
+          factory: $BirthdayStepRouteExtension._fromState,
+        ),
+        GoRouteData.$route(
+          path: 'profile',
+          factory: $EditProfileRouteExtension._fromState,
+          routes: [
+            GoRouteData.$route(
+              path: 'change-pseudo',
+              factory: $ChangePseudoRouteExtension._fromState,
+            ),
+            GoRouteData.$route(
+              path: 'change-birthday',
+              factory: $ChangeBirthdayRouteExtension._fromState,
+            ),
+          ],
         ),
         GoRouteData.$route(
           path: 'settings',
@@ -27,15 +42,15 @@ RouteBase get $homeRoute => GoRouteData.$route(
               path: 'change-password',
               factory: $ChangePasswordRouteExtension._fromState,
             ),
-            GoRouteData.$route(
-              path: 'change-pseudo',
-              factory: $ChangePseudoRouteExtension._fromState,
-            ),
-            GoRouteData.$route(
-              path: 'completed-wishes',
-              factory: $CompletedWishesRouteExtension._fromState,
-            ),
           ],
+        ),
+        GoRouteData.$route(
+          path: 'completed-wishes',
+          factory: $CompletedWishesRouteExtension._fromState,
+        ),
+        GoRouteData.$route(
+          path: 'year-recap/:year',
+          factory: $YearRecapRouteExtension._fromState,
         ),
         GoRouteData.$route(
           path: 'wishlist/:wishlistId',
@@ -44,6 +59,10 @@ RouteBase get $homeRoute => GoRouteData.$route(
             GoRouteData.$route(
               path: 'create-wish',
               factory: $CreateWishRouteExtension._fromState,
+            ),
+            GoRouteData.$route(
+              path: 'settings',
+              factory: $WishlistSettingsRouteExtension._fromState,
             ),
             GoRouteData.$route(
               path: 'wish/:wishId',
@@ -60,6 +79,12 @@ RouteBase get $homeRoute => GoRouteData.$route(
         GoRouteData.$route(
           path: 'friend/:friendId',
           factory: $FriendDetailsRouteExtension._fromState,
+          routes: [
+            GoRouteData.$route(
+              path: 'completed-wishes',
+              factory: $FriendCompletedWishesRouteExtension._fromState,
+            ),
+          ],
         ),
         GoRouteData.$route(
           path: 'add-wish',
@@ -85,11 +110,65 @@ extension $HomeRouteExtension on HomeRoute {
   void replace(BuildContext context) => context.replace(location);
 }
 
-extension $PseudoRouteExtension on PseudoRoute {
-  static PseudoRoute _fromState(GoRouterState state) => PseudoRoute();
+extension $BirthdayStepRouteExtension on BirthdayStepRoute {
+  static BirthdayStepRoute _fromState(GoRouterState state) =>
+      BirthdayStepRoute();
 
   String get location => GoRouteData.$location(
-        '/pseudo',
+        '/birthday',
+      );
+
+  void go(BuildContext context) => context.go(location);
+
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  void replace(BuildContext context) => context.replace(location);
+}
+
+extension $EditProfileRouteExtension on EditProfileRoute {
+  static EditProfileRoute _fromState(GoRouterState state) => EditProfileRoute();
+
+  String get location => GoRouteData.$location(
+        '/profile',
+      );
+
+  void go(BuildContext context) => context.go(location);
+
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  void replace(BuildContext context) => context.replace(location);
+}
+
+extension $ChangePseudoRouteExtension on ChangePseudoRoute {
+  static ChangePseudoRoute _fromState(GoRouterState state) =>
+      ChangePseudoRoute();
+
+  String get location => GoRouteData.$location(
+        '/profile/change-pseudo',
+      );
+
+  void go(BuildContext context) => context.go(location);
+
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  void replace(BuildContext context) => context.replace(location);
+}
+
+extension $ChangeBirthdayRouteExtension on ChangeBirthdayRoute {
+  static ChangeBirthdayRoute _fromState(GoRouterState state) =>
+      ChangeBirthdayRoute();
+
+  String get location => GoRouteData.$location(
+        '/profile/change-birthday',
       );
 
   void go(BuildContext context) => context.go(location);
@@ -137,12 +216,12 @@ extension $ChangePasswordRouteExtension on ChangePasswordRoute {
   void replace(BuildContext context) => context.replace(location);
 }
 
-extension $ChangePseudoRouteExtension on ChangePseudoRoute {
-  static ChangePseudoRoute _fromState(GoRouterState state) =>
-      ChangePseudoRoute();
+extension $CompletedWishesRouteExtension on CompletedWishesRoute {
+  static CompletedWishesRoute _fromState(GoRouterState state) =>
+      CompletedWishesRoute();
 
   String get location => GoRouteData.$location(
-        '/settings/change-pseudo',
+        '/completed-wishes',
       );
 
   void go(BuildContext context) => context.go(location);
@@ -155,12 +234,13 @@ extension $ChangePseudoRouteExtension on ChangePseudoRoute {
   void replace(BuildContext context) => context.replace(location);
 }
 
-extension $CompletedWishesRouteExtension on CompletedWishesRoute {
-  static CompletedWishesRoute _fromState(GoRouterState state) =>
-      CompletedWishesRoute();
+extension $YearRecapRouteExtension on YearRecapRoute {
+  static YearRecapRoute _fromState(GoRouterState state) => YearRecapRoute(
+        year: int.parse(state.pathParameters['year']!),
+      );
 
   String get location => GoRouteData.$location(
-        '/settings/completed-wishes',
+        '/year-recap/${Uri.encodeComponent(year.toString())}',
       );
 
   void go(BuildContext context) => context.go(location);
@@ -176,10 +256,14 @@ extension $CompletedWishesRouteExtension on CompletedWishesRoute {
 extension $WishlistRouteExtension on WishlistRoute {
   static WishlistRoute _fromState(GoRouterState state) => WishlistRoute(
         wishlistId: int.parse(state.pathParameters['wishlistId']!),
+        receivedOn: state.uri.queryParameters['received-on'],
       );
 
   String get location => GoRouteData.$location(
         '/wishlist/${Uri.encodeComponent(wishlistId.toString())}',
+        queryParams: {
+          if (receivedOn != null) 'received-on': receivedOn,
+        },
       );
 
   void go(BuildContext context) => context.go(location);
@@ -224,6 +308,26 @@ extension $CreateWishRouteExtension on CreateWishRoute {
       context.replace(location, extra: $extra);
 }
 
+extension $WishlistSettingsRouteExtension on WishlistSettingsRoute {
+  static WishlistSettingsRoute _fromState(GoRouterState state) =>
+      WishlistSettingsRoute(
+        wishlistId: int.parse(state.pathParameters['wishlistId']!),
+      );
+
+  String get location => GoRouteData.$location(
+        '/wishlist/${Uri.encodeComponent(wishlistId.toString())}/settings',
+      );
+
+  void go(BuildContext context) => context.go(location);
+
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  void replace(BuildContext context) => context.replace(location);
+}
+
 extension $ConsultWishRouteExtension on ConsultWishRoute {
   static ConsultWishRoute _fromState(GoRouterState state) => ConsultWishRoute(
         int.parse(state.pathParameters['wishlistId']!),
@@ -239,6 +343,8 @@ extension $ConsultWishRouteExtension on ConsultWishRoute {
                 state.uri.queryParameters,
                 _$WishQuantityDisplayEnumMap._$fromName) ??
             WishQuantityDisplay.total,
+        completedByUserId: state.uri.queryParameters['completed-by-user-id'],
+        receivedOn: state.uri.queryParameters['received-on'],
       );
 
   String get location => GoRouteData.$location(
@@ -248,6 +354,9 @@ extension $ConsultWishRouteExtension on ConsultWishRoute {
           if (showActions != true) 'show-actions': showActions.toString(),
           if (quantityDisplay != WishQuantityDisplay.total)
             'quantity-display': _$WishQuantityDisplayEnumMap[quantityDisplay],
+          if (completedByUserId != null)
+            'completed-by-user-id': completedByUserId,
+          if (receivedOn != null) 'received-on': receivedOn,
         },
       );
 
@@ -297,6 +406,26 @@ extension $FriendDetailsRouteExtension on FriendDetailsRoute {
 
   String get location => GoRouteData.$location(
         '/friend/${Uri.encodeComponent(friendId)}',
+      );
+
+  void go(BuildContext context) => context.go(location);
+
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  void replace(BuildContext context) => context.replace(location);
+}
+
+extension $FriendCompletedWishesRouteExtension on FriendCompletedWishesRoute {
+  static FriendCompletedWishesRoute _fromState(GoRouterState state) =>
+      FriendCompletedWishesRoute(
+        state.pathParameters['friendId']!,
+      );
+
+  String get location => GoRouteData.$location(
+        '/friend/${Uri.encodeComponent(friendId)}/completed-wishes',
       );
 
   void go(BuildContext context) => context.go(location);
@@ -360,6 +489,28 @@ bool _$boolConverter(String value) {
 extension<T extends Enum> on Map<T, String> {
   T _$fromName(String value) =>
       entries.singleWhere((element) => element.value == value).key;
+}
+
+RouteBase get $pseudoRoute => GoRouteData.$route(
+      path: '/pseudo',
+      factory: $PseudoRouteExtension._fromState,
+    );
+
+extension $PseudoRouteExtension on PseudoRoute {
+  static PseudoRoute _fromState(GoRouterState state) => PseudoRoute();
+
+  String get location => GoRouteData.$location(
+        '/pseudo',
+      );
+
+  void go(BuildContext context) => context.go(location);
+
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  void replace(BuildContext context) => context.replace(location);
 }
 
 RouteBase get $authRoute => GoRouteData.$route(

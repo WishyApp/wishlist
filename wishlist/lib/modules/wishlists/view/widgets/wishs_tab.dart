@@ -24,7 +24,7 @@ class WishsTab extends StatelessWidget {
     required this.isMyWishlist,
     required this.onTapWish,
     required this.onAddWish,
-    required this.onFavoriteToggle,
+    required this.onFavouriteChanged,
     required this.onRefresh,
     this.isSelectionMode = false,
     this.selectedWishIds = const {},
@@ -33,6 +33,10 @@ class WishsTab extends StatelessWidget {
   });
 
   static const double _verticalPadding = 16;
+
+  /// Laisse le contenu au-dessus du bouton d'ajout et de la barre d'actions
+  /// du mode sélection (WishlistSelectionActionBar)
+  static const double _actionsBottomPadding = 120;
 
   final Wishlist wishlist;
   final IList<Wish> wishsToDisplay;
@@ -47,7 +51,8 @@ class WishsTab extends StatelessWidget {
     WishlistStatsCardType? cardType,
   }) onTapWish;
   final Function(BuildContext, Wishlist) onAddWish;
-  final Function(Wish) onFavoriteToggle;
+  final Future<bool> Function(Wish wish, {required bool isFavourite})
+      onFavouriteChanged;
   final Future<void> Function() onRefresh;
   final bool isSelectionMode;
   final Set<int> selectedWishIds;
@@ -72,8 +77,10 @@ class WishsTab extends StatelessWidget {
         ? wishlist.noWishIllustration
         : Assets.svg.noBookedWish;
 
-    final shouldShowCallToAction =
-        isMyWishlist && (!isWishsBookedHidden || isPendingTab);
+    // En mode sélection, l'ajout est masqué, comme le "+"
+    final shouldShowCallToAction = isMyWishlist &&
+        !isSelectionMode &&
+        (!isWishsBookedHidden || isPendingTab);
 
     return Container(
       width: double.infinity,
@@ -94,7 +101,7 @@ class WishsTab extends StatelessWidget {
                   isMyWishlist: isMyWishlist,
                   statCardSelected: statCardSelected,
                   onTapWish: onTapWish,
-                  onFavoriteToggle: onFavoriteToggle,
+                  onFavouriteChanged: onFavouriteChanged,
                   onRefresh: onRefresh,
                   isSelectionMode: isSelectionMode,
                   selectedWishIds: selectedWishIds,
@@ -108,6 +115,8 @@ class WishsTab extends StatelessWidget {
                   shouldShowCallToAction: shouldShowCallToAction,
                   wishlist: wishlist,
                   onAddWish: onAddWish,
+                  // Hors sélection, rien ne recouvre l'écran vide
+                  reservesActionsSpace: isSelectionMode,
                 );
         },
       ),
@@ -122,7 +131,7 @@ class _WishList extends StatelessWidget {
     required this.isMyWishlist,
     required this.statCardSelected,
     required this.onTapWish,
-    required this.onFavoriteToggle,
+    required this.onFavouriteChanged,
     required this.onRefresh,
     this.isSelectionMode = false,
     this.selectedWishIds = const {},
@@ -130,7 +139,6 @@ class _WishList extends StatelessWidget {
     this.quantityOverrideMap,
   });
 
-  static const double _bottomPadding = 120;
   static const double _itemSpacing = 8;
 
   final Wishlist wishlist;
@@ -143,7 +151,8 @@ class _WishList extends StatelessWidget {
     required IList<Wish> wishsToDisplay,
     WishlistStatsCardType? cardType,
   }) onTapWish;
-  final Function(Wish) onFavoriteToggle;
+  final Future<bool> Function(Wish wish, {required bool isFavourite})
+      onFavouriteChanged;
   final Future<void> Function() onRefresh;
   final bool isSelectionMode;
   final Set<int> selectedWishIds;
@@ -159,7 +168,7 @@ class _WishList extends StatelessWidget {
       child: AnimatedListView<Wish>(
         items: wishsToDisplay.toList(),
         padding: EdgeInsets.only(
-          bottom: _WishList._bottomPadding + bottomInset,
+          bottom: WishsTab._actionsBottomPadding + bottomInset,
         ),
         animationDuration: const Duration(milliseconds: 500),
         itemSpacing: _WishList._itemSpacing,
@@ -173,7 +182,8 @@ class _WishList extends StatelessWidget {
               wishsToDisplay: wishsToDisplay,
               cardType: statCardSelected,
             ),
-            onFavoriteToggle: () => onFavoriteToggle(wish),
+            onFavouriteChanged: ({required isFavourite}) =>
+                onFavouriteChanged(wish, isFavourite: isFavourite),
             isMyWishlist: isMyWishlist,
             cardType: statCardSelected,
             onLongPress: onLongPressWish != null
@@ -196,6 +206,7 @@ class _EmptyState extends StatelessWidget {
     required this.shouldShowCallToAction,
     required this.wishlist,
     required this.onAddWish,
+    required this.reservesActionsSpace,
   });
 
   static const double _topPadding = 16;
@@ -208,10 +219,14 @@ class _EmptyState extends StatelessWidget {
   final Wishlist wishlist;
   final Function(BuildContext, Wishlist) onAddWish;
 
+  /// Réserve la place de la barre d'actions, posée sur le bas de l'écran
+  final bool reservesActionsSpace;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom +
+        (reservesActionsSpace ? WishsTab._actionsBottomPadding : 0);
 
     return Padding(
       padding: EdgeInsets.only(top: _topPadding, bottom: bottomInset),
