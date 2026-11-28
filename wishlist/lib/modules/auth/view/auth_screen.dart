@@ -159,8 +159,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       } else if (code == ErrorCode.emailNotConfirmed.code) {
         message = l10n.emailNotConfirmed;
       } else if (isInvalidCredentialsException(authException) ||
-          code == ErrorCode.validationFailed.code) {
+          (_isSigningIn && code == ErrorCode.validationFailed.code)) {
         message = l10n.invalidLoginCredentials;
+      } else if (!_isSigningIn && code == ErrorCode.validationFailed.code) {
+        // At sign-up, Auth refuses an email that EmailValidator accepted
+        // ("Unable to validate email address"): not a wrong password.
+        message = l10n.validEmailError;
       } else if (code == ErrorCode.userAlreadyExists.code ||
           code == ErrorCode.emailExists.code ||
           (!_isSigningIn && statusCode == '422' && code == null)) {

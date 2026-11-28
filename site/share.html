@@ -51,12 +51,13 @@
            premier et l'ouverture de l'app en lien secondaire, plus bas. -->
       <a id="get-app" class="button button-primary" hidden>App Store</a>
 
-      <!-- Liens renseignés par app.js depuis stores.js -->
-      <section class="stores" hidden>
-        <a id="app-store" class="button button-secondary" hidden>App Store</a>
-        <a id="play-store" class="button button-secondary" hidden>Google Play</a>
+      <!-- Sans JavaScript : les deux stores (mêmes liens que stores.js).
+           app.js choisit ensuite ce qui s'affiche selon l'appareil. -->
+      <section class="stores">
+        <a id="app-store" class="button button-secondary" href="https://apps.apple.com/fr/app/id6755930972">App Store</a>
+        <a id="play-store" class="button button-secondary" href="https://play.google.com/store/apps/details?id=com.raphtang.wishy">Google Play</a>
       </section>
-      <a id="stores-soon" class="button button-secondary share-soon" href="/">
+      <a id="stores-soon" class="button button-secondary share-soon" href="/" hidden>
         <span id="soon-label">Découvrir Wishy</span>
         <small id="soon-note">L'app arrive bientôt sur les stores</small>
       </a>

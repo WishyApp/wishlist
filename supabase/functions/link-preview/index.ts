@@ -1,6 +1,7 @@
 // Link Preview Edge Function: lecture directe de la page (OG / meta) puis Jina Reader en fallback, renvoie title + imageUrl (pas de prix).
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "npm:@supabase/supabase-js@2.45.0";
+import { createClient } from "npm:@supabase/supabase-js@2.119.0";
+import { jinaTargetUrl } from "./jina_url.ts";
 import { assertPublicUrl, fetchPublic, UrlRejectedError } from "./url_guard.ts";
 
 const CORS_HEADERS = {
@@ -118,10 +119,19 @@ function firstString(v: unknown): string | null {
   return null;
 }
 
+/**
+ * Nom de l'erreur, sans son message : les erreurs de fetch de Deno contiennent
+ * l'adresse complète demandée (paramètres compris), qui ne doit pas finir dans
+ * les journaux. Seul le log "fetch result" en garde le début.
+ */
+function errorName(e: unknown): string {
+  return e instanceof Error ? e.name : typeof e;
+}
+
 async function fetchViaJina(url: string, engine: JinaEngine): Promise<JinaResult> {
   const nothing: JinaResult = { preview: null, cloudflareChallenge: false };
   try {
-    const res = await fetch(`https://r.jina.ai/${url}`, {
+    const res = await fetch(`https://r.jina.ai/${jinaTargetUrl(url)}`, {
       headers: {
         Accept: "application/json",
         "X-Engine": engine,
@@ -154,7 +164,7 @@ async function fetchViaJina(url: string, engine: JinaEngine): Promise<JinaResult
     );
     return { preview: { title, imageUrl }, cloudflareChallenge: false };
   } catch (e) {
-    console.log("[link-preview] Jina error", { engine, error: String(e) });
+    console.log("[link-preview] Jina error", { engine, error: errorName(e) });
     return nothing;
   }
 }
@@ -279,7 +289,7 @@ async function fetchViaHtml(targetUrl: string): Promise<Preview> {
     }
     html = await readTextLimited(res, HTML_MAX_BYTES);
   } catch (e) {
-    console.error("[link-preview] fetch error", e);
+    console.error("[link-preview] fetch error", errorName(e));
   }
   console.log("[link-preview] fetch result", {
     url: targetUrl.slice(0, 60) + (targetUrl.length > 60 ? "…" : ""),
@@ -396,7 +406,7 @@ serve(async (req) => {
           "[link-preview] attempt",
           attempt,
           isTimeout ? "timeout" : "error",
-          isTimeout ? "" : e
+          isTimeout ? "" : errorName(e)
         );
         if (attempt < maxAttempts) {
           console.log("[link-preview] retrying…");

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:wishlist/shared/navigation/authenticated_route.dart';
 import 'package:wishlist/shared/navigation/pseudo_creation_marker.dart';
 import 'package:wishlist/shared/navigation/redirect_target.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
@@ -32,6 +33,24 @@ class AuthStateNotifier extends ChangeNotifier {
 
 bool _isOnRoute(GoRouterState state, String routeLocation) {
   return routeLocation.split('/').last == state.matchedLocation.split('/').last;
+}
+
+/// [target] when it is worth reopening after the sign-in or the pseudo step:
+/// not plain home (where both lead anyway), the signup steps themselves or the
+/// auth screens. Home with a query (`/?tab=1`) is kept.
+String? _deepLinkTarget(String? target) {
+  if (target == null) {
+    return null;
+  }
+  final uri = Uri.parse(target);
+  final isPlainHome = uri.path == '/' && uri.query.isEmpty;
+  const signupSteps = {'/pseudo', '/birthday'};
+  if (isPlainHome ||
+      signupSteps.contains(uri.path) ||
+      uri.path.startsWith('/auth')) {
+    return null;
+  }
+  return target;
 }
 
 /// The router's redirect, taking the live [session] (null when signed out).
@@ -75,30 +94,25 @@ String? appRedirect(
       return null;
     }
 
-    if (currentTarget == null) {
-      return AuthRoute().location;
-    }
-
+    // Signing out from the pseudo step must not bring it back as the link to
+    // open after the next sign-in
     return locationWithRedirectTo(
       AuthRoute().location,
-      currentTarget,
+      _deepLinkTarget(currentTarget),
     );
   }
 
-  final hasPseudo = session.user.userMetadata?.containsKey('pseudo');
-  if (hasPseudo == null || !hasPseudo) {
+  if (!hasPseudo(session.user)) {
     if (isOnPseudoScreen) {
       return null;
     }
 
-    if (redirectTo != null) {
-      return locationWithRedirectTo(
-        PseudoRoute().location,
-        redirectTo,
-      );
-    }
-
-    return PseudoRoute().location;
+    // A deep link opened on a cold start, before the pseudo, is kept for after
+    // it, like the one carried through the sign-in.
+    return locationWithRedirectTo(
+      PseudoRoute().location,
+      _deepLinkTarget(redirectTo) ?? _deepLinkTarget(currentTarget),
+    );
   }
 
   // Creating the pseudo refreshes the session, which runs this redirect before

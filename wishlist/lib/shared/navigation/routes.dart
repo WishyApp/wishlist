@@ -31,10 +31,6 @@ part 'routes.g.dart';
 @TypedGoRoute<HomeRoute>(
   path: '/',
   routes: [
-    // Pseudo (enfant de home)
-    TypedGoRoute<PseudoRoute>(
-      path: 'pseudo',
-    ),
     // Optional birthday step, after the pseudo at signup
     TypedGoRoute<BirthdayStepRoute>(
       path: 'birthday',
@@ -124,7 +120,16 @@ FloatingNavBarTab homeTabFromQuery(String? value) {
   return FloatingNavBarTab.values[index];
 }
 
+// Pseudo step of the signup: a root route, not a child of home. As a child,
+// home was built under it (its streams, its actions) and Android back or the
+// iOS edge swipe popped to home without a profile: go_router does not run its
+// redirect on a pop (WISHY-D).
+@TypedGoRoute<PseudoRoute>(path: '/pseudo')
 class PseudoRoute extends AuthenticatedRoute {
+  // The step itself is the only route a user without a pseudo may see
+  @override
+  bool get requiresPseudo => false;
+
   @override
   Widget buildScreen(BuildContext context, GoRouterState state) => PseudoScreen(
         redirectTo: sanitizeRedirectTarget(

@@ -21,7 +21,7 @@ Outillage pour produire les visuels de fiche store de Wishy : seed de comptes de
 
 - Xcode avec un runtime iOS (simulateur iPhone 17 Pro Max)
 - Google Chrome (ou `CHROME=/chemin/vers/chrome`)
-- `cwebp` (`brew install webp`), `node` >= 18, Flutter
+- `cwebp` (`brew install webp`), `node` >= 22 (requis par supabase-js), Flutter
 - `wishlist/env/.env.dev` déchiffré (transcrypt)
 
 ## Mise en place (une fois)

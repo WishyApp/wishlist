@@ -31,6 +31,8 @@ Grâce à la règle 2, l'oubli de cette étape n'est pas grave : le `db push` su
 
 Au merge de la PR, la CI applique la migration sur dev ; la prod la reçoit au tag suivant, avant les builds (cf. README, section CI/CD). Elle peut aussi partir en prod avant, sans release (cf. ci-dessous).
 
+Les déploiements dev passent un par un. Quand plusieurs PR sont mergées à la suite, le run d'un commit plus ancien peut arriver après celui d'un commit plus récent : il n'aurait pas les migrations que l'autre vient d'appliquer (`db push` échouerait) et remettrait d'anciennes Edge Functions. Le job « Deploy to dev » saute donc son déploiement (job vert, notice « Newer commits on main deploy to dev ») quand un commit plus récent de main touche les fichiers Supabase : le run de ce commit déploie tout. Si ce run échoue (`validate`, `replay` ou le déploiement), rien d'autre ne déploie ces changements : le relancer (Re-run failed jobs) une fois la cause réglée.
+
 `db push` refuse une migration dont le timestamp est plus ancien que la dernière déjà appliquée (cas d'une branche longue mergée après une autre). Dans ce cas, `supabase db push --include-all`, après avoir vérifié la liste avec `supabase migration list`. La CI utilise toujours `--include-all`.
 
 ## Mettre en prod sans release
@@ -165,6 +167,18 @@ UPDATE public.home_cards SET params = jsonb_set(params, '{highlight_days}', '3')
 
 La migration `20261030100001_user_card_states` crée le job pg_cron `purge-user-card-states` (le 2 janvier à 03:17 UTC), qui supprime les lignes de `user_card_states` inactives depuis plus d'un an. Exception : un masque définitif (carte masquée sans report) est conservé, sauf si sa clé finit par une année `@AAAA` déjà passée. Désactiver pg_cron depuis le dashboard supprime ce job : il ne reviendrait qu'en rejouant la migration.
 
+## Purge des journaux d'authentification
+
+La migration `20261124110000_purge_auth_audit_log` crée le job pg_cron `purge-auth-audit-log` (chaque nuit à 03:41 UTC), qui supprime les lignes de `auth.audit_log_entries` de plus de 89 jours. Supabase Auth y écrit chaque événement de compte (connexion, rafraîchissement de jeton, réinitialisation...) avec l'adresse IP, sans jamais les effacer, même à la suppression du compte. La politique de confidentialité promet 90 jours au plus : le job ne passant qu'une fois par jour, une ligne peut vivre un jour de plus que la rétention, d'où 89 jours. Changer la durée dans `public.purge_auth_audit_log()` impose de changer `site/confidentialite.html` et `site/privacy.html`. La migration échoue si le rôle qui l'applique n'a pas `DELETE` sur la table, pour qu'un droit manquant ne se découvre pas dans `cron.job_run_details`. Comme pour la purge des cartes, désactiver pg_cron depuis le dashboard supprime ce job.
+
+## Purge des sessions inactives
+
+La migration `20261126110000_purge_inactive_auth_sessions` crée le job pg_cron `purge-inactive-auth-sessions` (chaque nuit à 03:53 UTC), qui supprime les lignes de `auth.sessions` sans activité depuis plus de 13 mois moins un jour (la plus récente de `created_at`, `updated_at` et `refreshed_at`), et avec elles leurs `auth.refresh_tokens` et `auth.mfa_amr_claims` (clés étrangères `ON DELETE CASCADE`). Supabase Auth y garde une ligne par appareil connecté, avec l'adresse IP et l'appareil, jusqu'à la déconnexion ou la suppression du compte ; le délai d'inactivité de Supabase Auth, qui le ferait, n'existe pas sur le plan gratuit. Effet : un appareil qui n'a pas ouvert l'app depuis 13 mois est déconnecté. 13 mois plutôt que 90 jours : l'usage est saisonnier (Noël, puis un anniversaire quelques mois plus tard), et 90 jours déconnecteraient beaucoup d'utilisateurs à leur retour. La politique de confidentialité promet 13 mois d'inactivité au plus : un jour de moins dans le code, pour la même raison que la purge des journaux. Changer la durée dans `public.purge_inactive_auth_sessions()` impose de changer `site/confidentialite.html` et `site/privacy.html`. La migration échoue si le rôle qui l'applique n'a pas `DELETE` sur la table. Celle-ci est créée par le serveur Auth, pas par l'image Postgres : `scripts/check_supabase_migrations.sh` en crée une copie réduite (`supabase-tests/setup/auth_server_tables.sql`) avant les migrations, pour les tests `supabase-tests/auth_sessions_purge.sql` ; sur une base sans serveur Auth (rejeu de la CI), la migration saute la vérification du droit.
+
+## Purge des alertes de souhait réservé supprimé fermées
+
+La migration `20261126120000_purge_dismissed_booked_wish_removals` crée le job pg_cron `purge-dismissed-booked-wish-removals` (chaque nuit à 03:29 UTC), qui supprime les lignes de `booked_wish_removals` fermées (`dismissed_at` renseigné), et celles jamais fermées dont le souhait a été supprimé il y a plus de 364 jours (`removed_at`). Une fois l'alerte fermée par la personne qui avait réservé (carte balayée, `dismiss_booked_wish_removal`), plus rien ne lit la ligne : l'app ne liste que les alertes ouvertes et rien ne permet d'en rouvrir une. Une alerte jamais fermée est gardée un an au plus (364 jours, le job ne passant qu'une fois par jour), ou jusqu'à sa fermeture ou la suppression d'un des deux comptes. Changer ces durées dans `public.purge_dismissed_booked_wish_removals()` impose de changer `site/confidentialite.html` et `site/privacy.html`. Comme pour la purge des cartes, désactiver pg_cron depuis le dashboard supprime ce job.
+
 ## Tester en local
 
 Docker doit tourner.
@@ -187,7 +201,7 @@ psql "postgresql://postgres:postgres@localhost:54322/postgres" -f supabase/migra
 supabase db diff --linked --schema public    # sur le projet lié
 ```
 
-La CI le fait après chaque déploiement et chaque lundi, sur dev et prod.
+La CI le fait après chaque déploiement, avant aussi tant que `SUPABASE_SKIP_PRE_PUSH_DRIFT_DEV` / `_PROD` n'est pas à `true`, et chaque lundi ou à la demande (workflow Supabase lancé à la main) sur dev et prod. Ce contrôle seul ne passe pas sur un projet dont un déploiement est en cours : il pourrait annuler le déploiement en attente, et le déploiement contrôle déjà la dérive.
 
 La commande rejoue les migrations du repo dans une base temporaire, la compare au projet distant et affiche le SQL qui manque au repo pour décrire le distant. Elle ne modifie rien sur le projet distant.
 
@@ -195,3 +209,15 @@ La commande rejoue les migrations du repo dans une base temporaire, la compare a
 - Sortie non vide : quelque chose a été fait sans migration. On l'ajoute au repo dans une nouvelle migration idempotente, qu'on applique (ou qu'on marque `applied`) partout.
 
 Le diff ne compare pas les grants. Après une migration qui en change, vérifier à la main dans `information_schema.routine_privileges` ou `information_schema.role_table_grants`.
+
+### Mot de passe de base en CI
+
+Les jobs qui touchent un projet (déploiement dev, `supabase-prod.yml`, `migrate-database` de `cd.yml`, contrôle de dérive du lundi ou lancé à la main) lisent son mot de passe de base dans les secrets du repo `SUPABASE_DB_PASSWORD_DEV` et `SUPABASE_DB_PASSWORD_PROD`. L'action `supabase-deploy` le passe à la CLI dans `SUPABASE_DB_PASSWORD` : elle se connecte alors en `postgres`, sans rôle temporaire.
+
+Le mot de passe se trouve dans le dashboard Supabase du projet, Project Settings > Database > Database password (`https://supabase.com/dashboard/project/<ref>/database/settings`). Le dashboard ne le réaffiche pas : s'il n'a pas été gardé, « Reset database password » en génère un nouveau, et tout ce qui utilise l'ancien (chaîne de connexion locale, outil SQL) doit être mis à jour. Un mauvais mot de passe ferait sans doute échouer l'étape `Link project`, sinon la première commande qui se connecte (message « could not log in … check its database password secret » pour le diff).
+
+Sans secret, la CI marche quand même (avertissement dans le log) avec le rôle temporaire, avec la limite ci-dessous.
+
+### Pas de commande `--linked` pendant un déploiement sans mot de passe
+
+Sans mot de passe de base, chaque commande `supabase ... --linked` (`db query`, `db diff`, `db push`, `migration list`…) réinitialise le mot de passe du rôle de connexion temporaire `cli_login_postgres` du projet. Une commande lancée à la main pendant qu'un job de la CI travaille sur le projet (`db push --dry-run`, diff de dérive d'environ 90 s, `db push`) lui fait perdre sa connexion. Pour le diff, le message est `supabase db diff could not log in to dev: set its database password secret, or run no 'supabase ... --linked' command on this project while a deploy runs`. La CI retente le diff une fois, mais pas `db push --dry-run` ni `db push`. Tant que le secret du projet n'existe pas, ne rien lancer en `--linked` sur un projet pendant qu'un job Supabase tourne (onglet Actions). Avec le secret, la CLI n'utilise plus ce rôle et le problème disparaît.

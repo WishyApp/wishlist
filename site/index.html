@@ -32,7 +32,7 @@
     <a class="skip" href="#contenu" data-i18n="skip">Aller au contenu</a>
 
     <header class="topbar">
-      <a class="brand" href="/">
+      <a class="brand" href="/" data-lang-link>
         <img src="/icon-180.png" alt="" width="36" height="36" />
         <span>Wishy</span>
       </a>
@@ -55,8 +55,8 @@
             sans doublon, et sans rien te dévoiler.
           </p>
           <div class="stores-row" data-stores>
-            <span class="store store-soon">App Store <small>· bientôt</small></span>
-            <span class="store store-soon">Google Play <small>· bientôt</small></span>
+            <a class="store" href="https://apps.apple.com/fr/app/id6755930972">Télécharger sur l'App Store</a>
+            <a class="store" href="https://play.google.com/store/apps/details?id=com.raphtang.wishy">Disponible sur Google Play</a>
           </div>
         </div>
 
@@ -284,8 +284,8 @@
         <h2 id="final-title" data-i18n="finalTitle">Fini les doublons.</h2>
         <p class="final-promise" data-i18n="finalPromise">Gratuite · sans pub · données non revendues</p>
         <div class="stores-row stores-row-center" data-stores>
-          <span class="store store-soon">App Store <small>· bientôt</small></span>
-          <span class="store store-soon">Google Play <small>· bientôt</small></span>
+          <a class="store" href="https://apps.apple.com/fr/app/id6755930972">Télécharger sur l'App Store</a>
+          <a class="store" href="https://play.google.com/store/apps/details?id=com.raphtang.wishy">Disponible sur Google Play</a>
         </div>
       </section>
     </main>
@@ -293,9 +293,9 @@
     <footer class="footer">
       <p>Wishy · <span data-i18n="madeBy">fait par Raphaël &amp; Tanguy</span></p>
       <nav aria-label="Liens utiles" data-i18n-attr="aria-label:legalLabel">
-        <a href="/confidentialite" hreflang="fr" data-i18n="privacy">Confidentialité</a>
-        <a href="/conditions" hreflang="fr" data-i18n="terms">Conditions d'utilisation</a>
-        <a href="/support" hreflang="fr" data-i18n="support">Aide</a>
+        <a href="/confidentialite" hreflang="fr" data-href-en="/privacy" data-i18n="privacy">Confidentialité</a>
+        <a href="/conditions" hreflang="fr" data-href-en="/terms" data-i18n="terms">Conditions d'utilisation</a>
+        <a href="/support" data-lang-link data-i18n="support">Aide</a>
         <a href="mailto:wishyapp.contact@gmail.com">Contact</a>
         <button class="lang" type="button" data-lang-toggle>EN</button>
       </nav>

@@ -6,29 +6,48 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/app_info_provider.dart';
 import 'package:wishlist/shared/infra/auth_service.dart';
+import 'package:wishlist/shared/infra/crash_reports_consent.dart';
 import 'package:wishlist/shared/infra/current_user_email_provider.dart';
 import 'package:wishlist/shared/infra/current_user_has_password_provider.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
+import 'package:wishlist/shared/widgets/app_switch.dart';
 import 'package:wishlist/shared/widgets/dialogs/confirm_dialog.dart';
 import 'package:wishlist/shared/widgets/page_layout.dart';
 import 'package:wishlist/shared/widgets/settings_line.dart';
 import 'package:wishlist/shared/widgets/settings_section.dart';
 
+/// Opens a legal page of the site. Replaced in tests.
+@visibleForTesting
+Future<bool> Function(Uri url) launchLegalPage = launchUrl;
+
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  String get _termsOfUseUrl => 'https://wishy-app.fr/conditions';
-  String get _privacyPolicyUrl => 'https://wishy-app.fr/confidentialite';
+  /// The terms of use in the app's language: the French page, which is
+  /// binding, in French, its English translation otherwise.
+  static Uri _termsOfUseUrl(Locale locale) =>
+      _legalPageUrl(locale, french: 'conditions', english: 'terms');
+
+  /// The privacy policy in the app's language, see [_termsOfUseUrl].
+  static Uri _privacyPolicyUrl(Locale locale) =>
+      _legalPageUrl(locale, french: 'confidentialite', english: 'privacy');
+
+  static Uri _legalPageUrl(
+    Locale locale, {
+    required String french,
+    required String english,
+  }) =>
+      Uri.https('wishy-app.fr', locale.languageCode == 'fr' ? french : english);
 
   void _onTermsOfUseTap(BuildContext context) {
-    launchUrl(Uri.parse(_termsOfUseUrl));
+    launchLegalPage(_termsOfUseUrl(Localizations.localeOf(context)));
   }
 
   void _onPrivacyPolicyTap(BuildContext context) {
-    launchUrl(Uri.parse(_privacyPolicyUrl));
+    launchLegalPage(_privacyPolicyUrl(Localizations.localeOf(context)));
   }
 
   void _onSignOutTap(BuildContext context, WidgetRef ref) {
@@ -75,6 +94,11 @@ class SettingsScreen extends ConsumerWidget {
     final currentUserEmail = ref.watch(currentUserEmailProvider);
     final appInfo = ref.watch(appInfoProvider);
     final hasPassword = ref.watch(currentUserHasPasswordProvider);
+    final crashReportsEnabled = ref.watch(crashReportsEnabledProvider);
+
+    void setCrashReports({required bool enabled}) {
+      ref.read(crashReportsEnabledProvider.notifier).set(enabled: enabled);
+    }
 
     return PageLayout.scrolling(
       title: l10n.settingsScreenTitle,
@@ -104,6 +128,23 @@ class SettingsScreen extends ConsumerWidget {
                 onTap: () {
                   _onDeleteAccountTap(context, ref);
                 },
+              ),
+            ],
+          ),
+          const Gap(16),
+          SettingsSection(
+            title: l10n.settingsPrivacy,
+            children: [
+              SettingsLine(
+                title: l10n.settingsCrashReports,
+                description: l10n.settingsCrashReportsDescription,
+                onTap: () => setCrashReports(enabled: !crashReportsEnabled),
+                trailing: AppSwitch(
+                  value: crashReportsEnabled,
+                  activeIcon: Icons.check_rounded,
+                  inactiveIcon: Icons.close_rounded,
+                  onChanged: (value) => setCrashReports(enabled: value),
+                ),
               ),
             ],
           ),
