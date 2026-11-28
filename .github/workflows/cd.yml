@@ -260,7 +260,7 @@ jobs:
 
       - name: Remind to send the Play review manually
         if: steps.play-upload.outcome == 'failure'
-        run: echo "::warning::Build uploaded to the internal track but not sent for review. Send the changes for review from Play Console > Publishing overview."
+        run: echo "::warning::First Play upload failed (see the error above), build uploaded to the internal track without sending it for review. Send the changes for review from Play Console > Publishing overview."
 
   # ============================================================================
   # iOS - Build et deploy sur TestFlight
