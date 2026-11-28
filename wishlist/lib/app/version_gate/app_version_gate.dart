@@ -9,6 +9,7 @@ import 'package:wishlist/shared/infra/app_update_service.dart';
 import 'package:wishlist/shared/infra/in_app_updater.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
+import 'package:wishlist/shared/utils/app_snackbar.dart';
 import 'package:wishlist/shared/widgets/dialogs/app_dialog.dart';
 
 /// Wraps the whole app (see `MaterialApp.router`'s builder, so it covers the
@@ -19,6 +20,9 @@ import 'package:wishlist/shared/widgets/dialogs/app_dialog.dart';
 ///   button is left alone: the router has no Navigator left to pop, nobody
 ///   handles it and the app exits, as from any root screen.
 /// - older than the recommended version: a dialog, once per app session.
+///
+/// A flexible update downloaded in the background does not restart the app on
+/// its own: a snack-bar offers the restart.
 ///
 /// The policy is read at launch and each time the app comes back to the
 /// foreground.
@@ -41,6 +45,9 @@ class AppVersionGate extends ConsumerStatefulWidget {
 class _AppVersionGateState extends ConsumerState<AppVersionGate>
     with WidgetsBindingObserver {
   bool _recommendationShown = false;
+
+  /// An update flow is running: a second tap would start another Play flow.
+  bool _updating = false;
 
   /// Route of the recommendation dialog, to remove it and nothing else.
   Route<void>? _dialogRoute;
@@ -80,14 +87,48 @@ class _AppVersionGateState extends ConsumerState<AppVersionGate>
   }
 
   /// Play in-app update when available (Android, switch on), else the store
-  /// page.
-  void _update(AppUpdateMode mode, String? url) {
-    unawaited(
-      runAppUpdate(
-        updater: ref.read(inAppUpdaterProvider),
-        mode: mode,
-        openStore: url == null ? null : () => _openStore(url),
-      ),
+  /// page. Ignored while a flow runs (a fast double tap). A flexible flow
+  /// runs until the download ends, which can take minutes.
+  Future<void> _update(AppUpdateMode mode, String? url) async {
+    if (_updating) {
+      return;
+    }
+    setState(() => _updating = true);
+    final updater = ref.read(inAppUpdaterProvider);
+    final result = await runAppUpdate(
+      updater: updater,
+      mode: mode,
+      openStore: url == null ? null : () => _openStore(url),
+    );
+    if (!mounted) {
+      return;
+    }
+    setState(() => _updating = false);
+    if (result == InAppUpdateResult.downloaded) {
+      _offerRestart(updater);
+    }
+  }
+
+  /// Download finished: the restart is the user's call (they may be typing
+  /// something), from a snack-bar that stays until they act on it or dismiss
+  /// it, over whatever screen is open. Ignored, the update is installed the
+  /// next time they tap "Mettre à jour". Not shown over the wall (no
+  /// Navigator, hence no overlay): its button installs it.
+  void _offerRestart(InAppUpdater updater) {
+    final navigator = widget.navigatorKey.currentState;
+    final overlay = navigator?.overlay;
+    if (navigator == null || overlay == null) {
+      return;
+    }
+    final l10n = navigator.context.l10n;
+    showAppSnackBar(
+      navigator.context,
+      l10n.updateReadyMessage,
+      type: SnackBarType.success,
+      overlay: overlay,
+      autoClose: false,
+      actionLabel: l10n.updateRestartButton,
+      onAction: updater.completeUpdate,
     );
   }
 
@@ -134,10 +175,11 @@ class _AppVersionGateState extends ConsumerState<AppVersionGate>
         confirmButtonLabel: l10n.updateButton,
         cancelButtonLabel: l10n.updateLaterButton,
         onCancel: () {},
-        // No confirm button without a store page
+        // No confirm button without a store page. Not awaited: the dialog
+        // closes while the download runs.
         onConfirm: url == null
             ? null
-            : () async => _update(AppUpdateMode.flexible, url),
+            : () async => unawaited(_update(AppUpdateMode.flexible, url)),
       ),
     );
   }
@@ -173,8 +215,10 @@ class _AppVersionGateState extends ConsumerState<AppVersionGate>
       final url = decision.updateUrl;
       return AppUpdateRequiredScreen(
         platform: ref.read(appUpdatePlatformProvider),
-        onUpdate:
-            url == null ? null : () => _update(AppUpdateMode.immediate, url),
+        isUpdating: _updating,
+        onUpdate: url == null
+            ? null
+            : () => unawaited(_update(AppUpdateMode.immediate, url)),
       );
     }
     return widget.child;

@@ -150,6 +150,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get updateLaterButton => 'Plus tard';
 
   @override
+  String get updateReadyMessage => 'Mise à jour prête';
+
+  @override
+  String get updateRestartButton => 'Redémarrer';
+
+  @override
   String get pseudoField => 'Pseudo';
 
   @override

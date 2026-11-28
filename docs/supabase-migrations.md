@@ -132,7 +132,7 @@ SELECT * FROM public.get_app_version_policy('ios');
 
 Toujours vérifier avec le `SELECT` : une coquille (`3.0.0` pour `0.3.0`) bloque tout le monde. Les formats invalides (`^[0-9]+(\.[0-9]+){0,2}$`) sont refusés par la base. Les builds antérieurs à 0.3.0 n'ont pas ce garde-fou : le premier relèvement utile est vers une version ≥ 0.3.0.
 
-Sur Android, les builds de la CD (`--dart-define=PLAY_IN_APP_UPDATES=true`) passent le bouton « Mettre à jour » par les mises à jour intégrées de Google Play : flux *immediate* sur l'écran bloquant, *flexible* (téléchargement en arrière-plan puis redémarrage) sur la popup. Si Play ne propose pas encore la mise à jour (elle arrive sur les appareils un moment après la publication) ou si l'app n'a pas été installée depuis Play, le bouton ouvre `update_url` comme avant, et il n'apparaît que si `update_url` est renseignée. Les builds locaux et de dev n'activent pas ces flux.
+Sur Android, les builds de la CD (`--dart-define=PLAY_IN_APP_UPDATES=true`) passent le bouton « Mettre à jour » par les mises à jour intégrées de Google Play : flux *immediate* sur l'écran bloquant, *flexible* (téléchargement en arrière-plan, puis un message « Mise à jour prête » avec un bouton « Redémarrer » : pas de redémarrage sans l'utilisateur) sur la popup. Si Play ne propose pas encore la mise à jour (elle arrive sur les appareils un moment après la publication) ou si l'app n'a pas été installée depuis Play, le bouton ouvre `update_url` comme avant, et il n'apparaît que si `update_url` est renseignée. Les builds locaux et de dev n'activent pas ces flux.
 
 ## Cartes de l'accueil
 

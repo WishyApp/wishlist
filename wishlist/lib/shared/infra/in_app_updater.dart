@@ -18,15 +18,21 @@ enum AppUpdateMode {
   /// Blocking screen: Play's full-screen flow.
   immediate,
 
-  /// Recommendation dialog: background download, then a restart.
+  /// Recommendation dialog: background download, then a restart when the
+  /// user chooses it.
   flexible,
 }
 
 /// How an in-app update attempt ended.
 enum InAppUpdateResult {
-  /// The update went through (immediate), or is downloaded and installing
-  /// (flexible).
+  /// The update went through (immediate), or an update downloaded earlier is
+  /// installing: the app restarts.
   done,
+
+  /// Flexible: the download is finished, the install waits for the user
+  /// ([InAppUpdater.completeUpdate]). Ignored, it is installed the next time
+  /// they tap "Mettre à jour".
+  downloaded,
 
   /// Ended without the update, and the store page would not help: the user
   /// closed the Play dialog, or the download stopped after they accepted it.
@@ -41,6 +47,10 @@ enum InAppUpdateResult {
 abstract class InAppUpdater {
   /// Checks with Play, then runs the [mode] flow. Does not throw.
   Future<InAppUpdateResult> update(AppUpdateMode mode);
+
+  /// Installs the update [update] left [InAppUpdateResult.downloaded]: the app
+  /// restarts on the new version. Does not throw.
+  void completeUpdate();
 }
 
 /// Does nothing: the store page fallback is used.
@@ -50,6 +60,9 @@ class NoopInAppUpdater implements InAppUpdater {
   @override
   Future<InAppUpdateResult> update(AppUpdateMode mode) async =>
       InAppUpdateResult.unavailable;
+
+  @override
+  void completeUpdate() {}
 }
 
 /// Play install error codes (`InstallErrorCode`) of a device or an install
@@ -189,7 +202,7 @@ class PlayInAppUpdater implements InAppUpdater {
       }
       switch (result) {
         case AppUpdateResult.success:
-          finish(InAppUpdateResult.done);
+          finish(InAppUpdateResult.downloaded);
         case AppUpdateResult.userDeniedUpdate:
           finish(InAppUpdateResult.cancelled);
         case AppUpdateResult.inAppUpdateFailed:
@@ -226,7 +239,7 @@ class PlayInAppUpdater implements InAppUpdater {
     final subscription = InAppUpdate.installUpdateListener.listen(
       (status) {
         if (status == InstallStatus.downloaded) {
-          finish(InAppUpdateResult.done);
+          finish(InAppUpdateResult.downloaded);
         } else if (outcome.isCompleted) {
           return;
         } else if (status == InstallStatus.canceled) {
@@ -245,13 +258,17 @@ class PlayInAppUpdater implements InAppUpdater {
     unawaited(
       InAppUpdate.startFlexibleUpdate().then(onStarted, onError: onStartError),
     );
+    // Downloaded: no restart from here, the user may be typing something.
+    // The caller offers it.
     try {
-      final result = await outcome.future;
-      return result == InAppUpdateResult.done ? _completeFlexible() : result;
+      return await outcome.future;
     } finally {
       await subscription.cancel();
     }
   }
+
+  @override
+  void completeUpdate() => _completeFlexible();
 
   /// Installs the downloaded update: Play restarts the app on the new
   /// version. The plugin never answers this call, so it is not awaited.
@@ -287,7 +304,9 @@ final inAppUpdaterProvider = Provider<InAppUpdater>((ref) {
 /// Runs the "Mettre à jour" action: the Play in-app flow when possible,
 /// otherwise [openStore] with the server's `update_url`. Never throws, and a
 /// cancelled Play flow does not open the store (the wall stays, if any).
-Future<void> runAppUpdate({
+/// Returns how the flow ended: on [InAppUpdateResult.downloaded], the caller
+/// offers the restart.
+Future<InAppUpdateResult> runAppUpdate({
   required InAppUpdater updater,
   required AppUpdateMode mode,
   required VoidCallback? openStore,
@@ -306,4 +325,5 @@ Future<void> runAppUpdate({
   if (result == InAppUpdateResult.unavailable) {
     openStore?.call();
   }
+  return result;
 }

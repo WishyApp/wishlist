@@ -19,21 +19,29 @@ import 'package:wishlist/shared/theme/widgets/buttons.dart';
 import '../../pump_app.dart';
 
 class _FakeUpdater implements InAppUpdater {
-  _FakeUpdater({this.result = InAppUpdateResult.done, this.error});
+  _FakeUpdater({this.result = InAppUpdateResult.done, this.error, this.until});
 
   final InAppUpdateResult result;
   final Exception? error;
+
+  /// When set, the flow runs until it completes (Play's screen is up).
+  final Future<void>? until;
   final modes = <AppUpdateMode>[];
+  int completed = 0;
 
   @override
   Future<InAppUpdateResult> update(AppUpdateMode mode) async {
     modes.add(mode);
+    await until;
     final error = this.error;
     if (error != null) {
       throw error;
     }
     return result;
   }
+
+  @override
+  void completeUpdate() => completed++;
 }
 
 class _FakeRepository implements AppVersionRepository {
@@ -237,6 +245,39 @@ void main() {
       expect(find.byType(PrimaryButton), findsOneWidget);
     });
 
+    testWidgets('a double tap starts one flow, the button waits for it',
+        (tester) async {
+      final flow = Completer<void>();
+      final updater = _FakeUpdater(
+        result: InAppUpdateResult.cancelled,
+        until: flow.future,
+      );
+      await _pumpGate(tester, _required, updater, []);
+
+      // No frame in between: the button is still enabled for the second one
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pump();
+
+      expect(updater.modes, [AppUpdateMode.immediate]);
+      expect(
+        tester.widget<PrimaryButton>(find.byType(PrimaryButton)).isLoading,
+        isTrue,
+      );
+
+      flow.complete();
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        tester.widget<PrimaryButton>(find.byType(PrimaryButton)).isLoading,
+        isFalse,
+      );
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pump();
+      expect(updater.modes, hasLength(2));
+    });
+
     for (final entry in {
       'Play cannot update': _FakeUpdater(
         result: InAppUpdateResult.unavailable,
@@ -284,9 +325,83 @@ void main() {
 
       expect(opened, [_url]);
     });
+
+    testWidgets('a double tap starts one flow', (tester) async {
+      final flow = Completer<void>();
+      final updater = _FakeUpdater(until: flow.future);
+      await _pumpGate(tester, _recommended, updater, []);
+
+      // No frame in between: the button is still enabled for the second one
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pumpAndSettle();
+
+      expect(updater.modes, [AppUpdateMode.flexible]);
+      flow.complete();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets(
+        'download finished: no restart, a snack-bar offers it until '
+        'acted on', (tester) async {
+      final flow = Completer<void>();
+      final updater = _FakeUpdater(
+        result: InAppUpdateResult.downloaded,
+        until: flow.future,
+      );
+      await _pumpGate(tester, _recommended, updater, []);
+
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pumpAndSettle();
+      // The dialog is gone while the download runs
+      expect(find.byType(PrimaryButton), findsNothing);
+      expect(find.text('Mise à jour prête'), findsNothing);
+
+      flow.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mise à jour prête'), findsOneWidget);
+      expect(updater.completed, 0);
+
+      // Stays: no auto close
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pumpAndSettle();
+      expect(find.text('Mise à jour prête'), findsOneWidget);
+      expect(updater.completed, 0);
+
+      await tester.tap(find.text('Redémarrer'));
+      await tester.pumpAndSettle();
+
+      expect(updater.completed, 1);
+      expect(find.text('Mise à jour prête'), findsNothing);
+    });
+
+    testWidgets('snack-bar dismissed: nothing installed', (tester) async {
+      final updater = _FakeUpdater(result: InAppUpdateResult.downloaded);
+      await _pumpGate(tester, _recommended, updater, []);
+
+      await tester.tap(find.byType(PrimaryButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mise à jour prête'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mise à jour prête'), findsNothing);
+      expect(updater.completed, 0);
+    });
   });
 
   group('runAppUpdate', () {
+    test('returns how the flow ended, no store page when downloaded', () async {
+      var opened = 0;
+      final result = await runAppUpdate(
+        updater: _FakeUpdater(result: InAppUpdateResult.downloaded),
+        mode: AppUpdateMode.flexible,
+        openStore: () => opened++,
+      );
+      expect(result, InAppUpdateResult.downloaded);
+      expect(opened, 0);
+    });
+
     test('no-op updater (switch off, iOS): opens the store', () async {
       var opened = 0;
       await runAppUpdate(
@@ -462,18 +577,50 @@ void main() {
     });
 
     group('flexible', () {
-      test('downloaded: installs (restart), done', () async {
+      test('downloaded: no restart, the caller offers it', () async {
         final play = _FakePlay()..install();
 
         final result = await updater().update(AppUpdateMode.flexible);
 
-        expect(result, InAppUpdateResult.done);
-        expect(play.calls, [
-          'checkForUpdate',
-          'startFlexibleUpdate',
-          'completeFlexibleUpdate',
-        ]);
+        expect(result, InAppUpdateResult.downloaded);
+        expect(play.calls, ['checkForUpdate', 'startFlexibleUpdate']);
         expect(reports, isEmpty);
+      });
+
+      test('downloaded, call never answered: downloaded all the same',
+          () async {
+        final play = _FakePlay(flexibleFinishes: false)..install();
+
+        final result = await updater().update(AppUpdateMode.flexible);
+
+        expect(result, InAppUpdateResult.downloaded);
+        expect(play.calls, isNot(contains('completeFlexibleUpdate')));
+      });
+
+      test('completeUpdate installs it (restart)', () async {
+        final play = _FakePlay()..install();
+
+        updater().completeUpdate();
+        await Future<void>.delayed(Duration.zero);
+
+        expect(play.calls, ['completeFlexibleUpdate']);
+        expect(reports, isEmpty);
+      });
+
+      test('completeUpdate failing: sent to Sentry, does not throw', () async {
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        const channel = MethodChannel('de.ffuf.in_app_update/methods');
+        messenger.setMockMethodCallHandler(
+          channel,
+          (_) async => throw PlatformException(code: 'NOPE'),
+        );
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+        updater().completeUpdate();
+        await Future<void>.delayed(Duration.zero);
+
+        expect(reports.single.kind, 'in_app_update_complete_error');
       });
 
       test('already downloaded earlier: installs right away', () async {

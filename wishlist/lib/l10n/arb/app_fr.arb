@@ -42,6 +42,8 @@
   "updateAvailableNoLinkAndroidMessage": "Mets Wishy à jour depuis le Play Store pour profiter des dernières nouveautés.",
   "updateButton": "Mettre à jour",
   "updateLaterButton": "Plus tard",
+  "updateReadyMessage": "Mise à jour prête",
+  "updateRestartButton": "Redémarrer",
   "pseudoField": "Pseudo",
   "validPseudoError": "Le pseudo ne peut pas être vide",
   "pseudoAlreadyExists": "Ce pseudo est déjà utilisé",

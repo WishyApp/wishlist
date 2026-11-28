@@ -350,6 +350,18 @@ abstract class AppLocalizations {
   /// **'Plus tard'**
   String get updateLaterButton;
 
+  /// No description provided for @updateReadyMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mise à jour prête'**
+  String get updateReadyMessage;
+
+  /// No description provided for @updateRestartButton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Redémarrer'**
+  String get updateRestartButton;
+
   /// No description provided for @pseudoField.
   ///
   /// In fr, this message translates to:
