@@ -40,7 +40,7 @@ class _PseudoScreenState extends ConsumerState<PseudoScreen> {
   /// Height of the step's area (safe area and keyboard removed, scaled by the
   /// text size) below which the sign-out link scrolls with the step instead
   /// of being anchored.
-  static const _minHeightForAnchoredSignOut = 450.0;
+  static const _minHeightForAnchoredSignOut = 400.0;
 
   void onSuccess() {
     if (mounted) {

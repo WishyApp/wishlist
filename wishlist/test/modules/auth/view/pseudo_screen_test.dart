@@ -351,31 +351,32 @@ void main() {
     });
 
     testWidgets(
-        'the threshold counts the safe area: on top when the notch leaves '
-        'too little room above the keyboard', (tester) async {
-      // 812 - 336 = 476 px above the keyboard, but 432 once the notch is
-      // removed: under the 450 threshold
+        'the threshold counts the safe area: on top when it leaves too '
+        'little room above the keyboard', (tester) async {
+      // 667 - 260 = 407 px above the keyboard, but 387 once the status bar
+      // is removed: under the 400 threshold
+      const size = Size(375, 667);
+      final authService = await pump(
+        tester,
+        size: size,
+        keyboard: 260,
+        topPadding: 20,
+      );
+
+      expect(isOnTop(tester), isTrue);
+      await reachAndTap(tester, authService, size, keyboard: 260);
+    });
+
+    testWidgets(
+        'a notched iPhone with the keyboard keeps the link above the button',
+        (tester) async {
+      // iPhone X / 13 mini: 812 - 336 - 44 = 432 px, above the threshold
       const size = Size(375, 812);
       final authService = await pump(
         tester,
         size: size,
         keyboard: 336,
         topPadding: 44,
-      );
-
-      expect(isOnTop(tester), isTrue);
-      await reachAndTap(tester, authService, size, keyboard: 336);
-    });
-
-    testWidgets('with enough room once the safe area is removed, anchored',
-        (tester) async {
-      // 812 - 336 - 20 = 456 px: just above the threshold
-      const size = Size(375, 812);
-      final authService = await pump(
-        tester,
-        size: size,
-        keyboard: 336,
-        topPadding: 20,
       );
 
       expect(isOnTop(tester), isFalse);

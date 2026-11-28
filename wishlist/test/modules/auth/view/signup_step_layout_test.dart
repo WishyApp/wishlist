@@ -96,7 +96,7 @@ void main() {
       ..physicalSize = const Size(375, 667)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.7;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
     await tester.pumpRouterApp(
@@ -112,7 +112,7 @@ void main() {
 
     final link = tester.getRect(find.byType(TextButton));
     final illustration = tester.getRect(find.byType(SvgPicture));
-    // Moved above the header: 667 < 450 x 1.5
+    // Moved above the header: 667 < 400 x 1.7
     expect(link.top, 32);
     expect(illustration.top, link.bottom);
     // The free space went between the header and the field
