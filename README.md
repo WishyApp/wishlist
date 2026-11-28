@@ -66,7 +66,7 @@ Welcome to the Wishy App! This Flutter application is designed to help you effor
 6. **📱 Build for Production**
 
    ```bash
-   flutter build appbundle --dart-define=APP_ENV=prod   # For Android
+   flutter build appbundle --dart-define=APP_ENV=prod --dart-define=PLAY_IN_APP_UPDATES=true   # For Android
    flutter build ios --dart-define=APP_ENV=prod         # For iOS
    ```
 
