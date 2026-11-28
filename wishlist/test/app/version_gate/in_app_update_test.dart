@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:in_app_update/in_app_update.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:wishlist/app/version_gate/app_version_gate.dart';
 import 'package:wishlist/shared/infra/app_info_provider.dart';
@@ -15,43 +19,16 @@ import 'package:wishlist/shared/theme/widgets/buttons.dart';
 import '../../pump_app.dart';
 
 class _FakeUpdater implements InAppUpdater {
-  _FakeUpdater({
-    this.available = true,
-    this.checkError,
-    this.result = InAppUpdateResult.done,
-    this.performError,
-  });
+  _FakeUpdater({this.result = InAppUpdateResult.done, this.error});
 
-  final bool available;
-  final Exception? checkError;
   final InAppUpdateResult result;
-  final Exception? performError;
-  int immediateCalls = 0;
-  int flexibleCalls = 0;
+  final Exception? error;
+  final modes = <AppUpdateMode>[];
 
   @override
-  Future<bool> isUpdateAvailable() async {
-    final error = checkError;
-    if (error != null) {
-      throw error;
-    }
-    return available;
-  }
-
-  @override
-  Future<InAppUpdateResult> performImmediateUpdate() async {
-    immediateCalls++;
-    final error = performError;
-    if (error != null) {
-      throw error;
-    }
-    return result;
-  }
-
-  @override
-  Future<InAppUpdateResult> performFlexibleUpdate() async {
-    flexibleCalls++;
-    final error = performError;
+  Future<InAppUpdateResult> update(AppUpdateMode mode) async {
+    modes.add(mode);
+    final error = this.error;
     if (error != null) {
       throw error;
     }
@@ -117,10 +94,124 @@ Future<void> _pumpGate(
   await tester.pumpAndSettle();
 }
 
+/// What the Play plugin answers, through its platform channels.
+class _FakePlay {
+  _FakePlay({
+    this.availability = UpdateAvailability.updateAvailable,
+    this.installStatus = InstallStatus.unknown,
+    this.immediateAllowed = true,
+    this.flexibleAllowed = true,
+    this.checkError,
+    this.immediateError,
+    this.flexibleError,
+    this.flexibleEvents = const [InstallStatus.downloaded],
+    this.flexibleFinishes = true,
+  });
+
+  final UpdateAvailability availability;
+  final InstallStatus installStatus;
+  final bool immediateAllowed;
+  final bool flexibleAllowed;
+  final PlatformException? checkError;
+  final PlatformException? immediateError;
+  final PlatformException? flexibleError;
+
+  /// Install states sent while the flexible download runs.
+  final List<InstallStatus> flexibleEvents;
+
+  /// False: the plugin never answers startFlexibleUpdate (a download
+  /// cancelled from the notification).
+  final bool flexibleFinishes;
+
+  final calls = <String>[];
+  MockStreamHandlerEventSink? _sink;
+
+  static const _methods = MethodChannel('de.ffuf.in_app_update/methods');
+  static const _events = EventChannel('de.ffuf.in_app_update/stateEvents');
+
+  void install() {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(_methods, _handle);
+    messenger.setMockStreamHandler(
+      _events,
+      MockStreamHandler.inline(
+        onListen: (_, sink) => _sink = sink,
+        onCancel: (_) => _sink = null,
+      ),
+    );
+    addTearDown(() {
+      messenger
+        ..setMockMethodCallHandler(_methods, null)
+        ..setMockStreamHandler(_events, null);
+    });
+  }
+
+  Future<Object?> _handle(MethodCall call) async {
+    calls.add(call.method);
+    switch (call.method) {
+      case 'checkForUpdate':
+        final error = checkError;
+        if (error != null) {
+          throw error;
+        }
+        return {
+          'updateAvailability': availability.value,
+          'immediateAllowed': immediateAllowed,
+          'immediateAllowedPreconditions': <int>[],
+          'flexibleAllowed': flexibleAllowed,
+          'flexibleAllowedPreconditions': <int>[],
+          'availableVersionCode': 19,
+          'installStatus': installStatus.value,
+          'packageName': 'com.raphtang.wishy',
+          'clientVersionStalenessDays': 1,
+          'updatePriority': 0,
+        };
+      case 'performImmediateUpdate':
+        final error = immediateError;
+        if (error != null) {
+          throw error;
+        }
+        return null;
+      case 'startFlexibleUpdate':
+        for (final status in flexibleEvents) {
+          _sink?.success(status.value);
+        }
+        final error = flexibleError;
+        if (error != null) {
+          throw error;
+        }
+        if (!flexibleFinishes) {
+          // Never answered: the call stays pending.
+          return Completer<Object?>().future;
+        }
+        return null;
+      case 'completeFlexibleUpdate':
+        // The plugin never answers it either: the app restarts.
+        return Completer<Object?>().future;
+    }
+    return null;
+  }
+}
+
+class _Report {
+  _Report(this.message, {required this.capture, this.kind});
+  final String message;
+  final bool capture;
+  final String? kind;
+
+  @override
+  String toString() => '$message (capture: $capture, kind: $kind)';
+}
+
+PlatformException _taskFailure(int code) => PlatformException(
+      code: 'TASK_FAILURE',
+      message: '$code: Install Error($code): Play said no.',
+    );
+
 void main() {
   group('blocking screen', () {
-    testWidgets('runs the immediate flow when an update is available',
-        (tester) async {
+    testWidgets('runs the immediate flow, no store page', (tester) async {
       final updater = _FakeUpdater();
       final opened = <String>[];
       await _pumpGate(tester, _required, updater, opened);
@@ -128,8 +219,7 @@ void main() {
       await tester.tap(find.byType(PrimaryButton));
       await tester.pump();
 
-      expect(updater.immediateCalls, 1);
-      expect(updater.flexibleCalls, 0);
+      expect(updater.modes, [AppUpdateMode.immediate]);
       expect(opened, isEmpty);
     });
 
@@ -142,16 +232,16 @@ void main() {
       await tester.tap(find.byType(PrimaryButton));
       await tester.pump();
 
-      expect(updater.immediateCalls, 1);
+      expect(updater.modes, [AppUpdateMode.immediate]);
       expect(opened, isEmpty);
       expect(find.byType(PrimaryButton), findsOneWidget);
     });
 
     for (final entry in {
-      'no update available': _FakeUpdater(available: false),
-      'the check throws': _FakeUpdater(checkError: Exception('not from Play')),
-      'the flow throws': _FakeUpdater(performError: Exception('boom')),
-      'the flow fails': _FakeUpdater(result: InAppUpdateResult.failed),
+      'Play cannot update': _FakeUpdater(
+        result: InAppUpdateResult.unavailable,
+      ),
+      'the updater throws': _FakeUpdater(error: Exception('boom')),
     }.entries) {
       testWidgets('falls back to the url when ${entry.key}', (tester) async {
         final opened = <String>[];
@@ -161,13 +251,13 @@ void main() {
         await tester.pump();
 
         expect(opened, [_url]);
+        expect(find.byType(PrimaryButton), findsOneWidget);
       });
     }
   });
 
   group('recommendation dialog', () {
-    testWidgets('runs the flexible flow when an update is available',
-        (tester) async {
+    testWidgets('runs the flexible flow, no store page', (tester) async {
       final updater = _FakeUpdater();
       final opened = <String>[];
       await _pumpGate(tester, _recommended, updater, opened);
@@ -175,18 +265,17 @@ void main() {
       await tester.tap(find.byType(PrimaryButton));
       await tester.pumpAndSettle();
 
-      expect(updater.flexibleCalls, 1);
-      expect(updater.immediateCalls, 0);
+      expect(updater.modes, [AppUpdateMode.flexible]);
       expect(opened, isEmpty);
     });
 
-    testWidgets('falls back to the url when no update is available',
+    testWidgets('falls back to the url when Play cannot update',
         (tester) async {
       final opened = <String>[];
       await _pumpGate(
         tester,
         _recommended,
-        _FakeUpdater(available: false),
+        _FakeUpdater(result: InAppUpdateResult.unavailable),
         opened,
       );
 
@@ -195,20 +284,301 @@ void main() {
 
       expect(opened, [_url]);
     });
+  });
 
-    testWidgets('falls back to the url when the flow throws', (tester) async {
-      final opened = <String>[];
-      await _pumpGate(
-        tester,
-        _recommended,
-        _FakeUpdater(performError: Exception('boom')),
-        opened,
+  group('runAppUpdate', () {
+    test('no-op updater (switch off, iOS): opens the store', () async {
+      var opened = 0;
+      await runAppUpdate(
+        updater: const NoopInAppUpdater(),
+        mode: AppUpdateMode.immediate,
+        openStore: () => opened++,
       );
+      expect(opened, 1);
+    });
 
-      await tester.tap(find.byType(PrimaryButton));
-      await tester.pumpAndSettle();
+    test('without url, does nothing and does not throw', () async {
+      await runAppUpdate(
+        updater: const NoopInAppUpdater(),
+        mode: AppUpdateMode.flexible,
+        openStore: null,
+      );
+    });
 
-      expect(opened, [_url]);
+    test('an updater that throws is reported, then the store', () async {
+      final reports = <_Report>[];
+      var opened = 0;
+      await runAppUpdate(
+        updater: _FakeUpdater(error: Exception('boom')),
+        mode: AppUpdateMode.immediate,
+        openStore: () => opened++,
+        report: (message, {capture = true, kind}) =>
+            reports.add(_Report(message, capture: capture, kind: kind)),
+      );
+      expect(opened, 1);
+      expect(reports.single.capture, isTrue);
+    });
+  });
+
+  group('PlayInAppUpdater', () {
+    late List<_Report> reports;
+
+    setUp(() => reports = []);
+
+    PlayInAppUpdater updater() => PlayInAppUpdater(
+          report: (message, {capture = true, kind}) =>
+              reports.add(_Report(message, capture: capture, kind: kind)),
+        );
+
+    group('check', () {
+      for (final code in [-10, -9, -6, -5, -3]) {
+        test('expected Play error $code: store page, breadcrumb only',
+            () async {
+          _FakePlay(checkError: _taskFailure(code)).install();
+
+          final result = await updater().update(AppUpdateMode.immediate);
+
+          expect(result, InAppUpdateResult.unavailable);
+          expect(reports.single.capture, isFalse);
+          expect(reports.single.kind, 'in_app_update_check/$code');
+        });
+      }
+
+      test('unexpected Play error: store page, sent to Sentry', () async {
+        _FakePlay(checkError: _taskFailure(-100)).install();
+
+        final result = await updater().update(AppUpdateMode.flexible);
+
+        expect(result, InAppUpdateResult.unavailable);
+        expect(reports.single.capture, isTrue);
+        expect(reports.single.kind, 'in_app_update_check/-100');
+      });
+
+      test('error without a Play code: sent to Sentry', () async {
+        _FakePlay(
+          checkError: PlatformException(code: 'REQUIRE_FOREGROUND_ACTIVITY'),
+        ).install();
+
+        final result = await updater().update(AppUpdateMode.immediate);
+
+        expect(result, InAppUpdateResult.unavailable);
+        expect(reports.single.capture, isTrue);
+      });
+
+      for (final mode in AppUpdateMode.values) {
+        test(
+            'no update seen by Play yet (${mode.name}): store page, '
+            'breadcrumb only', () async {
+          final play = _FakePlay(
+            availability: UpdateAvailability.updateNotAvailable,
+          )..install();
+
+          final result = await updater().update(mode);
+
+          expect(result, InAppUpdateResult.unavailable);
+          expect(play.calls, ['checkForUpdate']);
+          expect(reports.single.capture, isFalse);
+        });
+      }
+    });
+
+    group('immediate', () {
+      test('accepted: done', () async {
+        final play = _FakePlay()..install();
+
+        final result = await updater().update(AppUpdateMode.immediate);
+
+        expect(result, InAppUpdateResult.done);
+        expect(play.calls, ['checkForUpdate', 'performImmediateUpdate']);
+        expect(reports, isEmpty);
+      });
+
+      test('resumes an interrupted immediate update', () async {
+        final play = _FakePlay(
+          availability: UpdateAvailability.developerTriggeredUpdateInProgress,
+          immediateAllowed: false,
+        )..install();
+
+        final result = await updater().update(AppUpdateMode.immediate);
+
+        expect(result, InAppUpdateResult.done);
+        expect(play.calls, contains('performImmediateUpdate'));
+      });
+
+      test('a flexible update downloaded earlier: installs it', () async {
+        final play = _FakePlay(
+          availability: UpdateAvailability.developerTriggeredUpdateInProgress,
+          installStatus: InstallStatus.downloaded,
+        )..install();
+
+        final result = await updater().update(AppUpdateMode.immediate);
+
+        expect(result, InAppUpdateResult.done);
+        expect(play.calls, ['checkForUpdate', 'completeFlexibleUpdate']);
+      });
+
+      test('cancelled by the user: no store page, nothing reported', () async {
+        _FakePlay(
+          immediateError: PlatformException(code: 'USER_DENIED_UPDATE'),
+        ).install();
+
+        final result = await updater().update(AppUpdateMode.immediate);
+
+        expect(result, InAppUpdateResult.cancelled);
+        expect(reports, isEmpty);
+      });
+
+      test('not allowed by Play: store page', () async {
+        final play = _FakePlay(immediateAllowed: false)..install();
+
+        final result = await updater().update(AppUpdateMode.immediate);
+
+        expect(result, InAppUpdateResult.unavailable);
+        expect(play.calls, ['checkForUpdate']);
+        expect(reports.single.capture, isFalse);
+      });
+
+      test('failed: store page, sent to Sentry', () async {
+        _FakePlay(
+          immediateError: PlatformException(code: 'IN_APP_UPDATE_FAILED'),
+        ).install();
+
+        final result = await updater().update(AppUpdateMode.immediate);
+
+        expect(result, InAppUpdateResult.unavailable);
+        expect(reports.single.capture, isTrue);
+        expect(reports.single.kind, 'in_app_update_immediate_failed');
+      });
+
+      test('other plugin error: store page, sent to Sentry', () async {
+        _FakePlay(immediateError: PlatformException(code: 'WHATEVER'))
+            .install();
+
+        final result = await updater().update(AppUpdateMode.immediate);
+
+        expect(result, InAppUpdateResult.unavailable);
+        expect(reports.single.kind, 'in_app_update_immediate_error');
+      });
+    });
+
+    group('flexible', () {
+      test('downloaded: installs (restart), done', () async {
+        final play = _FakePlay()..install();
+
+        final result = await updater().update(AppUpdateMode.flexible);
+
+        expect(result, InAppUpdateResult.done);
+        expect(play.calls, [
+          'checkForUpdate',
+          'startFlexibleUpdate',
+          'completeFlexibleUpdate',
+        ]);
+        expect(reports, isEmpty);
+      });
+
+      test('already downloaded earlier: installs right away', () async {
+        final play = _FakePlay(installStatus: InstallStatus.downloaded)
+          ..install();
+
+        final result = await updater().update(AppUpdateMode.flexible);
+
+        expect(result, InAppUpdateResult.done);
+        expect(play.calls, ['checkForUpdate', 'completeFlexibleUpdate']);
+      });
+
+      test('already downloading: nothing started, no store page', () async {
+        final play = _FakePlay(
+          availability: UpdateAvailability.developerTriggeredUpdateInProgress,
+          installStatus: InstallStatus.downloading,
+        )..install();
+
+        final result = await updater().update(AppUpdateMode.flexible);
+
+        expect(result, InAppUpdateResult.cancelled);
+        expect(play.calls, ['checkForUpdate']);
+      });
+
+      test('declined by the user: no store page, nothing reported', () async {
+        _FakePlay(
+          flexibleEvents: const [],
+          flexibleError: PlatformException(code: 'USER_DENIED_UPDATE'),
+        ).install();
+
+        final result = await updater().update(AppUpdateMode.flexible);
+
+        expect(result, InAppUpdateResult.cancelled);
+        expect(reports, isEmpty);
+      });
+
+      test('download cancelled from the notification: no store page', () async {
+        final play = _FakePlay(
+          flexibleEvents: const [
+            InstallStatus.pending,
+            InstallStatus.downloading,
+            InstallStatus.canceled,
+          ],
+          flexibleFinishes: false,
+        )..install();
+
+        final result = await updater().update(AppUpdateMode.flexible);
+
+        expect(result, InAppUpdateResult.cancelled);
+        expect(play.calls, isNot(contains('completeFlexibleUpdate')));
+        expect(reports.single.capture, isFalse);
+      });
+
+      test('download failed after consent: no store page, sent to Sentry',
+          () async {
+        final play = _FakePlay(
+          flexibleEvents: const [InstallStatus.failed],
+          flexibleError: PlatformException(
+            code: 'Error during installation',
+            message: '-100',
+          ),
+        )..install();
+
+        final result = await updater().update(AppUpdateMode.flexible);
+
+        expect(result, InAppUpdateResult.cancelled);
+        expect(play.calls, isNot(contains('completeFlexibleUpdate')));
+        // Reported once, though both the stream and the call say it
+        expect(reports.single.capture, isTrue);
+        expect(reports.single.kind, 'in_app_update_download_failed');
+      });
+
+      test('download failed, call never answered: stops all the same',
+          () async {
+        _FakePlay(
+          flexibleEvents: const [InstallStatus.failed],
+          flexibleFinishes: false,
+        ).install();
+
+        final result = await updater().update(AppUpdateMode.flexible);
+
+        expect(result, InAppUpdateResult.cancelled);
+        expect(reports.single.kind, 'in_app_update_download_failed');
+      });
+
+      test('flow failed before consent: store page, sent to Sentry', () async {
+        _FakePlay(
+          flexibleEvents: const [],
+          flexibleError: PlatformException(code: 'IN_APP_UPDATE_FAILED'),
+        ).install();
+
+        final result = await updater().update(AppUpdateMode.flexible);
+
+        expect(result, InAppUpdateResult.unavailable);
+        expect(reports.single.kind, 'in_app_update_flexible_failed');
+      });
+
+      test('not allowed by Play: store page', () async {
+        final play = _FakePlay(flexibleAllowed: false)..install();
+
+        final result = await updater().update(AppUpdateMode.flexible);
+
+        expect(result, InAppUpdateResult.unavailable);
+        expect(play.calls, ['checkForUpdate']);
+      });
     });
   });
 
@@ -245,26 +615,6 @@ void main() {
     test('no-op on iOS and other platforms', () {
       expect(read(enabled: true, platform: 'ios'), isA<NoopInAppUpdater>());
       expect(read(enabled: true, platform: null), isA<NoopInAppUpdater>());
-    });
-  });
-
-  group('runAppUpdate with the no-op updater (switch off / iOS)', () {
-    test('opens the store', () async {
-      var opened = 0;
-      await runAppUpdate(
-        updater: const NoopInAppUpdater(),
-        mode: AppUpdateMode.immediate,
-        openStore: () => opened++,
-      );
-      expect(opened, 1);
-    });
-
-    test('without url, does nothing and does not throw', () async {
-      await runAppUpdate(
-        updater: const NoopInAppUpdater(),
-        mode: AppUpdateMode.flexible,
-        openStore: null,
-      );
     });
   });
 }

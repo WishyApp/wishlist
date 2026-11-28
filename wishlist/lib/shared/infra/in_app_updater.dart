@@ -1,44 +1,46 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:in_app_update/in_app_update.dart';
 import 'package:wishlist/shared/infra/app_update_service.dart';
 
-/// Compile-time switch of the Google Play in-app updates. Off by default: the
-/// app ships inert and keeps opening the store page, as before. To turn on
-/// once the app is on the Play Store:
+/// Compile-time switch of the Google Play in-app updates. Off by default, so
+/// dev, local runs and tests keep opening the store page. The CD turns it on
+/// for the Android release builds:
 /// `flutter build appbundle --dart-define=PLAY_IN_APP_UPDATES=true`.
 const bool kPlayInAppUpdatesEnabled = bool.fromEnvironment(
   'PLAY_IN_APP_UPDATES',
 );
 
-/// How a started in-app update ended.
+enum AppUpdateMode {
+  /// Blocking screen: Play's full-screen flow.
+  immediate,
+
+  /// Recommendation dialog: background download, then a restart.
+  flexible,
+}
+
+/// How an in-app update attempt ended.
 enum InAppUpdateResult {
   /// The update went through (immediate), or is downloaded and installing
   /// (flexible).
   done,
 
-  /// The user closed the Play dialog: nothing more to do, no fallback.
+  /// Ended without the update, and the store page would not help: the user
+  /// closed the Play dialog, or the download stopped after they accepted it.
   cancelled,
 
-  /// Play could not do it: the caller falls back to the store page.
-  failed,
+  /// Play cannot update from here (not installed from Play, no update seen by
+  /// Play yet, flow refused or failed): the caller opens the store page.
+  unavailable,
 }
 
-/// Updates the app without leaving it. Implementations never throw out of
-/// [isUpdateAvailable]; the caller still guards the other methods.
+/// Updates the app without leaving it.
 abstract class InAppUpdater {
-  /// True only when Play says an update can be installed from here (so false
-  /// when the app was not installed from Play, or is up to date).
-  Future<bool> isUpdateAvailable();
-
-  /// Full-screen Play flow, blocks the app until it ends.
-  Future<InAppUpdateResult> performImmediateUpdate();
-
-  /// Downloads in the background, then restarts the app on the new version
-  /// as soon as the download is finished.
-  Future<InAppUpdateResult> performFlexibleUpdate();
+  /// Checks with Play, then runs the [mode] flow. Does not throw.
+  Future<InAppUpdateResult> update(AppUpdateMode mode);
 }
 
 /// Does nothing: the store page fallback is used.
@@ -46,78 +48,225 @@ class NoopInAppUpdater implements InAppUpdater {
   const NoopInAppUpdater();
 
   @override
-  Future<bool> isUpdateAvailable() async => false;
-
-  @override
-  Future<InAppUpdateResult> performImmediateUpdate() async =>
-      InAppUpdateResult.failed;
-
-  @override
-  Future<InAppUpdateResult> performFlexibleUpdate() async =>
-      InAppUpdateResult.failed;
+  Future<InAppUpdateResult> update(AppUpdateMode mode) async =>
+      InAppUpdateResult.unavailable;
 }
+
+/// Play install error codes (`InstallErrorCode`) of a device or an install
+/// Play cannot update, rather than of a bug: a breadcrumb, no Sentry event.
+const _expectedCheckErrors = {
+  -3, // ERROR_API_NOT_AVAILABLE: Play Store too old, or missing
+  -5, // ERROR_INSTALL_UNAVAILABLE
+  -6, // ERROR_INSTALL_NOT_ALLOWED: device state (battery, storage)
+  -9, // ERROR_PLAY_STORE_NOT_FOUND
+  -10, // ERROR_APP_NOT_OWNED: sideloaded, flutter run, other store
+};
+
+/// Plugin error code of a download that failed after the user accepted it.
+const _downloadErrorCode = 'Error during installation';
+
+/// Install error code in a Play exception message
+/// (`-10: Install Error(-10): The app is not owned...`), if any.
+int? _installErrorCode(Object error) {
+  final message = error is PlatformException ? error.message : '$error';
+  final match = RegExp(r'Install Error\((-?\d+)\)').firstMatch(message ?? '');
+  return match == null ? null : int.tryParse(match.group(1)!);
+}
+
+/// No user data in there: Play's messages are generic.
+String _describe(Object error) => error is PlatformException
+    ? 'PlatformException code=${error.code} message=${error.message}'
+    : '${error.runtimeType}';
 
 /// Google Play implementation (Android only), on top of `in_app_update`.
 class PlayInAppUpdater implements InAppUpdater {
-  const PlayInAppUpdater();
+  const PlayInAppUpdater({AppUpdateReporter report = reportAppUpdateIssue})
+      : _report = report;
 
-  static const _flexibleDownloadTimeout = Duration(minutes: 30);
+  final AppUpdateReporter _report;
 
   @override
-  Future<bool> isUpdateAvailable() async {
+  Future<InAppUpdateResult> update(AppUpdateMode mode) async {
+    final AppUpdateInfo info;
     try {
-      final info = await InAppUpdate.checkForUpdate();
-      return info.updateAvailability == UpdateAvailability.updateAvailable;
+      info = await InAppUpdate.checkForUpdate();
     } catch (e) {
       debugPrint('[Wishy InAppUpdate] check failed: $e');
-      return false;
+      final code = _installErrorCode(e);
+      _report(
+        'In-app update check failed: ${_describe(e)}',
+        capture: !_expectedCheckErrors.contains(code),
+        kind: 'in_app_update_check/${code ?? e.runtimeType}',
+      );
+      return InAppUpdateResult.unavailable;
+    }
+    return switch (mode) {
+      AppUpdateMode.immediate => _immediate(info),
+      AppUpdateMode.flexible => _flexible(info),
+    };
+  }
+
+  /// Play does not see the update yet (it reaches the devices some time
+  /// after the release, while the server policy can be raised at once), or
+  /// does not allow this flow: the store page, without a Sentry event.
+  InAppUpdateResult _notOffered(AppUpdateMode mode, AppUpdateInfo info) {
+    _report(
+      'In-app update not offered (${mode.name}): '
+      'availability=${info.updateAvailability.name} '
+      'immediateAllowed=${info.immediateUpdateAllowed} '
+      'flexibleAllowed=${info.flexibleUpdateAllowed}',
+      capture: false,
+    );
+    return InAppUpdateResult.unavailable;
+  }
+
+  Future<InAppUpdateResult> _immediate(AppUpdateInfo info) async {
+    // Downloaded by an earlier flexible update: only the install is left.
+    if (info.installStatus == InstallStatus.downloaded) {
+      return _completeFlexible();
+    }
+    // An immediate update interrupted (app killed) is resumed by the same
+    // call, as Play recommends.
+    final resumable = info.updateAvailability ==
+        UpdateAvailability.developerTriggeredUpdateInProgress;
+    final available =
+        info.updateAvailability == UpdateAvailability.updateAvailable &&
+            info.immediateUpdateAllowed;
+    if (!resumable && !available) {
+      return _notOffered(AppUpdateMode.immediate, info);
+    }
+    try {
+      switch (await InAppUpdate.performImmediateUpdate()) {
+        case AppUpdateResult.success:
+          return InAppUpdateResult.done;
+        case AppUpdateResult.userDeniedUpdate:
+          return InAppUpdateResult.cancelled;
+        case AppUpdateResult.inAppUpdateFailed:
+          _report(
+            'In-app update failed (immediate)',
+            kind: 'in_app_update_immediate_failed',
+          );
+          return InAppUpdateResult.unavailable;
+      }
+    } catch (e) {
+      debugPrint('[Wishy InAppUpdate] immediate flow failed: $e');
+      _report(
+        'In-app update error (immediate): ${_describe(e)}',
+        kind: 'in_app_update_immediate_error',
+      );
+      return InAppUpdateResult.unavailable;
     }
   }
 
-  @override
-  Future<InAppUpdateResult> performImmediateUpdate() async {
-    return _map(await InAppUpdate.performImmediateUpdate());
-  }
+  Future<InAppUpdateResult> _flexible(AppUpdateInfo info) async {
+    // Downloaded in an earlier session: only the install is left.
+    if (info.installStatus == InstallStatus.downloaded) {
+      return _completeFlexible();
+    }
+    // Already downloading: nothing to start, nor to open.
+    if (info.updateAvailability ==
+        UpdateAvailability.developerTriggeredUpdateInProgress) {
+      return InAppUpdateResult.cancelled;
+    }
+    if (info.updateAvailability != UpdateAvailability.updateAvailable ||
+        !info.flexibleUpdateAllowed) {
+      return _notOffered(AppUpdateMode.flexible, info);
+    }
 
-  @override
-  Future<InAppUpdateResult> performFlexibleUpdate() async {
-    // Listen before starting so the "downloaded" event cannot be missed.
-    final downloaded = Completer<bool>();
-    final subscription = InAppUpdate.installUpdateListener.listen((status) {
-      if (downloaded.isCompleted) {
+    // The plugin's future ends when the download is finished, refused or
+    // failed, but never when it is cancelled from the notification: the
+    // install state stream tells that one.
+    final outcome = Completer<InAppUpdateResult>();
+    void finish(InAppUpdateResult result) {
+      if (!outcome.isCompleted) {
+        outcome.complete(result);
+      }
+    }
+
+    void onStarted(AppUpdateResult result) {
+      if (outcome.isCompleted) {
         return;
       }
-      if (status == InstallStatus.downloaded) {
-        downloaded.complete(true);
-      } else if (status == InstallStatus.failed ||
-          status == InstallStatus.canceled) {
-        downloaded.complete(false);
+      switch (result) {
+        case AppUpdateResult.success:
+          finish(InAppUpdateResult.done);
+        case AppUpdateResult.userDeniedUpdate:
+          finish(InAppUpdateResult.cancelled);
+        case AppUpdateResult.inAppUpdateFailed:
+          _report(
+            'In-app update failed (flexible)',
+            kind: 'in_app_update_flexible_failed',
+          );
+          finish(InAppUpdateResult.unavailable);
       }
-    });
-    try {
-      final started = _map(await InAppUpdate.startFlexibleUpdate());
-      if (started != InAppUpdateResult.done) {
-        return started;
+    }
+
+    void onStartError(Object e) {
+      debugPrint('[Wishy InAppUpdate] flexible flow failed: $e');
+      if (outcome.isCompleted) {
+        return;
       }
-      final ok = await downloaded.future.timeout(
-        _flexibleDownloadTimeout,
-        onTimeout: () => false,
+      // Once the user accepted, opening the store page minutes later would
+      // come out of nowhere: the flow just stops.
+      final afterConsent =
+          e is PlatformException && e.code == _downloadErrorCode;
+      _report(
+        'In-app update error (flexible): ${_describe(e)}',
+        kind: afterConsent
+            ? 'in_app_update_download_failed'
+            : 'in_app_update_flexible_error',
       );
-      if (!ok) {
-        return InAppUpdateResult.failed;
-      }
-      await InAppUpdate.completeFlexibleUpdate();
-      return InAppUpdateResult.done;
+      finish(
+        afterConsent
+            ? InAppUpdateResult.cancelled
+            : InAppUpdateResult.unavailable,
+      );
+    }
+
+    final subscription = InAppUpdate.installUpdateListener.listen(
+      (status) {
+        if (status == InstallStatus.downloaded) {
+          finish(InAppUpdateResult.done);
+        } else if (outcome.isCompleted) {
+          return;
+        } else if (status == InstallStatus.canceled) {
+          _report('In-app update download cancelled', capture: false);
+          finish(InAppUpdateResult.cancelled);
+        } else if (status == InstallStatus.failed) {
+          _report(
+            'In-app update download failed',
+            kind: 'in_app_update_download_failed',
+          );
+          finish(InAppUpdateResult.cancelled);
+        }
+      },
+      onError: (Object _) {},
+    );
+    unawaited(
+      InAppUpdate.startFlexibleUpdate().then(onStarted, onError: onStartError),
+    );
+    try {
+      final result = await outcome.future;
+      return result == InAppUpdateResult.done ? _completeFlexible() : result;
     } finally {
       await subscription.cancel();
     }
   }
 
-  InAppUpdateResult _map(AppUpdateResult result) => switch (result) {
-        AppUpdateResult.success => InAppUpdateResult.done,
-        AppUpdateResult.userDeniedUpdate => InAppUpdateResult.cancelled,
-        AppUpdateResult.inAppUpdateFailed => InAppUpdateResult.failed,
-      };
+  /// Installs the downloaded update: Play restarts the app on the new
+  /// version. The plugin never answers this call, so it is not awaited.
+  InAppUpdateResult _completeFlexible() {
+    unawaited(
+      InAppUpdate.completeFlexibleUpdate().catchError((Object e) {
+        debugPrint('[Wishy InAppUpdate] install failed: $e');
+        _report(
+          'In-app update install failed (flexible): ${_describe(e)}',
+          kind: 'in_app_update_complete_error',
+        );
+      }),
+    );
+    return InAppUpdateResult.done;
+  }
 }
 
 /// Whether the in-app updates are on. Overridable in tests.
@@ -126,7 +275,7 @@ final playInAppUpdatesEnabledProvider = Provider<bool>(
 );
 
 /// The updater to use: Play on Android when the switch is on, a no-op
-/// otherwise. Overridable in tests.
+/// otherwise (iOS, dev and local builds). Overridable in tests.
 final inAppUpdaterProvider = Provider<InAppUpdater>((ref) {
   final isAndroid = ref.watch(appUpdatePlatformProvider) == 'android';
   if (ref.watch(playInAppUpdatesEnabledProvider) && isAndroid) {
@@ -135,34 +284,26 @@ final inAppUpdaterProvider = Provider<InAppUpdater>((ref) {
   return const NoopInAppUpdater();
 });
 
-enum AppUpdateMode {
-  /// Blocking screen: Play's full-screen flow.
-  immediate,
-
-  /// Banner: background download.
-  flexible,
-}
-
 /// Runs the "Mettre à jour" action: the Play in-app flow when possible,
 /// otherwise [openStore] with the server's `update_url`. Never throws, and a
-/// cancelled Play dialog does not open the store.
+/// cancelled Play flow does not open the store (the wall stays, if any).
 Future<void> runAppUpdate({
   required InAppUpdater updater,
   required AppUpdateMode mode,
   required VoidCallback? openStore,
+  AppUpdateReporter report = reportAppUpdateIssue,
 }) async {
+  var result = InAppUpdateResult.unavailable;
   try {
-    if (await updater.isUpdateAvailable()) {
-      final result = switch (mode) {
-        AppUpdateMode.immediate => await updater.performImmediateUpdate(),
-        AppUpdateMode.flexible => await updater.performFlexibleUpdate(),
-      };
-      if (result != InAppUpdateResult.failed) {
-        return;
-      }
-    }
+    result = await updater.update(mode);
   } catch (e) {
     debugPrint('[Wishy InAppUpdate] failed, falling back to the store: $e');
+    report(
+      'In-app update error: ${_describe(e)}',
+      kind: 'in_app_update_unexpected',
+    );
   }
-  openStore?.call();
+  if (result == InAppUpdateResult.unavailable) {
+    openStore?.call();
+  }
 }

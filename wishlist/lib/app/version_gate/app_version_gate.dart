@@ -82,10 +82,12 @@ class _AppVersionGateState extends ConsumerState<AppVersionGate>
   /// Play in-app update when available (Android, switch on), else the store
   /// page.
   void _update(AppUpdateMode mode, String? url) {
-    runAppUpdate(
-      updater: ref.read(inAppUpdaterProvider),
-      mode: mode,
-      openStore: url == null ? null : () => _openStore(url),
+    unawaited(
+      runAppUpdate(
+        updater: ref.read(inAppUpdaterProvider),
+        mode: mode,
+        openStore: url == null ? null : () => _openStore(url),
+      ),
     );
   }
 
