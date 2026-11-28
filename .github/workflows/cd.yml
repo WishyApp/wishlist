@@ -231,7 +231,9 @@ jobs:
           if-no-files-found: error
 
       - name: Upload to Google Play (Internal Testing)
+        id: play-upload
         if: github.event_name == 'push' || inputs.publish
+        continue-on-error: true
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
@@ -239,6 +241,26 @@ jobs:
           releaseFiles: wishlist/build/app/outputs/bundle/release/app-release.aab
           track: internal
           status: completed
+
+      # When the app is rejected or has changes pending review, Play refuses an
+      # edit that is sent for review automatically ("Changes cannot be sent for
+      # review automatically"). Retry once without sending it: the build lands
+      # on the internal track and the review is sent from Play Console
+      # (Publishing overview). Any other upload error fails here too.
+      - name: Upload to Google Play (Internal Testing, review sent manually)
+        if: steps.play-upload.outcome == 'failure'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.raphtang.wishy
+          releaseFiles: wishlist/build/app/outputs/bundle/release/app-release.aab
+          track: internal
+          status: completed
+          changesNotSentForReview: true
+
+      - name: Remind to send the Play review manually
+        if: steps.play-upload.outcome == 'failure'
+        run: echo "::warning::Build uploaded to the internal track but not sent for review. Send the changes for review from Play Console > Publishing overview."
 
   # ============================================================================
   # iOS - Build et deploy sur TestFlight
