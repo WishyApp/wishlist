@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,6 +35,7 @@ class _FakeCurrencyRepository implements CurrencyRepository {
   final Map<String, String> storedByUser = {};
   final bool failOnSet;
   int rateFailures;
+  Exception rateError = Exception('rates failed');
   final bool hang;
   int getFailures;
 
@@ -70,7 +72,7 @@ class _FakeCurrencyRepository implements CurrencyRepository {
     rateCalls++;
     if (rateFailures > 0) {
       rateFailures--;
-      throw Exception('rates failed');
+      throw rateError;
     }
     return {'USD': 1, 'EUR': 0.5};
   }
@@ -96,6 +98,7 @@ void main() {
 
   setUp(() {
     capturedRateErrors.clear();
+    resetExchangeRatesFailureReport();
     captureExchangeRatesFailure = (error, stackTrace) async {
       capturedRateErrors.add(error);
     };
@@ -191,17 +194,18 @@ void main() {
     );
     await _currentUserCurrency(container);
     expect(container.read(viewerCurrencyProvider), 'JPY');
+    seen.clear();
 
     final userId = container.read(currentUserIdProvider.notifier);
     (userId as _UserIdNotifier).set(null);
     await Future<void>.delayed(Duration.zero);
     userId.set('user-2');
     await Future<void>.delayed(Duration.zero);
-    seen.clear();
 
     // user-2's read never completes: the device default, not JPY.
     expect(container.read(viewerCurrencyProvider), 'USD');
     expect(container.read(currentUserCurrencyProvider).valueOrNull, isNull);
+    expect(seen, isNotEmpty);
     expect(seen, isNot(contains('JPY')));
     expect(repo.getCalls, ['user-1', 'user-2']);
   });
@@ -267,6 +271,34 @@ void main() {
       expect(rates?.convert(10, from: 'USD', to: 'EUR'), 5);
       expect(repo.rateCalls, 2);
     });
+  });
+
+  test('two failures in a row are reported once', () {
+    fakeAsync((async) {
+      final repo = _FakeCurrencyRepository(rateFailures: 2);
+      final container = _container(repo, 'US');
+      container.listen(exchangeRatesProvider, (previous, next) {});
+      async.flushMicrotasks();
+
+      async
+        ..elapse(currencyRetryDelay)
+        ..flushMicrotasks();
+
+      expect(repo.rateCalls, 2);
+      expect(capturedRateErrors, hasLength(1));
+    });
+  });
+
+  test('a network error is not reported', () async {
+    final repo = _FakeCurrencyRepository(rateFailures: 1)
+      ..rateError = const SocketException('offline');
+    final container = _container(repo, 'US');
+
+    expect(
+      await container.read(exchangeRatesProvider.future),
+      same(ExchangeRates.empty),
+    );
+    expect(capturedRateErrors, isEmpty);
   });
 
   test('exchange rates are loaded', () async {
