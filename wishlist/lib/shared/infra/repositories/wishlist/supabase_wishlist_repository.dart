@@ -37,6 +37,17 @@ class SupabaseWishlistRepository implements WishlistRepository {
     ];
   }
 
+  /// Waits for both loads. A failure rethrows its own error (a record wait
+  /// would wrap it in a ParallelWaitError), so that executeSafely still tells
+  /// a network error or a PostgREST code.
+  static Future<(A, B)> _bothOrFirstError<A, B>(
+    Future<A> a,
+    Future<B> b,
+  ) async {
+    final results = await Future.wait<Object?>([a, b], eagerError: true);
+    return (results[0] as A, results[1] as B);
+  }
+
   /// Owned and collaborative wishlists in one list, in the user's order (the
   /// oldest first for the same place).
   static IList<Wishlist> _merge(
@@ -72,14 +83,14 @@ class SupabaseWishlistRepository implements WishlistRepository {
   Future<IList<Wishlist>> getWishlistsByUser(String userId) async {
     return executeSafely(
       () async {
-        final (owned, collaborative) = await (
+        final (owned, collaborative) = await _bothOrFirstError(
           _client
               .from(_wishlistsTableName)
               .select(_columns)
               .eq('id_owner', userId)
               .isFilter('deleted_at', null),
           _getCollaborativeWishlistsOf(userId),
-        ).wait;
+        );
 
         return _merge(owned.map(Wishlist.fromJson), collaborative);
       },
@@ -91,7 +102,7 @@ class SupabaseWishlistRepository implements WishlistRepository {
   Future<IList<Wishlist>> getPublicWishlistsByUser(String userId) async {
     return executeSafely(
       () async {
-        final (owned, collaborative) = await (
+        final (owned, collaborative) = await _bothOrFirstError(
           _client
               .from(_wishlistsTableName)
               .select(_columns)
@@ -99,7 +110,7 @@ class SupabaseWishlistRepository implements WishlistRepository {
               .eq('visibility', 'public')
               .isFilter('deleted_at', null),
           _getCollaborativeWishlistsOf(userId, publicOnly: true),
-        ).wait;
+        );
 
         return _merge(owned.map(Wishlist.fromJson), collaborative);
       },

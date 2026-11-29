@@ -204,7 +204,7 @@ void main() {
         ..physicalSize = const Size(320, 640);
       addTearDown(tester.view.reset);
       final longPseudoFriend = AppUser(
-        profile: Profile(
+        profile: const Profile(
           id: fakeFriendUserId1,
           pseudo: 'Un pseudo vraiment beaucoup trop long pour tenir ici',
         ),

@@ -106,7 +106,7 @@ void main() {
       when(userService.getCurrentUserId).thenReturn('user-1');
       when(() => userService.getAppUserById('user-1')).thenAnswer(
         (_) async => AppUser(
-          profile: Profile(
+          profile: const Profile(
             id: 'user-1',
             pseudo: 'p',
             avatarUrl: 'user-1/previous.webp',
