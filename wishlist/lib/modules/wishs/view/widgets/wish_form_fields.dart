@@ -306,7 +306,7 @@ class WishFormFieldsState extends State<WishFormFields> {
                 child: AppTextField(
                   controller: widget.priceController,
                   label: l10n.wishPriceLabel,
-                  icon: Icons.attach_money,
+                  icon: Icons.payments_outlined,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),

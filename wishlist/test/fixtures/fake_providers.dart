@@ -175,7 +175,6 @@ Override crashReportsConsentOverride({CrashReportsConsent? consent}) {
 // COMBINED OVERRIDES FOR SCREENS
 // =============================================================================
 
-/// Overrides pour le HomeScreen (tab home de FloatingNavBarNavigator)
 /// The viewer's currency and the exchange rates, without any repository:
 /// prices render in euros, nothing is converted.
 List<Override> currencyOverrides({
@@ -188,6 +187,7 @@ List<Override> currencyOverrides({
   ];
 }
 
+/// Overrides pour le HomeScreen (tab home de FloatingNavBarNavigator)
 List<Override> homeScreenOverrides({
   List<Wishlist>? wishlists,
   FriendsData? friendsData,

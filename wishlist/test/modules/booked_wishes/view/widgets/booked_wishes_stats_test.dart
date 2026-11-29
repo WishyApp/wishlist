@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wishlist/modules/booked_wishes/view/widgets/booked_wishes_stats.dart';
@@ -28,19 +30,27 @@ void main() {
 
   Future<void> pumpStats(
     WidgetTester tester,
-    List<BookedWishWithDetails> wishes,
-  ) async {
+    List<BookedWishWithDetails> wishes, {
+    Future<ExchangeRates> Function()? rates,
+  }) async {
     await tester.pumpApp(
       BookedWishesStats(bookedWishes: wishes, countLabel: '2 cadeaux'),
       overrides: [
         viewerCurrencyProvider.overrideWithValue('EUR'),
         exchangeRatesProvider.overrideWith(
-          (ref) async => const ExchangeRates({'USD': 1, 'EUR': 0.5}),
+          (ref) =>
+              rates?.call() ??
+              Future.value(const ExchangeRates({'USD': 1, 'EUR': 0.5})),
         ),
       ],
     );
     await tester.pumpAndSettle();
   }
+
+  /// Rates that never load.
+  Future<ExchangeRates> loading() => Completer<ExchangeRates>().future;
+
+  Future<ExchangeRates> empty() async => ExchangeRates.empty;
 
   String text(WidgetTester tester) => tester
       .widgetList<Text>(find.byType(Text))
@@ -55,6 +65,61 @@ void main() {
 
   testWidgets('a total in the viewer currency is exact', (tester) async {
     await pumpStats(tester, [booked(1, 10, 'EUR'), booked(2, 5, 'EUR')]);
+
+    expect(text(tester), contains('15,00 €'));
+    expect(text(tester), isNot(contains('≈')));
+  });
+
+  testWidgets('without rates, own prices are summed and marked approximate',
+      (tester) async {
+    await pumpStats(
+      tester,
+      [booked(1, 10, 'EUR'), booked(2, 5, 'EUR'), booked(3, 10, 'USD')],
+      rates: empty,
+    );
+
+    expect(text(tester), contains('≈ 15,00 €'));
+    expect(text(tester), isNot(contains('USD')));
+  });
+
+  testWidgets(
+      'without rates and nothing in the viewer currency, totals per '
+      'currency', (tester) async {
+    await pumpStats(
+      tester,
+      [booked(1, 10, 'USD'), booked(2, 5, 'USD'), booked(3, 45, 'GBP')],
+      rates: empty,
+    );
+
+    final shown = text(tester);
+    expect(shown, contains('GBP · '));
+    expect(shown, contains('45,00'));
+    expect(shown, contains('15,00'));
+    expect(shown, contains('USD'));
+    expect(shown, isNot(contains('≈')));
+    expect(shown, isNot(contains('€')));
+  });
+
+  testWidgets('while rates load, a total needing a conversion is hidden',
+      (tester) async {
+    await pumpStats(
+      tester,
+      [booked(1, 10, 'EUR'), booked(2, 10, 'USD')],
+      rates: loading,
+    );
+
+    expect(text(tester), contains('2 cadeaux'));
+    expect(text(tester), isNot(contains('•')));
+    expect(text(tester), isNot(contains('€')));
+  });
+
+  testWidgets('while rates load, a total in the viewer currency is shown',
+      (tester) async {
+    await pumpStats(
+      tester,
+      [booked(1, 10, 'EUR'), booked(2, 5, 'EUR')],
+      rates: loading,
+    );
 
     expect(text(tester), contains('15,00 €'));
     expect(text(tester), isNot(contains('≈')));
