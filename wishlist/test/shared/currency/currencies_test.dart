@@ -13,6 +13,15 @@ void main() {
       expect(defaultCurrencyForCountry('AE'), 'AED');
     });
 
+    test('picks the own currency when several are current', () {
+      expect(defaultCurrencyForCountry('PA'), 'PAB');
+      expect(defaultCurrencyForCountry('NA'), 'NAD');
+      expect(defaultCurrencyForCountry('BT'), 'BTN');
+      expect(defaultCurrencyForCountry('LS'), 'LSL');
+      expect(defaultCurrencyForCountry('HT'), 'HTG');
+      expect(defaultCurrencyForCountry('SV'), 'USD');
+    });
+
     test('is case insensitive', () {
       expect(defaultCurrencyForCountry('ca'), 'CAD');
     });
@@ -59,6 +68,10 @@ void main() {
 
   test('generated data sanity', () {
     expect(supportedCurrencyCodes.length, inInclusiveRange(150, 170));
+    expect(
+      currencyByCountry.values.every(supportedCurrencyCodes.contains),
+      isTrue,
+    );
     for (final c in ['EUR', 'MAD', 'XOF', 'AED']) {
       expect(supportedCurrencyCodes, contains(c));
     }

@@ -53,8 +53,10 @@ def main():
             for code, info in entry.items():
                 if "_to" in info or info.get("_tender") == "false":
                     continue
+                # CLDR lists the country's own currency first (BT: BTN
+                # before INR, PA: PAB before USD): keep the first match.
                 if code in supported:
-                    by_country[country] = code
+                    by_country.setdefault(country, code)
 
     def names(lang):
         data = fetch_json(
@@ -71,6 +73,10 @@ def main():
         return out
 
     fr, en = names("fr"), names("en")
+    for lang, d in (("fr", fr), ("en", en)):
+        missing = [c for c in codes if c not in d]
+        print("No CLDR %s name for: %s" % (lang, ", ".join(missing)),
+              file=sys.stderr)
 
     def q(s):
         return "'" + s.replace("\\", "\\\\").replace("'", "\\'").replace("$", "\\$") + "'"
@@ -95,4 +101,5 @@ def main():
           % (len(codes), len(by_country), len(fr), len(en)))
 
 
-main()
+if __name__ == "__main__":
+    main()
