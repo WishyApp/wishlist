@@ -896,6 +896,36 @@ abstract class AppLocalizations {
   /// **'Nom'**
   String get wishNameLabel;
 
+  /// No description provided for @settingsCurrency.
+  ///
+  /// In fr, this message translates to:
+  /// **'Devise'**
+  String get settingsCurrency;
+
+  /// No description provided for @currencyPickerTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Devise'**
+  String get currencyPickerTitle;
+
+  /// No description provided for @currencyPickerSearchHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rechercher une devise'**
+  String get currencyPickerSearchHint;
+
+  /// No description provided for @currencyPickerAllCurrencies.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes les devises'**
+  String get currencyPickerAllCurrencies;
+
+  /// No description provided for @currencyPickerChangeTooltip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer de devise'**
+  String get currencyPickerChangeTooltip;
+
   /// No description provided for @wishPriceLabel.
   ///
   /// In fr, this message translates to:

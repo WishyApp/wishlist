@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/wishs/view/widgets/wish_form_app_bar.dart';
 import 'package:wishlist/modules/wishs/view/widgets/wish_form_fields.dart';
+import 'package:wishlist/shared/infra/currency_providers.dart';
 import 'package:wishlist/shared/infra/link_preview_client.dart';
 import 'package:wishlist/shared/infra/link_preview_provider.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_streams_providers.dart';
@@ -59,6 +60,20 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   late TextEditingController _descriptionInputController;
 
   late bool _isFavourite;
+
+  /// Currency the user picked, null until they do: the form then follows the
+  /// wish (edit), the prefill or the user's currency, which may still be
+  /// loading when the form opens.
+  String? _pickedCurrency;
+
+  /// [watch]: true in build, false in an event handler.
+  String _effectiveCurrency({required bool watch}) =>
+      _pickedCurrency ??
+      widget.wish?.currency ??
+      widget.prefill?.currency ??
+      (watch
+          ? ref.watch(viewerCurrencyProvider)
+          : ref.read(viewerCurrencyProvider));
   File? _selectedImage;
 
   /// URL dont on charge la prévisualisation (og:image / titre). Mise à jour
@@ -285,6 +300,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
         description: description,
         wishlistId: widget.wishlistId,
         updatedBy: wishlist.idOwner,
+        currency: _effectiveCurrency(watch: false),
         linkUrl: link,
         isFavourite: _isFavourite,
       );
@@ -328,6 +344,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
       name: name,
       price: priceOptional,
       quantity: quantity,
+      currency: _pickedCurrency,
       description: description,
       linkUrl: link,
       isFavourite: _isFavourite,
@@ -482,6 +499,9 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
                         linkController: _linkInputController,
                         descriptionController: _descriptionInputController,
                         onImageSelected: _onImageSelected,
+                        currency: _effectiveCurrency(watch: true),
+                        onCurrencyChanged: (code) =>
+                            setState(() => _pickedCurrency = code),
                         wishlistColor: wishlistTheme.primaryColor,
                         linkFocusNode: _linkFocusNode,
                         onLinkPasted: _refreshPreviewUrl,

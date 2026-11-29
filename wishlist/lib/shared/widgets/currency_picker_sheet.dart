@@ -1,0 +1,170 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wishlist/l10n/l10n.dart';
+import 'package:wishlist/shared/currency/currencies.dart';
+import 'package:wishlist/shared/infra/currency_providers.dart';
+import 'package:wishlist/shared/infra/recent_currencies_provider.dart';
+import 'package:wishlist/shared/theme/colors.dart';
+import 'package:wishlist/shared/theme/text_styles.dart';
+import 'package:wishlist/shared/widgets/app_bottom_sheet.dart';
+
+/// Lets the user pick a currency. Returns its code, or null when the sheet is
+/// closed without a choice. The pick is also remembered as a recent currency.
+Future<String?> showCurrencyPickerSheet(
+  BuildContext context, {
+  required String selected,
+}) async {
+  String? picked;
+  await showAppBottomSheet(
+    context,
+    body: CurrencyPickerSheet(
+      selected: selected,
+      onPicked: (code) => picked = code,
+    ),
+  );
+  return picked;
+}
+
+class CurrencyPickerSheet extends ConsumerStatefulWidget {
+  const CurrencyPickerSheet({
+    super.key,
+    required this.selected,
+    required this.onPicked,
+  });
+
+  final String selected;
+  final ValueChanged<String> onPicked;
+
+  @override
+  ConsumerState<CurrencyPickerSheet> createState() =>
+      _CurrencyPickerSheetState();
+}
+
+class _CurrencyPickerSheetState extends ConsumerState<CurrencyPickerSheet> {
+  String _query = '';
+
+  void _pick(String code) {
+    ref.read(recentCurrenciesProvider.notifier).add(code);
+    widget.onPicked(code);
+    Navigator.of(context).pop();
+  }
+
+  /// The default currency, then the recent ones, each once.
+  List<String> _shortcuts() {
+    final defaultCurrency = ref.watch(viewerCurrencyProvider);
+    final recents = ref.watch(recentCurrenciesProvider);
+    return {defaultCurrency, ...recents}.toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final isSearching = _query.trim().isNotEmpty;
+    final shortcuts = isSearching ? const <String>[] : _shortcuts();
+    final results = searchCurrencies(_query, languageCode);
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(
+            l10n.currencyPickerTitle,
+            style: AppTextStyles.large.copyWith(fontWeight: FontWeight.bold),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: TextField(
+            onChanged: (value) => setState(() => _query = value),
+            decoration: InputDecoration(
+              hintText: l10n.currencyPickerSearchHint,
+              prefixIcon: const Icon(Icons.search, color: AppColors.makara),
+              filled: true,
+              fillColor: AppColors.gainsboro,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            children: [
+              for (final code in shortcuts)
+                _CurrencyRow(
+                  key: ValueKey('currency-shortcut-$code'),
+                  code: code,
+                  languageCode: languageCode,
+                  isSelected: code == widget.selected,
+                  onTap: () => _pick(code),
+                ),
+              if (shortcuts.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                  child: Text(
+                    l10n.currencyPickerAllCurrencies,
+                    style: AppTextStyles.small.copyWith(
+                      color: AppColors.makara,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              for (final code in results)
+                _CurrencyRow(
+                  key: ValueKey('currency-$code'),
+                  code: code,
+                  languageCode: languageCode,
+                  isSelected: code == widget.selected,
+                  onTap: () => _pick(code),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CurrencyRow extends StatelessWidget {
+  const _CurrencyRow({
+    super.key,
+    required this.code,
+    required this.languageCode,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final String code;
+  final String languageCode;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color =
+        isSelected ? Theme.of(context).primaryColor : AppColors.darkGrey;
+
+    return ListTile(
+      title: Text(
+        currencyName(code, languageCode),
+        style: AppTextStyles.medium.copyWith(
+          color: color,
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+        ),
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(code, style: AppTextStyles.small.copyWith(color: color)),
+          if (isSelected) ...[
+            const SizedBox(width: 8),
+            Icon(Icons.check, color: color),
+          ],
+        ],
+      ),
+      onTap: onTap,
+    );
+  }
+}

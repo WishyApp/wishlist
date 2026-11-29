@@ -470,6 +470,21 @@ class AppLocalizationsFr extends AppLocalizations {
   String get wishNameLabel => 'Nom';
 
   @override
+  String get settingsCurrency => 'Devise';
+
+  @override
+  String get currencyPickerTitle => 'Devise';
+
+  @override
+  String get currencyPickerSearchHint => 'Rechercher une devise';
+
+  @override
+  String get currencyPickerAllCurrencies => 'Toutes les devises';
+
+  @override
+  String get currencyPickerChangeTooltip => 'Changer de devise';
+
+  @override
   String get wishPriceLabel => 'Prix';
 
   @override
