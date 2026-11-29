@@ -73,6 +73,7 @@ class WishFormFields extends StatefulWidget {
     this.initialPriceFromPreview,
     this.currencyFromPreview,
     this.onPreviewPriceApplied,
+    this.onPreviewPriceCleared,
   });
 
   final GlobalKey<FormState> formKey;
@@ -115,6 +116,9 @@ class WishFormFields extends StatefulWidget {
   /// avec sa devise.
   final ValueChanged<String>? onPreviewPriceApplied;
 
+  /// Appelé quand l'utilisateur vide le prix rempli par la preview.
+  final VoidCallback? onPreviewPriceCleared;
+
   @override
   State<WishFormFields> createState() => WishFormFieldsState();
 }
@@ -140,22 +144,43 @@ class WishFormFieldsState extends State<WishFormFields> {
           truncateWishName(widget.initialNameFromPreview!);
     }
     _applyPreviewPrice();
+    widget.priceController.addListener(_onPriceChanged);
   }
+
+  /// Dernier prix de preview vu : un prix vidé par l'utilisateur n'est pas
+  /// rempli de nouveau tant que la preview ne propose pas un autre montant.
+  double? _lastSeenPreviewPrice;
+  bool _priceFromPreview = false;
 
   void _applyPreviewPrice() {
     final price = widget.initialPriceFromPreview;
     final currency = widget.currencyFromPreview;
-    if (price == null ||
-        currency == null ||
-        widget.priceController.text.trim().isNotEmpty) {
+    if (price == null || currency == null) {
+      return;
+    }
+    final isNew = price != _lastSeenPreviewPrice;
+    _lastSeenPreviewPrice = price;
+    if (!isNew || widget.priceController.text.trim().isNotEmpty) {
       return;
     }
     widget.priceController.text = price.toStringWithout0OrEmpty();
+    _priceFromPreview = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         widget.onPreviewPriceApplied?.call(currency);
       }
     });
+  }
+
+  void _onPriceChanged() {
+    if (_priceFromPreview && widget.priceController.text.trim().isEmpty) {
+      _priceFromPreview = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          widget.onPreviewPriceCleared?.call();
+        }
+      });
+    }
   }
 
   @override
@@ -180,13 +205,12 @@ class WishFormFieldsState extends State<WishFormFields> {
         widget.nameController.text.trim().isEmpty) {
       widget.nameController.text = truncateWishName(nameFromPreview);
     }
-    if (widget.initialPriceFromPreview != oldWidget.initialPriceFromPreview) {
-      _applyPreviewPrice();
-    }
+    _applyPreviewPrice();
   }
 
   @override
   void dispose() {
+    widget.priceController.removeListener(_onPriceChanged);
     _dummyFocusNode.dispose();
     super.dispose();
   }

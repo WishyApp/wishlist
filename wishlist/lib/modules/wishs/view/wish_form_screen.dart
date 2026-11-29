@@ -74,8 +74,8 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   String _effectiveCurrency({required bool watch}) =>
       _pickedCurrency ??
       widget.wish?.currency ??
-      widget.prefill?.currency ??
       _previewCurrency ??
+      widget.prefill?.currency ??
       (watch
           ? ref.watch(viewerCurrencyProvider)
           : ref.read(viewerCurrencyProvider));
@@ -294,7 +294,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   /// does not get the device country's currency.
   Future<String> _currencyToSave() async {
     final explicit =
-        _pickedCurrency ?? widget.prefill?.currency ?? _previewCurrency;
+        _pickedCurrency ?? _previewCurrency ?? widget.prefill?.currency;
     if (explicit != null) {
       return explicit;
     }
@@ -485,6 +485,19 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     super.dispose();
   }
 
+  /// The preview price only fills the form together with its currency: not
+  /// when editing, nor when the user explicitly picked another currency.
+  double? _previewPriceToFill(LinkPreviewData? preview) {
+    if (widget.isEditMode || preview?.price == null) {
+      return null;
+    }
+    final picked = _pickedCurrency;
+    if (picked != null && picked != preview!.currency) {
+      return null;
+    }
+    return preview!.price;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -561,10 +574,12 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
                         isPreviewImageLoading: isPreviewImageLoading,
                         initialNameFromPreview: previewData?.title,
                         initialPriceFromPreview:
-                            widget.isEditMode ? null : previewData?.price,
+                            _previewPriceToFill(previewData),
                         currencyFromPreview: previewData?.currency,
                         onPreviewPriceApplied: (code) =>
                             setState(() => _previewCurrency = code),
+                        onPreviewPriceCleared: () =>
+                            setState(() => _previewCurrency = null),
                       ),
                     ),
                   ),

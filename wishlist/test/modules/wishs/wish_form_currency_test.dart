@@ -239,7 +239,7 @@ void main() {
     Future<void> pumpWithPreview(
       WidgetTester tester,
       Future<LinkPreviewData> preview, {
-      String? prefillPrice,
+      String? prefillCurrency,
       bool edit = false,
       bool settle = true,
     }) async {
@@ -259,6 +259,7 @@ void main() {
               wishlistId: 1,
               wish: fakeWish1.copyWith(
                 price: const Optional.value(null),
+                currency: 'JPY',
                 linkUrl: url,
               ),
               wishlist: fakeWishlist1,
@@ -268,9 +269,13 @@ void main() {
         return;
       }
       await tester.pumpPushedScreen(
-        const WishFormScreen(
+        WishFormScreen(
           wishlistId: 1,
-          prefill: WishPrefillData(name: 'Lamp', linkUrl: url),
+          prefill: WishPrefillData(
+            name: 'Lamp',
+            linkUrl: url,
+            currency: prefillCurrency,
+          ),
         ),
         settle: settle,
         overrides: [
@@ -320,7 +325,8 @@ void main() {
       expect(mutations.created?.currency, 'EUR');
     });
 
-    testWidgets('keeps the currency picked before the preview arrives', (
+    testWidgets('does not fill a price in another currency than the one picked',
+        (
       tester,
     ) async {
       final completer = Completer<LinkPreviewData>();
@@ -334,7 +340,7 @@ void main() {
       completer.complete(const LinkPreviewData(price: 29.99, currency: 'USD'));
       await tester.pumpAndSettle();
 
-      expect(priceText(tester), '29,99');
+      expect(priceText(tester), isEmpty);
       expect(find.text('JPY'), findsOneWidget);
 
       await save(tester);
@@ -343,6 +349,28 @@ void main() {
     });
 
     testWidgets('does not refill a price the user cleared', (tester) async {
+      final completer = Completer<LinkPreviewData>();
+      await pumpWithPreview(tester, completer.future, settle: false);
+      completer.complete(const LinkPreviewData(price: 29.99, currency: 'USD'));
+      await tester.pumpAndSettle();
+      expect(priceText(tester), '29,99');
+
+      await tester.enterText(priceField(), '');
+      await tester.pumpAndSettle();
+      // Picking a currency rebuilds the form with the same preview.
+      await tester.tap(find.text('€'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'USD');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('currency-USD')));
+      await tester.pumpAndSettle();
+
+      expect(priceText(tester), isEmpty);
+    });
+
+    testWidgets('drops the preview currency when its price is cleared', (
+      tester,
+    ) async {
       await pumpWithPreview(
         tester,
         Future.value(const LinkPreviewData(price: 29.99, currency: 'USD')),
@@ -350,8 +378,29 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(priceField(), '');
       await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).first, 'Lamp');
+      await save(tester);
 
-      expect(priceText(tester), isEmpty);
+      expect(mutations.created?.currency, 'EUR');
+    });
+
+    testWidgets('puts the preview currency above the prefilled one', (
+      tester,
+    ) async {
+      await pumpWithPreview(
+        tester,
+        Future.value(const LinkPreviewData(price: 29.99, currency: 'USD')),
+        prefillCurrency: 'GBP',
+      );
+      await tester.pumpAndSettle();
+
+      expect(priceText(tester), '29,99');
+      expect(find.text('USD'), findsOneWidget);
+
+      await save(tester);
+
+      expect(mutations.created?.price, 29.99);
+      expect(mutations.created?.currency, 'USD');
     });
 
     testWidgets('changes nothing without a price in the preview', (
@@ -375,8 +424,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('29.99'), findsNothing);
+      expect(priceText(tester), isEmpty);
       expect(find.text('USD'), findsNothing);
+      expect(find.text('JPY'), findsOneWidget);
+
+      await save(tester);
+
+      expect(mutations.updated?.price, isNull);
+      expect(mutations.updated?.currency, 'JPY');
     });
   });
 
