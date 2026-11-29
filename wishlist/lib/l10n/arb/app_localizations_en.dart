@@ -592,6 +592,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wishlistDeleted => 'This wishlist has been deleted';
 
   @override
+  String get wishlistNoLongerAvailable =>
+      'This wishlist is no longer available';
+
+  @override
   String get wishUnavailable => 'This wish is no longer available';
 
   @override

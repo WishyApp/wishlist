@@ -188,6 +188,7 @@
   "collaborativeWishlistOwnerSettings": "La visibilité et les réservations sont réglées par le propriétaire de la wishlist.",
   "receivedOnCollaborativeWishlist": "Reçu sur une wishlist commune",
   "wishlistDeleted": "Cette wishlist a été supprimée",
+  "wishlistNoLongerAvailable": "Cette wishlist n'est plus disponible",
   "wishUnavailable": "Ce wish n'est plus disponible",
   "sortWishs": "Trier les wishs",
   "sortByFavorite": "Par favoris",

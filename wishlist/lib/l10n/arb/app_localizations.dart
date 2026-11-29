@@ -1124,6 +1124,12 @@ abstract class AppLocalizations {
   /// **'Cette wishlist a été supprimée'**
   String get wishlistDeleted;
 
+  /// No description provided for @wishlistNoLongerAvailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette wishlist n\'est plus disponible'**
+  String get wishlistNoLongerAvailable;
+
   /// No description provided for @wishUnavailable.
   ///
   /// In fr, this message translates to:

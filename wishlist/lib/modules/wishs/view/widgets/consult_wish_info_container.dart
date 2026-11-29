@@ -10,6 +10,7 @@ import 'package:wishlist/modules/wishs/view/widgets/scrollable_content_with_indi
 import 'package:wishlist/shared/infra/completed_wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_streams_providers.dart';
 import 'package:wishlist/shared/infra/wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/wish_taken_by_user_service.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
@@ -172,13 +173,16 @@ class ConsultWishInfoContainer extends ConsumerWidget {
 
     // Relue après le dialog : le wish a pu être complété ailleurs pendant
     // qu'il était ouvert, et la quantité ne doit pas dépasser celle du wish.
-    // Les réceptions du propriétaire (moi) : celles que l'écran écoute
-    final currentUserId = ref.read(currentUserIdProvider);
-    final receipts = currentUserId == null
+    // Les réceptions du propriétaire de la wishlist : celles que l'écran
+    // écoute. Un collaborateur reçoit les mêmes, mais l'écran n'écoute pas
+    // les siennes : lues ici, elles seraient encore en chargement.
+    final ownerId = ref
+        .read(watchWishlistByIdProvider(wish.wishlistId))
+        .valueOrNull
+        ?.idOwner;
+    final receipts = ownerId == null
         ? null
-        : ref
-            .read(completedWishesByUserRealtimeProvider(currentUserId))
-            .valueOrNull;
+        : ref.read(completedWishesByUserRealtimeProvider(ownerId)).valueOrNull;
     final alreadyCompletedQuantity = receipts == null
         ? completedQuantity
         : receipts.where((c) => c.wish.id == wish.id).firstOrNull?.quantity ??
@@ -417,7 +421,9 @@ class ConsultWishInfoContainer extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   spacing: spacing,
                   children: [
-                    if (!isMyWishlist && shouldShowCancelButton)
+                    // A member may hold a booking made before joining the
+                    // wishlist: this is the only place to release it
+                    if (shouldShowCancelButton)
                       SecondaryButton(
                         style: BaseButtonStyle.medium,
                         onPressed: () => _onCancelGiveItTap(context, ref),
