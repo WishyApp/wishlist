@@ -89,7 +89,7 @@ void main() {
     late _MockQueryBuilder table;
     late _FakeSelect profileSelect;
 
-    final profile = Profile(id: 'user-a', pseudo: 'Tanguy_M');
+    const profile = Profile(id: 'user-a', pseudo: 'Tanguy_M');
     const existingProfile = PostgrestException(
       message: 'duplicate key value violates unique constraint '
           '"profiles_pkey"',

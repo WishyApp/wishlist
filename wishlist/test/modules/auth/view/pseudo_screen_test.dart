@@ -45,7 +45,7 @@ final _signOutRoutes = <RouteBase>[
 
 void main() {
   setUpAll(() {
-    registerFallbackValue(Profile(id: 'id', pseudo: 'pseudo'));
+    registerFallbackValue(const Profile(id: 'id', pseudo: 'pseudo'));
     registerFallbackValue(_FakeBuildContext());
     registerFallbackValue(_FakeWidgetRef());
   });

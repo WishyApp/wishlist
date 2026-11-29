@@ -275,4 +275,37 @@ CREATE POLICY "Users can read their own and public wishlists"
   );
 
 
+-- 4. The owner's home follows its members. The app listens to the changes of
+-- the user's wishlists (id_owner) and of their own collaborator rows: an
+-- invitation sent, accepted, declined, or a member leaving changes another
+-- user's row, and the owner's list of wishlists would keep its old members
+-- (no collaborative icon, the move dialog offering a list that refuses the
+-- move). A change of members or roles touches the wishlist row: an UPDATE
+-- that changes nothing, which Realtime sends to the owner. updated_at is
+-- kept (set_wishlists_updated_at) and nothing is logged (no field changed).
+-- A reorder (the collaborator's "order") does not touch it.
+
+CREATE OR REPLACE FUNCTION public.touch_wishlist_of_collaborator()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  UPDATE public.wishlists
+  SET updated_at = updated_at
+  WHERE id = COALESCE(NEW.wishlist_id, OLD.wishlist_id);
+  RETURN NULL;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.touch_wishlist_of_collaborator() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS touch_wishlist_of_collaborator ON public.wishlist_collaborators;
+CREATE TRIGGER touch_wishlist_of_collaborator
+  AFTER INSERT OR DELETE OR UPDATE OF status, role ON public.wishlist_collaborators
+  FOR EACH ROW
+  EXECUTE FUNCTION public.touch_wishlist_of_collaborator();
+
+
 -- Tests: supabase-tests/collaborators_for_wishlist_readers.sql.

@@ -171,6 +171,9 @@ class SupabaseUserCompletedWishRepository
             completedBy: item['completed_by'] as String?,
             isFromCollaborativeWishlist:
                 _hasAcceptedCollaborator(wishlistData['collaborators']),
+            isFromWishlistWithCollaborators:
+                (wishlistData['collaborators'] as List<dynamic>? ?? const [])
+                    .isNotEmpty,
           );
         }).toIList();
       },

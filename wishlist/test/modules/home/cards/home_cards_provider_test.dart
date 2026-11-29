@@ -594,7 +594,7 @@ void main() {
             birthday: const Birthday(month: 1, day: 1),
           ),
           watchCurrentUserProfileOverride(
-            profile: Profile(
+            profile: const Profile(
               id: fakeCurrentUserId,
               pseudo: 'MonPseudo',
               avatarUrl: 'https://example.com/me.png',
@@ -1127,7 +1127,7 @@ void main() {
             birthday: const Birthday(month: 1, day: 1),
           ),
           watchCurrentUserProfileOverride(
-            profile: Profile(
+            profile: const Profile(
               id: fakeCurrentUserId,
               pseudo: 'MonPseudo',
               avatarUrl: 'https://example.com/me.png',
@@ -1248,7 +1248,7 @@ void main() {
             birthday: const Birthday(month: 1, day: 1),
           ),
           watchCurrentUserProfileOverride(
-            profile: Profile(
+            profile: const Profile(
               id: fakeCurrentUserId,
               pseudo: 'MonPseudo',
               avatarUrl: 'https://example.com/me.png',
@@ -1323,7 +1323,7 @@ void main() {
         ),
         currentUserBirthdayOverride(),
         watchCurrentUserProfileOverride(
-          profile: Profile(
+          profile: const Profile(
             id: fakeCurrentUserId,
             pseudo: 'MonPseudo',
             avatarUrl: 'https://example.com/me.png',
@@ -1357,7 +1357,7 @@ void main() {
         ),
         currentUserBirthdayOverride(),
         watchCurrentUserProfileOverride(
-          profile: Profile(
+          profile: const Profile(
             id: fakeCurrentUserId,
             pseudo: 'MonPseudo',
             avatarUrl: 'https://example.com/me.png',

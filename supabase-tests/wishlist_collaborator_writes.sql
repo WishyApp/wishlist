@@ -144,6 +144,16 @@ SELECT pg_temp.expect_rows('member replaces the image the owner uploaded',
   $q$UPDATE storage.objects SET name = name WHERE bucket_id = 'wish-images' AND name = '00000000-0000-4000-c200-0000000000a0/960101/owner.webp'$q$, 1);
 SELECT pg_temp.expect_rows('member does not touch the image of a wish of the owner''s personal list',
   $q$UPDATE storage.objects SET name = name WHERE bucket_id = 'wish-images' AND name = '00000000-0000-4000-c200-0000000000a0/960102/owner.webp'$q$, 0);
+SELECT pg_temp.expect_error('member does not file an upload under the owner''s folder',
+  $q$INSERT INTO storage.objects (bucket_id, name) VALUES ('wish-images', '00000000-0000-4000-c200-0000000000a0/960101/planted.webp')$q$,
+  'row-level security');
+SELECT pg_temp.expect_error('member does not point a wish at the image of another wish',
+  $q$UPDATE public.wishs SET icon_url = '00000000-0000-4000-c200-0000000000a0/960102/owner.webp',
+       updated_by = '00000000-0000-4000-c200-0000000000e0' WHERE id = 960101$q$,
+  'under its own folder');
+SELECT pg_temp.expect_rows('member points a wish at its own image',
+  $q$UPDATE public.wishs SET icon_url = '00000000-0000-4000-c200-0000000000e0/960101/e.webp',
+       updated_by = '00000000-0000-4000-c200-0000000000e0' WHERE id = 960101$q$, 1);
 SELECT pg_temp.expect_rows('member deletes the image the owner uploaded',
   $q$DELETE FROM storage.objects WHERE bucket_id = 'wish-images' AND name = '00000000-0000-4000-c200-0000000000a0/960101/owner.webp'$q$, 1);
 
@@ -195,13 +205,29 @@ SELECT pg_temp.expect_rows('stranger does not delete a wish',
   $q$DELETE FROM public.wishs WHERE id = 960101$q$, 0);
 
 
--- A member who left writes nothing
+-- A member who left writes nothing, not even the images they uploaded
 RESET ROLE;
+INSERT INTO storage.objects (bucket_id, name) VALUES
+  ('wish-images', '00000000-0000-4000-c200-0000000000e0/960101/before-leaving.webp');
 DELETE FROM public.wishlist_collaborators
   WHERE wishlist_id = 950101 AND user_id = '00000000-0000-4000-c200-0000000000e0';
 SELECT pg_temp.act_as('00000000-0000-4000-c200-0000000000e0');
 SELECT pg_temp.expect_rows('former member does not update a wish',
   $q$UPDATE public.wishs SET name = 'x', updated_by = '00000000-0000-4000-c200-0000000000e0' WHERE id = 960101$q$, 0);
+SELECT pg_temp.expect_rows('former member does not replace an image they uploaded',
+  $q$UPDATE storage.objects SET name = name WHERE bucket_id = 'wish-images' AND name = '00000000-0000-4000-c200-0000000000e0/960101/before-leaving.webp'$q$, 0);
+SELECT pg_temp.expect_error('former member does not upload for that wish again',
+  $q$INSERT INTO storage.objects (bucket_id, name) VALUES ('wish-images', '00000000-0000-4000-c200-0000000000e0/960101/again.webp')$q$,
+  'row-level security');
+
+
+-- Whether a wishlist has collaborators is only told about a readable one
+-- (950101 was made public above)
+RESET ROLE;
+UPDATE public.wishlists SET visibility = 'private' WHERE id = 950101;
+SELECT pg_temp.act_as('00000000-0000-4000-c200-000000000010');
+SELECT pg_temp.expect_rows('a stranger learns nothing of a private wishlist',
+  $q$SELECT 1 WHERE public.is_collaborative_wishlist(950101)$q$, 0);
 
 
 -- Statements not sent by the app (here postgres, with the claims of E still
