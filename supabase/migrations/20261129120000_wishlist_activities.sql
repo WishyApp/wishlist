@@ -47,25 +47,57 @@
 
 -- 1. wishs.created_by
 
-ALTER TABLE public.wishs
-  ADD COLUMN IF NOT EXISTS created_by uuid
-    REFERENCES public.profiles (id) ON UPDATE CASCADE ON DELETE SET NULL;
+-- The backfill runs only when the column is added: on a replay, a NULL is an
+-- author whose account was deleted since, not a wish to attribute.
+-- set_wishs_updated_at must not fire: wishs.updated_at is the wishlist's last
+-- activity (see 20261031100000), and this backfill is not activity.
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'wishs' AND column_name = 'created_by'
+  ) THEN
+    ALTER TABLE public.wishs
+      ADD COLUMN created_by uuid
+        REFERENCES public.profiles (id) ON UPDATE CASCADE ON DELETE SET NULL;
+
+    ALTER TABLE public.wishs
+      DISABLE TRIGGER set_wishs_updated_at;
+
+    UPDATE public.wishs AS w
+      SET created_by = wl.id_owner
+      FROM public.wishlists AS wl
+      WHERE wl.id = w.wishlist_id;
+
+    ALTER TABLE public.wishs
+      ENABLE TRIGGER set_wishs_updated_at;
+  END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS wishs_created_by_idx ON public.wishs (created_by);
 
--- set_wishs_updated_at must not fire: wishs.updated_at is the wishlist's last
--- activity (see 20261031100000), and this backfill is not activity.
-ALTER TABLE public.wishs
-  DISABLE TRIGGER set_wishs_updated_at;
+-- As in 20261031100000, except that losing the author (ON DELETE SET NULL
+-- when their account is deleted) is not activity: an update that only
+-- changes created_by keeps updated_at, otherwise deleting a collaborator's
+-- account would make their wishlists look active.
+CREATE OR REPLACE FUNCTION public.set_wishs_updated_at()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF NEW.created_by IS DISTINCT FROM OLD.created_by
+     AND (to_jsonb(NEW) - 'updated_at' - 'created_by')
+         = (to_jsonb(OLD) - 'updated_at' - 'created_by') THEN
+    NEW.updated_at = OLD.updated_at;
+  ELSE
+    NEW.updated_at = now();
+  END IF;
+  RETURN NEW;
+END;
+$$;
 
-UPDATE public.wishs AS w
-  SET created_by = wl.id_owner
-  FROM public.wishlists AS wl
-  WHERE wl.id = w.wishlist_id
-    AND w.created_by IS NULL;
-
-ALTER TABLE public.wishs
-  ENABLE TRIGGER set_wishs_updated_at;
+REVOKE ALL ON FUNCTION public.set_wishs_updated_at() FROM PUBLIC, anon, authenticated;
 
 -- SECURITY INVOKER: current_user tells a statement sent by the app
 -- (authenticated) from the rest. A foreign key action (ON DELETE SET NULL

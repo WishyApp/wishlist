@@ -164,7 +164,9 @@ class _CompletedWishOptions extends StatelessWidget {
           ),
         // A wish of an archived collaborative wishlist cannot be moved to one
         // member's wishlist: it comes back only while its wishlist is active
-        if (!(item.isFromDeletedWishlist && item.isFromCollaborativeWishlist))
+        // (any collaborator counts, invitations included, as for the database)
+        if (!(item.isFromDeletedWishlist &&
+            item.isFromWishlistWithCollaborators))
           AppListTile(
             icon: Icons.undo,
             title: l10n.unmarkWishAsCompleted,

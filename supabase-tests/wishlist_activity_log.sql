@@ -213,10 +213,15 @@ INSERT INTO public.wishs (id, name, description, wishlist_id, updated_by) VALUES
   (960204, 'Added before leaving', '', 950202, '00000000-0000-4000-c300-0000000000e0');
 -- As delete_user_account would: SECURITY DEFINER, the user's claims still set.
 RESET ROLE;
+ALTER TABLE public.wishs DISABLE TRIGGER set_wishs_updated_at;
+UPDATE public.wishs SET updated_at = '2026-01-01T00:00:00Z' WHERE id = 960204;
+ALTER TABLE public.wishs ENABLE TRIGGER set_wishs_updated_at;
 DELETE FROM auth.users WHERE id = '00000000-0000-4000-c300-0000000000e0';
 SELECT pg_temp.as_postgres();
 SELECT pg_temp.expect_count('the wish of a deleted account stays, without author',
   $q$SELECT count(*) FROM public.wishs WHERE id = 960204 AND created_by IS NULL$q$, 1);
+SELECT pg_temp.expect_count('losing its author is not activity of the wish',
+  $q$SELECT count(*) FROM public.wishs WHERE id = 960204 AND updated_at = '2026-01-01T00:00:00Z'$q$, 1);
 SELECT pg_temp.expect_count('the deleted account is gone from the log',
   $q$SELECT count(*) FROM public.wishlist_activities
       WHERE actor_id = '00000000-0000-4000-c300-0000000000e0' OR target_user_id = '00000000-0000-4000-c300-0000000000e0'$q$, 0);

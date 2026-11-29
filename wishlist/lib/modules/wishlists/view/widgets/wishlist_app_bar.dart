@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/app_wave_pattern.dart';
@@ -57,9 +58,14 @@ class WishlistAppBar extends StatelessWidget implements PreferredSizeWidget {
               if (memberAvatarUrls.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(right: 4),
-                  child: StackedAvatars(
-                    avatarUrls: memberAvatarUrls,
-                    size: 28,
+                  child: Semantics(
+                    label: context.l10n.collaborativeWishlistLabel,
+                    child: ExcludeSemantics(
+                      child: StackedAvatars(
+                        avatarUrls: memberAvatarUrls,
+                        size: 28,
+                      ),
+                    ),
                   ),
                 ),
               if (canShareWishlist)

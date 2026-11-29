@@ -36,9 +36,15 @@ class ConsultWishInfoContainer extends ConsumerWidget {
     this.isMyWishlist = false,
     this.showActions = true,
     this.receivedOn,
+    this.canBook = true,
   });
 
   final Wish wish;
+
+  /// False for a user invited to the wishlist, not a member yet: the database
+  /// refuses their bookings (a co-beneficiary to be), so "give it" and
+  /// "modify" are not offered. Cancelling a booking they hold still is.
+  final bool canBook;
   final String descriptionText;
   final bool isMyWishlist;
   final bool showActions;
@@ -174,13 +180,16 @@ class ConsultWishInfoContainer extends ConsumerWidget {
 
     // Relue après le dialog : le wish a pu être complété ailleurs pendant
     // qu'il était ouvert, et la quantité ne doit pas dépasser celle du wish.
-    // Les réceptions du propriétaire (moi) : celles que l'écran écoute
-    final currentUserId = ref.read(currentUserIdProvider);
-    final receipts = currentUserId == null
+    // Les réceptions du propriétaire de la wishlist : celles que l'écran
+    // écoute. Un collaborateur reçoit les mêmes, mais l'écran n'écoute pas
+    // les siennes : lues ici, elles seraient encore en chargement.
+    final ownerId = ref
+        .read(watchWishlistByIdProvider(wish.wishlistId))
+        .valueOrNull
+        ?.idOwner;
+    final receipts = ownerId == null
         ? null
-        : ref
-            .read(completedWishesByUserRealtimeProvider(currentUserId))
-            .valueOrNull;
+        : ref.read(completedWishesByUserRealtimeProvider(ownerId)).valueOrNull;
     final alreadyCompletedQuantity = receipts == null
         ? completedQuantity
         : receipts.where((c) => c.wish.id == wish.id).firstOrNull?.quantity ??
@@ -258,8 +267,12 @@ class ConsultWishInfoContainer extends ConsumerWidget {
     final receivedQuantity = ownerReceivedQuantity;
     final areReceiptsKnown = receivedQuantity != null;
     final isFullyCompleted = (receivedQuantity ?? 0) >= wish.quantity;
-    final canMarkAsCompleted =
-        isMyWishlist && areReceiptsKnown && !isFullyCompleted;
+    // A member holding a booking (made before joining the wishlist) gives
+    // the wish: they cancel the booking there, they do not receive it
+    final canMarkAsCompleted = isMyWishlist &&
+        areReceiptsKnown &&
+        !isFullyCompleted &&
+        !isWishTakenByMe;
 
     // Read-only screens (received wishes, friend details) pass
     // showActions: false, so the heart stays a plain indicator there.
@@ -274,9 +287,9 @@ class ConsultWishInfoContainer extends ConsumerWidget {
 
     // Logique d'affichage des boutons basée sur la réservation de l'utilisateur
     final shouldShowGiveItButton =
-        areReceiptsKnown && !isWishTakenByMe && hasAvailableQuantity;
+        canBook && areReceiptsKnown && !isWishTakenByMe && hasAvailableQuantity;
     final shouldShowModifyButton =
-        areReceiptsKnown && isWishTakenByMe && hasQuantity;
+        canBook && areReceiptsKnown && isWishTakenByMe && hasQuantity;
     final shouldShowCancelButton = isWishTakenByMe;
 
     final price = wish.price;
@@ -420,7 +433,9 @@ class ConsultWishInfoContainer extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   spacing: spacing,
                   children: [
-                    if (!isMyWishlist && shouldShowCancelButton)
+                    // A member may hold a booking made before joining the
+                    // wishlist: this is the only place to release it
+                    if (shouldShowCancelButton)
                       SecondaryButton(
                         style: BaseButtonStyle.medium,
                         onPressed: () => _onCancelGiveItTap(context, ref),

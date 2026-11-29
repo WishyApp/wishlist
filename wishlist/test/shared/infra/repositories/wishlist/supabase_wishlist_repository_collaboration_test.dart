@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/supabase_wishlist_repository.dart';
 
 import '../../../../fixtures/fake_data.dart';
@@ -125,6 +126,42 @@ void main() {
 
       expect(wishlists.map((w) => w.id), [1, 2]);
     });
+  });
+
+  test(
+      'a failing load keeps its own error, not a wrapper of both loads: the '
+      'error screens still tell its kind', () async {
+    final requests = <http.Request>[];
+    final client = SupabaseClient(
+      'https://example.supabase.co',
+      'anon-key',
+      httpClient: MockClient((req) async {
+        requests.add(req);
+        return req.url.pathSegments.last == 'wishlist_collaborators'
+            ? http.Response(
+                jsonEncode({'code': '42501', 'message': 'denied'}),
+                403,
+                headers: {'content-type': 'application/json'},
+                request: req,
+              )
+            : http.Response(
+                '[]',
+                200,
+                headers: {'content-type': 'application/json'},
+                request: req,
+              );
+      }),
+    );
+    addTearDown(client.dispose);
+
+    await expectLater(
+      SupabaseWishlistRepository(client).getWishlistsByUser('romain'),
+      throwsA(
+        isA<AppException>()
+            .having((e) => e.statusCode, 'statusCode', 42501)
+            .having((e) => e.cause, 'cause', isA<PostgrestException>()),
+      ),
+    );
   });
 
   test('getPublicWishlistsByUser keeps the public collaborative ones',

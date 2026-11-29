@@ -171,14 +171,15 @@ class WishlistScreen extends ConsumerWidget {
     }
 
     final wishs = readWishs();
-    // Mes réceptions : celles que l'écran écoute (la wishlist est à moi), lues
-    // après le dialog comme les wishs
-    final currentUserId = ref.read(currentUserIdProvider);
-    final completedWishs = currentUserId == null
+    // Les réceptions du propriétaire : celles que l'écran écoute, lues après
+    // le dialog comme les wishs. Un collaborateur reçoit les mêmes, mais
+    // l'écran n'écoute pas les siennes : elles seraient encore en chargement
+    // et la quantité déjà reçue vaudrait 0.
+    final ownerId =
+        ref.read(watchWishlistByIdProvider(wishlistId)).valueOrNull?.idOwner;
+    final completedWishs = ownerId == null
         ? null
-        : ref
-            .read(completedWishesByUserRealtimeProvider(currentUserId))
-            .valueOrNull;
+        : ref.read(completedWishesByUserRealtimeProvider(ownerId)).valueOrNull;
 
     var completedCount = 0;
     // Chaque wish reçu quitte la liste pendant la boucle : runOnSelection
@@ -236,7 +237,13 @@ class WishlistScreen extends ConsumerWidget {
     return ShareParams(text: '${wishlist.name}\n$shareLink');
   }
 
-  void _onWishlistDeleted(BuildContext context) {
+  /// [wasCollaborator]: the user was a collaborator of the wishlist, which
+  /// they may no longer read because they were removed from it, not because
+  /// it was deleted.
+  void _onWishlistDeleted(
+    BuildContext context, {
+    bool wasCollaborator = false,
+  }) {
     // Quand le propriétaire supprime la wishlist depuis cet écran, le dialog
     // de confirmation est au premier plan et gère lui-même la navigation
     if (!(ModalRoute.of(context)?.isCurrent ?? false)) {
@@ -245,7 +252,9 @@ class WishlistScreen extends ConsumerWidget {
 
     showAppSnackBar(
       context,
-      context.l10n.wishlistDeleted,
+      wasCollaborator
+          ? context.l10n.wishlistNoLongerAvailable
+          : context.l10n.wishlistDeleted,
       type: SnackBarType.error,
     );
 
@@ -272,9 +281,14 @@ class WishlistScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.listen(watchWishlistByIdProvider(wishlistId), (_, next) {
+    ref.listen(watchWishlistByIdProvider(wishlistId), (previous, next) {
       if (next case AsyncData(value: null)) {
-        _onWishlistDeleted(context);
+        final last = previous?.valueOrNull;
+        _onWishlistDeleted(
+          context,
+          wasCollaborator: last != null &&
+              last.collaboratorOf(ref.read(currentUserIdProvider)) != null,
+        );
       }
     });
 

@@ -20,6 +20,8 @@ _$CompletedWishWithDetailsImpl _$$CompletedWishWithDetailsImplFromJson(
       completedBy: json['completed_by'] as String?,
       isFromCollaborativeWishlist:
           json['from_collaborative_wishlist'] as bool? ?? false,
+      isFromWishlistWithCollaborators:
+          json['from_wishlist_with_collaborators'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$$CompletedWishWithDetailsImplToJson(
@@ -35,4 +37,6 @@ Map<String, dynamic> _$$CompletedWishWithDetailsImplToJson(
       'quantity': instance.quantity,
       'completed_by': instance.completedBy,
       'from_collaborative_wishlist': instance.isFromCollaborativeWishlist,
+      'from_wishlist_with_collaborators':
+          instance.isFromWishlistWithCollaborators,
     };

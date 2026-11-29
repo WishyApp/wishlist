@@ -249,6 +249,11 @@ SELECT pg_temp.expect_count('member reads the bookings once the owner shows them
   $q$SELECT count(*) FROM public.wish_taken_by_user WHERE wish_id = 960002$q$, 1);
 SELECT pg_temp.expect_count('member reads the profile of the booker once the owner shows the bookings',
   $q$SELECT count(*) FROM public.profiles WHERE id = '00000000-0000-4000-c100-000000000010'$q$, 1);
+SELECT pg_temp.act_as('00000000-0000-4000-c100-0000000000f0');
+SELECT pg_temp.expect_count('a pending invitee still reads no booking, even once the owner shows them',
+  $q$SELECT count(*) FROM public.wish_taken_by_user WHERE wish_id = 960002$q$, 0);
+SELECT pg_temp.expect_count('nor the profile of the booker',
+  $q$SELECT count(*) FROM public.profiles WHERE id = '00000000-0000-4000-c100-000000000010'$q$, 0);
 
 
 -- As X: no relation with the wishlists' members

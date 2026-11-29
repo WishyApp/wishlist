@@ -211,6 +211,10 @@ class _ConsultWishPage extends ConsumerWidget {
                               showActions: showActions && isOwnershipKnown,
                               ownerReceivedQuantity: ownerReceivedQuantity,
                               receivedOn: receivedOn,
+                              // An invitee does not book on the list yet
+                              canBook: wishlistAsync.valueOrNull
+                                      ?.collaboratorOf(currentUserId) ==
+                                  null,
                             ),
                           ],
                         ),

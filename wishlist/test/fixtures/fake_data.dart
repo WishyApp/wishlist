@@ -139,27 +139,27 @@ final fakeWishesWithBooked = [fakeWish1, fakeWish2, fakeWishBooked];
 // FAKE PROFILES
 // =============================================================================
 
-final fakeCurrentUserProfile = Profile(
+const fakeCurrentUserProfile = Profile(
   id: fakeCurrentUserId,
   pseudo: 'MonPseudo',
 );
 
-final fakeFriendProfile1 = Profile(
+const fakeFriendProfile1 = Profile(
   id: fakeFriendUserId1,
   pseudo: 'Alice',
 );
 
-final fakeFriendProfile2 = Profile(
+const fakeFriendProfile2 = Profile(
   id: fakeFriendUserId2,
   pseudo: 'Bob',
 );
 
-final fakePendingProfile = Profile(
+const fakePendingProfile = Profile(
   id: fakePendingUserId,
   pseudo: 'Charlie',
 );
 
-final fakeRequestedProfile = Profile(
+const fakeRequestedProfile = Profile(
   id: fakeRequestedUserId,
   pseudo: 'Diana',
 );

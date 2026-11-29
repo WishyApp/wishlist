@@ -1226,11 +1226,23 @@ abstract class AppLocalizations {
   /// **'Ajouté par {pseudo}'**
   String wishAddedBy(String pseudo);
 
+  /// No description provided for @collaborativeWishlistLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wishlist commune'**
+  String get collaborativeWishlistLabel;
+
   /// No description provided for @wishlistDeleted.
   ///
   /// In fr, this message translates to:
   /// **'Cette wishlist a été supprimée'**
   String get wishlistDeleted;
+
+  /// No description provided for @wishlistNoLongerAvailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette wishlist n\'est plus disponible'**
+  String get wishlistNoLongerAvailable;
 
   /// No description provided for @wishUnavailable.
   ///

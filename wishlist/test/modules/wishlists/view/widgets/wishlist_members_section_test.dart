@@ -36,7 +36,7 @@ void main() {
             userId: 'julie',
             status: WishlistInvitationStatus.accepted,
             createdAt: fakeCreatedAt,
-            profile: Profile(id: 'julie', pseudo: 'Julie'),
+            profile: const Profile(id: 'julie', pseudo: 'Julie'),
           ),
           WishlistCollaborator(
             id: 'row-2',
@@ -44,7 +44,7 @@ void main() {
             userId: 'paul',
             status: WishlistInvitationStatus.pending,
             createdAt: fakeCreatedAt,
-            profile: Profile(id: 'paul', pseudo: 'Paul'),
+            profile: const Profile(id: 'paul', pseudo: 'Paul'),
           ),
         ],
       );

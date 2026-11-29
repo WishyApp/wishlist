@@ -219,7 +219,9 @@
       }
     }
   },
+  "collaborativeWishlistLabel": "Shared wishlist",
   "wishlistDeleted": "This wishlist has been deleted",
+  "wishlistNoLongerAvailable": "This wishlist is no longer available",
   "wishUnavailable": "This wish is no longer available",
   "sortWishs": "Sort wishes",
   "sortByFavorite": "By favorites",
