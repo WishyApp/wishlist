@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import { firstString, metaContent, metaName } from "./html_meta.ts";
 import { jinaTargetUrl } from "./jina_url.ts";
+import { acceptLanguageFor, normalizeLocale } from "./accept_language.ts";
 import { extractPriceFromHtml, extractPriceFromMetadata, pickPrice } from "./price.ts";
 import { assertPublicUrl, fetchPublic, UrlRejectedError } from "./url_guard.ts";
 
@@ -72,12 +73,17 @@ function errorName(e: unknown): string {
   return e instanceof Error ? e.name : typeof e;
 }
 
-async function fetchViaJina(url: string, engine: JinaEngine): Promise<JinaResult> {
+async function fetchViaJina(
+  url: string,
+  engine: JinaEngine,
+  acceptLanguage: string,
+): Promise<JinaResult> {
   const nothing: JinaResult = { preview: null, cloudflareChallenge: false };
   try {
     const res = await fetch(`https://r.jina.ai/${jinaTargetUrl(url)}`, {
       headers: {
         Accept: "application/json",
+        "Accept-Language": acceptLanguage,
         "X-Engine": engine,
         // Liste des images de la page (légende -> URL), pour les sites sans og:image.
         "X-With-Images-Summary": "true",
@@ -217,7 +223,7 @@ async function readTextLimited(res: Response, maxBytes: number): Promise<string>
   return new TextDecoder().decode(bytes);
 }
 
-async function fetchViaHtml(targetUrl: string): Promise<Preview> {
+async function fetchViaHtml(targetUrl: string, acceptLanguage: string): Promise<Preview> {
   let html = "";
   let status = 0;
   try {
@@ -227,7 +233,7 @@ async function fetchViaHtml(targetUrl: string): Promise<Preview> {
       headers: {
         "User-Agent": BROWSER_UA,
         Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8",
+        "Accept-Language": acceptLanguage,
       },
       signal: AbortSignal.timeout(HTML_FETCH_TIMEOUT_MS),
     });
@@ -276,7 +282,7 @@ async function fetchViaHtml(targetUrl: string): Promise<Preview> {
  * pour compléter ce qui manque (moteur navigateur si challenge Cloudflare). `source` indique d'où vient chaque champ
  * (pour tester, ignoré par l'app).
  */
-async function fetchPreview(targetUrl: string): Promise<PreviewResult> {
+async function fetchPreview(targetUrl: string, acceptLanguage: string): Promise<PreviewResult> {
   const result: PreviewResult = {
     title: null,
     imageUrl: null,
@@ -305,17 +311,17 @@ async function fetchPreview(targetUrl: string): Promise<PreviewResult> {
     result.currency = price?.currency ?? null;
   };
 
-  fill(await fetchViaHtml(targetUrl), "html");
+  fill(await fetchViaHtml(targetUrl, acceptLanguage), "html");
   if (!result.title || !result.imageUrl) {
     console.log("[link-preview] page incomplete, fallback Jina", {
       hasTitle: !!result.title,
       hasImageUrl: !!result.imageUrl,
     });
-    const jina = await fetchViaJina(targetUrl, "direct");
+    const jina = await fetchViaJina(targetUrl, "direct", acceptLanguage);
     fill(jina.preview, "jina");
     if (jina.cloudflareChallenge) {
       console.log("[link-preview] Cloudflare challenge, retrying Jina with browser");
-      fill((await fetchViaJina(targetUrl, "browser")).preview, "jina-browser");
+      fill((await fetchViaJina(targetUrl, "browser", acceptLanguage)).preview, "jina-browser");
     }
   }
   return result;
@@ -353,7 +359,7 @@ serve(async (req) => {
   try {
     if (!(await isAuthenticatedUser(req))) return jsonError("Unauthorized", 401);
 
-    const { url } = (await req.json()) as { url?: string };
+    const { url, locale } = (await req.json()) as { url?: string; locale?: unknown };
     if (!url || typeof url !== "string") return jsonError("Invalid or missing url", 400);
 
     const targetUrl = url.trim();
@@ -363,6 +369,7 @@ serve(async (req) => {
       if (e instanceof UrlRejectedError) return jsonError(e.message, 400);
       throw e;
     }
+    const acceptLanguage = acceptLanguageFor(locale);
     const maxAttempts = 2;
     const empty: PreviewResult = {
       title: null,
@@ -375,7 +382,7 @@ serve(async (req) => {
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
-        result = await withTimeout(fetchPreview(targetUrl), PREVIEW_TIMEOUT_MS);
+        result = await withTimeout(fetchPreview(targetUrl, acceptLanguage), PREVIEW_TIMEOUT_MS);
       } catch (e) {
         const isTimeout = e instanceof Error && e.message === "timeout";
         console.log(
@@ -401,6 +408,7 @@ serve(async (req) => {
       hasTitle: !!result.title,
       hasImageUrl: !!result.imageUrl,
       hasPrice: result.price !== null,
+      locale: normalizeLocale(locale)?.split("-")[0] ?? null,
       source: result.source,
     });
 
