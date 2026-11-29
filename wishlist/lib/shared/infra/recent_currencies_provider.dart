@@ -43,10 +43,14 @@ class RecentCurrenciesNotifier extends Notifier<List<String>> {
   static List<String> _merge(Iterable<String> first, Iterable<String> then) =>
       {...first, ...then}.take(maxCount).toList(growable: false);
 
+  /// Merged with what is on disk: a pick made before the first read ended
+  /// must not erase the older recent currencies.
   Future<void> _save(List<String> codes) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList(_key, codes);
+      final onDisk = (prefs.getStringList(_key) ?? const <String>[])
+          .where(isSupportedCurrency);
+      await prefs.setStringList(_key, _merge(codes, onDisk));
     } on Object catch (e) {
       debugPrint('[Wishy currencies] could not save the recent ones: $e');
     }

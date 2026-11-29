@@ -8,6 +8,22 @@ import 'package:wishlist/shared/widgets/currency_picker_sheet.dart';
 import '../../pump_app.dart';
 
 void main() {
+  test('a pick made before the saved ones are read does not erase them',
+      () async {
+    SharedPreferences.setMockInitialValues({
+      'recent_currencies': ['USD', 'JPY'],
+    });
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    container.read(recentCurrenciesProvider.notifier).add('CHF');
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    expect(container.read(recentCurrenciesProvider), ['CHF', 'USD', 'JPY']);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList('recent_currencies'), ['CHF', 'USD', 'JPY']);
+  });
+
   Future<void> openSheet(
     WidgetTester tester,
     ValueSetter<String?> onResult, {

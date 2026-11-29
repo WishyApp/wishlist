@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wishlist/modules/wishs/view/screens/edit_wish_screen.dart';
 import 'package:wishlist/modules/wishs/view/wish_form_screen.dart';
+import 'package:wishlist/shared/infra/currency_providers.dart';
 import 'package:wishlist/shared/infra/wish_mutations_provider.dart';
 import 'package:wishlist/shared/models/wish/create_request/wish_create_request.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/models/wish_prefill_data/wish_prefill_data.dart';
+import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
 
 import '../../fixtures/fake_data.dart';
@@ -98,26 +102,112 @@ void main() {
     expect(mutations.created?.currency, 'CHF');
   });
 
-  testWidgets('keeps the currency of an edited wish', (tester) async {
-    final wish = fakeWish1.copyWith(currency: 'EUR');
+  testWidgets('waits for the currency of the user when saving right away', (
+    tester,
+  ) async {
     await tester.pumpPushedScreen(
-      const EditWishScreen(wishId: 1),
+      const WishFormScreen(wishlistId: 1),
       overrides: [
-        ...currencyOverrides(currency: 'USD'),
-        ...wishScreenOverrides(
-          wishId: 1,
-          wishlistId: 1,
-          wish: wish,
-          wishlist: fakeWishlist1,
-        ),
+        ...currencyOverrides(),
+        currentUserCurrencyProvider.overrideWith((ref) async {
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+          return 'GBP';
+        }),
+        supabaseClientOverride(),
+        userServiceOverride(),
+        watchWishlistByIdOverride(1, wishlist: fakeWishlist1),
         wishMutationsProvider.overrideWith(() => mutations),
       ],
     );
+    await tester.enterText(find.byType(TextFormField).first, 'Tea');
+    final button = find.byType(PrimaryButton);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
 
-    expect(find.text('EUR'), findsOneWidget);
+    expect(mutations.created?.currency, 'GBP');
+  });
 
-    await save(tester);
+  testWidgets('falls back to the displayed currency when it never loads', (
+    tester,
+  ) async {
+    await tester.pumpPushedScreen(
+      const WishFormScreen(wishlistId: 1),
+      overrides: [
+        ...currencyOverrides(currency: 'USD'),
+        currentUserCurrencyProvider.overrideWith(
+          (ref) => Completer<String>().future,
+        ),
+        supabaseClientOverride(),
+        userServiceOverride(),
+        watchWishlistByIdOverride(1, wishlist: fakeWishlist1),
+        wishMutationsProvider.overrideWith(() => mutations),
+      ],
+    );
+    await tester.enterText(find.byType(TextFormField).first, 'Tea');
+    final button = find.byType(PrimaryButton);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
 
-    expect(mutations.updated?.currency, 'EUR');
+    expect(mutations.created?.currency, 'USD');
+  });
+
+  group('editing', () {
+    final jpyWish = fakeWish1.copyWith(currency: 'JPY');
+
+    Future<void> pumpEdit(WidgetTester tester) => tester.pumpPushedScreen(
+          const EditWishScreen(wishId: 1),
+          overrides: [
+            ...currencyOverrides(currency: 'USD'),
+            ...wishScreenOverrides(
+              wishId: 1,
+              wishlistId: 1,
+              wish: jpyWish,
+              wishlist: fakeWishlist1,
+            ),
+            wishMutationsProvider.overrideWith(() => mutations),
+          ],
+        );
+
+    testWidgets('keeps the currency of the wish', (tester) async {
+      await pumpEdit(tester);
+
+      expect(find.text('JPY'), findsOneWidget);
+
+      await save(tester);
+
+      expect(mutations.updated?.currency, 'JPY');
+    });
+
+    testWidgets('saves the currency picked by the user', (tester) async {
+      await pumpEdit(tester);
+
+      await tester.tap(find.text('JPY'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'CHF');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('currency-CHF')));
+      await tester.pumpAndSettle();
+      await save(tester);
+
+      expect(mutations.updated?.currency, 'CHF');
+    });
+  });
+
+  testWidgets('routes carry the prefilled currency', (tester) async {
+    final route = CreateWishRoute(wishlistId: 1, name: 'a', currency: 'JPY');
+    expect(Uri.parse(route.location).queryParameters['currency'], 'JPY');
+    expect(route.prefill?.currency, 'JPY');
+    expect(
+      CreateWishRoute(wishlistId: 1, name: 'a', currency: 'usd')
+          .prefill
+          ?.currency,
+      isNull,
+    );
+    expect(AddWishRoute(name: 'a', currency: 'JPY').prefill?.currency, 'JPY');
+    expect(AddWishRoute(name: 'a', currency: 'XYZ').prefill?.currency, isNull);
   });
 }

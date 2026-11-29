@@ -266,6 +266,23 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     }
   }
 
+  /// The explicit choice, else the prefilled one, else the user's currency:
+  /// waited for a moment if it is still loading, so a wish saved right away
+  /// does not get the device country's currency.
+  Future<String> _currencyToSave() async {
+    final explicit = _pickedCurrency ?? widget.prefill?.currency;
+    if (explicit != null) {
+      return explicit;
+    }
+    try {
+      return await ref
+          .read(currentUserCurrencyProvider.future)
+          .timeout(const Duration(seconds: 2));
+    } on Object {
+      return _effectiveCurrency(watch: false);
+    }
+  }
+
   Future<void> _createWish(
     String name,
     String price,
@@ -300,7 +317,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
         description: description,
         wishlistId: widget.wishlistId,
         updatedBy: wishlist.idOwner,
-        currency: _effectiveCurrency(watch: false),
+        currency: await _currencyToSave(),
         linkUrl: link,
         isFavourite: _isFavourite,
       );
