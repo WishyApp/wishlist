@@ -188,6 +188,89 @@ void main() {
     expect(mutations.created?.currency, 'USD');
   });
 
+  group('price decimals', () {
+    Finder priceField() => find.byType(TextFormField).at(1);
+
+    String priceText(WidgetTester tester) =>
+        tester.widget<TextFormField>(priceField()).controller!.text;
+
+    Future<void> pickCurrency(
+      WidgetTester tester,
+      String shown,
+      String code,
+    ) async {
+      await tester.tap(find.text(shown));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, code);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('currency-$code')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a JPY user cannot type a separator', (tester) async {
+      await pumpCreate(tester, userCurrency: 'JPY');
+
+      await tester.enterText(priceField(), '45');
+      await tester.enterText(priceField(), '45,');
+      await tester.enterText(priceField(), '45,5');
+
+      expect(priceText(tester), '45');
+    });
+
+    testWidgets('picking JPY rounds the price and saves it rounded', (
+      tester,
+    ) async {
+      await pumpCreate(tester, userCurrency: 'EUR');
+
+      await tester.enterText(find.byType(TextFormField).first, 'Sushi');
+      await tester.enterText(priceField(), '29,99');
+      await pickCurrency(tester, '€', 'JPY');
+
+      expect(priceText(tester), '30');
+      await save(tester);
+
+      expect(mutations.created?.price, 30);
+      expect(mutations.created?.currency, 'JPY');
+    });
+
+    testWidgets('picking a currency with more decimals changes nothing', (
+      tester,
+    ) async {
+      await pumpCreate(tester, userCurrency: 'JPY');
+
+      await tester.enterText(priceField(), '45');
+      await pickCurrency(tester, '¥', 'KWD');
+
+      expect(priceText(tester), '45');
+    });
+
+    testWidgets('a KWD user can type three decimals', (tester) async {
+      await pumpCreate(tester, userCurrency: 'KWD');
+
+      await tester.enterText(priceField(), '1,234');
+
+      expect(priceText(tester), '1,234');
+    });
+
+    testWidgets('a prefilled price is rounded to the currency', (
+      tester,
+    ) async {
+      await pumpCreate(
+        tester,
+        prefill: const WishPrefillData(
+          name: 'Sushi',
+          price: 4500.5,
+          currency: 'JPY',
+        ),
+      );
+
+      expect(priceText(tester), '4501');
+      await save(tester);
+
+      expect(mutations.created?.price, 4501);
+    });
+  });
+
   group('editing', () {
     final jpyWish = fakeWish1.copyWith(currency: 'JPY');
 

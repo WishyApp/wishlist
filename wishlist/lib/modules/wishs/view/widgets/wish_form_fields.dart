@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/wishs/view/widgets/image_upload_field.dart';
+import 'package:wishlist/shared/currency/currencies.dart';
 import 'package:wishlist/shared/infra/currency_providers.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
@@ -311,7 +312,9 @@ class WishFormFieldsState extends State<WishFormFields> {
                     decimal: true,
                   ),
                   inputFormatters: [
-                    DecimalTextInputFormatter(),
+                    DecimalTextInputFormatter(
+                      maxDecimals: currencyDecimalDigits(widget.currency),
+                    ),
                   ],
                   suffixButtons: [
                     Consumer(

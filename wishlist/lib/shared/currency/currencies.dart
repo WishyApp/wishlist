@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:wishlist/shared/currency/currency_data.dart';
 import 'package:wishlist/shared/utils/string_utils.dart';
 
@@ -45,4 +46,39 @@ List<String> searchCurrencies(String query, String languageCode) {
     }
   }
   return matches;
+}
+
+/// Number of decimals of [code] according to intl (JPY 0, EUR 2, KWD 3...),
+/// 2 for an unknown code.
+int currencyDecimalDigits(String code) =>
+    NumberFormat.currency(name: code).decimalDigits ?? 2;
+
+/// Rounds a price typed as text (`.` or `,` separator) half up to [digits]
+/// decimals, on the digits themselves so `1,005` gives `1,01` and not a float
+/// artefact. The separator the user typed is kept; a text with no more than
+/// [digits] decimals is returned as is.
+String roundPriceText(String text, int digits) {
+  final match = RegExp(r'^(\d*)([.,])(\d*)$').firstMatch(text);
+  if (match == null) {
+    return text;
+  }
+  final separator = match.group(2)!;
+  final fraction = match.group(3)!;
+  if (fraction.length <= digits) {
+    return text;
+  }
+  final intPart = match.group(1)!;
+  final kept = '$intPart${fraction.substring(0, digits)}';
+  var rounded = kept.isEmpty ? '0' : kept;
+  if (fraction.codeUnitAt(digits) >= 0x35) {
+    rounded = (BigInt.parse(rounded) + BigInt.one)
+        .toString()
+        .padLeft(kept.length, '0');
+  }
+  if (digits == 0) {
+    return rounded;
+  }
+  final split = rounded.length - digits;
+  return '${split == 0 ? '0' : rounded.substring(0, split)}$separator'
+      '${rounded.substring(split)}';
 }
