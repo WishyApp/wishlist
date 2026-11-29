@@ -572,7 +572,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get leaveWishlistConfirmation =>
-      'You will no longer see this wishlist unless you are invited again. The wishes you added stay in it, and you keep the ones you received.';
+      'You will no longer be a member of this wishlist unless you are invited again. The wishes you added stay in it, and you keep the ones you received.';
 
   @override
   String get leaveWishlistSuccess => 'You left the wishlist';
@@ -590,6 +590,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wishlistMembers => 'Members';
+
+  @override
+  String cancelInvitationConfirmation(String pseudo) {
+    return '$pseudo will no longer receive this invitation.';
+  }
+
+  @override
+  String get wishlistPrivateCollaborativeDescription =>
+      'Only its members can see it. Sharing with a link is turned off.';
+
+  @override
+  String get seeBookedWishesAllMembersNote =>
+      'This setting applies to every member.';
+
+  @override
+  String sharedWishlistCreated(String pseudo) {
+    return 'Wishlist created, invitation sent to $pseudo';
+  }
+
+  @override
+  String get sharedWishlistInviteFailed =>
+      'Wishlist created, but the invitation was not sent. You can invite from its settings.';
+
+  @override
+  String get friendsLoadError => 'Your friends could not be loaded.';
 
   @override
   String get wishlistOwnerRole => 'Owner';

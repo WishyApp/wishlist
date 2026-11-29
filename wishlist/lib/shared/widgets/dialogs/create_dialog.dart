@@ -9,6 +9,7 @@ import 'package:wishlist/shared/models/app_user.dart';
 import 'package:wishlist/shared/models/wishlist/create_request/wishlist_create_request.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
+import 'package:wishlist/shared/utils/app_snackbar.dart';
 import 'package:wishlist/shared/widgets/dialogs/app_dialog.dart';
 
 class _CreateDialogContent extends StatefulWidget {
@@ -67,7 +68,7 @@ Future<void> showCreateDialog(
     content: _CreateDialogContent(nameController: nameController),
     confirmButtonLabel: l10n.createButton,
     onConfirm: () async {
-      await ref.read(wishlistMutationsProvider.notifier).create(
+      final invited = await ref.read(wishlistMutationsProvider.notifier).create(
         WishlistCreateRequest(
           name: nameController.text,
           idOwner: userId,
@@ -81,6 +82,15 @@ Future<void> showCreateDialog(
           if (inviteFriend != null) inviteFriend.user.id,
         ],
       );
+      if (inviteFriend != null && context.mounted) {
+        showAppSnackBar(
+          context,
+          invited
+              ? l10n.sharedWishlistCreated(inviteFriend.profile.pseudo)
+              : l10n.sharedWishlistInviteFailed,
+          type: invited ? SnackBarType.success : SnackBarType.error,
+        );
+      }
     },
     onCancel: () {},
   );

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:riverpod_community_mutation/riverpod_community_mutation.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_providers.dart';
@@ -15,26 +16,38 @@ class WishlistMutations extends _$WishlistMutations with Mutation<void> {
   }
 
   /// Creates the wishlist, then invites [inviteUserIds] (accepted friends) to
-  /// it. An invitation that fails leaves the wishlist created: the error is
-  /// reported, and the owner can invite again from its settings.
-  Future<void> create(
+  /// it. Returns false when the wishlist was created but the invitation
+  /// failed: it is not an error of the creation, which must not be retried
+  /// (a second wishlist would be created). The owner invites again from its
+  /// settings.
+  Future<bool> create(
     WishlistCreateRequest request, {
     List<String> inviteUserIds = const [],
   }) async {
+    Wishlist? created;
     await mutateAsync(
       () async {
-        final service = ref.read(wishlistServiceProvider);
-        final wishlist = await service.createWishlist(request);
-        if (inviteUserIds.isNotEmpty) {
-          await ref
-              .read(wishlistCollaboratorRepositoryProvider)
-              .inviteCollaborators(
-                wishlistId: wishlist.id,
-                userIds: inviteUserIds,
-              );
-        }
+        created = await ref.read(wishlistServiceProvider).createWishlist(
+              request,
+            );
       },
     );
+    final wishlist = created;
+    if (inviteUserIds.isEmpty || wishlist == null) {
+      return true;
+    }
+    try {
+      await ref
+          .read(wishlistCollaboratorRepositoryProvider)
+          .inviteCollaborators(
+            wishlistId: wishlist.id,
+            userIds: inviteUserIds,
+          );
+      return true;
+    } catch (e) {
+      debugPrint('[Wishy] invitation after creating a wishlist failed: $e');
+      return false;
+    }
   }
 
   Future<void> update(Wishlist wishlist) async {

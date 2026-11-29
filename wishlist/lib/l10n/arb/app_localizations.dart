@@ -1091,7 +1091,7 @@ abstract class AppLocalizations {
   /// No description provided for @leaveWishlistConfirmation.
   ///
   /// In fr, this message translates to:
-  /// **'Tu ne verras plus cette wishlist, sauf si on t\'y invite à nouveau. Les wishs que tu as ajoutés y restent, et tu gardes ceux que tu as reçus.'**
+  /// **'Tu ne feras plus partie de cette wishlist, sauf si on t\'y invite à nouveau. Les wishs que tu as ajoutés y restent, et tu gardes ceux que tu as reçus.'**
   String get leaveWishlistConfirmation;
 
   /// No description provided for @leaveWishlistSuccess.
@@ -1123,6 +1123,42 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Membres'**
   String get wishlistMembers;
+
+  /// No description provided for @cancelInvitationConfirmation.
+  ///
+  /// In fr, this message translates to:
+  /// **'{pseudo} ne recevra plus cette invitation.'**
+  String cancelInvitationConfirmation(String pseudo);
+
+  /// No description provided for @wishlistPrivateCollaborativeDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seuls ses membres la voient. Le partage par lien est désactivé.'**
+  String get wishlistPrivateCollaborativeDescription;
+
+  /// No description provided for @seeBookedWishesAllMembersNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce réglage vaut pour tous les membres.'**
+  String get seeBookedWishesAllMembersNote;
+
+  /// No description provided for @sharedWishlistCreated.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wishlist créée, invitation envoyée à {pseudo}'**
+  String sharedWishlistCreated(String pseudo);
+
+  /// No description provided for @sharedWishlistInviteFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wishlist créée, mais l\'invitation n\'est pas partie. Tu peux inviter depuis ses paramètres.'**
+  String get sharedWishlistInviteFailed;
+
+  /// No description provided for @friendsLoadError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de charger tes amis.'**
+  String get friendsLoadError;
 
   /// No description provided for @wishlistOwnerRole.
   ///

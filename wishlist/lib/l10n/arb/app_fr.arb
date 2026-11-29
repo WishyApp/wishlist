@@ -182,12 +182,32 @@
   "deleteWishlistWishesWarning": "Les wishs non complétés seront supprimés. Les wishs complétés resteront dans ton historique.",
   "deleteWishlistSuccess": "Wishlist supprimée avec succès !",
   "leaveWishlist": "Quitter la wishlist",
-  "leaveWishlistConfirmation": "Tu ne verras plus cette wishlist, sauf si on t'y invite à nouveau. Les wishs que tu as ajoutés y restent, et tu gardes ceux que tu as reçus.",
+  "leaveWishlistConfirmation": "Tu ne feras plus partie de cette wishlist, sauf si on t'y invite à nouveau. Les wishs que tu as ajoutés y restent, et tu gardes ceux que tu as reçus.",
   "leaveWishlistSuccess": "Tu as quitté la wishlist",
   "deleteCollaborativeWishlistWarning": "Elle sera aussi supprimée pour les autres membres.",
   "collaborativeWishlistOwnerSettings": "La visibilité et les réservations sont réglées par le propriétaire de la wishlist.",
   "receivedOnCollaborativeWishlist": "Reçu sur une wishlist commune",
   "wishlistMembers": "Membres",
+  "cancelInvitationConfirmation": "{pseudo} ne recevra plus cette invitation.",
+  "@cancelInvitationConfirmation": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "wishlistPrivateCollaborativeDescription": "Seuls ses membres la voient. Le partage par lien est désactivé.",
+  "seeBookedWishesAllMembersNote": "Ce réglage vaut pour tous les membres.",
+  "sharedWishlistCreated": "Wishlist créée, invitation envoyée à {pseudo}",
+  "@sharedWishlistCreated": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedWishlistInviteFailed": "Wishlist créée, mais l'invitation n'est pas partie. Tu peux inviter depuis ses paramètres.",
+  "friendsLoadError": "Impossible de charger tes amis.",
   "wishlistOwnerRole": "Propriétaire",
   "invitationPending": "Invitation envoyée",
   "inviteFriends": "Inviter des amis",

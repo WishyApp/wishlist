@@ -95,7 +95,11 @@ class WishlistMembersSection extends ConsumerWidget {
       context,
       title: title,
       content: Text(
-        l10n.removeMemberConfirmation(collaborator.profile?.pseudo ?? ''),
+        collaborator.isAccepted
+            ? l10n.removeMemberConfirmation(collaborator.profile?.pseudo ?? '')
+            : l10n.cancelInvitationConfirmation(
+                collaborator.profile?.pseudo ?? '',
+              ),
         style: AppTextStyles.small.copyWith(color: AppColors.makara),
       ),
       confirmButtonLabel: title,
@@ -216,7 +220,8 @@ class _InviteFriendsSheetState extends ConsumerState<_InviteFriendsSheet> {
       for (final collaborator in widget.wishlist.collaborators)
         collaborator.userId,
     };
-    final friends = ref.watch(friendshipsRealtimeProvider).valueOrNull?.friends;
+    final friendsAsync = ref.watch(friendshipsRealtimeProvider);
+    final friends = friendsAsync.valueOrNull?.friends;
     final invitable = <AppUser>[
       for (final friend in friends ?? const IListConst<AppUser>([]))
         if (!linked.contains(friend.user.id)) friend,
@@ -236,7 +241,13 @@ class _InviteFriendsSheetState extends ConsumerState<_InviteFriendsSheet> {
             textAlign: TextAlign.center,
           ),
           const Gap(16),
-          if (friends == null)
+          if (friends == null && friendsAsync.hasError)
+            Text(
+              l10n.friendsLoadError,
+              style: AppTextStyles.small.copyWith(color: AppColors.makara),
+              textAlign: TextAlign.center,
+            )
+          else if (friends == null)
             const Center(child: CircularProgressIndicator())
           else if (invitable.isEmpty)
             Text(

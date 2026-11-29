@@ -617,14 +617,22 @@ class _Palette {
   final Color dotOff;
 }
 
-/// Joins or declines a collaborative wishlist. The card goes away when the
-/// invitations are read again, which the answer triggers.
+/// The invitations whose answer is being sent: a second tap (Join twice, or
+/// Join then Decline) is ignored until it is done.
+final _answeringInvitations = <int>{};
+
+/// Joins or declines a collaborative wishlist. The invitations are read again
+/// whatever happens: the card goes away after an answer, and an invitation
+/// that is no longer valid (its wishlist was archived) goes away too.
 Future<void> _respondToInvitation(
   BuildContext context,
   WidgetRef ref,
   WishlistInvitation invitation, {
   required bool accept,
 }) async {
+  if (!_answeringInvitations.add(invitation.wishlistId)) {
+    return;
+  }
   final l10n = context.l10n;
   try {
     await ref.read(wishlistCollaboratorRepositoryProvider).respondToInvitation(
@@ -642,5 +650,8 @@ Future<void> _respondToInvitation(
     if (context.mounted) {
       showGenericError(context, error: e);
     }
+  } finally {
+    _answeringInvitations.remove(invitation.wishlistId);
+    ref.invalidate(pendingWishlistInvitationsProvider);
   }
 }

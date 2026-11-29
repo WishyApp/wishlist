@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:adaptive_test/adaptive_test.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
@@ -381,6 +383,54 @@ void main() {
         () => repository.respondToInvitation(wishlistId: 3, accept: true),
       ).called(1);
       // Lets the success snackbar go away
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('an invitation ignores a second answer while the first is sent',
+        (tester) async {
+      final repository = MockWishlistCollaboratorRepository();
+      final answer = Completer<void>();
+      when(
+        () => repository.respondToInvitation(
+          wishlistId: any(named: 'wishlistId'),
+          accept: any(named: 'accept'),
+        ),
+      ).thenAnswer((_) => answer.future);
+      await pumpCard(
+        tester,
+        card(
+          WishlistInvitationReceived(
+            WishlistInvitation(
+              id: 'row-1',
+              wishlistId: 4,
+              wishlistName: 'Crémaillère',
+              wishlistColor: '#FFAA00',
+              ownerId: 'romain',
+              ownerPseudo: 'Romain',
+              createdAt: DateTime(2026, 11, 29),
+            ),
+          ),
+          dismissable: false,
+        ),
+        overrides: [
+          wishlistCollaboratorRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+
+      await tester.tap(find.text('Rejoindre'));
+      await tester.pump();
+      await tester.tap(find.text('Refuser'));
+      await tester.pump();
+      answer.complete();
+      await tester.pump();
+
+      verify(
+        () => repository.respondToInvitation(wishlistId: 4, accept: true),
+      ).called(1);
+      verifyNever(
+        () => repository.respondToInvitation(wishlistId: 4, accept: false),
+      );
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
     });

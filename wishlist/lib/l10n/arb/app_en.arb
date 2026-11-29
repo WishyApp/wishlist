@@ -165,12 +165,32 @@
   "deleteWishlistWishesWarning": "Uncompleted wishes will be deleted. Completed wishes will remain in your history.",
   "deleteWishlistSuccess": "Wishlist successfully deleted!",
   "leaveWishlist": "Leave the wishlist",
-  "leaveWishlistConfirmation": "You will no longer see this wishlist unless you are invited again. The wishes you added stay in it, and you keep the ones you received.",
+  "leaveWishlistConfirmation": "You will no longer be a member of this wishlist unless you are invited again. The wishes you added stay in it, and you keep the ones you received.",
   "leaveWishlistSuccess": "You left the wishlist",
   "deleteCollaborativeWishlistWarning": "It will be deleted for the other members too.",
   "collaborativeWishlistOwnerSettings": "Visibility and bookings are set by the owner of the wishlist.",
   "receivedOnCollaborativeWishlist": "Received on a shared wishlist",
   "wishlistMembers": "Members",
+  "cancelInvitationConfirmation": "{pseudo} will no longer receive this invitation.",
+  "@cancelInvitationConfirmation": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "wishlistPrivateCollaborativeDescription": "Only its members can see it. Sharing with a link is turned off.",
+  "seeBookedWishesAllMembersNote": "This setting applies to every member.",
+  "sharedWishlistCreated": "Wishlist created, invitation sent to {pseudo}",
+  "@sharedWishlistCreated": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedWishlistInviteFailed": "Wishlist created, but the invitation was not sent. You can invite from its settings.",
+  "friendsLoadError": "Your friends could not be loaded.",
   "wishlistOwnerRole": "Owner",
   "invitationPending": "Invitation sent",
   "inviteFriends": "Invite friends",
