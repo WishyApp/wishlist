@@ -45,7 +45,7 @@ final viewerCurrencyProvider = Provider.autoDispose<String>((ref) {
   final fallback = defaultCurrencyForCountry(
     ref.watch(deviceCountryCodeProvider),
   );
-  return ref.watch(currentUserCurrencyProvider).value ?? fallback;
+  return ref.watch(currentUserCurrencyProvider).valueOrNull ?? fallback;
 });
 
 /// One read per session. An error gives empty rates, never an exception.

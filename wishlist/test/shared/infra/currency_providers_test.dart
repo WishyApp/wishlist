@@ -19,16 +19,21 @@ class _FakeCurrencyRepository implements CurrencyRepository {
     this.failOnSet = false,
     this.failOnRates = false,
     this.hang = false,
+    this.failOnGet = false,
   });
 
   String? stored;
   final bool failOnSet;
   final bool failOnRates;
   final bool hang;
+  final bool failOnGet;
   final List<String> setCalls = [];
 
   @override
   Future<String?> getCurrentUserCurrency() {
+    if (failOnGet) {
+      throw Exception('read failed');
+    }
     if (hang) {
       return Completer<String?>().future;
     }
@@ -94,6 +99,18 @@ void main() {
     final repo = _FakeCurrencyRepository(hang: true);
     final container = _container(repo, 'US');
 
+    expect(container.read(viewerCurrencyProvider), 'USD');
+  });
+
+  test('viewer currency falls back to the device country on error', () async {
+    final repo = _FakeCurrencyRepository(failOnGet: true);
+    final container = _container(repo, 'US');
+    container.listen(currentUserCurrencyProvider, (previous, next) {});
+
+    await expectLater(
+      container.read(currentUserCurrencyProvider.future),
+      throwsException,
+    );
     expect(container.read(viewerCurrencyProvider), 'USD');
   });
 
