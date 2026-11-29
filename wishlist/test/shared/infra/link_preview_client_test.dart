@@ -48,6 +48,10 @@ void main() {
       expect(previewLocaleTag(const Locale('en', 'US')), 'en-US');
     });
 
+    test('numeric UN M.49 region passes through', () {
+      expect(previewLocaleTag(const Locale('es', '419')), 'es-419');
+    });
+
     test('language only', () {
       expect(previewLocaleTag(const Locale('fr')), 'fr');
       expect(previewLocaleTag(const Locale('fr', '')), 'fr');
