@@ -137,4 +137,24 @@ SELECT pg_temp.expect_order('owner reorders their wishlists', '00000000-0000-400
 SELECT pg_temp.expect_count('a reorder is not activity',
   $q$SELECT count(*) FROM public.wishlist_activities WHERE action = 'wishlist_updated' AND wishlist_id IN (950401, 950402, 950403)$q$, 0);
 
+
+
+-- A member who leaves a private collaborative wishlist keeps reading what
+-- they received from it, and nothing else of it
+SELECT pg_temp.act_as('00000000-0000-4000-c500-0000000000a0');
+INSERT INTO public.wishs (id, name, description, wishlist_id, updated_by) VALUES
+  (960401, 'Received',     '', 950402, '00000000-0000-4000-c500-0000000000a0'),
+  (960402, 'Not received', '', 950402, '00000000-0000-4000-c500-0000000000a0');
+SELECT public.complete_wish(960401, 1, '2026-11-20');
+SELECT pg_temp.act_as('00000000-0000-4000-c500-0000000000e0');
+SELECT public.leave_wishlist(950402);
+SELECT pg_temp.expect_count('former member reads the received wish with its wishlist and owner, as the Received screen asks',
+  $q$SELECT count(*) FROM public.user_completed_wishs c
+       JOIN public.wishs w ON w.id = c.wish_id
+       JOIN public.wishlists wl ON wl.id = w.wishlist_id
+       JOIN public.profiles p ON p.id = wl.id_owner
+      WHERE c.user_id = '00000000-0000-4000-c500-0000000000e0'$q$, 1);
+SELECT pg_temp.expect_count('former member does not read the other wishes',
+  $q$SELECT count(*) FROM public.wishs WHERE id = 960402$q$, 0);
+
 ROLLBACK;

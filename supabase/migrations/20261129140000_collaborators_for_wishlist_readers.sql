@@ -14,6 +14,13 @@
 --    order for the user's wishlists, owned or collaborative, in one call (the
 --    app used to send one update per wishlist, which a collaborator may not
 --    send: "order" is the owner's, see 20261129110000).
+--
+-- 3. A user keeps reading the wishes they received and their wishlist, like
+--    a booker keeps reading the wishes they booked. A member who leaves a
+--    private collaborative wishlist keeps their received wishes (spec): the
+--    "Received" screen joins the wish and its wishlist, which they no longer
+--    read as a member. Opens nothing else of the wishlist: its other wishes
+--    stay hidden.
 
 -- 1. Readers of a wishlist read its members
 
@@ -188,6 +195,84 @@ $$;
 
 REVOKE ALL ON FUNCTION public.reorder_my_wishlists(bigint[]) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.reorder_my_wishlists(bigint[]) TO authenticated;
+
+
+-- 3. Received wishes stay readable. Same signatures, attributes and grants as
+-- in 20261012100000; the wishlists policy as in 20261129100000.
+
+-- The current user received a wish of the wishlist. Reads neither wishlists
+-- nor wishs, so the policy of wishlists can call it.
+CREATE OR REPLACE FUNCTION public.has_received_wish_in(p_wishlist_id bigint)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.user_completed_wishs c
+    WHERE c.from_wishlist_id = p_wishlist_id
+      AND c.user_id = (SELECT auth.uid())
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.has_received_wish_in(bigint) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.has_received_wish_in(bigint) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.can_read_wishlist(p_wishlist_id bigint)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT public.is_own_or_public_wishlist(p_wishlist_id)
+  OR public.has_booked_wish_in(p_wishlist_id)
+  OR public.has_received_wish_in(p_wishlist_id);
+$$;
+
+-- Its wishlist is theirs, one they are a member of, or public; or they
+-- booked or received the wish.
+CREATE OR REPLACE FUNCTION public.can_read_wish(p_wish_id bigint, p_wishlist_id bigint)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT public.is_own_or_public_wishlist(p_wishlist_id)
+  OR EXISTS (
+    SELECT 1
+    FROM public.wish_taken_by_user t
+    WHERE t.wish_id = p_wish_id
+      AND t.user_id = (SELECT auth.uid())
+  )
+  OR EXISTS (
+    SELECT 1
+    FROM public.user_completed_wishs c
+    WHERE c.wish_id = p_wish_id
+      AND c.user_id = (SELECT auth.uid())
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.can_read_wishlist(bigint) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.can_read_wish(bigint, bigint) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.can_read_wishlist(bigint) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.can_read_wish(bigint, bigint) TO authenticated;
+
+DROP POLICY IF EXISTS "Users can read their own and public wishlists" ON public.wishlists;
+CREATE POLICY "Users can read their own and public wishlists"
+  ON public.wishlists
+  FOR SELECT
+  TO authenticated
+  USING (
+    id_owner = (SELECT auth.uid())
+    OR visibility = 'public'
+    OR public.has_booked_wish_in(id)
+    OR public.has_received_wish_in(id)
+    OR public.is_linked_to_wishlist(id)
+  );
 
 
 -- Tests: supabase-tests/collaborators_for_wishlist_readers.sql.
