@@ -17,6 +17,7 @@ class Wish with _$Wish implements Updatable {
     @JsonKey(name: 'name') required String name,
     @JsonKey(name: 'description') required String description,
     @JsonKey(name: 'price') double? price,
+    @JsonKey(name: 'currency') @Default('EUR') String currency,
     @JsonKey(name: 'link_url') String? linkUrl,
     @JsonKey(name: 'icon_url') String? iconUrl,
     @JsonKey(name: 'is_favourite') @Default(false) bool isFavourite,

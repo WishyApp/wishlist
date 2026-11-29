@@ -305,14 +305,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.8"
-  currency_formatter:
-    dependency: "direct main"
-    description:
-      name: currency_formatter
-      sha256: c2a32f8ab74649fa8df22e6d2e0288fdcddd733655bb95ccbabbf181e98f280a
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.3.0"
   custom_lint_core:
     dependency: transitive
     description:

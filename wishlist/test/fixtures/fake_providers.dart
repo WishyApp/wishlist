@@ -4,11 +4,13 @@ import 'package:wishlist/app/config/config.dart';
 import 'package:wishlist/app/config/config_provider.dart';
 import 'package:wishlist/modules/home/cards/home_card_candidate.dart';
 import 'package:wishlist/modules/home/cards/home_cards_provider.dart';
+import 'package:wishlist/shared/currency/exchange_rates.dart';
 import 'package:wishlist/shared/infra/app_info_provider.dart';
 import 'package:wishlist/shared/infra/booked_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/clock_provider.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/crash_reports_consent.dart';
+import 'package:wishlist/shared/infra/currency_providers.dart';
 import 'package:wishlist/shared/infra/current_user_birthday_provider.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/current_user_profile_provider.dart';
@@ -174,6 +176,18 @@ Override crashReportsConsentOverride({CrashReportsConsent? consent}) {
 // =============================================================================
 
 /// Overrides pour le HomeScreen (tab home de FloatingNavBarNavigator)
+/// The viewer's currency and the exchange rates, without any repository:
+/// prices render in euros, nothing is converted.
+List<Override> currencyOverrides({
+  String currency = 'EUR',
+  ExchangeRates rates = ExchangeRates.empty,
+}) {
+  return [
+    viewerCurrencyProvider.overrideWithValue(currency),
+    exchangeRatesProvider.overrideWith((ref) async => rates),
+  ];
+}
+
 List<Override> homeScreenOverrides({
   List<Wishlist>? wishlists,
   FriendsData? friendsData,

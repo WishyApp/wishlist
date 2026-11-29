@@ -30,6 +30,8 @@ mixin _$Wish {
   String get description => throw _privateConstructorUsedError;
   @JsonKey(name: 'price')
   double? get price => throw _privateConstructorUsedError;
+  @JsonKey(name: 'currency')
+  String get currency => throw _privateConstructorUsedError;
   @JsonKey(name: 'link_url')
   String? get linkUrl => throw _privateConstructorUsedError;
   @JsonKey(name: 'icon_url')
@@ -60,6 +62,7 @@ class _$WishImpl extends _Wish {
       @JsonKey(name: 'name') required this.name,
       @JsonKey(name: 'description') required this.description,
       @JsonKey(name: 'price') this.price,
+      @JsonKey(name: 'currency') this.currency = 'EUR',
       @JsonKey(name: 'link_url') this.linkUrl,
       @JsonKey(name: 'icon_url') this.iconUrl,
       @JsonKey(name: 'is_favourite') this.isFavourite = false,
@@ -90,6 +93,9 @@ class _$WishImpl extends _Wish {
   @JsonKey(name: 'price')
   final double? price;
   @override
+  @JsonKey(name: 'currency')
+  final String currency;
+  @override
   @JsonKey(name: 'link_url')
   final String? linkUrl;
   @override
@@ -116,7 +122,7 @@ class _$WishImpl extends _Wish {
 
   @override
   String toString() {
-    return 'Wish(id: $id, createdAt: $createdAt, name: $name, description: $description, price: $price, linkUrl: $linkUrl, iconUrl: $iconUrl, isFavourite: $isFavourite, quantity: $quantity, wishlistId: $wishlistId, updatedBy: $updatedBy, updatedAt: $updatedAt, takenByUser: $takenByUser)';
+    return 'Wish(id: $id, createdAt: $createdAt, name: $name, description: $description, price: $price, currency: $currency, linkUrl: $linkUrl, iconUrl: $iconUrl, isFavourite: $isFavourite, quantity: $quantity, wishlistId: $wishlistId, updatedBy: $updatedBy, updatedAt: $updatedAt, takenByUser: $takenByUser)';
   }
 
   @override
@@ -131,6 +137,8 @@ class _$WishImpl extends _Wish {
             (identical(other.description, description) ||
                 other.description == description) &&
             (identical(other.price, price) || other.price == price) &&
+            (identical(other.currency, currency) ||
+                other.currency == currency) &&
             (identical(other.linkUrl, linkUrl) || other.linkUrl == linkUrl) &&
             (identical(other.iconUrl, iconUrl) || other.iconUrl == iconUrl) &&
             (identical(other.isFavourite, isFavourite) ||
@@ -156,6 +164,7 @@ class _$WishImpl extends _Wish {
       name,
       description,
       price,
+      currency,
       linkUrl,
       iconUrl,
       isFavourite,
@@ -180,6 +189,7 @@ abstract class _Wish extends Wish {
       @JsonKey(name: 'name') required final String name,
       @JsonKey(name: 'description') required final String description,
       @JsonKey(name: 'price') final double? price,
+      @JsonKey(name: 'currency') final String currency,
       @JsonKey(name: 'link_url') final String? linkUrl,
       @JsonKey(name: 'icon_url') final String? iconUrl,
       @JsonKey(name: 'is_favourite') final bool isFavourite,
@@ -208,6 +218,9 @@ abstract class _Wish extends Wish {
   @override
   @JsonKey(name: 'price')
   double? get price;
+  @override
+  @JsonKey(name: 'currency')
+  String get currency;
   @override
   @JsonKey(name: 'link_url')
   String? get linkUrl;

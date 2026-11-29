@@ -9,6 +9,8 @@ import 'package:wishlist/shared/navigation/app_route_observer.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/theme.dart';
 
+import 'fixtures/fake_providers.dart';
+
 extension EnhancedWidgetTester on WidgetTester {
   Widget _addReusableWrapper(
     Widget child, {
@@ -43,7 +45,8 @@ extension EnhancedWidgetTester on WidgetTester {
     Locale? locale,
   }) async {
     final app = ProviderScope(
-      overrides: [...overrides ?? []],
+      // Currency first: a test can still override it.
+      overrides: [...currencyOverrides(), ...overrides ?? []],
       child: _addReusableWrapper(
         MaterialApp(
           debugShowCheckedModeBanner: false,
@@ -118,7 +121,7 @@ extension EnhancedWidgetTester on WidgetTester {
     );
 
     final app = ProviderScope(
-      overrides: [...overrides ?? []],
+      overrides: [...currencyOverrides(), ...overrides ?? []],
       child: _addReusableWrapper(
         MaterialApp.router(
           routerConfig: router,
