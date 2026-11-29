@@ -1,6 +1,6 @@
 // Extraction du prix et de la devise d'un produit (JSON-LD, balises meta, microdata).
 // Jamais de devise devinée (symbole, domaine) : sans code ISO explicite, pas de prix.
-import { decodeHtmlEntities, firstString, metaContent, metaName } from "./html_meta.ts";
+import { decodeHtmlEntities, firstString, metaContent, metaName, tagRe } from "./html_meta.ts";
 
 export type ExtractedPrice = { price: number; currency: string };
 
@@ -112,11 +112,20 @@ function walkJsonLd(node: unknown): ExtractedPrice | null {
   return null;
 }
 
+// Balises <script> repérées une à une (classe sans « < »), corps trouvé par
+// indexOf après l'ouverture : temps linéaire sur un HTML hostile.
 function fromJsonLd(html: string): ExtractedPrice | null {
-  const re = /<script\b[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
-  for (const m of html.matchAll(re)) {
+  const open = /<script\b(?:[^<>"']|"[^"<]*"|'[^'<]*')*>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = open.exec(html)) !== null) {
+    const end = html.indexOf("</script", open.lastIndex);
+    if (end < 0) break;
+    const isLd = /\btype\s*=\s*["']application\/ld\+json["']/i.test(m[0]);
+    const body = html.slice(open.lastIndex, end);
+    open.lastIndex = end;
+    if (!isLd) continue;
     try {
-      const r = walkJsonLd(JSON.parse(m[1].trim()));
+      const r = walkJsonLd(JSON.parse(body.trim()));
       if (r) return r;
     } catch {
       // Bloc JSON-LD invalide : on passe au suivant.
@@ -140,7 +149,7 @@ function fromMetaTags(html: string): ExtractedPrice | null {
 // même sur un HTML hostile fait de « <a <a <a ».
 function itempropContent(html: string, prop: string): string | null {
   const itemprop = new RegExp(`\\bitemprop\\s*=\\s*(["'])${prop}\\1`, "i");
-  for (const tag of html.matchAll(/<[^<>]*>/g)) {
+  for (const tag of html.matchAll(tagRe())) {
     if (!itemprop.test(tag[0])) continue;
     const content = tag[0].match(/\bcontent\s*=\s*(["'])(.*?)\1/i);
     if (content) return decodeHtmlEntities(content[2]).trim();

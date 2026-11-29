@@ -1,4 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.168.0/testing/asserts.ts";
+import { metaContent } from "./html_meta.ts";
 import { extractPriceFromHtml, extractPriceFromMetadata, parsePriceAmount, pickPrice } from "./price.ts";
 
 const ld = (obj: unknown) =>
@@ -148,4 +149,48 @@ Deno.test("pickPrice: first complete source wins, incomplete never contributes",
   assertEquals(pickPrice(null, { price: 20, currency: "USD" }), { price: 20, currency: "USD" });
   assertEquals(pickPrice(null, { price: 20, currency: null }), null);
   assertEquals(pickPrice(null, { price: null, currency: "USD" }), null);
+});
+
+function assertFast(fn: () => unknown, expected: unknown) {
+  const start = performance.now();
+  assertEquals(fn(), expected);
+  const elapsed = performance.now() - start;
+  assertEquals(elapsed < 1000, true, `took ${elapsed} ms`);
+}
+const HOSTILE_BYTES = 500 * 1024;
+const hostile = (unit: string) => unit.repeat(Math.ceil(HOSTILE_BYTES / unit.length));
+
+Deno.test("regression: hostile <script repeated", () => {
+  assertFast(() => extractPriceFromHtml(hostile("<script ")), null);
+});
+
+Deno.test("regression: hostile og:price meta repeated", () => {
+  assertFast(() => extractPriceFromHtml(hostile('<meta property="og:price:amount" ')), null);
+});
+
+Deno.test("regression: hostile ld+json openers repeated", () => {
+  assertFast(() => extractPriceFromHtml(hostile('<script type="application/ld+json">')), null);
+});
+
+Deno.test("regression: hostile og:title meta repeated through metaContent", () => {
+  assertFast(() => metaContent(hostile('<meta property="og:title" '), "og:title"), null);
+  assertFast(() => metaContent(hostile('<meta property="og:title" content="x"'), "og:title"), null);
+  assertFast(() => metaContent("<meta " + hostile('property="og:title" '), "og:title"), null);
+});
+
+Deno.test("metaContent: attribute order, quotes, entities, case", () => {
+  assertEquals(metaContent(`<meta property="og:title" content="A &amp; B">`, "og:title"), "A & B");
+  assertEquals(metaContent(`<meta content='X' property='og:title'>`, "og:title", "'"), "X");
+  assertEquals(metaContent(`<META PROPERTY="OG:TITLE" CONTENT="Y">`, "og:title"), "Y");
+  assertEquals(
+    metaContent(`<meta content="late" property="og:title"><meta property="og:title" content="early">`, "og:title"),
+    "early",
+  );
+  assertEquals(metaContent(`<meta property="og:title" content="">`, "og:title"), null);
+});
+
+Deno.test("metaContent: '>' inside a quoted value", () => {
+  assertEquals(metaContent(`<meta property="og:title" content="Homme > Chaussures">`, "og:title"), "Homme > Chaussures");
+  assertFast(() => metaContent(hostile('<a "'), "og:title"), null);
+  assertFast(() => extractPriceFromHtml(hostile('<script type="')), null);
 });

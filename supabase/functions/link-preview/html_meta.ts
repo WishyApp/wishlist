@@ -27,36 +27,49 @@ export function decodeHtmlEntities(s: string): string {
   });
 }
 
+/**
+ * Valeur de `content` de la première balise dont l'attribut `attr` vaut `key`
+ * (guillemets `quote`). Les balises sont parcourues une seule fois, sans
+ * chevauchement (classe sans « < »), et leurs attributs lus un à un : temps
+ * linéaire même sur un HTML hostile (« <meta property="x" » répété).
+ * Comme avant, une balise où l'attribut précède `content` l'emporte sur une
+ * balise où `content` vient d'abord.
+ */
+// Balise HTML : les valeurs entre guillemets peuvent contenir « > » (« Homme > Chaussures »),
+// mais pas « < », ce qui garde le parcours linéaire sur un HTML mal formé.
+const TAG_SRC = `<(?:[^<>"']|"[^"<]*"|'[^'<]*')*>`;
+export const tagRe = () => new RegExp(TAG_SRC, "g");
+
+function metaAttr(html: string, attr: string, key: string, quote: string): string | null {
+  const q = quote === "'" ? "'" : '"';
+  const attrRe = new RegExp(`([^\\s"'<>=/]+)\\s*=\\s*${q}([^${q}]*)${q}`, "g");
+  const wanted = key.toLowerCase();
+  let contentFirst: string | null = null;
+  for (const tag of html.matchAll(tagRe())) {
+    let keyAt = -1;
+    let contentAt = -1;
+    let content = "";
+    for (const m of tag[0].matchAll(attrRe)) {
+      const name = m[1].toLowerCase();
+      if (name === attr && keyAt < 0 && m[2].toLowerCase() === wanted) keyAt = m.index!;
+      else if (name === "content" && contentAt < 0 && m[2]) {
+        contentAt = m.index!;
+        content = m[2];
+      }
+    }
+    if (keyAt < 0 || contentAt < 0) continue;
+    if (keyAt < contentAt) return decodeHtmlEntities(content).trim();
+    contentFirst ??= decodeHtmlEntities(content).trim();
+  }
+  return contentFirst;
+}
+
 export function metaContent(html: string, property: string, quote: string = '"'): string | null {
-  const escaped = property.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(
-    `property=${quote}${escaped}${quote}[^>]*content=${quote}([^${quote}]+)${quote}`,
-    "i"
-  );
-  const m = html.match(re);
-  if (m) return decodeHtmlEntities(m[1]).trim();
-  const re2 = new RegExp(
-    `content=${quote}([^${quote}]+)${quote}[^>]*property=${quote}${escaped}${quote}`,
-    "i"
-  );
-  const m2 = html.match(re2);
-  return m2 ? decodeHtmlEntities(m2[1]).trim() : null;
+  return metaAttr(html, "property", property, quote);
 }
 
 export function metaName(html: string, name: string, quote: string = '"'): string | null {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(
-    `name=${quote}${escaped}${quote}[^>]*content=${quote}([^${quote}]+)${quote}`,
-    "i"
-  );
-  const m = html.match(re);
-  if (m) return decodeHtmlEntities(m[1]).trim();
-  const re2 = new RegExp(
-    `content=${quote}([^${quote}]+)${quote}[^>]*name=${quote}${escaped}${quote}`,
-    "i"
-  );
-  const m2 = html.match(re2);
-  return m2 ? decodeHtmlEntities(m2[1]).trim() : null;
+  return metaAttr(html, "name", name, quote);
 }
 
 /** Les métadonnées Jina peuvent être une chaîne ou une liste (balises en double). */
