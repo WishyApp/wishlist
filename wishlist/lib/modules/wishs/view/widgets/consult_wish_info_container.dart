@@ -279,6 +279,24 @@ class ConsultWishInfoContainer extends ConsumerWidget {
     final shouldShowCancelButton = isWishTakenByMe;
 
     final price = wish.price;
+    final viewerCurrency = ref.watch(viewerCurrencyProvider);
+    final locale = Localizations.localeOf(context).languageCode;
+    // Nothing until the rates can convert: no placeholder, no layout jump.
+    final converted = price == null || wish.currency == viewerCurrency
+        ? null
+        : ref.watch(exchangeRatesProvider).valueOrNull?.convert(
+              price,
+              from: wish.currency,
+              to: viewerCurrency,
+            );
+    final convertedPrice = converted == null
+        ? null
+        : Formatters.currency(
+            converted,
+            currencyCode: viewerCurrency,
+            viewerCurrencyCode: viewerCurrency,
+            locale: locale,
+          );
 
     const spacing = 12.0;
     const padding = 16.0;
@@ -369,19 +387,33 @@ class ConsultWishInfoContainer extends ConsumerWidget {
                 ],
               ),
               const Gap(4),
-              if (price != null)
+              if (price != null) ...[
                 SizedBox(
                   width: double.infinity,
                   child: Text(
                     Formatters.currency(
                       price,
                       currencyCode: wish.currency,
-                      viewerCurrencyCode: ref.watch(viewerCurrencyProvider),
-                      locale: Localizations.localeOf(context).languageCode,
+                      viewerCurrencyCode: viewerCurrency,
+                      locale: locale,
                     ),
                     style: AppTextStyles.small,
                   ),
                 ),
+                if (convertedPrice != null)
+                  SizedBox(
+                    width: double.infinity,
+                    child: Semantics(
+                      label: l10n.priceConvertedApprox(convertedPrice),
+                      excludeSemantics: true,
+                      child: Text(
+                        '≈ $convertedPrice',
+                        style: AppTextStyles.smaller
+                            .copyWith(color: AppColors.makara),
+                      ),
+                    ),
+                  ),
+              ],
               const Gap(spacing),
               SizedBox(
                 width: double.infinity,
