@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wishlist/modules/wishs/view/screens/edit_wish_screen.dart';
@@ -12,6 +13,7 @@ import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/models/wish_prefill_data/wish_prefill_data.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
+import 'package:wishlist/shared/utils/optional.dart';
 
 import '../../fixtures/fake_data.dart';
 import '../../fixtures/fake_providers.dart';
@@ -271,6 +273,35 @@ void main() {
     });
   });
 
+  testWidgets('the user currency loading re-rounds the field', (tester) async {
+    final shown = StateProvider<String>((ref) => 'EUR');
+    await tester.pumpPushedScreen(
+      const WishFormScreen(
+        wishlistId: 1,
+        prefill: WishPrefillData(name: 'Sushi', price: 12.5),
+      ),
+      overrides: [
+        viewerCurrencyProvider.overrideWith((ref) => ref.watch(shown)),
+        supabaseClientOverride(),
+        userServiceOverride(),
+        watchWishlistByIdOverride(1, wishlist: fakeWishlist1),
+        wishMutationsProvider.overrideWith(() => mutations),
+      ],
+    );
+    final field = find.byType(TextFormField).at(1);
+    String text() => tester.widget<TextFormField>(field).controller!.text;
+
+    expect(text(), '12,5');
+
+    // The user's currency finishes loading: the viewer currency flips.
+    ProviderScope.containerOf(tester.element(find.byType(WishFormScreen)))
+        .read(shown.notifier)
+        .state = 'JPY';
+    await tester.pumpAndSettle();
+
+    expect(text(), '13');
+  });
+
   group('editing', () {
     final jpyWish = fakeWish1.copyWith(currency: 'JPY');
 
@@ -296,6 +327,31 @@ void main() {
       await save(tester);
 
       expect(mutations.updated?.currency, 'JPY');
+    });
+
+    testWidgets('rounds a legacy price to the currency of the wish', (
+      tester,
+    ) async {
+      final legacy =
+          jpyWish.copyWith(price: const Optional<double?>.value(4500.5));
+      await tester.pumpPushedScreen(
+        const EditWishScreen(wishId: 1),
+        overrides: [
+          ...currencyOverrides(currency: 'USD'),
+          ...wishScreenOverrides(
+            wishId: 1,
+            wishlistId: 1,
+            wish: legacy,
+            wishlist: fakeWishlist1,
+          ),
+          wishMutationsProvider.overrideWith(() => mutations),
+        ],
+      );
+
+      expect(find.text('4501'), findsOneWidget);
+      await save(tester);
+
+      expect(mutations.updated?.price, 4501);
     });
 
     testWidgets('saves the currency picked by the user', (tester) async {

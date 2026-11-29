@@ -32,11 +32,18 @@ class DecimalTextInputFormatter extends TextInputFormatter {
     }
 
     if (commaCount + dotCount == 1) {
-      if (maxDecimals == 0) {
+      final separator = RegExp('[.,]');
+      final decimals = text.length - text.indexOf(separator) - 1;
+      final oldIndex = oldValue.text.indexOf(separator);
+      // An edit that does not add decimals is always accepted, so a value
+      // left over from another currency (`12,5` then JPY) never traps the user.
+      final oldDecimals =
+          oldIndex < 0 ? null : oldValue.text.length - oldIndex - 1;
+      final grows = oldDecimals == null || decimals > oldDecimals;
+      if (maxDecimals == 0 && oldDecimals == null) {
         return oldValue;
       }
-      final decimals = text.length - text.indexOf(RegExp('[.,]')) - 1;
-      if (decimals > maxDecimals) {
+      if (decimals > maxDecimals && grows) {
         return oldValue;
       }
     }

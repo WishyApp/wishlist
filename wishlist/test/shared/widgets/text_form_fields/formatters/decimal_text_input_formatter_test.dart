@@ -25,6 +25,13 @@ void main() {
     });
   });
 
+  group('leading separator', () {
+    test('is accepted when decimals are allowed', () {
+      expect(apply(DecimalTextInputFormatter(), '', '.5'), '.5');
+      expect(apply(DecimalTextInputFormatter(), '', ',55'), ',55');
+    });
+  });
+
   group('3 decimals', () {
     final f = DecimalTextInputFormatter(maxDecimals: 3);
 
@@ -36,6 +43,12 @@ void main() {
 
   group('0 decimals', () {
     final f = DecimalTextInputFormatter(maxDecimals: 0);
+
+    test('lets the user delete a leftover decimal', () {
+      expect(apply(f, '12,5', '12,'), '12,');
+      expect(apply(f, '12,', '12'), '12');
+      expect(apply(f, '12,5', '12,55'), '12,5');
+    });
 
     test('refuses any separator', () {
       expect(apply(f, '45', '45.'), '45');

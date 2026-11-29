@@ -31,6 +31,19 @@ void main() {
       expect(roundPriceText('12,34', 3), '12,34');
       expect(roundPriceText('0,5', 0), '1');
       expect(roundPriceText('', 0), '');
+      expect(roundPriceText('9,995', 2), '10,00');
+      expect(roundPriceText('99.5', 0), '100');
+    });
+
+    test('with 0 digits drops any separator', () {
+      expect(roundPriceText('45,', 0), '45');
+      expect(roundPriceText('45.', 0), '45');
+      expect(roundPriceText(',', 0), '');
+      expect(roundPriceText('.', 0), '');
+      expect(roundPriceText(',5', 0), '1');
+      expect(roundPriceText('.5', 0), '1');
+      expect(roundPriceText('.4', 0), '0');
+      expect(roundPriceText('.5', 2), '.5');
     });
   });
 

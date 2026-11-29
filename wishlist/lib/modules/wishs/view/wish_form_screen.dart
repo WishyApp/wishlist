@@ -77,16 +77,26 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
           ? ref.watch(viewerCurrencyProvider)
           : ref.read(viewerCurrencyProvider));
 
-  /// Rounds the typed price to the decimals of the new currency; a currency
-  /// with more decimals leaves the text alone.
-  void _onCurrencyChanged(String code) {
+  /// Rounds the typed price to the decimals of the effective currency,
+  /// whatever made it change (pick, user currency loaded). More decimals leave
+  /// the text alone.
+  void _roundPriceField() {
     final controller = _priceInputController;
-    final rounded =
-        roundPriceText(controller.text, currencyDecimalDigits(code));
+    final rounded = roundPriceText(
+      controller.text,
+      currencyDecimalDigits(_effectiveCurrency(watch: false)),
+    );
     if (rounded != controller.text) {
-      controller.text = rounded;
+      controller.value = TextEditingValue(
+        text: rounded,
+        selection: TextSelection.collapsed(offset: rounded.length),
+      );
     }
+  }
+
+  void _onCurrencyChanged(String code) {
     setState(() => _pickedCurrency = code);
+    _roundPriceField();
   }
 
   File? _selectedImage;
@@ -508,6 +518,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    ref.listen(viewerCurrencyProvider, (_, __) => _roundPriceField());
     final previewAsync = _shouldFetchPreview
         ? ref.watch(linkPreviewDataProvider(_previewUrl!))
         : null;

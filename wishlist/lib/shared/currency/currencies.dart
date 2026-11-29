@@ -64,10 +64,13 @@ String roundPriceText(String text, int digits) {
   }
   final separator = match.group(2)!;
   final fraction = match.group(3)!;
+  final intPart = match.group(1)!;
+  if (digits == 0 && fraction.isEmpty) {
+    return intPart;
+  }
   if (fraction.length <= digits) {
     return text;
   }
-  final intPart = match.group(1)!;
   final kept = '$intPart${fraction.substring(0, digits)}';
   var rounded = kept.isEmpty ? '0' : kept;
   if (fraction.codeUnitAt(digits) >= 0x35) {
