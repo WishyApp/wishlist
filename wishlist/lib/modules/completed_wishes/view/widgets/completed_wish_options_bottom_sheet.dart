@@ -162,11 +162,14 @@ class _CompletedWishOptions extends StatelessWidget {
             title: l10n.modifyCompletedQuantity,
             onTap: () => pick(_CompletedWishOption.modifyQuantity),
           ),
-        AppListTile(
-          icon: Icons.undo,
-          title: l10n.unmarkWishAsCompleted,
-          onTap: () => pick(_CompletedWishOption.uncomplete),
-        ),
+        // A wish of an archived collaborative wishlist cannot be moved to one
+        // member's wishlist: it comes back only while its wishlist is active
+        if (!(item.isFromDeletedWishlist && item.isFromCollaborativeWishlist))
+          AppListTile(
+            icon: Icons.undo,
+            title: l10n.unmarkWishAsCompleted,
+            onTap: () => pick(_CompletedWishOption.uncomplete),
+          ),
         const Gap(16),
       ],
     );

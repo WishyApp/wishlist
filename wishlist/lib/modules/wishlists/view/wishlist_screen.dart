@@ -15,6 +15,7 @@ import 'package:wishlist/modules/wishlists/view/wishlist_screen_notifier.dart';
 import 'package:wishlist/shared/infra/completed_wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
+import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_streams_providers.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
@@ -314,10 +315,20 @@ class WishlistScreen extends ConsumerWidget {
         // read, not watch: the screen outlives the session for a few frames
         // until the router redirects, and must not turn into a visitor view
         // of one's own wishlist when the id becomes null.
-        final isMyWishlist =
-            wishlist.idOwner == ref.read(currentUserIdProvider);
+        // Members (owner and accepted collaborators) manage the wishes.
+        final isMyWishlist = wishlist.isMember(ref.read(currentUserIdProvider));
         final canShareWishlist =
             wishlist.visibility == WishlistVisibility.public;
+        final memberAvatarUrls = wishlist.isCollaborative
+            ? [
+                ref
+                    .watch(watchProfileByIdProvider(wishlist.idOwner))
+                    .valueOrNull
+                    ?.avatarUrl,
+                for (final collaborator in wishlist.acceptedCollaborators)
+                  collaborator.profile?.avatarUrl,
+              ]
+            : const <String?>[];
 
         return AnimatedTheme(
           data: wishlistTheme,
@@ -339,6 +350,7 @@ class WishlistScreen extends ConsumerWidget {
                     wishlistTheme: wishlistTheme,
                     isMyWishlist: isMyWishlist,
                     canShareWishlist: canShareWishlist,
+                    memberAvatarUrls: memberAvatarUrls,
                     shareParams: () => _wishlistShareParams(wishlist),
                     onShareError: (e) => showGenericError(context, error: e),
                     onSettings: () => WishlistSettingsRoute(
@@ -364,7 +376,11 @@ class WishlistScreen extends ConsumerWidget {
                               wishlistId: wishlist.id,
                             ).push(context),
                             onDelete: () => _deleteSelectedWishs(context, ref),
-                            onMove: () => _moveSelectedWishs(context, ref),
+                            // A wish never enters or leaves a collaborative
+                            // wishlist (pending invitations count)
+                            onMove: wishlist.collaborators.isEmpty
+                                ? () => _moveSelectedWishs(context, ref)
+                                : null,
                             onComplete: () =>
                                 _completeSelectedWishs(context, ref),
                           ),

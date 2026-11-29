@@ -568,6 +568,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteWishlistSuccess => 'Wishlist successfully deleted!';
 
   @override
+  String get leaveWishlist => 'Leave the wishlist';
+
+  @override
+  String get leaveWishlistConfirmation =>
+      'You will no longer see this wishlist unless you are invited again. The wishes you added stay in it, and you keep the ones you received.';
+
+  @override
+  String get leaveWishlistSuccess => 'You left the wishlist';
+
+  @override
+  String get deleteCollaborativeWishlistWarning =>
+      'It will be deleted for the other members too.';
+
+  @override
+  String get collaborativeWishlistOwnerSettings =>
+      'Visibility and bookings are set by the owner of the wishlist.';
+
+  @override
+  String get receivedOnCollaborativeWishlist => 'Received on a shared wishlist';
+
+  @override
   String get wishlistDeleted => 'This wishlist has been deleted';
 
   @override
@@ -989,7 +1010,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wishlistSettingsOwnerOnly =>
-      'Only the owner of this wishlist can change its settings';
+      'Only the members of this wishlist can change its settings';
 
   @override
   String get homeMyWishlists => 'My wishlists';

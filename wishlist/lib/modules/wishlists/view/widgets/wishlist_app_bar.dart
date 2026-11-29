@@ -3,6 +3,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/app_wave_pattern.dart';
+import 'package:wishlist/shared/widgets/avatar/stacked_avatars.dart';
 import 'package:wishlist/shared/widgets/share_icon_button.dart';
 
 class WishlistAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -15,6 +16,7 @@ class WishlistAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.shareParams,
     required this.onShareError,
     required this.onSettings,
+    this.memberAvatarUrls = const [],
   });
 
   static const double _borderRadius = 32;
@@ -28,6 +30,10 @@ class WishlistAppBar extends StatelessWidget implements PreferredSizeWidget {
   final ShareParams Function() shareParams;
   final ValueChanged<Object> onShareError;
   final VoidCallback onSettings;
+
+  /// Avatars of the members of a collaborative wishlist (owner first), shown
+  /// in the bar. Empty for a wishlist without collaborators.
+  final List<String?> memberAvatarUrls;
 
   @override
   Size get preferredSize => const Size.fromHeight(_preferredHeight);
@@ -48,6 +54,14 @@ class WishlistAppBar extends StatelessWidget implements PreferredSizeWidget {
           child: AppBar(
             backgroundColor: Colors.transparent,
             actions: [
+              if (memberAvatarUrls.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: StackedAvatars(
+                    avatarUrls: memberAvatarUrls,
+                    size: 28,
+                  ),
+                ),
               if (canShareWishlist)
                 Padding(
                   padding: EdgeInsets.only(

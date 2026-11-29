@@ -7,6 +7,7 @@ import 'package:wishlist/modules/wishlists/view/widgets/wishlist_settings_app_ba
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_settings_card.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_streams_providers.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_providers.dart';
 import 'package:wishlist/shared/infra/wishlist_mutations_provider.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
@@ -78,7 +79,7 @@ class _WishlistSettingsScreenState
         // d'un autre ne doit pas montrer un formulaire voué à échouer. read et
         // pas watch, comme WishlistScreen : l'écran survit quelques frames à
         // la session, jusqu'à la redirection du routeur
-        if (shownWishlist.idOwner != ref.read(currentUserIdProvider)) {
+        if (!shownWishlist.isMember(ref.read(currentUserIdProvider))) {
           return ErrorPageWithBack.unavailable(
             message: context.l10n.wishlistSettingsOwnerOnly,
           );
@@ -199,6 +200,11 @@ class _WishlistSettingsFormState extends ConsumerState<_WishlistSettingsForm> {
 
   String get _trimmedName => _nameController.text.trim();
 
+  /// The owner sets everything; a collaborator the name and the color only
+  /// (the database refuses the rest). read, like the gate above.
+  bool get _isOwner =>
+      widget.wishlist.isOwnedBy(ref.read(currentUserIdProvider));
+
   bool get _isNameValid => _trimmedName.isNotEmpty;
 
   bool get _hasChanges {
@@ -280,6 +286,44 @@ class _WishlistSettingsFormState extends ConsumerState<_WishlistSettingsForm> {
     }
   }
 
+  /// A collaborator leaves the wishlist. [themedContext] : voir
+  /// [_confirmLeave].
+  Future<void> _confirmLeaveWishlist(BuildContext themedContext) async {
+    final l10n = context.l10n;
+
+    await showAppDialog(
+      themedContext,
+      title: l10n.leaveWishlist,
+      content: Text(
+        l10n.leaveWishlistConfirmation,
+        style: AppTextStyles.small.copyWith(color: AppColors.makara),
+      ),
+      confirmButtonLabel: l10n.leaveWishlist,
+      // Une erreur est affichée par le dialog, qui reste ouvert
+      onConfirm: () async {
+        widget.onDeletingChanged(isDeleting: true);
+        try {
+          await ref
+              .read(wishlistCollaboratorRepositoryProvider)
+              .leaveWishlist(widget.wishlist.id);
+        } catch (_) {
+          widget.onDeletingChanged(isDeleting: false);
+          rethrow;
+        }
+
+        if (mounted) {
+          HomeRoute().go(context);
+          showAppSnackBar(
+            context,
+            l10n.leaveWishlistSuccess,
+            type: SnackBarType.success,
+          );
+        }
+      },
+      onCancel: () {},
+    );
+  }
+
   /// [themedContext] : voir [_confirmLeave].
   Future<void> _confirmDelete(BuildContext themedContext) async {
     final l10n = context.l10n;
@@ -300,6 +344,16 @@ class _WishlistSettingsFormState extends ConsumerState<_WishlistSettingsForm> {
             l10n.deleteWishlistWishesWarning,
             style: AppTextStyles.smaller.copyWith(color: AppColors.makara),
           ),
+          if (widget.wishlist.isCollaborative) ...[
+            const Gap(8),
+            Text(
+              l10n.deleteCollaborativeWishlistWarning,
+              style: AppTextStyles.smaller.copyWith(
+                color: AppColors.makara,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
         ],
       ),
       confirmButtonLabel: l10n.deleteButton,
@@ -332,6 +386,7 @@ class _WishlistSettingsFormState extends ConsumerState<_WishlistSettingsForm> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final hasChanges = _hasChanges;
+    final isOwner = _isOwner;
     // Garde la mutation (autoDispose) en vie pendant qu'elle s'exécute. Son
     // isLoading couvre aussi la suppression : le bouton suit _isSaving
     ref.watch(wishlistMutationsProvider);
@@ -414,47 +469,58 @@ class _WishlistSettingsFormState extends ConsumerState<_WishlistSettingsForm> {
                                 ),
                               ),
                               const Gap(16),
-                              MergeSemantics(
-                                child: WishlistSettingsCard(
-                                  icon: _isPublic
-                                      ? Icons.lock_open_outlined
-                                      : Icons.lock_outline,
-                                  title: l10n.publicWishlistLabel,
-                                  description: _isPublic
-                                      ? l10n.wishlistPublicDescription
-                                      : l10n.wishlistPrivateDescription,
-                                  onTap: () => _setPublic(isPublic: !_isPublic),
-                                  trailing: AppSwitch(
-                                    value: _isPublic,
-                                    activeIcon: Icons.lock_open_outlined,
-                                    inactiveIcon: Icons.lock_outline,
-                                    onChanged: (value) =>
-                                        _setPublic(isPublic: value),
+                              if (!isOwner)
+                                Text(
+                                  l10n.collaborativeWishlistOwnerSettings,
+                                  style: AppTextStyles.smaller.copyWith(
+                                    color: AppColors.makara,
                                   ),
                                 ),
-                              ),
-                              const Gap(16),
-                              MergeSemantics(
-                                child: WishlistSettingsCard(
-                                  icon: Icons.card_giftcard,
-                                  title: l10n.seeBookedWishesLabel,
-                                  description: _canOwnerSeeTakenWish
-                                      ? l10n.seeBookedWishesOnDescription
-                                      : l10n.seeBookedWishesOffDescription,
-                                  onTap: () => setState(
-                                    () => _canOwnerSeeTakenWish =
-                                        !_canOwnerSeeTakenWish,
-                                  ),
-                                  trailing: AppSwitch(
-                                    value: _canOwnerSeeTakenWish,
-                                    activeIcon: Icons.visibility_rounded,
-                                    inactiveIcon: Icons.visibility_off_rounded,
-                                    onChanged: (value) => setState(
-                                      () => _canOwnerSeeTakenWish = value,
+                              if (isOwner) ...[
+                                MergeSemantics(
+                                  child: WishlistSettingsCard(
+                                    icon: _isPublic
+                                        ? Icons.lock_open_outlined
+                                        : Icons.lock_outline,
+                                    title: l10n.publicWishlistLabel,
+                                    description: _isPublic
+                                        ? l10n.wishlistPublicDescription
+                                        : l10n.wishlistPrivateDescription,
+                                    onTap: () =>
+                                        _setPublic(isPublic: !_isPublic),
+                                    trailing: AppSwitch(
+                                      value: _isPublic,
+                                      activeIcon: Icons.lock_open_outlined,
+                                      inactiveIcon: Icons.lock_outline,
+                                      onChanged: (value) =>
+                                          _setPublic(isPublic: value),
                                     ),
                                   ),
                                 ),
-                              ),
+                                const Gap(16),
+                                MergeSemantics(
+                                  child: WishlistSettingsCard(
+                                    icon: Icons.card_giftcard,
+                                    title: l10n.seeBookedWishesLabel,
+                                    description: _canOwnerSeeTakenWish
+                                        ? l10n.seeBookedWishesOnDescription
+                                        : l10n.seeBookedWishesOffDescription,
+                                    onTap: () => setState(
+                                      () => _canOwnerSeeTakenWish =
+                                          !_canOwnerSeeTakenWish,
+                                    ),
+                                    trailing: AppSwitch(
+                                      value: _canOwnerSeeTakenWish,
+                                      activeIcon: Icons.visibility_rounded,
+                                      inactiveIcon:
+                                          Icons.visibility_off_rounded,
+                                      onChanged: (value) => setState(
+                                        () => _canOwnerSeeTakenWish = value,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -468,10 +534,14 @@ class _WishlistSettingsFormState extends ConsumerState<_WishlistSettingsForm> {
                       spacing: 12,
                       children: [
                         SecondaryButton(
-                          text: l10n.deleteWishlist,
+                          text: isOwner
+                              ? l10n.deleteWishlist
+                              : l10n.leaveWishlist,
                           onPressed: _isSaving
                               ? null
-                              : () => _confirmDelete(themedContext),
+                              : () => isOwner
+                                  ? _confirmDelete(themedContext)
+                                  : _confirmLeaveWishlist(themedContext),
                           style: BaseButtonStyle.large,
                           isStretched: true,
                         ),

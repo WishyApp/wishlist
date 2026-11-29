@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:wishlist/l10n/l10n.dart';
+import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/wishlists_realtime_provider.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/theme/colors.dart';
@@ -163,8 +164,17 @@ class _MoveWishesDialogContentState
 
     return wishlistsAsync.when(
       data: (wishlists) {
-        final availableWishlists =
-            wishlists.where((wl) => wl.id != widget.currentWishlistId).toList();
+        // Only the user's own wishlists without collaborators: a wish never
+        // enters or leaves a collaborative wishlist
+        final currentUserId = ref.read(currentUserIdProvider);
+        final availableWishlists = wishlists
+            .where(
+              (wl) =>
+                  wl.id != widget.currentWishlistId &&
+                  wl.isOwnedBy(currentUserId) &&
+                  wl.collaborators.isEmpty,
+            )
+            .toList();
 
         if (availableWishlists.isEmpty) {
           return Text(

@@ -25,7 +25,7 @@ class WishlistCard extends ConsumerWidget {
     // read, not watch: the card must not change look when the session ends
     // and its screen is still leaving. A user switch rebuilds the list anyway.
     final currentUserId = ref.read(currentUserIdProvider);
-    final isOwner = currentUserId == wishlist.idOwner;
+    final isMember = wishlist.isMember(currentUserId);
 
     void onTap() {
       WishlistRoute(wishlistId: wishlist.id).push(context);
@@ -55,18 +55,16 @@ class WishlistCard extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  if (wishlist.visibility == WishlistVisibility.private)
-                    _WishlistBadge(
-                      icon: Icons.lock,
-                      color: color,
-                    ),
-                  if (!isOwner && !wishlist.canOwnerSeeTakenWish) ...[
+                  for (final (index, icon) in [
+                    if (wishlist.isCollaborative) Icons.people_alt,
                     if (wishlist.visibility == WishlistVisibility.private)
-                      const Gap(8),
-                    _WishlistBadge(
-                      icon: Icons.visibility_off,
-                      color: color,
-                    ),
+                      Icons.lock,
+                    // For a visitor: the members don't see the bookings
+                    if (!isMember && !wishlist.canOwnerSeeTakenWish)
+                      Icons.visibility_off,
+                  ].indexed) ...[
+                    if (index > 0) const Gap(8),
+                    _WishlistBadge(icon: icon, color: color),
                   ],
                 ],
               ),

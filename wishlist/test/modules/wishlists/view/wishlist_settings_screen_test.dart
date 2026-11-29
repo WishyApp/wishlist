@@ -14,6 +14,7 @@ import 'package:wishlist/modules/wishlists/view/wishlist_settings_screen.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_streams_providers.dart';
 import 'package:wishlist/shared/infra/wishlist_service.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
+import 'package:wishlist/shared/models/wishlist_collaborator/wishlist_collaborator.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
 import 'package:wishlist/shared/widgets/app_switch.dart';
@@ -340,7 +341,7 @@ void main() {
     );
     expect(find.text(l10n.wishlistPrivateDescription), findsOneWidget);
   });
-  testWidgets('is only open to the owner of the wishlist', (tester) async {
+  testWidgets('is only open to the members of the wishlist', (tester) async {
     // A public wishlist of another user, reached by a deep link
     final othersWishlist = Wishlist(
       id: wishlist.id,
@@ -362,6 +363,59 @@ void main() {
 
     expect(find.text(l10n.wishlistSettingsOwnerOnly), findsOneWidget);
     expect(find.byType(AppSwitch), findsNothing);
+  });
+
+  group('for a collaborator', () {
+    // A wishlist of another user that the current user collaborates on
+    final sharedWishlist = Wishlist(
+      id: wishlist.id,
+      createdAt: wishlist.createdAt,
+      name: wishlist.name,
+      idOwner: fakePendingUserId,
+      color: wishlist.color,
+      order: 0,
+      updatedBy: fakePendingUserId,
+      updatedAt: wishlist.updatedAt,
+      collaborators: [
+        WishlistCollaborator(
+          id: 'row-1',
+          wishlistId: wishlist.id,
+          userId: fakeCurrentUserId,
+          status: WishlistInvitationStatus.accepted,
+          createdAt: wishlist.createdAt,
+        ),
+      ],
+    );
+
+    Future<void> pumpShared(WidgetTester tester) async {
+      await tester.pumpRouterApp(
+        '/wishlist/${wishlist.id}/settings',
+        routes: _routes(wishlist.id),
+        overrides: overrides(wishlists: Stream.value(sharedWishlist)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets(
+        'shows the name and the color only: visibility and bookings are the '
+        "owner's", (tester) async {
+      await pumpShared(tester);
+
+      expect(nameField(), findsOneWidget);
+      expect(find.byType(AppSwitch), findsNothing);
+      expect(
+        find.text(l10n.collaborativeWishlistOwnerSettings),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('offers to leave the wishlist instead of deleting it',
+        (tester) async {
+      await pumpShared(tester);
+
+      expect(find.text(l10n.leaveWishlist), findsWidgets);
+      expect(find.text(l10n.deleteWishlist), findsNothing);
+    });
   });
 
   testWidgets('freezes the page while saving, so that no edit is lost',

@@ -138,7 +138,9 @@ class _ConsultWishPage extends ConsumerWidget {
             ref.watch(watchWishlistByIdProvider(wishData.wishlistId));
         final ownerId = wishlistAsync.valueOrNull?.idOwner;
         final currentUserId = ref.watch(currentUserIdProvider);
-        final isMyWishlist = ownerId != null && ownerId == currentUserId;
+        // Members (owner and accepted collaborators) manage the wishes
+        final isMyWishlist =
+            wishlistAsync.valueOrNull?.isMember(currentUserId) ?? false;
         // Les réceptions qui comptent sont celles du propriétaire de la
         // wishlist (les miennes si elle est à moi, sinon les siennes) : le
         // même provider dans les deux cas.

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/wishs/view/widgets/wish_form_app_bar.dart';
 import 'package:wishlist/modules/wishs/view/widgets/wish_form_fields.dart';
+import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/link_preview_client.dart';
 import 'package:wishlist/shared/infra/link_preview_provider.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_streams_providers.dart';
@@ -284,7 +285,8 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
         quantity: quantity,
         description: description,
         wishlistId: widget.wishlistId,
-        updatedBy: wishlist.idOwner,
+        // The current user, owner or collaborator (the database checks it)
+        updatedBy: ref.read(currentUserIdProvider) ?? wishlist.idOwner,
         linkUrl: link,
         isFavourite: _isFavourite,
       );

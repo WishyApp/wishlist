@@ -1082,6 +1082,42 @@ abstract class AppLocalizations {
   /// **'Wishlist supprimée avec succès !'**
   String get deleteWishlistSuccess;
 
+  /// No description provided for @leaveWishlist.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quitter la wishlist'**
+  String get leaveWishlist;
+
+  /// No description provided for @leaveWishlistConfirmation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu ne verras plus cette wishlist, sauf si on t\'y invite à nouveau. Les wishs que tu as ajoutés y restent, et tu gardes ceux que tu as reçus.'**
+  String get leaveWishlistConfirmation;
+
+  /// No description provided for @leaveWishlistSuccess.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu as quitté la wishlist'**
+  String get leaveWishlistSuccess;
+
+  /// No description provided for @deleteCollaborativeWishlistWarning.
+  ///
+  /// In fr, this message translates to:
+  /// **'Elle sera aussi supprimée pour les autres membres.'**
+  String get deleteCollaborativeWishlistWarning;
+
+  /// No description provided for @collaborativeWishlistOwnerSettings.
+  ///
+  /// In fr, this message translates to:
+  /// **'La visibilité et les réservations sont réglées par le propriétaire de la wishlist.'**
+  String get collaborativeWishlistOwnerSettings;
+
+  /// No description provided for @receivedOnCollaborativeWishlist.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reçu sur une wishlist commune'**
+  String get receivedOnCollaborativeWishlist;
+
   /// No description provided for @wishlistDeleted.
   ///
   /// In fr, this message translates to:
@@ -1739,7 +1775,7 @@ abstract class AppLocalizations {
   /// No description provided for @wishlistSettingsOwnerOnly.
   ///
   /// In fr, this message translates to:
-  /// **'Seul le propriétaire de cette wishlist peut modifier ses paramètres'**
+  /// **'Seuls les membres de cette wishlist peuvent modifier ses paramètres'**
   String get wishlistSettingsOwnerOnly;
 
   /// No description provided for @homeMyWishlists.
