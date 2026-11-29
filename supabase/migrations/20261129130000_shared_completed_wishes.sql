@@ -12,19 +12,28 @@
 --    ("Marqué reçu par Julie"). Existing rows: their user, the only one who
 --    could write them. NULL once that account is deleted.
 --
--- 2. Writes go through functions, for every wishlist (collaborative or not):
+-- 2. Writes go through functions, for every wishlist (collaborative or not).
+--    The rows of the members may differ: a member who joins later does not
+--    receive the wishes already received (spec), so their row of a wish
+--    received again afterwards is smaller. The owner's row is the reference
+--    (the owner never leaves and receives everything), and changes apply as a
+--    difference, not as an absolute value:
 --    - complete_wish(wish, quantity, day): a member of the wish's wishlist
---      marks it as received. One row per member at that time (owner and
---      accepted collaborators): created, or its quantity increased and its
---      day moved to the later one, as the app does today for one row. A
---      member who joins later does not receive the wishes already received.
---    - update_completed_wish(wish, quantity, day): changes the quantity or
---      the day of every row of the wish: there is one gift.
---    - uncomplete_wish(wish): deletes every row of the wish; the wish is in
---      its wishlist again for all the members.
+--      marks it as received. At most what the owner's row has not received
+--      yet (the quantity of the wish caps it). Every current member's row
+--      (owner and accepted collaborators) gets that many more: created, or
+--      increased, its day moved to the later one.
+--    - update_completed_wish(wish, quantity, day): the user's row becomes
+--      [quantity] and the other current members' rows change by the same
+--      difference (at least 1, at most the quantity of the wish); the day is
+--      set on every one of them: there is one gift.
+--    - uncomplete_wish(wish): what the user received is taken off every
+--      current member's row; a row left with nothing is deleted. For the
+--      members present at every reception (rows equal) the wish is in its
+--      wishlist again for all.
 --    A user who is no longer a member of the wishlist (left, removed) keeps
---    their rows, and update_completed_wish / uncomplete_wish then only touch
---    their own row.
+--    their rows: the members' changes do not touch them, and their own
+--    changes only touch their own row.
 --    Logged in wishlist_activities: wish_completed, wish_restored (uncomplete).
 --
 -- 3. Direct writes by the app stay possible for wishlists without
@@ -33,13 +42,21 @@
 --    row only and the rows would drift apart.
 --
 -- 4. restore_completed_wish (move a received wish of an archived wishlist to
---    another wishlist) refuses a wish of a collaborative wishlist: moving it
---    to one member's list would take it from the others. Decision of the
---    spec: a received wish of a collaborative wishlist comes back only while
---    its wishlist is active, with uncomplete_wish.
+--    another wishlist) refuses a wish of a collaborative wishlist, and a
+--    collaborative target: a wish never enters or leaves a collaborative
+--    wishlist (the function runs as its owner, check_wish_move does not stop
+--    it). Decision of the spec: a received wish of a collaborative wishlist
+--    comes back only while its wishlist is active, with uncomplete_wish.
 --
 -- 5. get_my_wishlists_last_activity (home card "stale wishlist") returns the
 --    wishlists the user is a member of, not only the ones they own.
+--
+-- 6. year_recap_stats counts what the user received from any wishlist: a
+--    collaborator received the wishes of a collaborative wishlist too.
+--
+-- Known limit: deleting a wish (any member may) or the wishlist (its owner,
+-- or the owner's account) deletes the received rows of everyone, former
+-- members included, through the foreign keys, as it did for the owner.
 --
 -- The members of a wishlist are listed by wishlist_member_ids. With
 -- collaborator_role_of (20261129100000), it is the second place where the
@@ -48,24 +65,54 @@
 
 -- 1. completed_by
 
-ALTER TABLE public.user_completed_wishs
-  ADD COLUMN IF NOT EXISTS completed_by uuid
-    REFERENCES public.profiles (id) ON UPDATE CASCADE ON DELETE SET NULL;
+-- The backfill runs only when the column is added: on a replay, a NULL is a
+-- user whose account was deleted since, not a row to attribute. The
+-- updated_at trigger is off during the backfill: the rows keep the time of
+-- their last change by a user (as in 20261029100000).
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'user_completed_wishs'
+      AND column_name = 'completed_by'
+  ) THEN
+    ALTER TABLE public.user_completed_wishs
+      ADD COLUMN completed_by uuid
+        REFERENCES public.profiles (id) ON UPDATE CASCADE ON DELETE SET NULL;
+
+    ALTER TABLE public.user_completed_wishs
+      DISABLE TRIGGER set_user_completed_wishs_updated_at;
+
+    UPDATE public.user_completed_wishs
+      SET completed_by = user_id;
+
+    ALTER TABLE public.user_completed_wishs
+      ENABLE TRIGGER set_user_completed_wishs_updated_at;
+  END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS user_completed_wishs_completed_by_idx
   ON public.user_completed_wishs (completed_by);
 
--- The updated_at trigger is off during the backfill: the rows keep the time
--- of their last change by a user (as in 20261029100000).
-ALTER TABLE public.user_completed_wishs
-  DISABLE TRIGGER set_user_completed_wishs_updated_at;
-
-UPDATE public.user_completed_wishs
-  SET completed_by = user_id
-  WHERE completed_by IS NULL;
-
-ALTER TABLE public.user_completed_wishs
-  ENABLE TRIGGER set_user_completed_wishs_updated_at;
+-- As in 20260517000000 (search_path pinned by 20261010000000), except that
+-- losing who marked the wish (ON DELETE SET NULL when that account is
+-- deleted) is not activity: get_my_wishlists_last_activity reads updated_at.
+CREATE OR REPLACE FUNCTION public.update_user_completed_wishs_updated_at()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF NEW.completed_by IS DISTINCT FROM OLD.completed_by
+     AND (to_jsonb(NEW) - 'updated_at' - 'completed_by')
+         = (to_jsonb(OLD) - 'updated_at' - 'completed_by') THEN
+    NEW.updated_at = OLD.updated_at;
+  ELSE
+    NEW.updated_at = now();
+  END IF;
+  RETURN NEW;
+END;
+$$;
 
 -- A direct insert by the app (wishlist without collaborators, a user's own
 -- row) is completed by its user, whatever it sends. The functions below run
@@ -129,20 +176,35 @@ AS $$
 DECLARE
   v_me uuid := (SELECT auth.uid());
   v_wish public.wishs%ROWTYPE;
+  v_owner uuid;
+  v_received bigint;
+  v_added bigint;
 BEGIN
   IF p_quantity IS NULL OR p_quantity < 1 THEN
     RAISE EXCEPTION 'The received quantity must be at least 1';
   END IF;
 
-  SELECT * INTO v_wish FROM public.wishs WHERE id = p_wish_id;
+  -- Locked: two members receiving the same wish at once are counted one
+  -- after the other against the quantity of the wish
+  SELECT * INTO v_wish FROM public.wishs WHERE id = p_wish_id FOR NO KEY UPDATE;
 
   IF NOT FOUND OR NOT public.is_wishlist_member(v_wish.wishlist_id) THEN
     RAISE EXCEPTION 'Wish not found or current user is not a member of its wishlist';
   END IF;
 
+  SELECT wl.id_owner INTO v_owner FROM public.wishlists wl WHERE wl.id = v_wish.wishlist_id;
+  SELECT COALESCE(sum(c.quantity), 0) INTO v_received
+  FROM public.user_completed_wishs c
+  WHERE c.wish_id = v_wish.id AND c.user_id = v_owner;
+
+  v_added := LEAST(p_quantity, v_wish.quantity - v_received);
+  IF v_added < 1 THEN
+    RAISE EXCEPTION 'The wish is already fully received';
+  END IF;
+
   INSERT INTO public.user_completed_wishs AS ucw
     (user_id, wish_id, from_wishlist_id, quantity, completed_at, completed_by)
-  SELECT m.id, v_wish.id, v_wish.wishlist_id, p_quantity,
+  SELECT m.id, v_wish.id, v_wish.wishlist_id, v_added,
          COALESCE(p_completed_at, public.paris_today()), v_me
   FROM public.wishlist_member_ids(v_wish.wishlist_id) AS m(id)
   ON CONFLICT (user_id, wish_id) DO UPDATE
@@ -151,27 +213,46 @@ BEGIN
         completed_by = EXCLUDED.completed_by;
 
   PERFORM public.log_wishlist_activity(v_wish.wishlist_id, 'wish_completed', v_wish.id,
-    p_metadata => jsonb_build_object('wish_name', v_wish.name, 'quantity', p_quantity));
+    p_metadata => jsonb_build_object('wish_name', v_wish.name, 'quantity', v_added));
 END;
 $$;
 
--- The rows a change of the current user's received wish applies to: every
--- row of the wish when the user is still a member of its wishlist, their own
--- row otherwise. NULL when the user has not received the wish.
+-- The current user's row of a received wish, and whether its changes go to
+-- every current member (the user is still a member of the wishlist) or only
+-- to the user's own row. No row when the user has not received the wish.
 CREATE OR REPLACE FUNCTION public.completed_wish_scope(p_wish_id bigint)
-RETURNS TABLE (from_wishlist_id bigint, all_members boolean)
+RETURNS TABLE (from_wishlist_id bigint, quantity bigint, all_members boolean)
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $$
-  SELECT c.from_wishlist_id, public.is_wishlist_member(c.from_wishlist_id)
+  SELECT c.from_wishlist_id, c.quantity, public.is_wishlist_member(c.from_wishlist_id)
   FROM public.user_completed_wishs c
   WHERE c.wish_id = p_wish_id
     AND c.user_id = (SELECT auth.uid());
 $$;
 
+-- The users whose rows a change of the current user applies to.
+CREATE OR REPLACE FUNCTION public.completed_wish_targets(
+  p_from_wishlist_id bigint,
+  p_all_members boolean
+)
+RETURNS SETOF uuid
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT (SELECT auth.uid())
+  UNION
+  SELECT m.id
+  FROM public.wishlist_member_ids(p_from_wishlist_id) AS m(id)
+  WHERE p_all_members;
+$$;
+
 REVOKE ALL ON FUNCTION public.completed_wish_scope(bigint) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.completed_wish_targets(bigint, boolean) FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.update_completed_wish(
   p_wish_id bigint,
@@ -185,6 +266,8 @@ SET search_path = ''
 AS $$
 DECLARE
   v_scope record;
+  v_delta bigint;
+  v_wish_quantity bigint;
 BEGIN
   IF p_quantity IS NOT NULL AND p_quantity < 1 THEN
     RAISE EXCEPTION 'The received quantity must be at least 1';
@@ -195,12 +278,20 @@ BEGIN
     RAISE EXCEPTION 'Completed wish not found for current user';
   END IF;
 
+  v_delta := COALESCE(p_quantity - v_scope.quantity, 0);
+  SELECT w.quantity INTO v_wish_quantity FROM public.wishs w WHERE w.id = p_wish_id;
+
   UPDATE public.user_completed_wishs AS c
-  SET quantity = COALESCE(p_quantity, c.quantity),
+  SET quantity = CASE
+        WHEN c.user_id = (SELECT auth.uid()) THEN COALESCE(p_quantity, c.quantity)
+        ELSE GREATEST(1, LEAST(c.quantity + v_delta, GREATEST(v_wish_quantity, c.quantity)))
+      END,
       completed_at = COALESCE(p_completed_at, c.completed_at)
   WHERE c.wish_id = p_wish_id
     AND c.from_wishlist_id = v_scope.from_wishlist_id
-    AND (v_scope.all_members OR c.user_id = (SELECT auth.uid()));
+    AND c.user_id IN (
+      SELECT public.completed_wish_targets(v_scope.from_wishlist_id, v_scope.all_members)
+    );
 END;
 $$;
 
@@ -218,15 +309,29 @@ BEGIN
     RAISE EXCEPTION 'Completed wish not found for current user';
   END IF;
 
+  -- What the user received is taken off every target row; the rows left with
+  -- nothing go (the user's own row always does).
   DELETE FROM public.user_completed_wishs AS c
   WHERE c.wish_id = p_wish_id
     AND c.from_wishlist_id = v_scope.from_wishlist_id
-    AND (v_scope.all_members OR c.user_id = (SELECT auth.uid()));
+    AND c.user_id IN (
+      SELECT public.completed_wish_targets(v_scope.from_wishlist_id, v_scope.all_members)
+    )
+    AND c.quantity <= v_scope.quantity;
+
+  UPDATE public.user_completed_wishs AS c
+  SET quantity = c.quantity - v_scope.quantity
+  WHERE c.wish_id = p_wish_id
+    AND c.from_wishlist_id = v_scope.from_wishlist_id
+    AND c.user_id IN (
+      SELECT public.completed_wish_targets(v_scope.from_wishlist_id, v_scope.all_members)
+    );
 
   IF v_scope.all_members THEN
     PERFORM public.log_wishlist_activity(v_scope.from_wishlist_id, 'wish_restored', p_wish_id,
       p_metadata => jsonb_build_object(
-        'wish_name', (SELECT w.name FROM public.wishs w WHERE w.id = p_wish_id)));
+        'wish_name', (SELECT w.name FROM public.wishs w WHERE w.id = p_wish_id),
+        'quantity', v_scope.quantity));
   END IF;
 END;
 $$;
@@ -319,6 +424,10 @@ BEGIN
     RAISE EXCEPTION 'A wish of a collaborative wishlist cannot be restored to another wishlist';
   END IF;
 
+  IF public.is_collaborative_wishlist(p_target_wishlist_id) THEN
+    RAISE EXCEPTION 'A wish cannot be restored to a collaborative wishlist';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1
     FROM public.wishlists
@@ -403,6 +512,161 @@ $$;
 
 REVOKE ALL ON FUNCTION public.get_my_wishlists_last_activity() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_my_wishlists_last_activity() TO authenticated;
+
+
+-- 6. year_recap_stats: same definition as 20261101100000, except that the
+-- received wishes are the user's rows from any wishlist.
+
+CREATE OR REPLACE FUNCTION public.year_recap_stats(p_user uuid, p_year integer)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_start date;
+  v_end date;
+  v_xmas date;
+  v_own_birthday date;
+  v_received integer;
+  v_offered integer;
+  v_longest jsonb;
+  v_wishes_added integer;
+  v_new_friends integer;
+  v_max_same_friend integer;
+  v_bookings_total integer;
+  v_last_minute integer;
+  v_most_gifted text;
+  v_party_received integer;
+BEGIN
+  IF p_user IS NULL OR p_year IS NULL OR p_year NOT BETWEEN 2000 AND 2100 THEN
+    RAISE EXCEPTION 'invalid_year_recap_arguments' USING ERRCODE = 'invalid_parameter_value';
+  END IF;
+
+  v_start := make_date(p_year, 1, 1);
+  v_end := make_date(p_year, 12, 31);
+  v_xmas := make_date(p_year, 12, 25);
+
+  SELECT public.year_recap_birthday_in(b.month, b.day, p_year)
+  INTO v_own_birthday
+  FROM public.profile_birthdays b
+  WHERE b.profile_id = p_user;
+
+  -- Received wishes of the year.
+  WITH received AS (
+    SELECT c.completed_at,
+           w.id AS wish_id,
+           w.name AS wish_name,
+           (w.created_at AT TIME ZONE 'Europe/Paris')::date AS created_on
+    FROM public.user_completed_wishs c
+    JOIN public.wishs w ON w.id = c.wish_id
+    -- Any wishlist: a collaborator received the wishes of a collaborative
+    -- wishlist too (20261129130000)
+    JOIN public.wishlists wl ON wl.id = w.wishlist_id
+    WHERE c.user_id = p_user
+      AND c.completed_at BETWEEN v_start AND v_end
+  ), longest AS (
+    SELECT r.*
+    FROM received r
+    ORDER BY (r.completed_at - r.created_on) DESC, r.completed_at, r.wish_id
+    LIMIT 1
+  )
+  SELECT
+    (SELECT count(*) FROM received),
+    (SELECT jsonb_build_object(
+        'wish_id', l.wish_id,
+        'wish_name', l.wish_name,
+        'created_on', l.created_on,
+        'completed_on', l.completed_at,
+        'days', greatest(l.completed_at - l.created_on, 0))
+     FROM longest l),
+    (SELECT count(*) FROM received r WHERE r.completed_at IN (v_xmas, v_own_birthday))
+  INTO v_received, v_longest, v_party_received;
+
+  -- Bookings of the year, with the receipt of the owner of the wishlist.
+  WITH bookings AS (
+    SELECT t.quantity,
+           wl.id_owner,
+           (t.created_at AT TIME ZONE 'Europe/Paris')::date AS booked_on,
+           r.quantity AS received_quantity,
+           r.completed_at AS received_on,
+           ob.month AS owner_month,
+           ob.day AS owner_day
+    FROM public.wish_taken_by_user t
+    JOIN public.wishs w ON w.id = t.wish_id
+    JOIN public.wishlists wl ON wl.id = w.wishlist_id
+    LEFT JOIN public.user_completed_wishs r ON r.wish_id = t.wish_id AND r.user_id = wl.id_owner
+    LEFT JOIN public.profile_birthdays ob ON ob.profile_id = wl.id_owner
+      AND public.can_user_read_birthday(p_user, wl.id_owner)
+    WHERE t.user_id = p_user
+      -- old self-bookings of an owner on his own wishes are not gifts
+      AND t.user_id <> wl.id_owner
+  ), offered AS (
+    SELECT b.id_owner
+    FROM bookings b
+    WHERE b.received_quantity >= b.quantity
+      AND b.received_on BETWEEN v_start AND v_end
+      -- booked after the reception: not a gift for it
+      AND b.booked_on <= b.received_on
+  ), offered_by_friend AS (
+    SELECT o.id_owner, count(*) AS n FROM offered o GROUP BY o.id_owner
+  ), top_friend AS (
+    -- NULL pseudo when the first place is shared
+    SELECT CASE WHEN count(*) = 1 THEN max(p.pseudo) END AS pseudo
+    FROM offered_by_friend f
+    JOIN public.profiles p ON p.id = f.id_owner
+    WHERE f.n = (SELECT max(n) FROM offered_by_friend)
+  ), booked_in_year AS (
+    SELECT b.*
+    FROM bookings b
+    WHERE b.booked_on BETWEEN v_start AND v_end
+  )
+  SELECT
+    (SELECT count(*) FROM offered),
+    COALESCE((SELECT max(n) FROM offered_by_friend), 0),
+    (SELECT count(*) FROM booked_in_year),
+    (SELECT count(*) FROM booked_in_year b
+      WHERE (v_xmas - b.booked_on) BETWEEN 0 AND 3
+         OR (b.owner_month IS NOT NULL AND (
+               (public.year_recap_birthday_in(b.owner_month, b.owner_day, p_year) - b.booked_on) BETWEEN 0 AND 3
+            OR (public.year_recap_birthday_in(b.owner_month, b.owner_day, p_year + 1) - b.booked_on) BETWEEN 0 AND 3))),
+    (SELECT t.pseudo FROM top_friend t)
+  INTO v_offered, v_max_same_friend, v_bookings_total, v_last_minute, v_most_gifted;
+
+  SELECT count(*)
+  INTO v_wishes_added
+  FROM public.wishs w
+  JOIN public.wishlists wl ON wl.id = w.wishlist_id
+  WHERE wl.id_owner = p_user
+    AND (w.created_at AT TIME ZONE 'Europe/Paris')::date BETWEEN v_start AND v_end;
+
+  SELECT count(*)
+  INTO v_new_friends
+  FROM public.friendships f
+  WHERE f.status = 'accepted'
+    AND p_user IN (f.requester_id, f.receiver_id)
+    AND (f.updated_at AT TIME ZONE 'Europe/Paris')::date BETWEEN v_start AND v_end;
+
+  RETURN jsonb_build_object(
+    'received', v_received,
+    'offered', v_offered,
+    'longest_awaited', v_longest,
+    'wishes_added', v_wishes_added,
+    'new_friends', v_new_friends,
+    'max_offered_same_friend', v_max_same_friend,
+    'last_minute_bookings', v_last_minute,
+    'bookings_total', v_bookings_total,
+    'last_minute_share',
+      CASE WHEN v_bookings_total = 0 THEN 0
+           ELSE round(v_last_minute::numeric / v_bookings_total, 4) END,
+    'received_on_party_day', v_party_received,
+    -- internal: get_my_year_recap moves it out of stats
+    'most_gifted_friend', v_most_gifted
+  );
+END $$;
+
+REVOKE ALL ON FUNCTION public.year_recap_stats(uuid, integer) FROM PUBLIC, anon, authenticated;
 
 
 -- Tests: supabase-tests/shared_completed_wishes.sql.
