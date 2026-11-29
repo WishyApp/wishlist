@@ -1,7 +1,9 @@
-// Link Preview Edge Function: lecture directe de la page (OG / meta) puis Jina Reader en fallback, renvoie title + imageUrl (pas de prix).
+// Link Preview Edge Function: lecture directe de la page (OG / meta) puis Jina Reader en fallback, renvoie title + imageUrl + prix et devise (quand la page les expose).
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
+import { firstString, metaContent, metaName } from "./html_meta.ts";
 import { jinaTargetUrl } from "./jina_url.ts";
+import { extractPriceFromHtml, extractPriceFromMetadata } from "./price.ts";
 import { assertPublicUrl, fetchPublic, UrlRejectedError } from "./url_guard.ts";
 
 const CORS_HEADERS = {
@@ -11,65 +13,6 @@ const CORS_HEADERS = {
 
 const BROWSER_UA =
   "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
-
-/**
- * Décode les entités HTML d'un attribut (« L&#039;Or&eacute;al &amp; Co » →
- * « L'Oréal & Co »), y compris dans les URL d'image (`?a=1&amp;b=2`).
- * Une seule passe : « &amp;lt; » donne « &lt; », pas « < ». Les entités
- * nommées inconnues sont laissées telles quelles.
- */
-const NAMED_ENTITIES: Record<string, string> = {
-  amp: "&", quot: '"', apos: "'", lt: "<", gt: ">", nbsp: "\u00a0",
-  eacute: "é", Eacute: "É", egrave: "è", Egrave: "È", ecirc: "ê", Ecirc: "Ê",
-  euml: "ë", agrave: "à", Agrave: "À", acirc: "â", ccedil: "ç", Ccedil: "Ç",
-  icirc: "î", iuml: "ï", ocirc: "ô", ugrave: "ù", ucirc: "û", uuml: "ü",
-  oelig: "œ", rsquo: "\u2019", lsquo: "\u2018", ldquo: "\u201c", rdquo: "\u201d",
-  laquo: "«", raquo: "»", hellip: "…", ndash: "–", mdash: "—", euro: "€",
-  deg: "°", reg: "®", copy: "©", trade: "™",
-};
-function decodeHtmlEntities(s: string): string {
-  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code: string) => {
-    if (code[0] === "#") {
-      const n = code[1] === "x" || code[1] === "X"
-        ? parseInt(code.slice(2), 16)
-        : Number(code.slice(1));
-      return Number.isFinite(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : match;
-    }
-    return NAMED_ENTITIES[code] ?? NAMED_ENTITIES[code.toLowerCase()] ?? match;
-  });
-}
-
-function metaContent(html: string, property: string, quote: string = '"'): string | null {
-  const escaped = property.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(
-    `property=${quote}${escaped}${quote}[^>]*content=${quote}([^${quote}]+)${quote}`,
-    "i"
-  );
-  const m = html.match(re);
-  if (m) return decodeHtmlEntities(m[1]).trim();
-  const re2 = new RegExp(
-    `content=${quote}([^${quote}]+)${quote}[^>]*property=${quote}${escaped}${quote}`,
-    "i"
-  );
-  const m2 = html.match(re2);
-  return m2 ? decodeHtmlEntities(m2[1]).trim() : null;
-}
-
-function metaName(html: string, name: string, quote: string = '"'): string | null {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(
-    `name=${quote}${escaped}${quote}[^>]*content=${quote}([^${quote}]+)${quote}`,
-    "i"
-  );
-  const m = html.match(re);
-  if (m) return decodeHtmlEntities(m[1]).trim();
-  const re2 = new RegExp(
-    `content=${quote}([^${quote}]+)${quote}[^>]*name=${quote}${escaped}${quote}`,
-    "i"
-  );
-  const m2 = html.match(re2);
-  return m2 ? decodeHtmlEntities(m2[1]).trim() : null;
-}
 
 function ogOrTwitter(html: string, name: string): string | null {
   return metaContent(html, `og:${name}`) ?? metaName(html, `twitter:${name}`);
@@ -104,20 +47,21 @@ function resolveUrl(base: string, path: string): string {
 // Comparatif : tools/link_preview_benchmark/ (branche chore/link-preview-benchmark).
 // Le moteur "browser" (navigateur headless, ~4,5 s) ne sert que pour passer un
 // challenge Cloudflare ("Just a moment..."), ex. decathlon.fr.
+type Preview = {
+  title: string | null;
+  imageUrl: string | null;
+  price: number | null;
+  currency: string | null;
+};
+const NO_PREVIEW: Preview = { title: null, imageUrl: null, price: null, currency: null };
+
 type JinaEngine = "direct" | "browser";
 const JINA_TIMEOUT_MS: Record<JinaEngine, number> = { direct: 4000, browser: 7000 };
 const CLOUDFLARE_CHALLENGE_TITLE = /^just a moment/i;
 
 type JinaResult =
-  | { preview: { title: string | null; imageUrl: string | null }; cloudflareChallenge: false }
+  | { preview: Preview; cloudflareChallenge: false }
   | { preview: null; cloudflareChallenge: boolean };
-
-/** Les métadonnées Jina peuvent être une chaîne ou une liste (balises en double). */
-function firstString(v: unknown): string | null {
-  if (typeof v === "string") return v.trim() || null;
-  if (Array.isArray(v)) return v.find((x) => typeof x === "string" && x.trim()) ?? null;
-  return null;
-}
 
 /**
  * Nom de l'erreur, sans son message : les erreurs de fetch de Deno contiennent
@@ -162,7 +106,11 @@ async function fetchViaJina(url: string, engine: JinaEngine): Promise<JinaResult
         firstString(meta["twitter:image"]) ??
         pickProductImage(d.images, title),
     );
-    return { preview: { title, imageUrl }, cloudflareChallenge: false };
+    const price = extractPriceFromMetadata(meta);
+    return {
+      preview: { title, imageUrl, price: price?.price ?? null, currency: price?.currency ?? null },
+      cloudflareChallenge: false,
+    };
   } catch (e) {
     console.log("[link-preview] Jina error", { engine, error: errorName(e) });
     return nothing;
@@ -232,7 +180,6 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   ]);
 }
 
-type Preview = { title: string | null; imageUrl: string | null };
 type Source = "html" | "jina" | "jina-browser" | null;
 type PreviewResult = Preview & { source: { title: Source; image: Source } };
 
@@ -285,7 +232,7 @@ async function fetchViaHtml(targetUrl: string): Promise<Preview> {
       // PDF, image, vidéo... : pas de métadonnées à lire.
       await res.body?.cancel();
       console.log("[link-preview] not HTML", { contentType });
-      return { title: null, imageUrl: null };
+      return NO_PREVIEW;
     }
     html = await readTextLimited(res, HTML_MAX_BYTES);
   } catch (e) {
@@ -298,14 +245,20 @@ async function fetchViaHtml(targetUrl: string): Promise<Preview> {
   });
 
   // Une page d'erreur (403 anti-bot...) n'a pas les métadonnées du produit.
-  if (status >= 400 || html.length <= 500) return { title: null, imageUrl: null };
+  if (status >= 400 || html.length <= 500) return NO_PREVIEW;
 
   const title = normalizeTitle(ogOrTwitter(html, "title") ?? metaName(html, "title"));
   let imageUrl = ogOrTwitter(html, "image") ?? metaName(html, "twitter:image:src");
   if (imageUrl && !imageUrl.startsWith("http") && !imageUrl.startsWith("data:")) {
     imageUrl = resolveUrl(targetUrl, imageUrl);
   }
-  return { title, imageUrl: usableImageUrl(imageUrl) };
+  const price = extractPriceFromHtml(html);
+  return {
+    title,
+    imageUrl: usableImageUrl(imageUrl),
+    price: price?.price ?? null,
+    currency: price?.currency ?? null,
+  };
 }
 
 /**
@@ -317,6 +270,8 @@ async function fetchPreview(targetUrl: string): Promise<PreviewResult> {
   const result: PreviewResult = {
     title: null,
     imageUrl: null,
+    price: null,
+    currency: null,
     source: { title: null, image: null },
   };
   const fill = (p: Preview | null, source: Source) => {
@@ -328,6 +283,11 @@ async function fetchPreview(targetUrl: string): Promise<PreviewResult> {
     if (!result.imageUrl && p.imageUrl) {
       result.imageUrl = p.imageUrl;
       result.source.image = source;
+    }
+    // Prix et devise vont ensemble : jamais l'un d'une source, l'autre d'une autre.
+    if (result.price === null && p.price !== null && p.currency !== null) {
+      result.price = p.price;
+      result.currency = p.currency;
     }
   };
 
@@ -393,6 +353,8 @@ serve(async (req) => {
     const empty: PreviewResult = {
       title: null,
       imageUrl: null,
+      price: null,
+      currency: null,
       source: { title: null, image: null },
     };
     let result = empty;
@@ -424,6 +386,7 @@ serve(async (req) => {
     console.log("[link-preview] response", {
       hasTitle: !!result.title,
       hasImageUrl: !!result.imageUrl,
+      hasPrice: result.price !== null,
       source: result.source,
     });
 
@@ -431,6 +394,8 @@ serve(async (req) => {
       JSON.stringify({
         title: result.title,
         imageUrl: result.imageUrl,
+        price: result.price,
+        currency: result.currency,
         source: result.source,
       }),
       {
