@@ -134,6 +134,8 @@ SELECT pg_temp.act_as('00000000-0000-4000-c500-0000000000a0');
 SELECT public.reorder_my_wishlists(ARRAY[950403, 950401, 950402]::bigint[]);
 SELECT pg_temp.expect_order('owner reorders their wishlists', '00000000-0000-4000-c500-0000000000a0',
   '950403 950401 950402');
+SELECT pg_temp.expect_count('members joining touch the wishlist without dating it nor logging it',
+  $q$SELECT count(*) FROM public.wishlists WHERE id = 950401 AND updated_at = created_at$q$, 1);
 SELECT pg_temp.expect_count('a reorder is not activity',
   $q$SELECT count(*) FROM public.wishlist_activities WHERE action = 'wishlist_updated' AND wishlist_id IN (950401, 950402, 950403)$q$, 0);
 
