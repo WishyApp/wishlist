@@ -194,3 +194,21 @@ Deno.test("metaContent: '>' inside a quoted value", () => {
   assertFast(() => metaContent(hostile('<a "'), "og:title"), null);
   assertFast(() => extractPriceFromHtml(hostile('<script type="')), null);
 });
+
+Deno.test("regression: long attribute names and values, both quote types", () => {
+  const N = 500 * 1024;
+  const og = `<meta property="og:title" content="Titre">`;
+  const pages = [
+    "<a " + "a".repeat(N) + ">",
+    `<div data-x="` + "x".repeat(N) + `">`,
+    `<div data-x="` + "x".repeat(N) + `">` + og,
+    `<div data-x='` + "x".repeat(N) + `'>`,
+    `<div data-x='` + "x".repeat(N) + `'>` + og,
+    `<div data-props="{&quot;a&quot;:&quot;` + "x".repeat(N) + `&quot;}">` + og,
+  ];
+  for (const page of pages) {
+    const hasTitle = page.includes("og:title");
+    assertFast(() => metaContent(page, "og:title"), hasTitle ? "Titre" : null);
+    assertFast(() => extractPriceFromHtml(page), null);
+  }
+});

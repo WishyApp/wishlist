@@ -1,6 +1,6 @@
 // Extraction du prix et de la devise d'un produit (JSON-LD, balises meta, microdata).
 // Jamais de devise devinée (symbole, domaine) : sans code ISO explicite, pas de prix.
-import { decodeHtmlEntities, firstString, metaContent, metaName, tagRe } from "./html_meta.ts";
+import { decodeHtmlEntities, firstString, metaContent, metaName, quotedAttrs, tagRe } from "./html_meta.ts";
 
 export type ExtractedPrice = { price: number; currency: string };
 
@@ -136,23 +136,20 @@ function fromJsonLd(html: string): ExtractedPrice | null {
 
 function fromMetaTags(html: string): ExtractedPrice | null {
   for (const prefix of ["product:price", "og:price"]) {
-    for (const q of ['"', "'"]) {
-      const read = (key: string) => metaContent(html, key, q) ?? metaName(html, key, q);
-      const r = combine(read(`${prefix}:amount`), read(`${prefix}:currency`));
-      if (r) return r;
-    }
+    const read = (key: string) => metaContent(html, key) ?? metaName(html, key);
+    const r = combine(read(`${prefix}:amount`), read(`${prefix}:currency`));
+    if (r) return r;
   }
   return null;
 }
 
-// Balises parcourues sans chevauchement (classe sans « < ») : temps linéaire,
-// même sur un HTML hostile fait de « <a <a <a ».
 function itempropContent(html: string, prop: string): string | null {
-  const itemprop = new RegExp(`\\bitemprop\\s*=\\s*(["'])${prop}\\1`, "i");
+  const wanted = prop.toLowerCase();
   for (const tag of html.matchAll(tagRe())) {
-    if (!itemprop.test(tag[0])) continue;
-    const content = tag[0].match(/\bcontent\s*=\s*(["'])(.*?)\1/i);
-    if (content) return decodeHtmlEntities(content[2]).trim();
+    const attrs = quotedAttrs(tag[0]);
+    if (!attrs.some((a) => a.name === "itemprop" && a.value.toLowerCase() === wanted)) continue;
+    const content = attrs.find((a) => a.name === "content");
+    if (content) return decodeHtmlEntities(content.value).trim();
   }
   return null;
 }
