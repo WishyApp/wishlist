@@ -253,12 +253,15 @@ SELECT pg_temp.expect_count('member reads the profile of the booker once the own
 
 -- As X: no relation with the wishlists' members
 SELECT pg_temp.act_as('00000000-0000-4000-c100-000000000010');
-SELECT pg_temp.expect_count('stranger reads no collaborator row',
-  $q$SELECT count(*) FROM public.wishlist_collaborators$q$, 0);
+-- Since 20261129140000 the readers of a wishlist read its accepted members.
+SELECT pg_temp.expect_count('stranger reads the accepted member of the public wishlist only',
+  $q$SELECT count(*) FROM public.wishlist_collaborators$q$, 1);
+SELECT pg_temp.expect_count('stranger reads no row of the private wishlist',
+  $q$SELECT count(*) FROM public.wishlist_collaborators WHERE wishlist_id = 950001$q$, 0);
 SELECT pg_temp.expect_count('stranger does not read the private wishlist',
   $q$SELECT count(*) FROM public.wishlists WHERE id = 950001$q$, 0);
-SELECT pg_temp.expect_count('stranger does not read the profile of a member',
-  $q$SELECT count(*) FROM public.profiles WHERE id = '00000000-0000-4000-c100-0000000000e0'$q$, 0);
+SELECT pg_temp.expect_count('stranger does not read the profile of a pending invitee',
+  $q$SELECT count(*) FROM public.profiles WHERE id = '00000000-0000-4000-c100-0000000000f0'$q$, 0);
 SELECT pg_temp.expect_ok('stranger still books in the public wishlist',
   $q$UPDATE public.wish_taken_by_user SET quantity = 2 WHERE wish_id = 960002 AND user_id = '00000000-0000-4000-c100-000000000010'$q$);
 
