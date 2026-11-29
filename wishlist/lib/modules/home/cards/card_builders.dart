@@ -8,6 +8,7 @@ import 'package:wishlist/shared/models/booked_wish_with_details/booked_wish_with
 import 'package:wishlist/shared/models/card_state.dart';
 import 'package:wishlist/shared/models/home_card_definition.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
+import 'package:wishlist/shared/models/wishlist_invitation/wishlist_invitation.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
 import 'package:wishlist/shared/utils/occasion_wishlist_utils.dart';
 
@@ -369,6 +370,29 @@ List<HomeCardCandidate> bookedWishRemovedCards({
           canOpenList: withOpenList.contains(removal.id),
         ),
         eventAt: removal.removedAt,
+      ),
+  ];
+}
+
+/// One card per invitation to a collaborative wishlist waiting for an answer.
+/// It cannot be hidden: an invitation has no other place in the app, it would
+/// stay unanswered.
+List<HomeCardCandidate> wishlistInvitationCards({
+  required List<WishlistInvitation> invitations,
+  required HomeCardDefinition? definition,
+}) {
+  if (definition == null) {
+    return const [];
+  }
+  return [
+    for (final invitation in invitations)
+      HomeCardCandidate(
+        type: definition.key,
+        stateKey: cardKey(definition.key, id: invitation.wishlistId),
+        content: WishlistInvitationReceived(invitation),
+        tone: HomeCardTone.highlighted,
+        eventAt: invitation.createdAt,
+        dismissable: false,
       ),
   ];
 }

@@ -11,11 +11,14 @@ import 'package:wishlist/modules/wishlists/view/default_received_day.dart';
 import 'package:wishlist/modules/wishs/view/screens/consult_wish_screen.dart';
 import 'package:wishlist/shared/infra/clock_provider.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_streams_providers.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_providers.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
+import 'package:wishlist/shared/models/wishlist_invitation/wishlist_invitation.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
+import 'package:wishlist/shared/utils/app_snackbar.dart';
 import 'package:wishlist/shared/utils/relative_date_utils.dart';
 import 'package:wishlist/shared/widgets/dialogs/create_dialog.dart';
 
@@ -267,6 +270,22 @@ class HomeCardView extends ConsumerWidget {
               ? () => FriendDetailsRoute(removal.ownerId).push(context)
               : null,
           illustration: Assets.svg.noWishFlashlight,
+        );
+      case WishlistInvitationReceived(:final invitation):
+        return _CardSpec(
+          overline: l10n.homeCardInvitationOverline,
+          badge: const _BadgeIcon(Icons.people_alt),
+          title: l10n.wishlistInvitationMessage(
+            invitation.ownerPseudo,
+            invitation.wishlistName,
+          ),
+          actionLabel: l10n.acceptInvitation,
+          onAction: () =>
+              _respondToInvitation(context, ref, invitation, accept: true),
+          secondaryLabel: l10n.declineInvitation,
+          onSecondary: () =>
+              _respondToInvitation(context, ref, invitation, accept: false),
+          illustration: Assets.svg.noFriend,
         );
       case FriendAccepted(:final friend, :final acceptedAt):
         final id = friend.user.id;
@@ -596,4 +615,32 @@ class _Palette {
   final Color badge;
   final Color badgeContent;
   final Color dotOff;
+}
+
+/// Joins or declines a collaborative wishlist. The card goes away when the
+/// invitations are read again, which the answer triggers.
+Future<void> _respondToInvitation(
+  BuildContext context,
+  WidgetRef ref,
+  WishlistInvitation invitation, {
+  required bool accept,
+}) async {
+  final l10n = context.l10n;
+  try {
+    await ref.read(wishlistCollaboratorRepositoryProvider).respondToInvitation(
+          wishlistId: invitation.wishlistId,
+          accept: accept,
+        );
+    if (accept && context.mounted) {
+      showAppSnackBar(
+        context,
+        l10n.invitationAccepted,
+        type: SnackBarType.success,
+      );
+    }
+  } catch (e) {
+    if (context.mounted) {
+      showGenericError(context, error: e);
+    }
+  }
 }

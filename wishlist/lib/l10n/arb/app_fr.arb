@@ -204,7 +204,7 @@
     }
   },
   "cancelInvitation": "Annuler l'invitation",
-  "wishlistInvitationsTitle": "Invitations",
+  "homeCardInvitationOverline": "Wishlist commune",
   "wishlistInvitationMessage": "{ownerPseudo} t'invite à rejoindre la wishlist « {wishlistName} »",
   "@wishlistInvitationMessage": {
     "placeholders": {

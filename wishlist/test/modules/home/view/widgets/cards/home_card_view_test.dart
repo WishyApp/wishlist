@@ -10,8 +10,11 @@ import 'package:wishlist/modules/home/view/widgets/cards/home_card_view.dart';
 import 'package:wishlist/shared/infra/repositories/card_state/card_state_repository.dart';
 import 'package:wishlist/shared/infra/repositories/card_state/card_state_repository_provider.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_streams_providers.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_providers.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_repository.dart';
 import 'package:wishlist/shared/models/birthday.dart';
 import 'package:wishlist/shared/models/booked_wish_removal.dart';
+import 'package:wishlist/shared/models/wishlist_invitation/wishlist_invitation.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 
@@ -21,6 +24,9 @@ import '../../../../../fixtures/fake_year_recap.dart';
 import '../../../../../pump_app.dart';
 
 class MockCardStateRepository extends Mock implements CardStateRepository {}
+
+class MockWishlistCollaboratorRepository extends Mock
+    implements WishlistCollaboratorRepository {}
 
 HomeCardCandidate card(
   HomeCardContent content, {
@@ -329,6 +335,54 @@ void main() {
       );
 
       expect(find.text("Rappel · c'est Noël aujourd'hui"), findsOneWidget);
+    });
+
+    testWidgets('an invitation says who invites to which wishlist, and joins',
+        (tester) async {
+      final repository = MockWishlistCollaboratorRepository();
+      when(
+        () => repository.respondToInvitation(
+          wishlistId: any(named: 'wishlistId'),
+          accept: any(named: 'accept'),
+        ),
+      ).thenAnswer((_) async {});
+      await pumpCard(
+        tester,
+        card(
+          WishlistInvitationReceived(
+            WishlistInvitation(
+              id: 'row-1',
+              wishlistId: 3,
+              wishlistName: 'Crémaillère',
+              wishlistColor: '#FFAA00',
+              ownerId: 'romain',
+              ownerPseudo: 'Romain',
+              createdAt: DateTime(2026, 11, 29),
+            ),
+          ),
+          tone: HomeCardTone.highlighted,
+          dismissable: false,
+        ),
+        overrides: [
+          wishlistCollaboratorRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+
+      expect(find.text('Wishlist commune'), findsOneWidget);
+      expect(
+        find.text("Romain t'invite à rejoindre la wishlist « Crémaillère »"),
+        findsOneWidget,
+      );
+      expect(find.text('Refuser'), findsOneWidget);
+
+      await tester.tap(find.text('Rejoindre'));
+      await tester.pump();
+      verify(
+        () => repository.respondToInvitation(wishlistId: 3, accept: true),
+      ).called(1);
+      // Lets the success snackbar go away
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
     });
 
     testWidgets('a removed wish names its owner and opens their list',

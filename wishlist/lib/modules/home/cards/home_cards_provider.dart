@@ -21,6 +21,7 @@ import 'package:wishlist/shared/infra/repositories/friendship/friendship_reposit
 import 'package:wishlist/shared/infra/repositories/home_card/home_card_repository_provider.dart';
 import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_repository_provider.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_providers.dart';
 import 'package:wishlist/shared/infra/visible_birthdays_provider.dart';
 import 'package:wishlist/shared/infra/wishlists_realtime_provider.dart';
 import 'package:wishlist/shared/models/app_user.dart';
@@ -29,6 +30,7 @@ import 'package:wishlist/shared/models/booked_wish_removal.dart';
 import 'package:wishlist/shared/models/booked_wish_with_details/booked_wish_with_details.dart';
 import 'package:wishlist/shared/models/home_card_definition.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
+import 'package:wishlist/shared/models/wishlist_invitation/wishlist_invitation.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
 
 const _stackKey = 'home_stack';
@@ -189,6 +191,19 @@ Future<List<HomeCardCandidate>> _loadCards(Ref ref, DateTime now) async {
     },
     const <BookedWishRemoval>[],
   );
+  final invitationsFuture = _orElse<List<WishlistInvitation>>(
+    'wishlist invitations',
+    () async {
+      await ref.watch(
+        pendingWishlistInvitationsProvider.selectAsync(
+          (list) => [for (final i in list) i.id].toIList(),
+        ),
+      );
+      return _valueOf(pendingWishlistInvitationsProvider, ref)?.toList() ??
+          const [];
+    },
+    const <WishlistInvitation>[],
+  );
   // The owner's list is only offered while the user is still their friend and
   // the wishlist is open: their public wishlists are fetched for that, a
   // failure leaves only the alerts of that owner without the button.
@@ -301,6 +316,8 @@ Future<List<HomeCardCandidate>> _loadCards(Ref ref, DateTime now) async {
     myBirthdayFuture,
     hasAvatarFuture,
   ).wait;
+  // Started with the others: the record wait above takes nine at most
+  final invitations = await invitationsFuture;
   final friends = friendsData?.friends ?? const IListConst<AppUser>([]);
   final sentRequests = friendsData?.pendingFriends.length ?? 0;
   final myBirthday = myBirthdayState.birthday;
@@ -330,6 +347,10 @@ Future<List<HomeCardCandidate>> _loadCards(Ref ref, DateTime now) async {
       definition: definitions['booked_reminder'],
       christmas: definitions['christmas'],
       now: now,
+    ),
+    ...wishlistInvitationCards(
+      invitations: invitations,
+      definition: definitions['wishlist_invitation'],
     ),
     ...bookedWishRemovedCards(
       removals: removals,

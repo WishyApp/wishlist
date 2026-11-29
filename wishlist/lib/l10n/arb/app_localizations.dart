@@ -1178,11 +1178,11 @@ abstract class AppLocalizations {
   /// **'Annuler l\'invitation'**
   String get cancelInvitation;
 
-  /// No description provided for @wishlistInvitationsTitle.
+  /// No description provided for @homeCardInvitationOverline.
   ///
   /// In fr, this message translates to:
-  /// **'Invitations'**
-  String get wishlistInvitationsTitle;
+  /// **'Wishlist commune'**
+  String get homeCardInvitationOverline;
 
   /// No description provided for @wishlistInvitationMessage.
   ///

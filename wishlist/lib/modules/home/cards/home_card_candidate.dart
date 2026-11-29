@@ -4,6 +4,7 @@ import 'package:wishlist/shared/models/birthday.dart';
 import 'package:wishlist/shared/models/booked_wish_removal.dart';
 import 'package:wishlist/shared/models/booked_wish_with_details/booked_wish_with_details.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
+import 'package:wishlist/shared/models/wishlist_invitation/wishlist_invitation.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
 
 /// How a card looks: white with an orange button, orange for what is close,
@@ -75,6 +76,13 @@ final class BookedWishRemoved extends HomeCardContent {
   /// Whether the owner's list can still be opened: the user is still their
   /// friend and the wishlist is open. Otherwise the card only informs.
   final bool canOpenList;
+}
+
+/// An invitation to a collaborative wishlist, waiting for the user's answer.
+final class WishlistInvitationReceived extends HomeCardContent {
+  const WishlistInvitationReceived(this.invitation);
+
+  final WishlistInvitation invitation;
 }
 
 final class FriendAccepted extends HomeCardContent {

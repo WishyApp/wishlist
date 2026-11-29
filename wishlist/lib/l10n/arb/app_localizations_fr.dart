@@ -621,7 +621,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cancelInvitation => 'Annuler l\'invitation';
 
   @override
-  String get wishlistInvitationsTitle => 'Invitations';
+  String get homeCardInvitationOverline => 'Wishlist commune';
 
   @override
   String wishlistInvitationMessage(String ownerPseudo, String wishlistName) {

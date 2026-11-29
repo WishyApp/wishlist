@@ -622,7 +622,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancelInvitation => 'Cancel the invitation';
 
   @override
-  String get wishlistInvitationsTitle => 'Invitations';
+  String get homeCardInvitationOverline => 'Shared wishlist';
 
   @override
   String wishlistInvitationMessage(String ownerPseudo, String wishlistName) {
