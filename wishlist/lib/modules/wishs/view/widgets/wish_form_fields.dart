@@ -12,6 +12,7 @@ import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/utils/app_image_cropper.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
+import 'package:wishlist/shared/utils/double_extension.dart';
 import 'package:wishlist/shared/utils/formatters.dart';
 import 'package:wishlist/shared/utils/link_utils.dart';
 import 'package:wishlist/shared/widgets/currency_picker_sheet.dart';
@@ -69,6 +70,9 @@ class WishFormFields extends StatefulWidget {
     this.initialImageFile,
     this.isPreviewImageLoading = false,
     this.initialNameFromPreview,
+    this.initialPriceFromPreview,
+    this.currencyFromPreview,
+    this.onPreviewPriceApplied,
   });
 
   final GlobalKey<FormState> formKey;
@@ -101,6 +105,16 @@ class WishFormFields extends StatefulWidget {
   /// Titre de la page (og:title) : préremplit le nom quand vide.
   final String? initialNameFromPreview;
 
+  /// Prix de la page : préremplit le prix quand vide.
+  final double? initialPriceFromPreview;
+
+  /// Devise de [initialPriceFromPreview].
+  final String? currencyFromPreview;
+
+  /// Appelé (après le frame) quand le prix de la preview a rempli le champ,
+  /// avec sa devise.
+  final ValueChanged<String>? onPreviewPriceApplied;
+
   @override
   State<WishFormFields> createState() => WishFormFieldsState();
 }
@@ -125,6 +139,23 @@ class WishFormFieldsState extends State<WishFormFields> {
       widget.nameController.text =
           truncateWishName(widget.initialNameFromPreview!);
     }
+    _applyPreviewPrice();
+  }
+
+  void _applyPreviewPrice() {
+    final price = widget.initialPriceFromPreview;
+    final currency = widget.currencyFromPreview;
+    if (price == null ||
+        currency == null ||
+        widget.priceController.text.trim().isNotEmpty) {
+      return;
+    }
+    widget.priceController.text = price.toStringWithout0OrEmpty();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        widget.onPreviewPriceApplied?.call(currency);
+      }
+    });
   }
 
   @override
@@ -148,6 +179,9 @@ class WishFormFieldsState extends State<WishFormFields> {
         nameFromPreview != oldWidget.initialNameFromPreview &&
         widget.nameController.text.trim().isEmpty) {
       widget.nameController.text = truncateWishName(nameFromPreview);
+    }
+    if (widget.initialPriceFromPreview != oldWidget.initialPriceFromPreview) {
+      _applyPreviewPrice();
     }
   }
 

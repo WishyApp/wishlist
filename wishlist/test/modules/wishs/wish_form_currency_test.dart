@@ -6,12 +6,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wishlist/modules/wishs/view/screens/edit_wish_screen.dart';
 import 'package:wishlist/modules/wishs/view/wish_form_screen.dart';
 import 'package:wishlist/shared/infra/currency_providers.dart';
+import 'package:wishlist/shared/infra/link_preview_client.dart';
+import 'package:wishlist/shared/infra/link_preview_provider.dart';
 import 'package:wishlist/shared/infra/wish_mutations_provider.dart';
 import 'package:wishlist/shared/models/wish/create_request/wish_create_request.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/models/wish_prefill_data/wish_prefill_data.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
+import 'package:wishlist/shared/utils/optional.dart';
 
 import '../../fixtures/fake_data.dart';
 import '../../fixtures/fake_providers.dart';
@@ -227,6 +230,153 @@ void main() {
       await save(tester);
 
       expect(mutations.updated?.currency, 'CHF');
+    });
+  });
+
+  group('price from the link preview', () {
+    const url = 'https://shop.example/item';
+
+    Future<void> pumpWithPreview(
+      WidgetTester tester,
+      Future<LinkPreviewData> preview, {
+      String? prefillPrice,
+      bool edit = false,
+      bool settle = true,
+    }) async {
+      final overrides = [
+        ...currencyOverrides(),
+        linkPreviewDataProvider(url).overrideWith((ref) => preview),
+        wishMutationsProvider.overrideWith(() => mutations),
+      ];
+      if (edit) {
+        await tester.pumpPushedScreen(
+          const EditWishScreen(wishId: 1),
+          settle: settle,
+          overrides: [
+            ...overrides,
+            ...wishScreenOverrides(
+              wishId: 1,
+              wishlistId: 1,
+              wish: fakeWish1.copyWith(
+                price: const Optional.value(null),
+                linkUrl: url,
+              ),
+              wishlist: fakeWishlist1,
+            ),
+          ],
+        );
+        return;
+      }
+      await tester.pumpPushedScreen(
+        const WishFormScreen(
+          wishlistId: 1,
+          prefill: WishPrefillData(name: 'Lamp', linkUrl: url),
+        ),
+        settle: settle,
+        overrides: [
+          ...overrides,
+          supabaseClientOverride(),
+          userServiceOverride(),
+          watchWishlistByIdOverride(1, wishlist: fakeWishlist1),
+        ],
+      );
+    }
+
+    Finder priceField() => find.byType(TextFormField).at(1);
+    String priceText(WidgetTester tester) =>
+        tester.widget<TextFormField>(priceField()).controller!.text;
+
+    testWidgets('fills the price and its currency', (tester) async {
+      await pumpWithPreview(
+        tester,
+        Future.value(const LinkPreviewData(price: 29.99, currency: 'USD')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(priceText(tester), '29,99');
+      expect(find.text('USD'), findsOneWidget);
+
+      await save(tester);
+
+      expect(mutations.created?.price, 29.99);
+      expect(mutations.created?.currency, 'USD');
+    });
+
+    testWidgets('keeps the price typed before the preview arrives', (
+      tester,
+    ) async {
+      final completer = Completer<LinkPreviewData>();
+      await pumpWithPreview(tester, completer.future, settle: false);
+      await tester.enterText(priceField(), '15');
+      completer.complete(const LinkPreviewData(price: 29.99, currency: 'USD'));
+      await tester.pumpAndSettle();
+
+      expect(priceText(tester), '15');
+      expect(find.text('USD'), findsNothing);
+      expect(find.text('€'), findsOneWidget);
+
+      await save(tester);
+
+      expect(mutations.created?.currency, 'EUR');
+    });
+
+    testWidgets('keeps the currency picked before the preview arrives', (
+      tester,
+    ) async {
+      final completer = Completer<LinkPreviewData>();
+      await pumpWithPreview(tester, completer.future, settle: false);
+      await tester.tap(find.text('€'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.enterText(find.byType(TextField).last, 'JPY');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.byKey(const ValueKey('currency-JPY')));
+      await tester.pump(const Duration(seconds: 1));
+      completer.complete(const LinkPreviewData(price: 29.99, currency: 'USD'));
+      await tester.pumpAndSettle();
+
+      expect(priceText(tester), '29,99');
+      expect(find.text('JPY'), findsOneWidget);
+
+      await save(tester);
+
+      expect(mutations.created?.currency, 'JPY');
+    });
+
+    testWidgets('does not refill a price the user cleared', (tester) async {
+      await pumpWithPreview(
+        tester,
+        Future.value(const LinkPreviewData(price: 29.99, currency: 'USD')),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(priceField(), '');
+      await tester.pumpAndSettle();
+
+      expect(priceText(tester), isEmpty);
+    });
+
+    testWidgets('changes nothing without a price in the preview', (
+      tester,
+    ) async {
+      await pumpWithPreview(
+        tester,
+        Future.value(const LinkPreviewData(title: 'Lamp')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(priceText(tester), isEmpty);
+      expect(find.text('€'), findsOneWidget);
+    });
+
+    testWidgets('does nothing when editing a wish', (tester) async {
+      await pumpWithPreview(
+        tester,
+        Future.value(const LinkPreviewData(price: 29.99, currency: 'USD')),
+        edit: true,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('29.99'), findsNothing);
+      expect(find.text('USD'), findsNothing);
     });
   });
 

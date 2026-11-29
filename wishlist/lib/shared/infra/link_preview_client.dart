@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:wishlist/shared/currency/currencies.dart';
 
 const _browserHeaders = {
   'User-Agent':
@@ -14,9 +15,33 @@ const _browserHeaders = {
 
 /// Résultat du chargement de prévisualisation (image + titre de la page).
 class LinkPreviewData {
-  const LinkPreviewData({this.image, this.title});
+  const LinkPreviewData({this.image, this.title, this.price, this.currency});
   final File? image;
   final String? title;
+
+  /// Prix de la page, jamais sans [currency] (et inversement).
+  final double? price;
+
+  /// Code ISO supporté de [price].
+  final String? currency;
+}
+
+/// Lit `price` et `currency` de la réponse de l'Edge Function. Les deux sont
+/// renseignés ou aucun : un prix > 0 fini et une devise supportée. Les
+/// anciens déploiements n'envoient pas ces clés, jamais d'exception.
+({double? price, String? currency}) parsePreviewPrice(
+  Map<String, dynamic> data,
+) {
+  final price = data['price'];
+  final currency = data['currency'];
+  if (price is num &&
+      price.isFinite &&
+      price > 0 &&
+      currency is String &&
+      isSupportedCurrency(currency)) {
+    return (price: price.toDouble(), currency: currency);
+  }
+  return (price: null, currency: null);
 }
 
 /// Appelle l'Edge Function Supabase "link-preview" pour récupérer
@@ -60,7 +85,13 @@ Future<LinkPreviewData> fetchPreviewDataViaEdgeFunction(
     imageFile = await downloadImageToTempFile(imageUrl);
   }
 
-  return LinkPreviewData(image: imageFile, title: title);
+  final priceData = parsePreviewPrice(data);
+  return LinkPreviewData(
+    image: imageFile,
+    title: title,
+    price: priceData.price,
+    currency: priceData.currency,
+  );
 }
 
 /// Télécharge une image depuis [imageUrl] vers un fichier temporaire.

@@ -67,11 +67,15 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   /// loading when the form opens.
   String? _pickedCurrency;
 
+  /// Currency of the price the link preview filled in, null if it did not.
+  String? _previewCurrency;
+
   /// [watch]: true in build, false in an event handler.
   String _effectiveCurrency({required bool watch}) =>
       _pickedCurrency ??
       widget.wish?.currency ??
       widget.prefill?.currency ??
+      _previewCurrency ??
       (watch
           ? ref.watch(viewerCurrencyProvider)
           : ref.read(viewerCurrencyProvider));
@@ -289,7 +293,8 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   /// waited for a moment if it is still loading, so a wish saved right away
   /// does not get the device country's currency.
   Future<String> _currencyToSave() async {
-    final explicit = _pickedCurrency ?? widget.prefill?.currency;
+    final explicit =
+        _pickedCurrency ?? widget.prefill?.currency ?? _previewCurrency;
     if (explicit != null) {
       return explicit;
     }
@@ -555,6 +560,11 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
                         initialImageFile: imageToDisplay,
                         isPreviewImageLoading: isPreviewImageLoading,
                         initialNameFromPreview: previewData?.title,
+                        initialPriceFromPreview:
+                            widget.isEditMode ? null : previewData?.price,
+                        currencyFromPreview: previewData?.currency,
+                        onPreviewPriceApplied: (code) =>
+                            setState(() => _previewCurrency = code),
                       ),
                     ),
                   ),
