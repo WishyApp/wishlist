@@ -1,7 +1,8 @@
 import 'dart:async';
-import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:wishlist/shared/currency/currencies.dart';
 import 'package:wishlist/shared/currency/exchange_rates.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
@@ -12,31 +13,52 @@ final deviceCountryCodeProvider = Provider<String?>(
   (ref) => PlatformDispatcher.instance.locale.countryCode,
 );
 
-/// Currency of the current user. Existing accounts get theirs here, at the
-/// first screen that needs it: a null or unsupported value is replaced by the
-/// default of the device country and saved.
-final currentUserCurrencyProvider =
-    FutureProvider.autoDispose<String>((ref) async {
+/// Delay before a failed read (currency, rates) is tried again.
+const currencyRetryDelay = Duration(seconds: 30);
+
+/// Currency of the user whose id is the argument, kept for the whole
+/// session: screens come and go without reading it again, and keying it by
+/// user means a sign-out then sign-in as someone else never shows the
+/// previous user's currency.
+///
+/// Existing accounts get theirs here, at the first screen that needs it: a
+/// null or unsupported value is replaced by the default of the device country
+/// and saved. A failed read is tried again after [currencyRetryDelay].
+final userCurrencyProvider =
+    FutureProvider.family<String, String>((ref, userId) async {
   final repository = ref.watch(currencyRepositoryProvider);
   final countryCode = ref.watch(deviceCountryCodeProvider);
-  final currentUserId = ref.watch(currentUserIdProvider);
-  if (currentUserId == null) {
-    // Signed out: the screens using it are going away, keep it loading.
-    return Completer<String>().future;
-  }
 
-  final stored = await repository.getCurrentUserCurrency();
+  final String? stored;
+  try {
+    stored = await repository.getUserCurrency(userId);
+  } on Object {
+    final retry = Timer(currencyRetryDelay, ref.invalidateSelf);
+    ref.onDispose(retry.cancel);
+    rethrow;
+  }
   if (stored != null && isSupportedCurrency(stored)) {
     return stored;
   }
 
   final computed = defaultCurrencyForCountry(countryCode);
   try {
-    await repository.setCurrentUserCurrency(computed);
+    await repository.setUserCurrency(userId, computed);
   } on Object {
-    // Not saved: it will be computed again next time.
+    // Not saved: it will be computed again next session.
   }
   return computed;
+});
+
+/// Currency of the signed-in user: loading while signed out (the screens
+/// using it are going away) or while it is read.
+final currentUserCurrencyProvider =
+    Provider.autoDispose<AsyncValue<String>>((ref) {
+  final userId = ref.watch(currentUserIdProvider);
+  if (userId == null) {
+    return const AsyncLoading<String>();
+  }
+  return ref.watch(userCurrencyProvider(userId));
 });
 
 /// Currency the screens show prices in: the user's, or the device default
@@ -48,13 +70,38 @@ final viewerCurrencyProvider = Provider.autoDispose<String>((ref) {
   return ref.watch(currentUserCurrencyProvider).valueOrNull ?? fallback;
 });
 
-/// One read per session. An error gives empty rates, never an exception.
+/// Sends a failed read of the exchange rates to Sentry as a warning.
+/// Replaced in tests.
+@visibleForTesting
+Future<void> Function(Object error, StackTrace stackTrace)
+    captureExchangeRatesFailure =
+    (error, stackTrace) => Sentry.captureException(
+          error,
+          stackTrace: stackTrace,
+          withScope: (scope) {
+            scope.level = SentryLevel.warning;
+            return scope.setTag('exchange_rates', 'failed');
+          },
+        ).then<void>((_) {});
+
+/// One read per session. An error gives empty rates, never an exception, and
+/// the read is tried again after [currencyRetryDelay].
 final exchangeRatesProvider = FutureProvider<ExchangeRates>((ref) async {
   try {
     return ExchangeRates(
       await ref.watch(currencyRepositoryProvider).getExchangeRates(),
     );
-  } on Object {
+  } on Object catch (error, stackTrace) {
+    try {
+      unawaited(
+        captureExchangeRatesFailure(error, stackTrace)
+            .catchError((Object _) {}),
+      );
+    } on Object {
+      // Reporting must never break the fallback.
+    }
+    final retry = Timer(currencyRetryDelay, ref.invalidateSelf);
+    ref.onDispose(retry.cancel);
     return ExchangeRates.empty;
   }
 });

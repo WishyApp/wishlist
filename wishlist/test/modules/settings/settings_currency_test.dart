@@ -21,13 +21,19 @@ class _FakeCurrencyRepository implements CurrencyRepository {
   String stored = 'EUR';
   final bool failOnSet;
   final List<String> setCalls = [];
+  final List<String> setUserIds = [];
+  int getCalls = 0;
 
   @override
-  Future<String?> getCurrentUserCurrency() async => stored;
+  Future<String?> getUserCurrency(String userId) async {
+    getCalls++;
+    return stored;
+  }
 
   @override
-  Future<void> setCurrentUserCurrency(String code) async {
+  Future<void> setUserCurrency(String userId, String code) async {
     setCalls.add(code);
+    setUserIds.add(userId);
     if (failOnSet) {
       throw Exception('write failed');
     }
@@ -81,6 +87,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repo.setCalls, ['CAD']);
+    expect(repo.setUserIds, ['user-1']);
+    // Read again once after the change, not on every rebuild.
+    expect(repo.getCalls, 2);
     expect(find.text('Dollar canadien (CAD)'), findsOneWidget);
   });
 

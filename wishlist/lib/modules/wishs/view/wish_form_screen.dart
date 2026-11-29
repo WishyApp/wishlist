@@ -7,6 +7,7 @@ import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/wishs/view/widgets/wish_form_app_bar.dart';
 import 'package:wishlist/modules/wishs/view/widgets/wish_form_fields.dart';
 import 'package:wishlist/shared/infra/currency_providers.dart';
+import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/link_preview_client.dart';
 import 'package:wishlist/shared/infra/link_preview_provider.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_streams_providers.dart';
@@ -292,13 +293,17 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     if (explicit != null) {
       return explicit;
     }
+    final userId = ref.read(currentUserIdProvider);
     try {
-      return await ref
-          .read(currentUserCurrencyProvider.future)
-          .timeout(const Duration(seconds: 2));
+      if (userId != null) {
+        return await ref
+            .read(userCurrencyProvider(userId).future)
+            .timeout(const Duration(seconds: 2));
+      }
     } on Object {
-      return _effectiveCurrency(watch: false);
+      // Falls back to the currency shown in the form.
     }
+    return _effectiveCurrency(watch: false);
   }
 
   Future<void> _createWish(

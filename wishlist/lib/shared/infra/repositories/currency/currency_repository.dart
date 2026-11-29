@@ -1,8 +1,10 @@
 abstract class CurrencyRepository {
-  /// Currency saved on the current user's profile, null if none yet.
-  Future<String?> getCurrentUserCurrency();
+  /// Currency saved on the profile of [userId], null if none yet.
+  Future<String?> getUserCurrency(String userId);
 
-  Future<void> setCurrentUserCurrency(String code);
+  /// Saves [code] on the profile of [userId]: the id that was read, not
+  /// whoever is signed in when the write lands.
+  Future<void> setUserCurrency(String userId, String code);
 
   /// Units of each currency per 1 USD.
   Future<Map<String, double>> getExchangeRates();

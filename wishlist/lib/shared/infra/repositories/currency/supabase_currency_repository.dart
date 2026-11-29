@@ -1,5 +1,4 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:wishlist/shared/infra/non_null_extensions/go_true_client_non_null_getter_user_extension.dart';
 import 'package:wishlist/shared/infra/repositories/currency/currency_repository.dart';
 import 'package:wishlist/shared/infra/utils/execute_safely.dart';
 
@@ -8,13 +7,13 @@ class SupabaseCurrencyRepository implements CurrencyRepository {
   final SupabaseClient _client;
 
   @override
-  Future<String?> getCurrentUserCurrency() {
+  Future<String?> getUserCurrency(String userId) {
     return executeSafely(
       () async {
         final row = await _client
             .from('profiles')
             .select('currency')
-            .eq('id', _client.auth.currentUserNonNull.id)
+            .eq('id', userId)
             .maybeSingle();
         return row?['currency'] as String?;
       },
@@ -23,10 +22,9 @@ class SupabaseCurrencyRepository implements CurrencyRepository {
   }
 
   @override
-  Future<void> setCurrentUserCurrency(String code) {
+  Future<void> setUserCurrency(String userId, String code) {
     return executeSafely(
       () async {
-        final userId = _client.auth.currentUserNonNull.id;
         await _client
             .from('profiles')
             .update({'currency': code}).eq('id', userId);

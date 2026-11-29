@@ -113,7 +113,7 @@ void main() {
       const WishFormScreen(wishlistId: 1),
       overrides: [
         ...currencyOverrides(),
-        currentUserCurrencyProvider.overrideWith((ref) async {
+        userCurrencyProvider.overrideWith((ref, userId) async {
           await Future<void>.delayed(const Duration(milliseconds: 500));
           return 'GBP';
         }),
@@ -140,7 +140,7 @@ void main() {
       const WishFormScreen(wishlistId: 1),
       overrides: [
         ...currencyOverrides(),
-        currentUserCurrencyProvider.overrideWith((ref) async {
+        userCurrencyProvider.overrideWith((ref, userId) async {
           await Future<void>.delayed(const Duration(milliseconds: 500));
           return 'GBP';
         }),
@@ -169,8 +169,8 @@ void main() {
       const WishFormScreen(wishlistId: 1),
       overrides: [
         ...currencyOverrides(currency: 'USD'),
-        currentUserCurrencyProvider.overrideWith(
-          (ref) => Completer<String>().future,
+        userCurrencyProvider.overrideWith(
+          (ref, userId) => Completer<String>().future,
         ),
         supabaseClientOverride(),
         userServiceOverride(),

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wishlist/shared/currency/exchange_rates.dart';
@@ -8,50 +9,67 @@ import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/repositories/currency/currency_repository.dart';
 import 'package:wishlist/shared/infra/repositories/currency/currency_repository_provider.dart';
 
+/// Signed in as 'user-1'; [set] switches user like an auth event would.
 class _UserIdNotifier extends CurrentUserIdNotifier {
   @override
   String? build() => 'user-1';
+
+  // ignore: use_setters_to_change_properties
+  void set(String? id) => state = id;
 }
 
 class _FakeCurrencyRepository implements CurrencyRepository {
   _FakeCurrencyRepository({
-    this.stored,
+    String? stored,
     this.failOnSet = false,
-    this.failOnRates = false,
+    this.rateFailures = 0,
     this.hang = false,
-    this.failOnGet = false,
-  });
+    this.getFailures = 0,
+  }) {
+    if (stored != null) {
+      storedByUser['user-1'] = stored;
+    }
+  }
 
-  String? stored;
+  final Map<String, String> storedByUser = {};
   final bool failOnSet;
-  final bool failOnRates;
+  int rateFailures;
   final bool hang;
-  final bool failOnGet;
-  final List<String> setCalls = [];
+  int getFailures;
+
+  /// Users whose read never completes.
+  final Set<String> hangingUsers = {};
+  final List<String> getCalls = [];
+  final List<(String, String)> setCalls = [];
+  int rateCalls = 0;
 
   @override
-  Future<String?> getCurrentUserCurrency() {
-    if (failOnGet) {
+  Future<String?> getUserCurrency(String userId) {
+    getCalls.add(userId);
+    if (getFailures > 0) {
+      getFailures--;
       throw Exception('read failed');
     }
-    if (hang) {
+    if (hang || hangingUsers.contains(userId)) {
       return Completer<String?>().future;
     }
-    return Future.value(stored);
+    return Future.value(storedByUser[userId]);
   }
 
   @override
-  Future<void> setCurrentUserCurrency(String code) async {
-    setCalls.add(code);
+  Future<void> setUserCurrency(String userId, String code) async {
+    setCalls.add((userId, code));
     if (failOnSet) {
       throw Exception('write failed');
     }
-    stored = code;
+    storedByUser[userId] = code;
   }
 
   @override
   Future<Map<String, double>> getExchangeRates() async {
-    if (failOnRates) {
+    rateCalls++;
+    if (rateFailures > 0) {
+      rateFailures--;
       throw Exception('rates failed');
     }
     return {'USD': 1, 'EUR': 0.5};
@@ -70,29 +88,62 @@ ProviderContainer _container(_FakeCurrencyRepository repo, String? country) {
   return container;
 }
 
+Future<String> _currentUserCurrency(ProviderContainer container) =>
+    container.read(userCurrencyProvider('user-1').future);
+
 void main() {
+  final capturedRateErrors = <Object>[];
+
+  setUp(() {
+    capturedRateErrors.clear();
+    captureExchangeRatesFailure = (error, stackTrace) async {
+      capturedRateErrors.add(error);
+    };
+  });
+
   test('null profile currency is computed from the country and saved',
       () async {
     final repo = _FakeCurrencyRepository();
     final container = _container(repo, 'CA');
 
-    expect(await container.read(currentUserCurrencyProvider.future), 'CAD');
-    expect(repo.setCalls, ['CAD']);
+    expect(await _currentUserCurrency(container), 'CAD');
+    expect(repo.setCalls, [('user-1', 'CAD')]);
   });
 
   test('stored currency is kept without a write', () async {
     final repo = _FakeCurrencyRepository(stored: 'JPY');
     final container = _container(repo, 'CA');
 
-    expect(await container.read(currentUserCurrencyProvider.future), 'JPY');
+    expect(await _currentUserCurrency(container), 'JPY');
     expect(repo.setCalls, isEmpty);
+  });
+
+  test('a stored but unsupported currency is replaced and saved', () async {
+    final repo = _FakeCurrencyRepository(stored: 'XYZ');
+    final container = _container(repo, 'CA');
+
+    expect(await _currentUserCurrency(container), 'CAD');
+    expect(repo.setCalls, [('user-1', 'CAD')]);
   });
 
   test('a failing write still returns the computed currency', () async {
     final repo = _FakeCurrencyRepository(failOnSet: true);
     final container = _container(repo, 'CA');
 
-    expect(await container.read(currentUserCurrencyProvider.future), 'CAD');
+    expect(await _currentUserCurrency(container), 'CAD');
+  });
+
+  test('current user currency follows the signed-in user', () async {
+    final repo = _FakeCurrencyRepository(stored: 'JPY');
+    final container = _container(repo, 'CA');
+    container.listen(currentUserCurrencyProvider, (previous, next) {});
+
+    await _currentUserCurrency(container);
+    expect(container.read(currentUserCurrencyProvider).valueOrNull, 'JPY');
+
+    (container.read(currentUserIdProvider.notifier) as _UserIdNotifier)
+        .set(null);
+    expect(container.read(currentUserCurrencyProvider).isLoading, isTrue);
   });
 
   test('viewer currency falls back to the device country while loading', () {
@@ -103,20 +154,77 @@ void main() {
   });
 
   test('viewer currency falls back to the device country on error', () async {
-    final repo = _FakeCurrencyRepository(failOnGet: true);
+    final repo = _FakeCurrencyRepository(getFailures: 1);
     final container = _container(repo, 'US');
-    container.listen(currentUserCurrencyProvider, (previous, next) {});
+    container.listen(viewerCurrencyProvider, (previous, next) {});
 
-    await expectLater(
-      container.read(currentUserCurrencyProvider.future),
-      throwsException,
-    );
+    await expectLater(_currentUserCurrency(container), throwsException);
     expect(container.read(viewerCurrencyProvider), 'USD');
   });
 
-  test('exchange rates error gives empty rates', () async {
+  test('a failed currency read is tried again later', () {
+    fakeAsync((async) {
+      final repo = _FakeCurrencyRepository(stored: 'JPY', getFailures: 1);
+      final container = _container(repo, 'US');
+      container.listen(viewerCurrencyProvider, (previous, next) {});
+      async.flushMicrotasks();
+      expect(container.read(viewerCurrencyProvider), 'USD');
+
+      async
+        ..elapse(currencyRetryDelay)
+        ..flushMicrotasks();
+
+      expect(container.read(viewerCurrencyProvider), 'JPY');
+      expect(repo.getCalls, ['user-1', 'user-1']);
+    });
+  });
+
+  test("a second user never sees the first user's currency", () async {
+    final repo = _FakeCurrencyRepository(stored: 'JPY')
+      ..hangingUsers.add('user-2');
+    final container = _container(repo, 'US');
+    final seen = <String>[];
+    container.listen(
+      viewerCurrencyProvider,
+      (previous, next) => seen.add(next),
+      fireImmediately: true,
+    );
+    await _currentUserCurrency(container);
+    expect(container.read(viewerCurrencyProvider), 'JPY');
+
+    final userId = container.read(currentUserIdProvider.notifier);
+    (userId as _UserIdNotifier).set(null);
+    await Future<void>.delayed(Duration.zero);
+    userId.set('user-2');
+    await Future<void>.delayed(Duration.zero);
+    seen.clear();
+
+    // user-2's read never completes: the device default, not JPY.
+    expect(container.read(viewerCurrencyProvider), 'USD');
+    expect(container.read(currentUserCurrencyProvider).valueOrNull, isNull);
+    expect(seen, isNot(contains('JPY')));
+    expect(repo.getCalls, ['user-1', 'user-2']);
+  });
+
+  test('the currency is not read again when a screen is re-created', () async {
+    final repo = _FakeCurrencyRepository(stored: 'JPY');
+    final container = _container(repo, 'US');
+
+    final first = container.listen(viewerCurrencyProvider, (_, __) {});
+    await _currentUserCurrency(container);
+    expect(first.read(), 'JPY');
+    first.close();
+    // Lets the autoDispose providers go away, like a screen that is closed.
+    await Future<void>.delayed(Duration.zero);
+
+    final second = container.listen(viewerCurrencyProvider, (_, __) {});
+    expect(second.read(), 'JPY');
+    expect(repo.getCalls, ['user-1']);
+  });
+
+  test('exchange rates error gives empty rates and is reported', () async {
     final container = _container(
-      _FakeCurrencyRepository(failOnRates: true),
+      _FakeCurrencyRepository(rateFailures: 1),
       'US',
     );
 
@@ -124,6 +232,41 @@ void main() {
       await container.read(exchangeRatesProvider.future),
       same(ExchangeRates.empty),
     );
+    expect(capturedRateErrors, hasLength(1));
+  });
+
+  test('a failing Sentry report still gives empty rates', () async {
+    captureExchangeRatesFailure = (error, stackTrace) => throw StateError('x');
+    final container = _container(
+      _FakeCurrencyRepository(rateFailures: 1),
+      'US',
+    );
+
+    expect(
+      await container.read(exchangeRatesProvider.future),
+      same(ExchangeRates.empty),
+    );
+  });
+
+  test('exchange rates are read again after a failure', () {
+    fakeAsync((async) {
+      final repo = _FakeCurrencyRepository(rateFailures: 1);
+      final container = _container(repo, 'US');
+      container.listen(exchangeRatesProvider, (previous, next) {});
+      async.flushMicrotasks();
+      expect(
+        container.read(exchangeRatesProvider).valueOrNull,
+        same(ExchangeRates.empty),
+      );
+
+      async
+        ..elapse(currencyRetryDelay)
+        ..flushMicrotasks();
+
+      final rates = container.read(exchangeRatesProvider).valueOrNull;
+      expect(rates?.convert(10, from: 'USD', to: 'EUR'), 5);
+      expect(repo.rateCalls, 2);
+    });
   });
 
   test('exchange rates are loaded', () async {

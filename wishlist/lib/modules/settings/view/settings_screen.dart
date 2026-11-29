@@ -11,6 +11,7 @@ import 'package:wishlist/shared/infra/crash_reports_consent.dart';
 import 'package:wishlist/shared/infra/currency_providers.dart';
 import 'package:wishlist/shared/infra/current_user_email_provider.dart';
 import 'package:wishlist/shared/infra/current_user_has_password_provider.dart';
+import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/repositories/currency/currency_repository_provider.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
@@ -93,14 +94,22 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   Future<void> _onCurrencyTap(BuildContext context, WidgetRef ref) async {
+    // Everything ref gives is read before the first await: the screen may be
+    // gone when the sheet closes. The write goes to the user who opened it.
     final current = ref.read(viewerCurrencyProvider);
+    final userId = ref.read(currentUserIdProvider);
+    final repository = ref.read(currencyRepositoryProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
+    if (userId == null) {
+      return;
+    }
     final picked = await showCurrencyPickerSheet(context, selected: current);
     if (picked == null || picked == current) {
       return;
     }
     try {
-      await ref.read(currencyRepositoryProvider).setCurrentUserCurrency(picked);
-      ref.invalidate(currentUserCurrencyProvider);
+      await repository.setUserCurrency(userId, picked);
+      container.invalidate(userCurrencyProvider(userId));
     } on Object catch (e, st) {
       if (context.mounted) {
         showGenericError(context, error: e, stackTrace: st);
