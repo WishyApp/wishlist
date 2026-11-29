@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
@@ -64,7 +65,13 @@ class WishlistCard extends ConsumerWidget {
                       Icons.visibility_off,
                   ].indexed) ...[
                     if (index > 0) const Gap(8),
-                    _WishlistBadge(icon: icon, color: color),
+                    _WishlistBadge(
+                      icon: icon,
+                      color: color,
+                      semanticLabel: icon == Icons.people_alt
+                          ? context.l10n.collaborativeWishlistLabel
+                          : null,
+                    ),
                   ],
                 ],
               ),
@@ -97,10 +104,12 @@ class _WishlistBadge extends StatelessWidget {
   const _WishlistBadge({
     required this.icon,
     required this.color,
+    this.semanticLabel,
   });
 
   final IconData icon;
   final Color color;
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -121,6 +130,7 @@ class _WishlistBadge extends StatelessWidget {
         icon,
         size: 16,
         color: AppColors.makara,
+        semanticLabel: semanticLabel,
       ),
     );
   }

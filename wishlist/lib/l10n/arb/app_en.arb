@@ -170,6 +170,7 @@
   "deleteCollaborativeWishlistWarning": "It will be deleted for the other members too.",
   "collaborativeWishlistOwnerSettings": "Visibility and bookings are set by the owner of the wishlist.",
   "receivedOnCollaborativeWishlist": "Received on a shared wishlist",
+  "collaborativeWishlistLabel": "Shared wishlist",
   "wishlistDeleted": "This wishlist has been deleted",
   "wishlistNoLongerAvailable": "This wishlist is no longer available",
   "wishUnavailable": "This wish is no longer available",

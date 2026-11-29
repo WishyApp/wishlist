@@ -85,6 +85,25 @@ void main() {
     expect(find.text('Annuler ma réservation'), findsWidgets);
   });
 
+  testWidgets('an invitee of the wishlist is not offered to give the wish',
+      (tester) async {
+    final session = FakeAuthSession(userId: 'user-a');
+    addTearDown(session.close);
+
+    await tester.pumpApp(
+      ConsultWishInfoContainer(
+        wish: fakeWish1,
+        descriptionText: '',
+        ownerReceivedQuantity: 0,
+        canBook: false,
+      ),
+      overrides: [supabaseClientProvider.overrideWithValue(session.client)],
+    );
+    await tester.pump();
+
+    expect(find.text("Je veux l'offrir"), findsNothing);
+  });
+
   group('favourite heart', () {
     Future<void> pumpInfo(
       WidgetTester tester, {
