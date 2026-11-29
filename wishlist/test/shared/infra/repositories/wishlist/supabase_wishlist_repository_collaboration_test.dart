@@ -1,0 +1,184 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist/supabase_wishlist_repository.dart';
+
+import '../../../../fixtures/fake_data.dart';
+
+/// JSON of a wishlist row as PostgREST returns it.
+Map<String, dynamic> _wishlistRow({
+  required int id,
+  required int order,
+  required String createdAt,
+  String owner = 'romain',
+  List<Map<String, dynamic>> collaborators = const [],
+}) =>
+    {
+      'id': id,
+      'created_at': createdAt,
+      'name': 'List $id',
+      'id_owner': owner,
+      'color': '#FFFFFF',
+      'order': order,
+      'updated_by': owner,
+      'updated_at': createdAt,
+      'collaborators': collaborators,
+    };
+
+void main() {
+  /// A client whose fake PostgREST answers with [respond], recording the
+  /// requests.
+  ({SupabaseClient client, List<http.Request> requests}) fakeClient(
+    Object? Function(http.Request request) respond,
+  ) {
+    final requests = <http.Request>[];
+    final client = SupabaseClient(
+      'https://example.supabase.co',
+      'anon-key',
+      httpClient: MockClient((req) async {
+        requests.add(req);
+        final body = respond(req);
+        return body == null
+            ? http.Response('', 204, request: req)
+            : http.Response(
+                jsonEncode(body),
+                200,
+                headers: {'content-type': 'application/json'},
+                request: req,
+              );
+      }),
+    );
+    addTearDown(client.dispose);
+    return (client: client, requests: requests);
+  }
+
+  group('getWishlistsByUser', () {
+    test(
+        'merges the owned and the collaborative wishlists in the order of the '
+        'user', () async {
+      final fake = fakeClient(
+        (req) => switch (req.url.pathSegments.last) {
+          'wishlists' => [
+              _wishlistRow(id: 1, order: 0, createdAt: '2026-01-01T00:00:00Z'),
+              _wishlistRow(id: 2, order: 2, createdAt: '2026-01-02T00:00:00Z'),
+            ],
+          'wishlist_collaborators' => [
+              {
+                // The owner's order (0) is not the collaborator's (1)
+                'order': 1,
+                'wishlist': _wishlistRow(
+                  id: 9,
+                  order: 0,
+                  owner: 'julie',
+                  createdAt: '2026-01-03T00:00:00Z',
+                ),
+              },
+            ],
+          _ => throw StateError('unexpected ${req.url}'),
+        },
+      );
+
+      final wishlists = await SupabaseWishlistRepository(fake.client)
+          .getWishlistsByUser('romain');
+
+      expect(wishlists.map((w) => w.id), [1, 9, 2]);
+      expect(wishlists[1].viewerOrder, 1);
+      expect(wishlists[1].order, 0);
+
+      final collaborative = fake.requests.firstWhere(
+        (r) => r.url.pathSegments.last == 'wishlist_collaborators',
+      );
+      expect(collaborative.url.queryParameters, {
+        'select': 'order,wishlist:wishlists!inner(*,collaborators:'
+            'wishlist_collaborators(*,profile:profiles!'
+            'wishlist_collaborators_user_id_fkey(id,pseudo,avatar_url)))',
+        'user_id': 'eq.romain',
+        'status': 'eq.accepted',
+        'wishlist.deleted_at': 'is.null',
+      });
+    });
+
+    test('keeps the oldest first for the same place', () async {
+      final fake = fakeClient(
+        (req) => switch (req.url.pathSegments.last) {
+          'wishlists' => [
+              _wishlistRow(id: 2, order: 0, createdAt: '2026-01-02T00:00:00Z'),
+            ],
+          _ => [
+              {
+                'order': 0,
+                'wishlist': _wishlistRow(
+                  id: 1,
+                  order: 5,
+                  createdAt: '2026-01-01T00:00:00Z',
+                ),
+              },
+            ],
+        },
+      );
+
+      final wishlists = await SupabaseWishlistRepository(fake.client)
+          .getWishlistsByUser('romain');
+
+      expect(wishlists.map((w) => w.id), [1, 2]);
+    });
+  });
+
+  test('getPublicWishlistsByUser keeps the public collaborative ones',
+      () async {
+    final fake = fakeClient((req) => const <Object>[]);
+
+    await SupabaseWishlistRepository(fake.client)
+        .getPublicWishlistsByUser('julie');
+
+    final collaborative = fake.requests.firstWhere(
+      (r) => r.url.pathSegments.last == 'wishlist_collaborators',
+    );
+    expect(
+      collaborative.url.queryParameters['wishlist.visibility'],
+      'eq.public',
+    );
+    expect(collaborative.url.queryParameters['user_id'], 'eq.julie');
+  });
+
+  test('updateWishlistDetails only sends what a collaborator may change',
+      () async {
+    final fake = fakeClient(
+      (req) => _wishlistRow(id: 1, order: 0, createdAt: '2026-01-01T00:00:00Z'),
+    );
+
+    await SupabaseWishlistRepository(fake.client).updateWishlistDetails(
+      fakeWishlist1.copyWith(name: 'Crémaillère', iconUrl: 'gift'),
+    );
+
+    final update = fake.requests.single;
+    expect(update.method, 'PATCH');
+    expect(update.url.queryParameters['id'], 'eq.1');
+    expect(
+      (jsonDecode(update.body) as Map<String, dynamic>).keys,
+      unorderedEquals(
+        ['name', 'color', 'icon_url', 'updated_by', 'updated_at'],
+      ),
+    );
+    expect(
+      (jsonDecode(update.body) as Map<String, dynamic>)['name'],
+      'Crémaillère',
+    );
+  });
+
+  test('reorderWishlists saves the order in one call', () async {
+    final fake = fakeClient((req) => null);
+
+    await SupabaseWishlistRepository(fake.client).reorderWishlists([9, 1, 2]);
+
+    final call = fake.requests.single;
+    expect(call.method, 'POST');
+    expect(call.url.pathSegments.last, 'reorder_my_wishlists');
+    expect(jsonDecode(call.body), {
+      'p_wishlist_ids': [9, 1, 2],
+    });
+  });
+}

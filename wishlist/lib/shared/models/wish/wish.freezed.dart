@@ -44,6 +44,11 @@ mixin _$Wish {
   String get updatedBy => throw _privateConstructorUsedError;
   @JsonKey(name: 'updated_at')
   DateTime get updatedAt => throw _privateConstructorUsedError;
+
+  /// Who added the wish (set by the server, never sent). Null once that
+  /// account is deleted, or from a database that does not have the column.
+  @JsonKey(name: 'created_by', includeToJson: false)
+  String? get createdBy => throw _privateConstructorUsedError;
   @JsonKey(name: 'taken_by_user', includeToJson: false)
   IList<WishTakenByUser> get takenByUser => throw _privateConstructorUsedError;
 
@@ -67,6 +72,7 @@ class _$WishImpl extends _Wish {
       @JsonKey(name: 'wishlist_id') required this.wishlistId,
       @JsonKey(name: 'updated_by') required this.updatedBy,
       @JsonKey(name: 'updated_at') required this.updatedAt,
+      @JsonKey(name: 'created_by', includeToJson: false) this.createdBy,
       @JsonKey(name: 'taken_by_user', includeToJson: false)
       this.takenByUser = const IListConst([])})
       : super._();
@@ -110,13 +116,19 @@ class _$WishImpl extends _Wish {
   @override
   @JsonKey(name: 'updated_at')
   final DateTime updatedAt;
+
+  /// Who added the wish (set by the server, never sent). Null once that
+  /// account is deleted, or from a database that does not have the column.
+  @override
+  @JsonKey(name: 'created_by', includeToJson: false)
+  final String? createdBy;
   @override
   @JsonKey(name: 'taken_by_user', includeToJson: false)
   final IList<WishTakenByUser> takenByUser;
 
   @override
   String toString() {
-    return 'Wish(id: $id, createdAt: $createdAt, name: $name, description: $description, price: $price, linkUrl: $linkUrl, iconUrl: $iconUrl, isFavourite: $isFavourite, quantity: $quantity, wishlistId: $wishlistId, updatedBy: $updatedBy, updatedAt: $updatedAt, takenByUser: $takenByUser)';
+    return 'Wish(id: $id, createdAt: $createdAt, name: $name, description: $description, price: $price, linkUrl: $linkUrl, iconUrl: $iconUrl, isFavourite: $isFavourite, quantity: $quantity, wishlistId: $wishlistId, updatedBy: $updatedBy, updatedAt: $updatedAt, createdBy: $createdBy, takenByUser: $takenByUser)';
   }
 
   @override
@@ -143,6 +155,8 @@ class _$WishImpl extends _Wish {
                 other.updatedBy == updatedBy) &&
             (identical(other.updatedAt, updatedAt) ||
                 other.updatedAt == updatedAt) &&
+            (identical(other.createdBy, createdBy) ||
+                other.createdBy == createdBy) &&
             const DeepCollectionEquality()
                 .equals(other.takenByUser, takenByUser));
   }
@@ -163,6 +177,7 @@ class _$WishImpl extends _Wish {
       wishlistId,
       updatedBy,
       updatedAt,
+      createdBy,
       const DeepCollectionEquality().hash(takenByUser));
 
   @override
@@ -187,6 +202,8 @@ abstract class _Wish extends Wish {
       @JsonKey(name: 'wishlist_id') required final int wishlistId,
       @JsonKey(name: 'updated_by') required final String updatedBy,
       @JsonKey(name: 'updated_at') required final DateTime updatedAt,
+      @JsonKey(name: 'created_by', includeToJson: false)
+      final String? createdBy,
       @JsonKey(name: 'taken_by_user', includeToJson: false)
       final IList<WishTakenByUser> takenByUser}) = _$WishImpl;
   const _Wish._() : super._();
@@ -229,6 +246,12 @@ abstract class _Wish extends Wish {
   @override
   @JsonKey(name: 'updated_at')
   DateTime get updatedAt;
+
+  /// Who added the wish (set by the server, never sent). Null once that
+  /// account is deleted, or from a database that does not have the column.
+  @override
+  @JsonKey(name: 'created_by', includeToJson: false)
+  String? get createdBy;
   @override
   @JsonKey(name: 'taken_by_user', includeToJson: false)
   IList<WishTakenByUser> get takenByUser;

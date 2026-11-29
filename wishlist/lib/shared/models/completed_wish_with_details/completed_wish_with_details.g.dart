@@ -17,6 +17,9 @@ _$CompletedWishWithDetailsImpl _$$CompletedWishWithDetailsImplFromJson(
       ownerAvatarUrl: json['owner_avatar_url'] as String?,
       completedAt: DateTime.parse(json['completed_at'] as String),
       quantity: (json['quantity'] as num).toInt(),
+      completedBy: json['completed_by'] as String?,
+      isFromCollaborativeWishlist:
+          json['from_collaborative_wishlist'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$$CompletedWishWithDetailsImplToJson(
@@ -30,4 +33,6 @@ Map<String, dynamic> _$$CompletedWishWithDetailsImplToJson(
       'owner_avatar_url': instance.ownerAvatarUrl,
       'completed_at': instance.completedAt.toIso8601String(),
       'quantity': instance.quantity,
+      'completed_by': instance.completedBy,
+      'from_collaborative_wishlist': instance.isFromCollaborativeWishlist,
     };

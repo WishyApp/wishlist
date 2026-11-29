@@ -24,6 +24,10 @@ class Wish with _$Wish implements Updatable {
     @JsonKey(name: 'wishlist_id') required int wishlistId,
     @JsonKey(name: 'updated_by') required String updatedBy,
     @JsonKey(name: 'updated_at') required DateTime updatedAt,
+
+    /// Who added the wish (set by the server, never sent). Null once that
+    /// account is deleted, or from a database that does not have the column.
+    @JsonKey(name: 'created_by', includeToJson: false) String? createdBy,
     @JsonKey(name: 'taken_by_user', includeToJson: false)
     @Default(IListConst([]))
     IList<WishTakenByUser> takenByUser,
@@ -104,6 +108,7 @@ class Wish with _$Wish implements Updatable {
       wishlistId: wishlistId ?? this.wishlistId,
       updatedBy: updatedBy ?? this.updatedBy,
       updatedAt: updatedAt ?? this.updatedAt,
+      createdBy: createdBy,
       takenByUser: takenByUser ?? this.takenByUser,
     );
   }

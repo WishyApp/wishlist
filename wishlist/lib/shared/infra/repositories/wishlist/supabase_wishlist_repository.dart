@@ -9,6 +9,46 @@ class SupabaseWishlistRepository implements WishlistRepository {
   SupabaseWishlistRepository(this._client);
   final SupabaseClient _client;
   static const _wishlistsTableName = 'wishlists';
+  static const _collaboratorsTableName = 'wishlist_collaborators';
+  static const _columns = Wishlist.selectColumns;
+
+  /// The wishlists [userId] is an accepted collaborator of, with their place
+  /// in the user's list. [publicOnly] keeps the public ones.
+  Future<List<Wishlist>> _getCollaborativeWishlistsOf(
+    String userId, {
+    bool publicOnly = false,
+  }) async {
+    var query = _client
+        .from(_collaboratorsTableName)
+        .select('order, wishlist:$_wishlistsTableName!inner($_columns)')
+        .eq('user_id', userId)
+        .eq('status', 'accepted')
+        .isFilter('wishlist.deleted_at', null);
+    if (publicOnly) {
+      query = query.eq('wishlist.visibility', 'public');
+    }
+    final rows = await query;
+    return [
+      for (final row in rows)
+        Wishlist.fromJson({
+          ...row['wishlist'] as Map<String, dynamic>,
+          'viewer_order': row['order'],
+        }),
+    ];
+  }
+
+  /// Owned and collaborative wishlists in one list, in the user's order (the
+  /// oldest first for the same place).
+  static IList<Wishlist> _merge(
+    Iterable<Wishlist> owned,
+    Iterable<Wishlist> collaborative,
+  ) {
+    final all = [...owned, ...collaborative]..sort((a, b) {
+        final byOrder = a.displayOrder.compareTo(b.displayOrder);
+        return byOrder != 0 ? byOrder : a.createdAt.compareTo(b.createdAt);
+      });
+    return all.toIList();
+  }
 
   @override
   Future<Wishlist> createWishlist(
@@ -19,7 +59,7 @@ class SupabaseWishlistRepository implements WishlistRepository {
         final wishlistJson = await _client
             .from(_wishlistsTableName)
             .insert(wishlistCreateRequest.toJson())
-            .select()
+            .select(_columns)
             .single();
 
         return Wishlist.fromJson(wishlistJson);
@@ -32,14 +72,16 @@ class SupabaseWishlistRepository implements WishlistRepository {
   Future<IList<Wishlist>> getWishlistsByUser(String userId) async {
     return executeSafely(
       () async {
-        final response = await _client
-            .from(_wishlistsTableName)
-            .select()
-            .eq('id_owner', userId)
-            .isFilter('deleted_at', null)
-            .order('order', ascending: true);
+        final (owned, collaborative) = await (
+          _client
+              .from(_wishlistsTableName)
+              .select(_columns)
+              .eq('id_owner', userId)
+              .isFilter('deleted_at', null),
+          _getCollaborativeWishlistsOf(userId),
+        ).wait;
 
-        return response.map(Wishlist.fromJson).toIList();
+        return _merge(owned.map(Wishlist.fromJson), collaborative);
       },
       errorMessage: 'Failed to get wishlists',
     );
@@ -49,15 +91,17 @@ class SupabaseWishlistRepository implements WishlistRepository {
   Future<IList<Wishlist>> getPublicWishlistsByUser(String userId) async {
     return executeSafely(
       () async {
-        final response = await _client
-            .from(_wishlistsTableName)
-            .select()
-            .eq('id_owner', userId)
-            .eq('visibility', 'public')
-            .isFilter('deleted_at', null)
-            .order('order', ascending: true);
+        final (owned, collaborative) = await (
+          _client
+              .from(_wishlistsTableName)
+              .select(_columns)
+              .eq('id_owner', userId)
+              .eq('visibility', 'public')
+              .isFilter('deleted_at', null),
+          _getCollaborativeWishlistsOf(userId, publicOnly: true),
+        ).wait;
 
-        return response.map(Wishlist.fromJson).toIList();
+        return _merge(owned.map(Wishlist.fromJson), collaborative);
       },
       errorMessage: 'Failed to get public wishlists',
     );
@@ -86,7 +130,7 @@ class SupabaseWishlistRepository implements WishlistRepository {
       () async {
         final response = await _client
             .from(_wishlistsTableName)
-            .select()
+            .select(_columns)
             .eq('id', wishlistId)
             .isFilter('deleted_at', null)
             .maybeSingle();
@@ -105,12 +149,52 @@ class SupabaseWishlistRepository implements WishlistRepository {
             .from(_wishlistsTableName)
             .update(wishlist.toJson())
             .eq('id', wishlist.id)
-            .select()
+            .select(_columns)
             .single();
 
         return Wishlist.fromJson(wishlistJson);
       },
       errorMessage: 'Failed to update wishlist',
+    );
+  }
+
+  @override
+  Future<Wishlist> updateWishlistDetails(Wishlist wishlist) async {
+    return executeSafely(
+      () async {
+        final json = wishlist.toJson();
+        final wishlistJson = await _client
+            .from(_wishlistsTableName)
+            .update({
+              for (final key in const [
+                'name',
+                'color',
+                'icon_url',
+                'updated_by',
+                'updated_at',
+              ])
+                key: json[key],
+            })
+            .eq('id', wishlist.id)
+            .select(_columns)
+            .single();
+
+        return Wishlist.fromJson(wishlistJson);
+      },
+      errorMessage: 'Failed to update wishlist',
+    );
+  }
+
+  @override
+  Future<void> reorderWishlists(List<int> wishlistIds) async {
+    return executeSafely(
+      () async {
+        await _client.rpc<void>(
+          'reorder_my_wishlists',
+          params: {'p_wishlist_ids': wishlistIds},
+        );
+      },
+      errorMessage: 'Failed to reorder wishlists',
     );
   }
 
