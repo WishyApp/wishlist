@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -44,13 +45,31 @@ class LinkPreviewData {
   return (price: null, currency: null);
 }
 
+/// Tag BCP 47 de la locale de l'appareil pour l'Edge Function (`en-US`, `fr`),
+/// sans script. Null si la langue est indéterminée (`und`) ou vide.
+String? previewLocaleTag(Locale locale) {
+  final language = locale.languageCode;
+  if (language.isEmpty || language == 'und') {
+    return null;
+  }
+  final country = locale.countryCode;
+  return country == null || country.isEmpty ? language : '$language-$country';
+}
+
+/// Corps de la requête `link-preview` : l'URL et, si connue, la locale.
+Map<String, String> linkPreviewRequestBody(String url, Locale locale) {
+  final tag = previewLocaleTag(locale);
+  return {'url': url, if (tag != null) 'locale': tag};
+}
+
 /// Appelle l'Edge Function Supabase "link-preview" pour récupérer
 /// titre et imageUrl. Télécharge l'image côté client et retourne un
 /// [LinkPreviewData].
 Future<LinkPreviewData> fetchPreviewDataViaEdgeFunction(
   SupabaseClient client,
-  String pageUrl,
-) async {
+  String pageUrl, {
+  Locale? deviceLocale,
+}) async {
   final url = pageUrl.trim();
   if (url.isEmpty ||
       !(url.startsWith('http://') || url.startsWith('https://'))) {
@@ -59,7 +78,10 @@ Future<LinkPreviewData> fetchPreviewDataViaEdgeFunction(
 
   final response = await client.functions.invoke(
     'link-preview',
-    body: {'url': url},
+    body: linkPreviewRequestBody(
+      url,
+      deviceLocale ?? PlatformDispatcher.instance.locale,
+    ),
   );
 
   if (response.status != 200) {

@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wishlist/shared/infra/link_preview_client.dart';
 
@@ -39,5 +41,49 @@ void main() {
         expect(r.currency, isNull);
       });
     }
+  });
+
+  group('previewLocaleTag', () {
+    test('language and country', () {
+      expect(previewLocaleTag(const Locale('en', 'US')), 'en-US');
+    });
+
+    test('language only', () {
+      expect(previewLocaleTag(const Locale('fr')), 'fr');
+      expect(previewLocaleTag(const Locale('fr', '')), 'fr');
+    });
+
+    test('script code is dropped', () {
+      expect(
+        previewLocaleTag(
+          const Locale.fromSubtags(
+            languageCode: 'zh',
+            scriptCode: 'Hans',
+            countryCode: 'CN',
+          ),
+        ),
+        'zh-CN',
+      );
+    });
+
+    test('undetermined language gives no tag', () {
+      expect(previewLocaleTag(const Locale('und')), isNull);
+    });
+  });
+
+  group('linkPreviewRequestBody', () {
+    test('includes the locale tag', () {
+      expect(
+        linkPreviewRequestBody('https://a.b', const Locale('en', 'US')),
+        {'url': 'https://a.b', 'locale': 'en-US'},
+      );
+    });
+
+    test('omits the locale key when undetermined', () {
+      expect(
+        linkPreviewRequestBody('https://a.b', const Locale('und')),
+        {'url': 'https://a.b'},
+      );
+    });
   });
 }
