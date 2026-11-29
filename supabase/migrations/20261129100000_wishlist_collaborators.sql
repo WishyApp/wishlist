@@ -20,7 +20,11 @@
 --    the primary key of a deleted row to every subscriber of the table without
 --    checking RLS, and must not tell who left which wishlist. The replica
 --    identity is FULL so that filtered channels (user_id=eq.X) still receive
---    the deletes.
+--    the deletes. Known limit, the same as on wish_taken_by_user: Realtime
+--    applies a channel's filter to the old row before cutting it down to the
+--    key, so a user who opens two channels (wishlist_id=eq.L and
+--    user_id=eq.U) and sees the same id on both learns that U left or was
+--    removed from L, though not what L holds.
 --    No client writes: everything goes through the functions of section 4,
 --    SECURITY DEFINER. A trigger keeps the owner out of the table and caps a
 --    wishlist at 10 members, owner included (pending invitations count).
@@ -305,8 +309,10 @@ BEGIN
       WHERE c.wishlist_id = p_wishlist_id
         AND c.user_id = v_user_id
     ) THEN
+      -- ON CONFLICT: the same user invited twice at the same time
       INSERT INTO public.wishlist_collaborators (wishlist_id, user_id, invited_by)
-      VALUES (p_wishlist_id, v_user_id, v_me);
+      VALUES (p_wishlist_id, v_user_id, v_me)
+      ON CONFLICT (wishlist_id, user_id) DO NOTHING;
     END IF;
   END LOOP;
 END;
@@ -438,8 +444,10 @@ CREATE POLICY "Users can read their own and public wishlists"
   );
 
 -- The current user reads the bookings of other users on the wish: the
--- wishlist is theirs or they are linked to it (pending or accepted) and it
--- allows seeing the bookings, or it is public and none of the above.
+-- wishlist is theirs or they are an accepted collaborator of it, and it
+-- allows seeing the bookings; or it is public and they are not linked to it.
+-- A pending invitee reads none: they are a co-beneficiary to be, but must not
+-- see the bookings of a list they have not joined (and may decline).
 CREATE OR REPLACE FUNCTION public.can_read_wish_bookings(p_wish_id bigint)
 RETURNS boolean
 LANGUAGE sql
@@ -454,8 +462,9 @@ AS $$
     WHERE w.id = p_wish_id
       AND CASE
         WHEN wl.id_owner = (SELECT auth.uid())
-          OR public.is_linked_to_wishlist(wl.id)
+          OR public.collaborator_role_of(wl.id) IS NOT NULL
           THEN wl.can_owner_see_taken_wish
+        WHEN public.is_linked_to_wishlist(wl.id) THEN false
         ELSE wl.visibility = 'public'
       END
   );
