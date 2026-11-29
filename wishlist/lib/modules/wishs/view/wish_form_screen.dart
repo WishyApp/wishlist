@@ -225,7 +225,25 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     return true;
   }
 
+  /// Set synchronously: the mutation only turns loading once it starts, after
+  /// awaits (currency, wishlist) a second tap could otherwise save twice.
+  bool _isSubmitting = false;
+
   Future<void> _onSubmit() async {
+    if (_isSubmitting) {
+      return;
+    }
+    setState(() => _isSubmitting = true);
+    try {
+      await _submit();
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
+  }
+
+  Future<void> _submit() async {
     // Chaque enregistrement part avec un lien nettoyé, y compris en
     // modification et pour un lien collé depuis le clavier sans quitter le
     // champ.
@@ -310,6 +328,11 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
         return;
       }
 
+      final currency = await _currencyToSave();
+      if (!mounted) {
+        return;
+      }
+
       final wish = WishCreateRequest(
         name: name,
         price: double.tryParse(price),
@@ -317,7 +340,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
         description: description,
         wishlistId: widget.wishlistId,
         updatedBy: wishlist.idOwner,
-        currency: await _currencyToSave(),
+        currency: currency,
         linkUrl: link,
         isFavourite: _isFavourite,
       );
@@ -480,7 +503,8 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
           )
         : null;
 
-    final isLoading = ref.watch(wishMutationsProvider).isLoading;
+    final isLoading =
+        ref.watch(wishMutationsProvider).isLoading || _isSubmitting;
 
     return wishlistThemeAsync.when(
       data: (wishlistTheme) {

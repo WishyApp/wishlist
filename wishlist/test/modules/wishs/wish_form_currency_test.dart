@@ -20,12 +20,16 @@ import '../../pump_app.dart';
 class _RecordingWishMutations extends WishMutations {
   Wish? updated;
   WishCreateRequest? created;
+  int createCalls = 0;
 
   @override
   Future<void> update(Wish wish) async => updated = wish;
 
   @override
-  Future<void> create(WishCreateRequest request) async => created = request;
+  Future<void> create(WishCreateRequest request) async {
+    createCalls++;
+    created = request;
+  }
 }
 
 void main() {
@@ -129,6 +133,35 @@ void main() {
     expect(mutations.created?.currency, 'GBP');
   });
 
+  testWidgets('saves once when the button is tapped twice quickly', (
+    tester,
+  ) async {
+    await tester.pumpPushedScreen(
+      const WishFormScreen(wishlistId: 1),
+      overrides: [
+        ...currencyOverrides(),
+        currentUserCurrencyProvider.overrideWith((ref) async {
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+          return 'GBP';
+        }),
+        supabaseClientOverride(),
+        userServiceOverride(),
+        watchWishlistByIdOverride(1, wishlist: fakeWishlist1),
+        wishMutationsProvider.overrideWith(() => mutations),
+      ],
+    );
+    await tester.enterText(find.byType(TextFormField).first, 'Tea');
+    final button = find.byType(PrimaryButton);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(button, warnIfMissed: false);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(mutations.createCalls, 1);
+  });
+
   testWidgets('falls back to the displayed currency when it never loads', (
     tester,
   ) async {
@@ -197,7 +230,7 @@ void main() {
     });
   });
 
-  testWidgets('routes carry the prefilled currency', (tester) async {
+  test('routes carry the prefilled currency', () {
     final route = CreateWishRoute(wishlistId: 1, name: 'a', currency: 'JPY');
     expect(Uri.parse(route.location).queryParameters['currency'], 'JPY');
     expect(route.prefill?.currency, 'JPY');
