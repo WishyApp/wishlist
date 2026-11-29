@@ -129,7 +129,7 @@ INSERT INTO public.wishlist_collaborators (wishlist_id, user_id, status, respond
 INSERT INTO public.wishs (id, name, description, wishlist_id, updated_by, quantity) VALUES
   (960301, 'Toaster', '', 950301, '00000000-0000-4000-c400-0000000000a0', 3),
   (960302, 'Lamp',    '', 950301, '00000000-0000-4000-c400-0000000000a0', 1),
-  (960303, 'Book',    '', 950302, '00000000-0000-4000-c400-0000000000a0', 1),
+  (960303, 'Book',    '', 950302, '00000000-0000-4000-c400-0000000000a0', 3),
   (960304, 'Stroller','', 950303, '00000000-0000-4000-c400-0000000000a0', 1);
 
 
@@ -242,5 +242,60 @@ SELECT pg_temp.expect_count('former member does not, nor the archived wishlist',
 SELECT pg_temp.act_as('00000000-0000-4000-c400-0000000000a0');
 SELECT pg_temp.expect_count('owner gets their active wishlists',
   $q$SELECT count(*) FROM public.get_my_wishlists_last_activity() WHERE wishlist_id IN (950301, 950302, 950303)$q$, 2);
+
+-- Rows that differ: the owner's row is the reference, changes apply as a
+-- difference to the current members only
+SELECT pg_temp.as_postgres();
+INSERT INTO public.wishlists (id, name, id_owner, color, updated_by, visibility) VALUES
+  (950304, 'Birth', '00000000-0000-4000-c400-0000000000a0', '#FFFFFF', '00000000-0000-4000-c400-0000000000a0', 'private'),
+  (950305, 'Shared target', '00000000-0000-4000-c400-0000000000a0', '#FFFFFF', '00000000-0000-4000-c400-0000000000a0', 'private');
+INSERT INTO public.wishlist_collaborators (wishlist_id, user_id, status, responded_at, invited_by) VALUES
+  (950304, '00000000-0000-4000-c400-0000000000e0', 'accepted', now(), '00000000-0000-4000-c400-0000000000a0'),
+  (950305, '00000000-0000-4000-c400-0000000000e0', 'accepted', now(), '00000000-0000-4000-c400-0000000000a0');
+INSERT INTO public.wishs (id, name, description, wishlist_id, updated_by, quantity) VALUES
+  (960305, 'Bodysuits', '', 950304, '00000000-0000-4000-c400-0000000000a0', 4),
+  (960306, 'Rattle',    '', 950304, '00000000-0000-4000-c400-0000000000a0', 1);
+
+SELECT pg_temp.act_as('00000000-0000-4000-c400-0000000000a0');
+SELECT public.complete_wish(960305, 2, '2026-11-01');
+-- P joins after that reception
+SELECT pg_temp.as_postgres();
+INSERT INTO public.wishlist_collaborators (wishlist_id, user_id, status, responded_at, invited_by) VALUES
+  (950304, '00000000-0000-4000-c400-0000000000f0', 'accepted', now(), '00000000-0000-4000-c400-0000000000a0');
+SELECT pg_temp.act_as('00000000-0000-4000-c400-0000000000f0');
+SELECT public.complete_wish(960305, 5, '2026-11-02');
+SELECT pg_temp.expect_received('capped at what the owner has not received yet', 960305,
+  'a0:4:2026-11-02:f0 e0:4:2026-11-02:f0 f0:2:2026-11-02:f0');
+SELECT pg_temp.expect_error('nothing left to receive',
+  $q$SELECT public.complete_wish(960305, 1)$q$, 'already fully received');
+SELECT public.update_completed_wish(960305, p_quantity => 1);
+SELECT pg_temp.expect_received('a change applies as a difference', 960305,
+  'a0:3:2026-11-02:f0 e0:3:2026-11-02:f0 f0:1:2026-11-02:f0');
+SELECT public.uncomplete_wish(960305);
+SELECT pg_temp.expect_received('uncompleting takes off what the user received only', 960305,
+  'a0:2:2026-11-02:f0 e0:2:2026-11-02:f0');
+
+-- A member's change does not touch a former member's row
+SELECT public.complete_wish(960306, 1, '2026-11-03');
+SELECT pg_temp.act_as('00000000-0000-4000-c400-0000000000e0');
+SELECT public.leave_wishlist(950304);
+SELECT pg_temp.act_as('00000000-0000-4000-c400-0000000000a0');
+SELECT public.update_completed_wish(960306, p_completed_at => '2026-11-04');
+SELECT public.uncomplete_wish(960306);
+SELECT pg_temp.expect_received('the former member keeps their received wish untouched', 960306,
+  'e0:1:2026-11-03:f0');
+
+-- No restore into a collaborative wishlist either
+SELECT pg_temp.as_postgres();
+UPDATE public.wishlists SET deleted_at = now() WHERE id = 950302;
+SELECT pg_temp.act_as('00000000-0000-4000-c400-0000000000a0');
+SELECT pg_temp.expect_error('restore refused into a collaborative wishlist',
+  $q$SELECT public.restore_completed_wish(960303, 950305)$q$,
+  'restored to a collaborative wishlist');
+
+-- The year recap counts what a collaborator received
+SELECT pg_temp.as_postgres();
+SELECT pg_temp.expect_count('received wishes of the year of a collaborator',
+  $q$SELECT (public.year_recap_stats('00000000-0000-4000-c400-0000000000e0', 2026) ->> 'received')::int$q$, 3);
 
 ROLLBACK;
