@@ -589,6 +589,69 @@ class AppLocalizationsEn extends AppLocalizations {
   String get receivedOnCollaborativeWishlist => 'Received on a shared wishlist';
 
   @override
+  String get wishlistMembers => 'Members';
+
+  @override
+  String get wishlistOwnerRole => 'Owner';
+
+  @override
+  String get invitationPending => 'Invitation sent';
+
+  @override
+  String get inviteFriends => 'Invite friends';
+
+  @override
+  String get inviteButton => 'Invite';
+
+  @override
+  String get noFriendToInvite =>
+      'All your friends are already members or invited.';
+
+  @override
+  String get inviteFriendsSuccess => 'Invitations sent';
+
+  @override
+  String get removeMember => 'Remove from the wishlist';
+
+  @override
+  String removeMemberConfirmation(String pseudo) {
+    return '$pseudo will no longer see this wishlist. The wishes added by $pseudo stay in it.';
+  }
+
+  @override
+  String get cancelInvitation => 'Cancel the invitation';
+
+  @override
+  String get wishlistInvitationsTitle => 'Invitations';
+
+  @override
+  String wishlistInvitationMessage(String ownerPseudo, String wishlistName) {
+    return '$ownerPseudo invites you to join the wishlist “$wishlistName”';
+  }
+
+  @override
+  String get acceptInvitation => 'Join';
+
+  @override
+  String get declineInvitation => 'Decline';
+
+  @override
+  String get invitationAccepted => 'You joined the wishlist';
+
+  @override
+  String get createSharedWishlist => 'Create a shared wishlist';
+
+  @override
+  String createSharedWishlistTitle(String pseudo) {
+    return 'Shared wishlist with $pseudo';
+  }
+
+  @override
+  String wishAddedBy(String pseudo) {
+    return 'Added by $pseudo';
+  }
+
+  @override
   String get wishlistDeleted => 'This wishlist has been deleted';
 
   @override

@@ -11,18 +11,23 @@ import 'package:wishlist/modules/wishs/view/screens/consult_wish_screen.dart';
 import 'package:wishlist/shared/infra/clock_provider.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/friend_details_realtime_provider.dart';
+import 'package:wishlist/shared/infra/friendship_status_provider.dart';
 import 'package:wishlist/shared/infra/visible_birthdays_provider.dart';
+import 'package:wishlist/shared/models/app_user.dart';
 import 'package:wishlist/shared/models/completed_wish_with_details/completed_wish_with_details.dart';
 import 'package:wishlist/shared/models/friend_details/friend_details.dart';
+import 'package:wishlist/shared/models/friendship/friendship.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/page_layout_error/page_layout_error.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/app_refresh_indicator.dart';
+import 'package:wishlist/shared/theme/widgets/buttons.dart';
 import 'package:wishlist/shared/utils/app_user_utils.dart';
 import 'package:wishlist/shared/utils/relative_date_utils.dart';
 import 'package:wishlist/shared/utils/retry_providers_extension.dart';
 import 'package:wishlist/shared/widgets/avatar/app_avatar.dart';
+import 'package:wishlist/shared/widgets/dialogs/create_dialog.dart';
 import 'package:wishlist/shared/widgets/wishlists_grid.dart';
 
 class FriendDetailsScreen extends ConsumerWidget {
@@ -106,6 +111,9 @@ class _FriendDetailsScreen extends StatelessWidget {
                       // Stats
                       _FriendStatsSection(friendDetails: friendDetails),
                       const Gap(24),
+                      _CreateSharedWishlistButton(
+                        friend: friendDetails.appUser,
+                      ),
 
                       // Mutual friends
                       _MutualFriendsTitleAndSection(
@@ -143,6 +151,32 @@ class _FriendDetailsScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Creates a wishlist shared with the friend: they are invited right away.
+/// Only for an accepted friend, the only users one can invite.
+class _CreateSharedWishlistButton extends ConsumerWidget {
+  const _CreateSharedWishlistButton({required this.friend});
+  final AppUser friend;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(friendshipStatusProvider(friend.user.id));
+    if (status.valueOrNull != FriendshipStatus.accepted) {
+      return const SizedBox.shrink();
+    }
+
+    // Its own gap below: nothing changes on the page without the button
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: SecondaryButton(
+        text: context.l10n.createSharedWishlist,
+        onPressed: () => showCreateDialog(context, ref, inviteFriend: friend),
+        style: BaseButtonStyle.medium,
+        isStretched: true,
       ),
     );
   }

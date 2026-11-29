@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:riverpod_community_mutation/riverpod_community_mutation.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_providers.dart';
 import 'package:wishlist/shared/infra/wishlist_service.dart';
 import 'package:wishlist/shared/models/wishlist/create_request/wishlist_create_request.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
@@ -13,11 +14,25 @@ class WishlistMutations extends _$WishlistMutations with Mutation<void> {
     return const AsyncUpdate.idle();
   }
 
-  Future<void> create(WishlistCreateRequest request) async {
+  /// Creates the wishlist, then invites [inviteUserIds] (accepted friends) to
+  /// it. An invitation that fails leaves the wishlist created: the error is
+  /// reported, and the owner can invite again from its settings.
+  Future<void> create(
+    WishlistCreateRequest request, {
+    List<String> inviteUserIds = const [],
+  }) async {
     await mutateAsync(
       () async {
         final service = ref.read(wishlistServiceProvider);
-        await service.createWishlist(request);
+        final wishlist = await service.createWishlist(request);
+        if (inviteUserIds.isNotEmpty) {
+          await ref
+              .read(wishlistCollaboratorRepositoryProvider)
+              .inviteCollaborators(
+                wishlistId: wishlist.id,
+                userIds: inviteUserIds,
+              );
+        }
       },
     );
   }

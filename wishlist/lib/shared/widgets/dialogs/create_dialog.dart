@@ -5,6 +5,7 @@ import 'package:wishlist/shared/infra/non_null_extensions/go_true_client_non_nul
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 import 'package:wishlist/shared/infra/wishlist_mutations_provider.dart';
 import 'package:wishlist/shared/infra/wishlist_service.dart';
+import 'package:wishlist/shared/models/app_user.dart';
 import 'package:wishlist/shared/models/wishlist/create_request/wishlist_create_request.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
@@ -47,28 +48,39 @@ class _CreateDialogContentState extends State<_CreateDialogContent> {
   }
 }
 
-Future<void> showCreateDialog(BuildContext context, WidgetRef ref) async {
+/// Creates a wishlist. With [inviteFriend], a collaborative one: the friend
+/// is invited right after the creation.
+Future<void> showCreateDialog(
+  BuildContext context,
+  WidgetRef ref, {
+  AppUser? inviteFriend,
+}) async {
   final l10n = context.l10n;
   final nameController = TextEditingController();
   final userId = ref.read(supabaseClientProvider).auth.currentUserNonNull.id;
 
   return showAppDialog(
     context,
-    title: l10n.createWishlist,
+    title: inviteFriend == null
+        ? l10n.createWishlist
+        : l10n.createSharedWishlistTitle(inviteFriend.profile.pseudo),
     content: _CreateDialogContent(nameController: nameController),
     confirmButtonLabel: l10n.createButton,
     onConfirm: () async {
       await ref.read(wishlistMutationsProvider.notifier).create(
-            WishlistCreateRequest(
-              name: nameController.text,
-              idOwner: userId,
-              color: AppColors.getHexValue(AppColors.getRandomColor()),
-              order: await ref
-                  .read(wishlistServiceProvider)
-                  .getNextWishlistOrderByUser(userId),
-              updatedBy: userId,
-            ),
-          );
+        WishlistCreateRequest(
+          name: nameController.text,
+          idOwner: userId,
+          color: AppColors.getHexValue(AppColors.getRandomColor()),
+          order: await ref
+              .read(wishlistServiceProvider)
+              .getNextWishlistOrderByUser(userId),
+          updatedBy: userId,
+        ),
+        inviteUserIds: [
+          if (inviteFriend != null) inviteFriend.user.id,
+        ],
+      );
     },
     onCancel: () {},
   );

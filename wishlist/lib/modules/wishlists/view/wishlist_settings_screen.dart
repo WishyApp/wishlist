@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_color_selector.dart';
+import 'package:wishlist/modules/wishlists/view/widgets/wishlist_members_section.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_settings_app_bar.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_settings_card.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
@@ -521,6 +522,8 @@ class _WishlistSettingsFormState extends ConsumerState<_WishlistSettingsForm> {
                                   ),
                                 ),
                               ],
+                              const Gap(24),
+                              WishlistMembersSection(wishlist: widget.wishlist),
                             ],
                           ),
                         ),

@@ -187,6 +187,55 @@
   "deleteCollaborativeWishlistWarning": "Elle sera aussi supprimée pour les autres membres.",
   "collaborativeWishlistOwnerSettings": "La visibilité et les réservations sont réglées par le propriétaire de la wishlist.",
   "receivedOnCollaborativeWishlist": "Reçu sur une wishlist commune",
+  "wishlistMembers": "Membres",
+  "wishlistOwnerRole": "Propriétaire",
+  "invitationPending": "Invitation envoyée",
+  "inviteFriends": "Inviter des amis",
+  "inviteButton": "Inviter",
+  "noFriendToInvite": "Tous tes amis sont déjà membres ou invités.",
+  "inviteFriendsSuccess": "Invitations envoyées",
+  "removeMember": "Retirer de la wishlist",
+  "removeMemberConfirmation": "{pseudo} ne verra plus cette wishlist. Les wishs ajoutés par {pseudo} y restent.",
+  "@removeMemberConfirmation": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelInvitation": "Annuler l'invitation",
+  "wishlistInvitationsTitle": "Invitations",
+  "wishlistInvitationMessage": "{ownerPseudo} t'invite à rejoindre la wishlist « {wishlistName} »",
+  "@wishlistInvitationMessage": {
+    "placeholders": {
+      "ownerPseudo": {
+        "type": "String"
+      },
+      "wishlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "acceptInvitation": "Rejoindre",
+  "declineInvitation": "Refuser",
+  "invitationAccepted": "Tu as rejoint la wishlist",
+  "createSharedWishlist": "Créer une wishlist commune",
+  "createSharedWishlistTitle": "Wishlist commune avec {pseudo}",
+  "@createSharedWishlistTitle": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "wishAddedBy": "Ajouté par {pseudo}",
+  "@wishAddedBy": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
   "wishlistDeleted": "Cette wishlist a été supprimée",
   "wishUnavailable": "Ce wish n'est plus disponible",
   "sortWishs": "Trier les wishs",

@@ -6,7 +6,7 @@ part of 'wishlist_mutations_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$wishlistMutationsHash() => r'5dcdf85bff121feaccc59ad2a6c003a568975277';
+String _$wishlistMutationsHash() => r'fb93dc86879b77a2abc2f4b5a0afa6a7647dc4fb';
 
 /// See also [WishlistMutations].
 @ProviderFor(WishlistMutations)

@@ -170,6 +170,55 @@
   "deleteCollaborativeWishlistWarning": "It will be deleted for the other members too.",
   "collaborativeWishlistOwnerSettings": "Visibility and bookings are set by the owner of the wishlist.",
   "receivedOnCollaborativeWishlist": "Received on a shared wishlist",
+  "wishlistMembers": "Members",
+  "wishlistOwnerRole": "Owner",
+  "invitationPending": "Invitation sent",
+  "inviteFriends": "Invite friends",
+  "inviteButton": "Invite",
+  "noFriendToInvite": "All your friends are already members or invited.",
+  "inviteFriendsSuccess": "Invitations sent",
+  "removeMember": "Remove from the wishlist",
+  "removeMemberConfirmation": "{pseudo} will no longer see this wishlist. The wishes added by {pseudo} stay in it.",
+  "@removeMemberConfirmation": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelInvitation": "Cancel the invitation",
+  "wishlistInvitationsTitle": "Invitations",
+  "wishlistInvitationMessage": "{ownerPseudo} invites you to join the wishlist “{wishlistName}”",
+  "@wishlistInvitationMessage": {
+    "placeholders": {
+      "ownerPseudo": {
+        "type": "String"
+      },
+      "wishlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "acceptInvitation": "Join",
+  "declineInvitation": "Decline",
+  "invitationAccepted": "You joined the wishlist",
+  "createSharedWishlist": "Create a shared wishlist",
+  "createSharedWishlistTitle": "Shared wishlist with {pseudo}",
+  "@createSharedWishlistTitle": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "wishAddedBy": "Added by {pseudo}",
+  "@wishAddedBy": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
   "wishlistDeleted": "This wishlist has been deleted",
   "wishUnavailable": "This wish is no longer available",
   "sortWishs": "Sort wishes",

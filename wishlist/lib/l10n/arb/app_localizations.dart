@@ -1118,6 +1118,114 @@ abstract class AppLocalizations {
   /// **'Reçu sur une wishlist commune'**
   String get receivedOnCollaborativeWishlist;
 
+  /// No description provided for @wishlistMembers.
+  ///
+  /// In fr, this message translates to:
+  /// **'Membres'**
+  String get wishlistMembers;
+
+  /// No description provided for @wishlistOwnerRole.
+  ///
+  /// In fr, this message translates to:
+  /// **'Propriétaire'**
+  String get wishlistOwnerRole;
+
+  /// No description provided for @invitationPending.
+  ///
+  /// In fr, this message translates to:
+  /// **'Invitation envoyée'**
+  String get invitationPending;
+
+  /// No description provided for @inviteFriends.
+  ///
+  /// In fr, this message translates to:
+  /// **'Inviter des amis'**
+  String get inviteFriends;
+
+  /// No description provided for @inviteButton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Inviter'**
+  String get inviteButton;
+
+  /// No description provided for @noFriendToInvite.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tous tes amis sont déjà membres ou invités.'**
+  String get noFriendToInvite;
+
+  /// No description provided for @inviteFriendsSuccess.
+  ///
+  /// In fr, this message translates to:
+  /// **'Invitations envoyées'**
+  String get inviteFriendsSuccess;
+
+  /// No description provided for @removeMember.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer de la wishlist'**
+  String get removeMember;
+
+  /// No description provided for @removeMemberConfirmation.
+  ///
+  /// In fr, this message translates to:
+  /// **'{pseudo} ne verra plus cette wishlist. Les wishs ajoutés par {pseudo} y restent.'**
+  String removeMemberConfirmation(String pseudo);
+
+  /// No description provided for @cancelInvitation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler l\'invitation'**
+  String get cancelInvitation;
+
+  /// No description provided for @wishlistInvitationsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Invitations'**
+  String get wishlistInvitationsTitle;
+
+  /// No description provided for @wishlistInvitationMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'{ownerPseudo} t\'invite à rejoindre la wishlist « {wishlistName} »'**
+  String wishlistInvitationMessage(String ownerPseudo, String wishlistName);
+
+  /// No description provided for @acceptInvitation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rejoindre'**
+  String get acceptInvitation;
+
+  /// No description provided for @declineInvitation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Refuser'**
+  String get declineInvitation;
+
+  /// No description provided for @invitationAccepted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu as rejoint la wishlist'**
+  String get invitationAccepted;
+
+  /// No description provided for @createSharedWishlist.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer une wishlist commune'**
+  String get createSharedWishlist;
+
+  /// No description provided for @createSharedWishlistTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wishlist commune avec {pseudo}'**
+  String createSharedWishlistTitle(String pseudo);
+
+  /// No description provided for @wishAddedBy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouté par {pseudo}'**
+  String wishAddedBy(String pseudo);
+
   /// No description provided for @wishlistDeleted.
   ///
   /// In fr, this message translates to:
