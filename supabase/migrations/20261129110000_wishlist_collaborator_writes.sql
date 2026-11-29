@@ -33,10 +33,14 @@
 --
 -- 3. Wish images: a member writes the images of the wishes of the wishlist,
 --    whoever uploaded them, so that the owner can replace an image a
---    collaborator added. The image path stays "<uploader id>/<wish id>/<file>";
---    can_write_wish_image now also accepts a path whose second folder is the
---    id of a wish the current user is a member of, and its legacy branch
---    ("<wish id>/...") accepts a member instead of the owner only.
+--    collaborator added; a former member no longer does, even their own
+--    uploads; uploads only go under the uploader's own folder; and
+--    wishs.icon_url only points at an image of its own wish. Details in
+--    section 3.
+--
+-- Known limit: the images a collaborator uploaded are left in storage when
+-- the owner deletes the wishlist (the wishes are gone when the app cleans up,
+-- and they are not under the owner's folder).
 
 -- 1. wishlists
 
@@ -105,7 +109,9 @@ AS $$
     SELECT 1
     FROM public.wishlist_collaborators c
     WHERE c.wishlist_id = p_wishlist_id
-  );
+  )
+  -- Only about a wishlist the caller can read: it says nothing of the others
+  AND public.can_read_wishlist(p_wishlist_id);
 $$;
 
 REVOKE ALL ON FUNCTION public.is_collaborative_wishlist(bigint) FROM PUBLIC, anon;
@@ -173,47 +179,122 @@ CREATE POLICY "Members can delete the wishes of their wishlists"
   USING (public.is_wishlist_member(wishlist_id));
 
 
--- 3. Wish images. Same signature, attributes and grants as in
--- 20261012120000_restrict_wish_images_to_owner; the storage policies call it
--- and are unchanged.
+-- 3. Wish images. Same signature and grants as in
+-- 20261012120000_restrict_wish_images_to_owner, now SECURITY DEFINER: it must
+-- find the wish a path names even when the caller can no longer read it (a
+-- former member of a private list), to refuse them. It only answers about the
+-- current user.
+--
+-- A path "<user id>/<wish id>/..." of an existing wish: a member of its
+-- wishlist reads, replaces and deletes it, whoever uploaded it (the owner
+-- replaces the image a collaborator added); nobody else, the uploader
+-- included once they left the wishlist. A path of a wish that does not exist
+-- (any more): only "<user id>" itself, as before. Legacy "<wish id>/...": a
+-- member of the wish's wishlist. Uploading (INSERT) also requires the first
+-- folder to be the current user's (can_upload_wish_image): nobody files
+-- objects under another user's folder.
+
+-- The wishlist of the wish whose id is the [index] folder of [p_name], if
+-- it exists. The CASE keeps the bigint cast from running on a folder that is
+-- not a number.
+CREATE OR REPLACE FUNCTION public.wish_image_wishlist_id(p_name text, p_index int)
+RETURNS bigint
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT w.wishlist_id
+  FROM public.wishs w
+  WHERE w.id = CASE
+      WHEN (storage.foldername(p_name))[p_index] ~ '^[0-9]{1,18}$'
+      THEN (storage.foldername(p_name))[p_index]::bigint
+    END;
+$$;
+
+REVOKE ALL ON FUNCTION public.wish_image_wishlist_id(text, int) FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.can_write_wish_image(p_name text)
 RETURNS boolean
 LANGUAGE sql
 STABLE
-SECURITY INVOKER
+SECURITY DEFINER
 SET search_path = ''
 AS $$
-  SELECT
-    -- New layout: "<user id>/..."
-    (storage.foldername(p_name))[1] = (SELECT auth.uid())::text
-    -- New layout, uploaded by another member: "<user id>/<wish id>/..." of a
-    -- wish in a wishlist the user is a member of.
-    OR EXISTS (
-      SELECT 1
-      FROM public.wishs w
-      WHERE w.id = CASE
-            WHEN (storage.foldername(p_name))[2] ~ '^[0-9]{1,18}$'
-            THEN (storage.foldername(p_name))[2]::bigint
-          END
-        AND public.is_wishlist_member(w.wishlist_id)
-    )
-    -- Legacy layout: "<wish id>/..." of a wish in a wishlist the user is a
-    -- member of. Primary-key lookup on wishs; the CASE keeps the bigint cast
-    -- from running on a folder that is not a number.
-    OR EXISTS (
-      SELECT 1
-      FROM public.wishs w
-      WHERE w.id = CASE
-            WHEN (storage.foldername(p_name))[1] ~ '^[0-9]{1,18}$'
-            THEN (storage.foldername(p_name))[1]::bigint
-          END
-        AND public.is_wishlist_member(w.wishlist_id)
+  SELECT CASE
+    -- Legacy layout: "<wish id>/..."
+    WHEN public.wish_image_wishlist_id(p_name, 1) IS NOT NULL
+      THEN public.is_wishlist_member(public.wish_image_wishlist_id(p_name, 1))
+    -- "<user id>/<wish id>/..." of an existing wish
+    WHEN public.wish_image_wishlist_id(p_name, 2) IS NOT NULL
+      THEN public.is_wishlist_member(public.wish_image_wishlist_id(p_name, 2))
+    -- Anything else under the user's own folder
+    ELSE COALESCE((storage.foldername(p_name))[1] = (SELECT auth.uid())::text, false)
+  END;
+$$;
+
+-- Uploading: the rule above, under the user's own folder (or the legacy
+-- layout, kept for app versions that still upload to "<wish id>/").
+CREATE OR REPLACE FUNCTION public.can_upload_wish_image(p_name text)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT public.can_write_wish_image(p_name)
+    AND (
+      (storage.foldername(p_name))[1] = (SELECT auth.uid())::text
+      OR public.wish_image_wishlist_id(p_name, 1) IS NOT NULL
     );
 $$;
 
 REVOKE ALL ON FUNCTION public.can_write_wish_image(text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.can_upload_wish_image(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.can_write_wish_image(text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.can_upload_wish_image(text) TO authenticated;
+
+-- Same policy name and bucket as in 20261012120000, through the upload rule.
+DROP POLICY IF EXISTS "Users can upload their own wish images" ON storage.objects;
+CREATE POLICY "Users can upload their own wish images"
+  ON storage.objects
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    bucket_id = 'wish-images'
+    AND public.can_upload_wish_image(name)
+  );
+
+-- The image of a wish is one of its own: an app user sets wishs.icon_url
+-- to a path under this wish's folder ("<user id>/<wish id>/..." or legacy
+-- "<wish id>/..."), or clears it. Otherwise a member could point a wish at the
+-- image of another wish, which the owner's app deletes with the owner's
+-- rights when that wish or its wishlist is deleted.
+CREATE OR REPLACE FUNCTION public.check_wish_icon_url()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF current_user = 'authenticated'
+     AND COALESCE(NEW.icon_url, '') <> ''
+     AND (TG_OP = 'INSERT' OR NEW.icon_url IS DISTINCT FROM OLD.icon_url)
+     AND split_part(NEW.icon_url, '/', 2) <> NEW.id::text
+     AND split_part(NEW.icon_url, '/', 1) <> NEW.id::text THEN
+    RAISE EXCEPTION 'The image of a wish must be under its own folder'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS check_wish_icon_url ON public.wishs;
+CREATE TRIGGER check_wish_icon_url
+  BEFORE INSERT OR UPDATE OF icon_url ON public.wishs
+  FOR EACH ROW
+  EXECUTE FUNCTION public.check_wish_icon_url();
+
+REVOKE ALL ON FUNCTION public.check_wish_icon_url() FROM PUBLIC, anon, authenticated;
 
 
 -- 4. Permissive policies add up (OR): fail if any INSERT, UPDATE, DELETE or

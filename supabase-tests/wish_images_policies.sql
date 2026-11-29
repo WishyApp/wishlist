@@ -127,8 +127,12 @@ SELECT pg_temp.expect_rows('images of another user, of its wishes or without pre
 SELECT pg_temp.expect_rows('top-level folders listed are the own ones only',
   $q$SELECT DISTINCT (storage.foldername(name))[1] FROM storage.objects WHERE bucket_id = 'wish-images' AND (storage.foldername(name))[1] <> '910001' AND (storage.foldername(name))[1] <> '00000000-0000-4000-a000-00000000000a'$q$, 0);
 
--- A wish pointing to a path does not give access to that path
+-- A wish pointing to a path does not give access to that path. The app can no
+-- longer point a wish at another wish's image (check_wish_icon_url,
+-- 20261129110000): set here as postgres, to check storage anyway.
+RESET ROLE;
 UPDATE public.wishs SET icon_url = '910003/legacy.webp' WHERE id = 910001;
+SET LOCAL ROLE authenticated;
 SELECT pg_temp.expect_rows('image of another user deleted through own wish reference',
   $q$DELETE FROM storage.objects WHERE bucket_id = 'wish-images' AND name = '910003/legacy.webp'$q$, 0);
 
