@@ -1,5 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.168.0/testing/asserts.ts";
-import { extractPriceFromHtml, extractPriceFromMetadata, parsePriceAmount } from "./price.ts";
+import { extractPriceFromHtml, extractPriceFromMetadata, parsePriceAmount, pickPrice } from "./price.ts";
 
 const ld = (obj: unknown) =>
   `<html><head><script type="application/ld+json">${JSON.stringify(obj)}</script></head></html>`;
@@ -100,7 +100,52 @@ Deno.test("parsePriceAmount table", () => {
     ["29.99", 29.99], ["29,99", 29.99], ["1 234,56", 1234.56], ["1 234,56", 1234.56],
     ["1 234,56", 1234.56], ["1,234.56", 1234.56], ["1.234,56", 1234.56], ["1234", 1234],
     ["€ 12,50", 12.5], [42, 42], ["abc", null], ["free", null], [NaN, null], [0, null],
-    ["-5", null], ["10000001", null], [null, null], ["", null],
+    ["-5", null], ["29.99.", null], [".5", null], ["1e3", null], ["12 EUR", null], ["1.234", 1234], ["1,234", 1234], ["10000001", null], [null, null], ["", null],
   ];
   for (const [raw, want] of cases) assertEquals(parsePriceAmount(raw), want, String(raw));
+});
+
+Deno.test("regression: hostile HTML runs in linear time", () => {
+  const html = "<a ".repeat(500 * 1024 / 3);
+  const start = performance.now();
+  assertEquals(extractPriceFromHtml(html), null);
+  const elapsed = performance.now() - start;
+  assertEquals(elapsed < 1000, true, `took ${elapsed} ms`);
+});
+
+Deno.test("price symbol without ISO code gives null", () => {
+  assertEquals(extractPriceFromHtml(`<meta property="product:price:amount" content="€ 12">`), null);
+});
+
+Deno.test("single quotes + content before property", () => {
+  const html = `<meta content='9,99' property='og:price:amount'><meta content='eur' property='og:price:currency'>`;
+  assertEquals(extractPriceFromHtml(html), { price: 9.99, currency: "EUR" });
+});
+
+Deno.test("microdata: first price tag without content is skipped", () => {
+  const html = `<span itemprop="price">12</span><meta itemprop="price" content="15.5">` +
+    `<meta itemprop="priceCurrency" content="EUR">`;
+  assertEquals(extractPriceFromHtml(html), { price: 15.5, currency: "EUR" });
+});
+
+Deno.test("related product offer ignored, ItemList skipped, prefixed types", () => {
+  const related = { "@type": "Product", offers: { price: 99, priceCurrency: "EUR" } };
+  assertEquals(extractPriceFromHtml(ld({ "@type": "Product", isRelatedTo: related, isSimilarTo: [related] })), null);
+  assertEquals(extractPriceFromHtml(ld({ "@type": "ItemList", itemListElement: [related] })), null);
+  assertEquals(
+    extractPriceFromHtml(ld({ "@type": "https://schema.org/Product", offers: { price: 4, priceCurrency: "EUR" } })),
+    { price: 4, currency: "EUR" },
+  );
+  assertEquals(
+    extractPriceFromHtml(ld({ "@type": "schema:Product", offers: { price: 5, priceCurrency: "EUR" } })),
+    { price: 5, currency: "EUR" },
+  );
+});
+
+Deno.test("pickPrice: first complete source wins, incomplete never contributes", () => {
+  const html = { price: 10, currency: "EUR" };
+  assertEquals(pickPrice(html, { price: 20, currency: "USD" }), html);
+  assertEquals(pickPrice(null, { price: 20, currency: "USD" }), { price: 20, currency: "USD" });
+  assertEquals(pickPrice(null, { price: 20, currency: null }), null);
+  assertEquals(pickPrice(null, { price: null, currency: "USD" }), null);
 });

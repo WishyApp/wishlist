@@ -3,7 +3,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import { firstString, metaContent, metaName } from "./html_meta.ts";
 import { jinaTargetUrl } from "./jina_url.ts";
-import { extractPriceFromHtml, extractPriceFromMetadata } from "./price.ts";
+import { extractPriceFromHtml, extractPriceFromMetadata, pickPrice } from "./price.ts";
 import { assertPublicUrl, fetchPublic, UrlRejectedError } from "./url_guard.ts";
 
 const CORS_HEADERS = {
@@ -106,7 +106,12 @@ async function fetchViaJina(url: string, engine: JinaEngine): Promise<JinaResult
         firstString(meta["twitter:image"]) ??
         pickProductImage(d.images, title),
     );
-    const price = extractPriceFromMetadata(meta);
+    let price = null;
+    try {
+      price = extractPriceFromMetadata(meta);
+    } catch {
+      // Une erreur de prix ne doit jamais faire perdre le titre ni l'image.
+    }
     return {
       preview: { title, imageUrl, price: price?.price ?? null, currency: price?.currency ?? null },
       cloudflareChallenge: false,
@@ -252,7 +257,12 @@ async function fetchViaHtml(targetUrl: string): Promise<Preview> {
   if (imageUrl && !imageUrl.startsWith("http") && !imageUrl.startsWith("data:")) {
     imageUrl = resolveUrl(targetUrl, imageUrl);
   }
-  const price = extractPriceFromHtml(html);
+  let price = null;
+  try {
+    price = extractPriceFromHtml(html);
+  } catch {
+    // Une erreur de prix ne doit jamais faire perdre le titre ni l'image.
+  }
   return {
     title,
     imageUrl: usableImageUrl(imageUrl),
@@ -285,10 +295,14 @@ async function fetchPreview(targetUrl: string): Promise<PreviewResult> {
       result.source.image = source;
     }
     // Prix et devise vont ensemble : jamais l'un d'une source, l'autre d'une autre.
-    if (result.price === null && p.price !== null && p.currency !== null) {
-      result.price = p.price;
-      result.currency = p.currency;
-    }
+    const price = pickPrice(
+      result.price !== null && result.currency !== null
+        ? { price: result.price, currency: result.currency }
+        : null,
+      p,
+    );
+    result.price = price?.price ?? null;
+    result.currency = price?.currency ?? null;
   };
 
   fill(await fetchViaHtml(targetUrl), "html");

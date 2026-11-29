@@ -12,7 +12,9 @@ export function parsePriceAmount(raw: unknown): number | null {
   if (typeof raw === "number") {
     n = raw;
   } else if (typeof raw === "string") {
-    let s = raw.replace(/[\s  ]/g, "").replace(/[^\d.,-]/g, "");
+    let s = raw.replace(/[\s\u00a0\u202f]/g, "").replace(/\p{Sc}/gu, "");
+    // Uniquement des chiffres et des séparateurs, sans séparateur en tête ou en queue.
+    if (!/^\d(?:[\d.,]*\d)?$/.test(s)) return null;
     const lastDot = s.lastIndexOf(".");
     const lastComma = s.lastIndexOf(",");
     if (lastDot >= 0 && lastComma >= 0) {
@@ -53,7 +55,12 @@ function combine(amount: unknown, currency: unknown): ExtractedPrice | null {
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => !!v && typeof v === "object" && !Array.isArray(v);
 const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]);
-const hasType = (node: Json, type: string) => asList(node["@type"]).includes(type);
+// « schema:Product » et « https://schema.org/Product » valent « Product ».
+const typeNames = (node: Json): string[] =>
+  asList(node["@type"]).filter((t): t is string => typeof t === "string").map((t) => t.split(/[/:#]/).pop()!);
+const hasType = (node: Json, type: string) => typeNames(node).includes(type);
+// Produits liés : leurs offres ne sont pas celles du produit de la page.
+const SKIPPED_KEYS = new Set(["isRelatedTo", "isSimilarTo", "isAccessoryOrSparePartFor"]);
 
 function fromOffer(offer: unknown): ExtractedPrice | null {
   if (Array.isArray(offer)) {
@@ -87,7 +94,7 @@ function walkJsonLd(node: unknown): ExtractedPrice | null {
     }
     return null;
   }
-  if (!isObj(node)) return null;
+  if (!isObj(node) || hasType(node, "ItemList")) return null;
   if (hasType(node, "Product")) {
     const r = fromOffer(node.offers);
     if (r) return r;
@@ -95,7 +102,8 @@ function walkJsonLd(node: unknown): ExtractedPrice | null {
     const r = fromOffer(node);
     if (r) return r;
   }
-  for (const value of Object.values(node)) {
+  for (const [key, value] of Object.entries(node)) {
+    if (SKIPPED_KEYS.has(key)) continue;
     if (value && typeof value === "object") {
       const r = walkJsonLd(value);
       if (r) return r;
@@ -128,10 +136,16 @@ function fromMetaTags(html: string): ExtractedPrice | null {
   return null;
 }
 
+// Balises parcourues sans chevauchement (classe sans « < ») : temps linéaire,
+// même sur un HTML hostile fait de « <a <a <a ».
 function itempropContent(html: string, prop: string): string | null {
-  const tag = html.match(new RegExp(`<[^>]*\\bitemprop\\s*=\\s*(["'])${prop}\\1[^>]*>`, "i"));
-  const content = tag?.[0].match(/\bcontent\s*=\s*(["'])(.*?)\1/i);
-  return content ? decodeHtmlEntities(content[2]).trim() : null;
+  const itemprop = new RegExp(`\\bitemprop\\s*=\\s*(["'])${prop}\\1`, "i");
+  for (const tag of html.matchAll(/<[^<>]*>/g)) {
+    if (!itemprop.test(tag[0])) continue;
+    const content = tag[0].match(/\bcontent\s*=\s*(["'])(.*?)\1/i);
+    if (content) return decodeHtmlEntities(content[2]).trim();
+  }
+  return null;
 }
 
 function fromMicrodata(html: string): ExtractedPrice | null {
@@ -148,4 +162,15 @@ export function extractPriceFromMetadata(meta: Record<string, unknown>): Extract
     if (r) return r;
   }
   return null;
+}
+
+/** Prix et devise vont ensemble : la première source qui a les deux gagne, jamais un mélange. */
+export function pickPrice(
+  current: ExtractedPrice | null,
+  candidate: { price: number | null; currency: string | null },
+): ExtractedPrice | null {
+  if (current) return current;
+  return candidate.price !== null && candidate.currency !== null
+    ? { price: candidate.price, currency: candidate.currency }
+    : null;
 }
