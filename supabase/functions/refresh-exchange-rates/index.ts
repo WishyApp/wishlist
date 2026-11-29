@@ -26,7 +26,9 @@ Deno.serve(async (req)=>{
   let body: unknown;
   try {
     // Neither the key nor the URL is ever logged
-    const response = await fetch(`https://v6.exchangerate-api.com/v6/${apiKey}/latest/USD`);
+    const response = await fetch(`https://v6.exchangerate-api.com/v6/${apiKey}/latest/USD`, {
+      signal: AbortSignal.timeout(10_000)
+    });
     if (!response.ok) {
       console.error('Rates provider answered HTTP', response.status);
       return json({ error: 'Provider error' }, 502);

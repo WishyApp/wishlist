@@ -15,8 +15,17 @@ RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
   EXECUTE statement;
   RAISE EXCEPTION 'FAIL %: allowed, expected a denial', label;
-EXCEPTION WHEN insufficient_privilege OR check_violation OR not_null_violation THEN
+EXCEPTION WHEN insufficient_privilege THEN
   RAISE NOTICE 'ok   % (denied)', label;
+END $$;
+
+CREATE FUNCTION pg_temp.expect_violation(label text, statement text)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE statement;
+  RAISE EXCEPTION 'FAIL %: allowed, expected a constraint violation', label;
+EXCEPTION WHEN check_violation THEN
+  RAISE NOTICE 'ok   % (rejected)', label;
 END $$;
 
 CREATE FUNCTION pg_temp.expect_count(label text, query text, expected int)
@@ -77,14 +86,17 @@ SELECT pg_temp.expect_denied('authenticated cannot delete',
 
 -- Column rules, as postgres
 SELECT pg_temp.act_as_postgres();
-SELECT pg_temp.expect_denied('currency must be three capital letters',
+SELECT pg_temp.expect_violation('currency must be three capital letters',
   $$INSERT INTO public.exchange_rates (currency, rate) VALUES ('eur', 1)$$);
-SELECT pg_temp.expect_denied('rate must be positive',
+SELECT pg_temp.expect_violation('rate must be positive',
   $$INSERT INTO public.exchange_rates (currency, rate) VALUES ('ZZC', 0)$$);
 
 -- The daily job
 SELECT pg_temp.expect_count('refresh job is scheduled at 05:07 UTC',
   $$SELECT count(*) FROM cron.job
     WHERE jobname = 'refresh-exchange-rates' AND schedule = '7 5 * * *'$$, 1);
+SELECT pg_temp.expect_count('refresh job skips the call when a Vault secret is missing',
+  $$SELECT count(*) FROM cron.job
+    WHERE jobname = 'refresh-exchange-rates' AND command LIKE '%IS NOT NULL%'$$, 1);
 
 ROLLBACK;

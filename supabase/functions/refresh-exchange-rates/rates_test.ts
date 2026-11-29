@@ -25,6 +25,11 @@ Deno.test('parseRates returns null on a body that is not an object', () => {
   assertEquals(parseRates({ result: 'success' }), null);
 });
 
+Deno.test('parseRates returns null when no rate is valid', () => {
+  assertEquals(parseRates({ result: 'success', conversion_rates: {} }), null);
+  assertEquals(parseRates({ result: 'success', conversion_rates: { eur: 1, USD: -2 } }), null);
+});
+
 Deno.test('isAuthorized accepts only the exact secret', () => {
   assertEquals(isAuthorized('s3cret', 's3cret'), true);
   assertEquals(isAuthorized('x', 's3cret'), false);

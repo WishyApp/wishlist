@@ -3,7 +3,7 @@ const CURRENCY_CODE = /^[A-Z]{3}$/;
 /**
  * Extracts the rates (units of currency for 1 USD) from an ExchangeRate-API
  * "latest" response. Null when the response is not a success or has no rate
- * table; entries with an invalid code or a non-positive / non-numeric rate are
+ * table, or no valid rate at all; entries with an invalid code or a non-positive / non-numeric rate are
  * dropped.
  */
 export function parseRates(body: unknown): Record<string, number> | null {
@@ -17,7 +17,7 @@ export function parseRates(body: unknown): Record<string, number> | null {
       rates[code] = rate;
     }
   }
-  return rates;
+  return Object.keys(rates).length > 0 ? rates : null;
 }
 
 /** Constant-time check of the x-cron-secret header. False when no secret is configured. */

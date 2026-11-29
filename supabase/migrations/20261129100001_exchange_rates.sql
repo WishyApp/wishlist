@@ -48,7 +48,8 @@ SELECT cron.schedule(
       'Content-Type', 'application/json',
       'x-cron-secret', s.cron_secret
     ),
-    body := '{}'::jsonb
+    body := '{}'::jsonb,
+    timeout_milliseconds := 30000
   )
   FROM (
     SELECT
