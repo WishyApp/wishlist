@@ -1,4 +1,5 @@
--- Rules of exchange_rates and its daily job (20261129100001_exchange_rates).
+-- Rules of exchange_rates and its daily job (20261129100001_exchange_rates,
+-- 20261202100000_exchange_rates_service_role_grant).
 --
 -- Runs after all migrations, as postgres, in a transaction rolled back at the
 -- end. Any unexpected result raises an error.
@@ -90,8 +91,9 @@ SELECT pg_temp.expect_denied('authenticated cannot update',
 SELECT pg_temp.expect_denied('authenticated cannot delete',
   $$DELETE FROM public.exchange_rates WHERE currency = 'ZZA'$$);
 
--- The Edge Function writes as service_role: bypassing RLS does not exempt it
--- from GRANTs, so the upsert it runs must work (INSERT ... ON CONFLICT DO UPDATE)
+-- The upsert the Edge Function runs (INSERT ... ON CONFLICT DO UPDATE) must
+-- work as service_role. Guards against a later REVOKE: service_role also gets
+-- ALL through the default privileges of the remote_schema migration.
 SELECT pg_temp.act_as_service_role();
 INSERT INTO public.exchange_rates (currency, rate) VALUES ('ZZA', 2.5), ('ZZD', 3)
   ON CONFLICT (currency) DO UPDATE SET rate = EXCLUDED.rate, updated_at = now();
