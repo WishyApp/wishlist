@@ -158,7 +158,7 @@ class WishFormFieldsState extends State<WishFormFields> {
   bool _priceFromPreview = false;
 
   /// Texte et devise du prix rempli par la preview, tant que l'utilisateur n'y
-  /// a pas touché (null sinon).
+  /// a pas touché (null dès que le texte change ou que le prix est retiré).
   String? _previewText;
   String? _previewPriceCurrency;
 
@@ -170,6 +170,8 @@ class WishFormFieldsState extends State<WishFormFields> {
   void _discardPreviewPrice() {
     _previewText = null;
     _previewPriceCurrency = null;
+    // La preview peut de nouveau remplir ce montant (ex. retour à sa devise).
+    _lastSeenPreviewPrice = null;
     if (_priceFromPreview) {
       // Le listener signalera la devise abandonnée.
       widget.priceController.clear();
@@ -199,6 +201,11 @@ class WishFormFieldsState extends State<WishFormFields> {
   }
 
   void _onPriceChanged() {
+    if (_previewText != null &&
+        widget.priceController.text.trim() != _previewText) {
+      _previewText = null;
+      _previewPriceCurrency = null;
+    }
     if (_priceFromPreview && widget.priceController.text.trim().isEmpty) {
       _priceFromPreview = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -237,13 +244,9 @@ class WishFormFieldsState extends State<WishFormFields> {
       if (_isPreviewPriceUntouched) {
         _discardPreviewPrice();
       }
+      // Même sans prix à retirer (vidé ou modifié), un montant identique sur
+      // le nouveau lien doit pouvoir remplir le champ.
       _lastSeenPreviewPrice = null;
-    } else if (widget.currency != oldWidget.currency &&
-        _isPreviewPriceUntouched &&
-        widget.currency != _previewPriceCurrency) {
-      // Le montant de la preview est dans sa devise : changer de devise sans
-      // toucher au montant l'enregistrerait dans la mauvaise.
-      _discardPreviewPrice();
     }
     _applyPreviewPrice();
   }
@@ -344,6 +347,14 @@ class WishFormFieldsState extends State<WishFormFields> {
       selected: widget.currency,
     );
     if (code != null && mounted) {
+      // Le montant de la preview est dans sa devise : en changer sans toucher
+      // au montant l'enregistrerait dans la mauvaise. Fait ici, avant que le
+      // parent ne reformate le prix pour la nouvelle devise.
+      if (code != widget.currency &&
+          _isPreviewPriceUntouched &&
+          code != _previewPriceCurrency) {
+        _discardPreviewPrice();
+      }
       widget.onCurrencyChanged(code);
     }
   }

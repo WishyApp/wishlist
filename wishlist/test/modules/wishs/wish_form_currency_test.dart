@@ -524,6 +524,43 @@ void main() {
       expect(priceText(tester), '25');
     });
 
+    testWidgets('fills the same amount again on a new link', (tester) async {
+      const other = 'https://other.example/item';
+      await pumpWithPreview(
+        tester,
+        Future.value(const LinkPreviewData(price: 29.99, currency: 'USD')),
+        otherPreviews: {
+          other: Future.value(
+            const LinkPreviewData(price: 29.99, currency: 'EUR'),
+          ),
+        },
+      );
+      await tester.pumpAndSettle();
+
+      await changeLink(tester, other);
+
+      expect(priceText(tester), '29,99');
+      expect(find.text('USD'), findsNothing);
+      expect(find.text('€'), findsOneWidget);
+    });
+
+    testWidgets(
+        'fills the price again when the preview currency is picked back',
+        (tester) async {
+      await pumpWithPreview(
+        tester,
+        Future.value(const LinkPreviewData(price: 29.99, currency: 'USD')),
+      );
+      await tester.pumpAndSettle();
+
+      await pickCurrency(tester, 'USD', 'EUR');
+      expect(priceText(tester), isEmpty);
+      await pickCurrency(tester, '€', 'USD');
+
+      expect(priceText(tester), '29,99');
+      expect(find.text('USD'), findsOneWidget);
+    });
+
     testWidgets('changes nothing without a price in the preview', (
       tester,
     ) async {
