@@ -64,6 +64,7 @@ class WishFormFields extends StatefulWidget {
     required this.wishlistColor,
     required this.currency,
     required this.onCurrencyChanged,
+    this.maxPriceDecimals,
     this.linkFocusNode,
     this.onLinkPasted,
     this.existingImageUrl,
@@ -83,6 +84,10 @@ class WishFormFields extends StatefulWidget {
 
   /// ISO code of the price's currency.
   final String currency;
+
+  /// Decimals the price field accepts; null follows [currency]. The screen
+  /// widens it while the currency is only a guess.
+  final int? maxPriceDecimals;
   final ValueChanged<String> onCurrencyChanged;
 
   /// FocusNode du champ lien, possédé par l'écran parent.
@@ -313,7 +318,8 @@ class WishFormFieldsState extends State<WishFormFields> {
                   ),
                   inputFormatters: [
                     DecimalTextInputFormatter(
-                      maxDecimals: currencyDecimalDigits(widget.currency),
+                      maxDecimals: widget.maxPriceDecimals ??
+                          currencyDecimalDigits(widget.currency),
                     ),
                   ],
                   suffixButtons: [

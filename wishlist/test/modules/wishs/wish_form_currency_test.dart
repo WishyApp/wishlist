@@ -34,6 +34,12 @@ class _RecordingWishMutations extends WishMutations {
   }
 }
 
+/// The profile currency is loaded (the form widens the price field until).
+List<Override> knownCurrency({String currency = 'EUR'}) => [
+      ...currencyOverrides(currency: currency),
+      currentUserCurrencyProvider.overrideWithValue(AsyncData(currency)),
+    ];
+
 void main() {
   late _RecordingWishMutations mutations;
 
@@ -57,7 +63,7 @@ void main() {
     await tester.pumpPushedScreen(
       WishFormScreen(wishlistId: 1, prefill: prefill),
       overrides: [
-        ...currencyOverrides(currency: userCurrency),
+        ...knownCurrency(currency: userCurrency),
         supabaseClientOverride(),
         userServiceOverride(),
         watchWishlistByIdOverride(1, wishlist: fakeWishlist1),
@@ -114,7 +120,7 @@ void main() {
     await tester.pumpPushedScreen(
       const WishFormScreen(wishlistId: 1),
       overrides: [
-        ...currencyOverrides(),
+        ...knownCurrency(),
         userCurrencyProvider.overrideWith((ref, userId) async {
           await Future<void>.delayed(const Duration(milliseconds: 500));
           return 'GBP';
@@ -144,7 +150,7 @@ void main() {
     await tester.pumpPushedScreen(
       const WishFormScreen(wishlistId: 1),
       overrides: [
-        ...currencyOverrides(),
+        ...knownCurrency(),
         userCurrencyProvider.overrideWith((ref, userId) async {
           await gate.future;
           return 'GBP';
@@ -174,7 +180,7 @@ void main() {
     await tester.pumpPushedScreen(
       const WishFormScreen(wishlistId: 1),
       overrides: [
-        ...currencyOverrides(currency: 'USD'),
+        ...knownCurrency(currency: 'USD'),
         userCurrencyProvider.overrideWith(
           (ref, userId) => Completer<String>().future,
         ),
@@ -357,6 +363,43 @@ void main() {
       expect(text(tester), '12,5');
     });
 
+    testWidgets('clearing the field while loading keeps it empty', (
+      tester,
+    ) async {
+      await pumpFallback(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(WishFormScreen)),
+      );
+
+      await tester.enterText(find.byType(TextFormField).at(1), '');
+      container.read(shown.notifier).state = 'EUR';
+      container.read(loaded.notifier).state = true;
+      await tester.pumpAndSettle();
+
+      expect(text(tester), '');
+      await save(tester);
+      expect(mutations.created?.price, isNull);
+    });
+
+    testWidgets('a paste with decimals is kept until the currency is known', (
+      tester,
+    ) async {
+      await pumpFallback(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(WishFormScreen)),
+      );
+
+      await tester.enterText(find.byType(TextFormField).at(1), '12,50');
+      expect(text(tester), '12,50');
+      container.read(shown.notifier).state = 'EUR';
+      container.read(loaded.notifier).state = true;
+      await tester.pumpAndSettle();
+
+      expect(text(tester), '12,50');
+      await save(tester);
+      expect(mutations.created?.price, 12.5);
+    });
+
     testWidgets('saving before the profile loads rounds from the original', (
       tester,
     ) async {
@@ -380,7 +423,7 @@ void main() {
     Future<void> pumpEdit(WidgetTester tester) => tester.pumpPushedScreen(
           const EditWishScreen(wishId: 1),
           overrides: [
-            ...currencyOverrides(currency: 'USD'),
+            ...knownCurrency(currency: 'USD'),
             ...wishScreenOverrides(
               wishId: 1,
               wishlistId: 1,
@@ -409,7 +452,7 @@ void main() {
       await tester.pumpPushedScreen(
         const EditWishScreen(wishId: 1),
         overrides: [
-          ...currencyOverrides(currency: 'USD'),
+          ...knownCurrency(currency: 'USD'),
           ...wishScreenOverrides(
             wishId: 1,
             wishlistId: 1,

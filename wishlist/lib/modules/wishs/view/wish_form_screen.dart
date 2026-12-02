@@ -78,47 +78,65 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
           : ref.read(viewerCurrencyProvider));
 
   /// Price as typed or prefilled, before any rounding, and what the field
-  /// showed once rounded from it. While the field still shows [_shownPrice],
-  /// the user has not edited it and a currency change re-rounds from
-  /// [_priceSource], so a provisional currency never costs decimals.
+  /// holds for it. Any change the form did not make itself
+  /// (typing, paste) replaces it, see [_onPriceChanged]; a currency change
+  /// re-rounds from [_priceSource], so a provisional currency never costs
+  /// decimals.
   String _priceSource = '';
-  String _shownPrice = '';
+  bool _writingPrice = false;
+
+  void _onPriceChanged() {
+    if (!_writingPrice) {
+      _priceSource = _priceInputController.text;
+    }
+  }
 
   /// True once the profile currency is known: until then the viewer currency
-  /// is the phone's, only a guess.
-  bool get _currencyKnown =>
+  /// is the phone's, only a guess. [watch]: true in build.
+  bool _isCurrencyKnown({required bool watch}) =>
       _pickedCurrency != null ||
       widget.wish?.currency != null ||
       widget.prefill?.currency != null ||
-      ref.read(currentUserCurrencyProvider).hasValue;
+      (watch
+              ? ref.watch(currentUserCurrencyProvider)
+              : ref.read(currentUserCurrencyProvider))
+          .hasValue;
 
-  /// The price text before rounding (the field's own text once edited).
-  String get _rawPrice {
-    final text = _priceInputController.text;
-    return text == _shownPrice ? _priceSource : text;
+  void _writePrice(String text) {
+    final controller = _priceInputController;
+    if (text == controller.text) {
+      return;
+    }
+    _writingPrice = true;
+    controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    _writingPrice = false;
+  }
+
+  /// Single entry point to fill the price from the code (prefill, preview):
+  /// [text] becomes the unrounded source, then it is rounded if the currency
+  /// is known.
+  // ignore: unused_element
+  void _setPrice(String text) {
+    _priceSource = text;
+    _writePrice(text);
+    _roundPriceField();
   }
 
   /// Rounds the price to the decimals of the effective currency, from the
   /// unrounded text, whatever made it change (pick, user currency loaded).
   /// Does nothing while the currency is only a guess.
   void _roundPriceField() {
-    if (!_currencyKnown) {
+    if (!_isCurrencyKnown(watch: false)) {
       return;
     }
-    final controller = _priceInputController;
-    final source = _rawPrice;
     final rounded = roundPriceText(
-      source,
+      _priceSource,
       currencyDecimalDigits(_effectiveCurrency(watch: false)),
     );
-    _priceSource = source;
-    _shownPrice = rounded;
-    if (rounded != controller.text) {
-      controller.value = TextEditingValue(
-        text: rounded,
-        selection: TextSelection.collapsed(offset: rounded.length),
-      );
-    }
+    _writePrice(rounded);
   }
 
   void _onCurrencyChanged(String code) {
@@ -200,6 +218,8 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
         _hadPendingSharedImage = true;
       }
     }
+
+    _priceInputController.addListener(_onPriceChanged);
   }
 
   void _onLinkFocusChange() {
@@ -320,7 +340,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     }
 
     final name = _nameInputController.text;
-    final price = _rawPrice.replaceAll(',', '.');
+    final price = _priceSource.replaceAll(',', '.');
     final quantity = int.tryParse(_quantityInputController.text);
     final link = _linkInputController.text;
     final description = _descriptionInputController.text;
@@ -606,6 +626,8 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
                         onImageSelected: _onImageSelected,
                         currency: _effectiveCurrency(watch: true),
                         onCurrencyChanged: _onCurrencyChanged,
+                        maxPriceDecimals:
+                            _isCurrencyKnown(watch: true) ? null : 3,
                         wishlistColor: wishlistTheme.primaryColor,
                         linkFocusNode: _linkFocusNode,
                         onLinkPasted: _refreshPreviewUrl,
