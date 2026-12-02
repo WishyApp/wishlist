@@ -281,8 +281,14 @@ class ConsultWishInfoContainer extends ConsumerWidget {
     final price = wish.price;
     final viewerCurrency = ref.watch(viewerCurrencyProvider);
     final locale = Localizations.localeOf(context).languageCode;
-    // Nothing until the rates can convert: no placeholder, no layout jump.
-    final converted = price == null || wish.currency == viewerCurrency
+    // Nothing until the profile currency is known (before that the viewer
+    // currency is only the phone's guess) and the rates can convert: no
+    // placeholder, no layout jump.
+    final profileCurrencyKnown =
+        ref.watch(currentUserCurrencyProvider).hasValue;
+    final converted = price == null ||
+            !profileCurrencyKnown ||
+            wish.currency == viewerCurrency
         ? null
         : ref.watch(exchangeRatesProvider).valueOrNull?.convert(
               price,

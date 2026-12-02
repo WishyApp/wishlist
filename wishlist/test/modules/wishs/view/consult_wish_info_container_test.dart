@@ -245,6 +245,7 @@ void main() {
       required Wish wish,
       required ExchangeRates rates,
       String viewer = 'EUR',
+      bool profileCurrencyLoaded = true,
     }) async {
       final session = FakeAuthSession(userId: 'user-a');
       addTearDown(session.close);
@@ -256,7 +257,11 @@ void main() {
         ),
         overrides: [
           supabaseClientProvider.overrideWithValue(session.client),
-          ...currencyOverrides(currency: viewer, rates: rates),
+          ...currencyOverrides(
+            currency: viewer,
+            rates: rates,
+            profileCurrencyLoaded: profileCurrencyLoaded,
+          ),
         ],
       );
       await tester.pump();
@@ -284,6 +289,18 @@ void main() {
         tester,
         wish: fakeWish1.copyWith(price: const Optional.value(30)),
         rates: rates,
+      );
+
+      expect(find.textContaining('\u2248'), findsNothing);
+    });
+
+    testWidgets('shows nothing while the profile currency is loading',
+        (tester) async {
+      await pumpPrice(
+        tester,
+        wish: usdWish,
+        rates: rates,
+        profileCurrencyLoaded: false,
       );
 
       expect(find.textContaining('\u2248'), findsNothing);
