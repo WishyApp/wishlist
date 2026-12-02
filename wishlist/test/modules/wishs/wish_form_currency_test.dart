@@ -138,12 +138,15 @@ void main() {
   testWidgets('saves once when the button is tapped twice quickly', (
     tester,
   ) async {
+    // The form listens to the user currency, which starts loading as soon as
+    // it opens: the load only ends once both taps are done.
+    final gate = Completer<void>();
     await tester.pumpPushedScreen(
       const WishFormScreen(wishlistId: 1),
       overrides: [
         ...currencyOverrides(),
         userCurrencyProvider.overrideWith((ref, userId) async {
-          await Future<void>.delayed(const Duration(milliseconds: 500));
+          await gate.future;
           return 'GBP';
         }),
         supabaseClientOverride(),
@@ -158,6 +161,7 @@ void main() {
     await tester.tap(button);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(button, warnIfMissed: false);
+    gate.complete();
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
 
@@ -214,9 +218,18 @@ void main() {
 
       await tester.enterText(priceField(), '45');
       await tester.enterText(priceField(), '45,');
-      await tester.enterText(priceField(), '45,5');
 
       expect(priceText(tester), '45');
+    });
+
+    testWidgets('a pasted price with too many decimals is rounded', (
+      tester,
+    ) async {
+      await pumpCreate(tester, userCurrency: 'JPY');
+
+      await tester.enterText(priceField(), '4500.00');
+
+      expect(priceText(tester), '4500');
     });
 
     testWidgets('picking JPY rounds the price and saves it rounded', (
@@ -273,33 +286,92 @@ void main() {
     });
   });
 
-  testWidgets('the user currency loading re-rounds the field', (tester) async {
-    final shown = StateProvider<String>((ref) => 'EUR');
-    await tester.pumpPushedScreen(
-      const WishFormScreen(
-        wishlistId: 1,
-        prefill: WishPrefillData(name: 'Sushi', price: 12.5),
-      ),
-      overrides: [
-        viewerCurrencyProvider.overrideWith((ref) => ref.watch(shown)),
-        supabaseClientOverride(),
-        userServiceOverride(),
-        watchWishlistByIdOverride(1, wishlist: fakeWishlist1),
-        wishMutationsProvider.overrideWith(() => mutations),
-      ],
-    );
-    final field = find.byType(TextFormField).at(1);
-    String text() => tester.widget<TextFormField>(field).controller!.text;
+  group('provisional phone currency', () {
+    final shown = StateProvider<String>((ref) => 'JPY');
+    final loaded = StateProvider<bool>((ref) => false);
 
-    expect(text(), '12,5');
+    Future<void> pumpFallback(WidgetTester tester) => tester.pumpPushedScreen(
+          const WishFormScreen(
+            wishlistId: 1,
+            prefill: WishPrefillData(name: 'Sushi', price: 12.5),
+          ),
+          overrides: [
+            viewerCurrencyProvider.overrideWith((ref) => ref.watch(shown)),
+            currentUserCurrencyProvider.overrideWith(
+              (ref) => ref.watch(loaded)
+                  ? AsyncData(ref.watch(shown))
+                  : const AsyncLoading<String>(),
+            ),
+            supabaseClientOverride(),
+            userServiceOverride(),
+            watchWishlistByIdOverride(1, wishlist: fakeWishlist1),
+            wishMutationsProvider.overrideWith(() => mutations),
+          ],
+        );
 
-    // The user's currency finishes loading: the viewer currency flips.
-    ProviderScope.containerOf(tester.element(find.byType(WishFormScreen)))
-        .read(shown.notifier)
-        .state = 'JPY';
-    await tester.pumpAndSettle();
+    String text(WidgetTester tester) => tester
+        .widget<TextFormField>(find.byType(TextFormField).at(1))
+        .controller!
+        .text;
 
-    expect(text(), '13');
+    testWidgets('does not round before the profile currency is known', (
+      tester,
+    ) async {
+      await pumpFallback(tester);
+
+      expect(text(tester), '12,5');
+    });
+
+    testWidgets('a JPY phone with an EUR profile keeps the decimals', (
+      tester,
+    ) async {
+      await pumpFallback(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(WishFormScreen)),
+      );
+
+      container.read(shown.notifier).state = 'EUR';
+      container.read(loaded.notifier).state = true;
+      await tester.pumpAndSettle();
+
+      expect(text(tester), '12,5');
+      await save(tester);
+      expect(mutations.created?.price, 12.5);
+      expect(mutations.created?.currency, 'EUR');
+    });
+
+    testWidgets('re-rounds from the original text at each change', (
+      tester,
+    ) async {
+      await pumpFallback(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(WishFormScreen)),
+      );
+
+      container.read(loaded.notifier).state = true;
+      await tester.pumpAndSettle();
+      expect(text(tester), '13');
+
+      container.read(shown.notifier).state = 'EUR';
+      await tester.pumpAndSettle();
+      expect(text(tester), '12,5');
+    });
+
+    testWidgets('saving before the profile loads rounds from the original', (
+      tester,
+    ) async {
+      await pumpFallback(tester);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(WishFormScreen)),
+      );
+      container.read(shown.notifier).state = 'EUR';
+      container.read(loaded.notifier).state = true;
+      await tester.pump();
+
+      await save(tester);
+
+      expect(mutations.created?.price, 12.5);
+    });
   });
 
   group('editing', () {

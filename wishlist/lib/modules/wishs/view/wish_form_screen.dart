@@ -77,15 +77,42 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
           ? ref.watch(viewerCurrencyProvider)
           : ref.read(viewerCurrencyProvider));
 
-  /// Rounds the typed price to the decimals of the effective currency,
-  /// whatever made it change (pick, user currency loaded). More decimals leave
-  /// the text alone.
+  /// Price as typed or prefilled, before any rounding, and what the field
+  /// showed once rounded from it. While the field still shows [_shownPrice],
+  /// the user has not edited it and a currency change re-rounds from
+  /// [_priceSource], so a provisional currency never costs decimals.
+  String _priceSource = '';
+  String _shownPrice = '';
+
+  /// True once the profile currency is known: until then the viewer currency
+  /// is the phone's, only a guess.
+  bool get _currencyKnown =>
+      _pickedCurrency != null ||
+      widget.wish?.currency != null ||
+      widget.prefill?.currency != null ||
+      ref.read(currentUserCurrencyProvider).hasValue;
+
+  /// The price text before rounding (the field's own text once edited).
+  String get _rawPrice {
+    final text = _priceInputController.text;
+    return text == _shownPrice ? _priceSource : text;
+  }
+
+  /// Rounds the price to the decimals of the effective currency, from the
+  /// unrounded text, whatever made it change (pick, user currency loaded).
+  /// Does nothing while the currency is only a guess.
   void _roundPriceField() {
+    if (!_currencyKnown) {
+      return;
+    }
     final controller = _priceInputController;
+    final source = _rawPrice;
     final rounded = roundPriceText(
-      controller.text,
+      source,
       currencyDecimalDigits(_effectiveCurrency(watch: false)),
     );
+    _priceSource = source;
+    _shownPrice = rounded;
     if (rounded != controller.text) {
       controller.value = TextEditingValue(
         text: rounded,
@@ -134,12 +161,9 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
       // Mode édition : initialiser avec les valeurs du wish
       final price = wish.price;
       _nameInputController = TextEditingController(text: wish.name);
-      _priceInputController = TextEditingController(
-        text: roundPriceText(
-          price.toStringWithout0OrEmpty(),
-          currencyDecimalDigits(_effectiveCurrency(watch: false)),
-        ),
-      );
+      _priceSource = price.toStringWithout0OrEmpty();
+      _priceInputController = TextEditingController(text: _priceSource);
+      _roundPriceField();
       _quantityInputController =
           TextEditingController(text: wish.quantity.toString());
       _linkInputController = TextEditingController(text: wish.linkUrl);
@@ -153,12 +177,9 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
       _nameInputController = TextEditingController(
         text: truncateWishName(prefill?.name ?? ''),
       );
-      _priceInputController = TextEditingController(
-        text: roundPriceText(
-          (prefill?.price).toStringWithout0OrEmpty(),
-          currencyDecimalDigits(_effectiveCurrency(watch: false)),
-        ),
-      );
+      _priceSource = (prefill?.price).toStringWithout0OrEmpty();
+      _priceInputController = TextEditingController(text: _priceSource);
+      _roundPriceField();
       _quantityInputController = TextEditingController(text: '1');
       _linkInputController =
           TextEditingController(text: cleanWishLink(prefill?.linkUrl ?? ''));
@@ -299,7 +320,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     }
 
     final name = _nameInputController.text;
-    final price = _priceInputController.text.replaceAll(',', '.');
+    final price = _rawPrice.replaceAll(',', '.');
     final quantity = int.tryParse(_quantityInputController.text);
     final link = _linkInputController.text;
     final description = _descriptionInputController.text;
@@ -518,7 +539,9 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    ref.listen(viewerCurrencyProvider, (_, __) => _roundPriceField());
+    ref
+      ..listen(viewerCurrencyProvider, (_, __) => _roundPriceField())
+      ..listen(currentUserCurrencyProvider, (_, __) => _roundPriceField());
     final previewAsync = _shouldFetchPreview
         ? ref.watch(linkPreviewDataProvider(_previewUrl!))
         : null;
