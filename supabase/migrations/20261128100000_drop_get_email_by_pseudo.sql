@@ -17,9 +17,8 @@
 --      (docs/supabase-migrations.md, "Versions minimale et recommandée").
 -- The block below enforces 2: on a project with users, it fails while
 -- min_version is 1.1.2 or lower on a platform, which aborts the migration run.
--- 1.1.2 is the last release without the Edge Function: if another release
--- ships without it, raise the bound here. A fresh database (CI and local
--- replays: no user, versions at 0.0.0) is let through.
+-- 1.1.2 is the last release without the Edge Function. A fresh database
+-- (CI and local replays: no user, versions at 0.0.0) is let through.
 
 DO $$
 DECLARE
