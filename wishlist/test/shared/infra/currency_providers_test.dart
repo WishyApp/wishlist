@@ -28,6 +28,7 @@ class _FakeCurrencyRepository implements CurrencyRepository {
     this.hang = false,
     this.getFailures = 0,
     this.emptyRates = false,
+    this.hangRatesAfterFirst = false,
   }) {
     if (stored != null) {
       storedByUser['user-1'] = stored;
@@ -43,6 +44,9 @@ class _FakeCurrencyRepository implements CurrencyRepository {
 
   /// The rates read succeed but the table is empty.
   bool emptyRates;
+
+  /// Every rates read after the first never completes (offline).
+  bool hangRatesAfterFirst;
 
   /// Users whose read never completes.
   final Set<String> hangingUsers = {};
@@ -75,6 +79,9 @@ class _FakeCurrencyRepository implements CurrencyRepository {
   @override
   Future<Map<String, double>> getExchangeRates() async {
     rateCalls++;
+    if (hangRatesAfterFirst && rateCalls > 1) {
+      return Completer<Map<String, double>>().future;
+    }
     if (rateFailures > 0) {
       rateFailures--;
       throw rateError;
@@ -360,6 +367,29 @@ void main() {
           ..flushMicrotasks();
 
         expect(repo.rateCalls, 1);
+      });
+    });
+
+    test('a read in flight is not restarted by another resume', () {
+      fakeAsync((async) {
+        final repo = _FakeCurrencyRepository(
+          emptyRates: true,
+          hangRatesAfterFirst: true,
+        );
+        final container = _container(repo, 'US');
+        container.listen(exchangeRatesProvider, (previous, next) {});
+        async.flushMicrotasks();
+
+        for (var i = 0; i < 3; i++) {
+          async.elapse(const Duration(minutes: 1));
+          _backgroundThenResume();
+          async
+            ..elapse(Duration.zero)
+            ..flushMicrotasks();
+        }
+
+        // The first read, then one re-read still in flight.
+        expect(repo.rateCalls, 2);
       });
     });
 

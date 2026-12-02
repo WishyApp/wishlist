@@ -125,9 +125,15 @@ final exchangeRatesProvider = FutureProvider<ExchangeRates>((ref) async {
   final readAt = clock.now();
   final lifecycle = AppLifecycleListener(
     onResume: () {
+      // A read in flight (first one or a refresh, whatever the previous
+      // value) is left alone: restarting it on every resume would never let
+      // it finish while offline.
+      if (ref.state.isLoading) {
+        return;
+      }
       final rates = ref.state.valueOrNull;
       if (rates == null) {
-        return; // still loading
+        return;
       }
       if (rates.perUsd.isEmpty ||
           clock.now().difference(readAt) > exchangeRatesRefreshAge) {

@@ -29,7 +29,9 @@ const maxExchangeRateAge = Duration(days: 7);
 
 /// Rates of the `exchange_rates` [rows] (`currency`, `rate`, `updated_at`)
 /// that are at most [maxAge] old at [now]. A row with a missing or unreadable
-/// date counts as too old.
+/// date counts as too old. [now] is the phone's clock: a clock set far ahead
+/// makes every rate look too old (totals fall back to one per currency), one
+/// set far behind lets old rates through.
 Map<String, double> freshExchangeRates(
   Iterable<Map<String, dynamic>> rows, {
   required DateTime now,

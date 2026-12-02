@@ -103,10 +103,11 @@ class SettingsScreen extends ConsumerWidget {
     if (userId == null) {
       return;
     }
-    // What is saved, not what is shown: while the profile loads (or failed to
-    // read) the shown currency is the phone's, and picking it must still save.
-    final saved = ref.read(currentUserCurrencyProvider).valueOrNull;
     final picked = await showCurrencyPickerSheet(context, selected: current);
+    // What is saved, read once the sheet is closed (the profile may have
+    // loaded meanwhile), not what is shown: while it loads (or failed to read)
+    // the shown currency is the phone's, and picking it must still save.
+    final saved = container.read(userCurrencyProvider(userId)).valueOrNull;
     if (picked == null || picked == saved) {
       return;
     }

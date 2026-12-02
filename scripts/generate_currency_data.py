@@ -62,8 +62,14 @@ def main():
         codes = sorted(c[0] for c in codes_resp["supported_codes"])
     else:
         with open(OUT, encoding="utf-8") as f:
-            block = f.read().split("supportedCurrencyCodes = [")[1]
-        codes = re.findall(r"'([A-Z]{3})'", block.split("];")[0])
+            parts = f.read().split("supportedCurrencyCodes = [")
+        if len(parts) < 2 or "];" not in parts[1]:
+            sys.exit("Cannot read supportedCurrencyCodes from %s: set "
+                     "EXCHANGE_RATE_API_KEY or fix the file" % OUT)
+        codes = re.findall(r"'([A-Z]{3})'", parts[1].split("];")[0])
+        if not codes:
+            sys.exit("No currency code found in %s: set "
+                     "EXCHANGE_RATE_API_KEY" % OUT)
     supported = set(codes)
 
     cur = fetch_json(
