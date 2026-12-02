@@ -28,6 +28,14 @@ void main() {
         ),
       );
 
+  BookedWishWithDetails bookedTimes(
+    int id,
+    double price,
+    String currency,
+    int quantity,
+  ) =>
+      booked(id, price, currency).copyWith(bookedQuantity: quantity);
+
   Future<void> pumpStats(
     WidgetTester tester,
     List<BookedWishWithDetails> wishes, {
@@ -123,5 +131,20 @@ void main() {
 
     expect(text(tester), contains('15,00 €'));
     expect(text(tester), isNot(contains('≈')));
+  });
+
+  testWidgets('every booked copy counts in the total', (tester) async {
+    await pumpStats(tester, [
+      bookedTimes(1, 20, 'EUR', 3),
+      bookedTimes(2, 10, 'EUR', 1),
+    ]);
+
+    expect(text(tester), contains('70,00\u00a0€'));
+  });
+
+  testWidgets('every booked copy counts in a converted total', (tester) async {
+    await pumpStats(tester, [bookedTimes(1, 10, 'USD', 2)]);
+
+    expect(text(tester), contains('≈ 10,00\u00a0€'));
   });
 }
