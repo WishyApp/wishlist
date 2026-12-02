@@ -42,6 +42,8 @@ class CurrencyPickerSheet extends ConsumerStatefulWidget {
 
 class _CurrencyPickerSheetState extends ConsumerState<CurrencyPickerSheet> {
   String _query = '';
+  List<String>? _results;
+  String? _resultsLanguage;
 
   void _pick(String code) {
     ref.read(recentCurrenciesProvider.notifier).add(code);
@@ -62,7 +64,13 @@ class _CurrencyPickerSheetState extends ConsumerState<CurrencyPickerSheet> {
     final languageCode = Localizations.localeOf(context).languageCode;
     final isSearching = _query.trim().isNotEmpty;
     final shortcuts = isSearching ? const <String>[] : _shortcuts();
-    final results = searchCurrencies(_query, languageCode);
+    // Filtered when the query or the language changes, not on every rebuild.
+    if (_results == null || _resultsLanguage != languageCode) {
+      _results = searchCurrencies(_query, languageCode);
+      _resultsLanguage = languageCode;
+    }
+    final results = _results!;
+    final header = shortcuts.isEmpty ? 0 : 1;
 
     return Column(
       children: [
@@ -76,7 +84,10 @@ class _CurrencyPickerSheetState extends ConsumerState<CurrencyPickerSheet> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: TextField(
-            onChanged: (value) => setState(() => _query = value),
+            onChanged: (value) => setState(() {
+              _query = value;
+              _results = null;
+            }),
             decoration: InputDecoration(
               hintText: l10n.currencyPickerSearchHint,
               prefixIcon: const Icon(Icons.search, color: AppColors.makara),
@@ -90,18 +101,21 @@ class _CurrencyPickerSheetState extends ConsumerState<CurrencyPickerSheet> {
           ),
         ),
         Expanded(
-          child: ListView(
-            children: [
-              for (final code in shortcuts)
-                _CurrencyRow(
+          child: ListView.builder(
+            itemCount: shortcuts.length + header + results.length,
+            itemBuilder: (context, index) {
+              if (index < shortcuts.length) {
+                final code = shortcuts[index];
+                return _CurrencyRow(
                   key: ValueKey('currency-shortcut-$code'),
                   code: code,
                   languageCode: languageCode,
                   isSelected: code == widget.selected,
                   onTap: () => _pick(code),
-                ),
-              if (shortcuts.isNotEmpty)
-                Padding(
+                );
+              }
+              if (header == 1 && index == shortcuts.length) {
+                return Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
                   child: Text(
                     l10n.currencyPickerAllCurrencies,
@@ -110,16 +124,17 @@ class _CurrencyPickerSheetState extends ConsumerState<CurrencyPickerSheet> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                ),
-              for (final code in results)
-                _CurrencyRow(
-                  key: ValueKey('currency-$code'),
-                  code: code,
-                  languageCode: languageCode,
-                  isSelected: code == widget.selected,
-                  onTap: () => _pick(code),
-                ),
-            ],
+                );
+              }
+              final code = results[index - shortcuts.length - header];
+              return _CurrencyRow(
+                key: ValueKey('currency-$code'),
+                code: code,
+                languageCode: languageCode,
+                isSelected: code == widget.selected,
+                onTap: () => _pick(code),
+              );
+            },
           ),
         ),
       ],
