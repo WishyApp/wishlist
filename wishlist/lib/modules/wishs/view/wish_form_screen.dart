@@ -85,9 +85,20 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   String _priceSource = '';
   bool _writingPrice = false;
 
+  String _lastPriceText = '';
+
+  /// Price of the wish when the form opened (edit mode).
+  String? _initialPriceText;
+
   void _onPriceChanged() {
+    final text = _priceInputController.text;
+    // Selection and composing changes (a tap) are not edits.
+    if (text == _lastPriceText) {
+      return;
+    }
+    _lastPriceText = text;
     if (!_writingPrice) {
-      _priceSource = _priceInputController.text;
+      _priceSource = text;
     }
   }
 
@@ -108,21 +119,14 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
       return;
     }
     _writingPrice = true;
-    controller.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
-    _writingPrice = false;
-  }
-
-  /// Single entry point to fill the price from the code (prefill, preview):
-  /// [text] becomes the unrounded source, then it is rounded if the currency
-  /// is known.
-  // ignore: unused_element
-  void _setPrice(String text) {
-    _priceSource = text;
-    _writePrice(text);
-    _roundPriceField();
+    try {
+      controller.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    } finally {
+      _writingPrice = false;
+    }
   }
 
   /// Rounds the price to the decimals of the effective currency, from the
@@ -180,6 +184,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
       final price = wish.price;
       _nameInputController = TextEditingController(text: wish.name);
       _priceSource = price.toStringWithout0OrEmpty();
+      _initialPriceText = _priceSource;
       _priceInputController = TextEditingController(text: _priceSource);
       _roundPriceField();
       _quantityInputController =
@@ -219,6 +224,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
       }
     }
 
+    _lastPriceText = _priceInputController.text;
     _priceInputController.addListener(_onPriceChanged);
   }
 
@@ -456,9 +462,17 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     }
 
     final currency = _pickedCurrency ?? wish.currency;
-    final priceValue = price.isEmpty
-        ? null
-        : double.parse(roundPriceText(price, currencyDecimalDigits(currency)));
+    // An untouched price keeps its stored value: a legacy price with more
+    // decimals than the currency is not rounded by a save that did not edit it.
+    final untouched =
+        _pickedCurrency == null && _priceSource == _initialPriceText;
+    final priceValue = untouched
+        ? wish.price
+        : price.isEmpty
+            ? null
+            : double.parse(
+                roundPriceText(price, currencyDecimalDigits(currency)),
+              );
     final priceOptional = Optional<double?>.value(priceValue);
 
     final wishToUpdate = wish.copyWith(

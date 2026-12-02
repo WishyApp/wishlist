@@ -74,7 +74,7 @@ void main() {
         .text;
 
     test('is rounded like a paste', () {
-      expect(over(DecimalTextInputFormatter(), '12,34', '9,999'), '10,00');
+      expect(over(DecimalTextInputFormatter(), '12,34', '9,9999'), '10,00');
       expect(
         over(DecimalTextInputFormatter(maxDecimals: 0), '100', '1.5'),
         '2',
@@ -96,8 +96,19 @@ void main() {
       expect(apply(f, '', '€12'), '12');
       expect(apply(f, '', '4,500,000'), '4500000');
     });
-    test('leaves an ambiguous lone separator alone', () {
-      expect(apply(f, '', '4,500'), '4,50');
+    test('reads a lone separator before 3 digits as thousands', () {
+      expect(apply(f, '', '4,500'), '4500');
+      expect(apply(f, '', '1.234'), '1234');
+      expect(
+        apply(DecimalTextInputFormatter(maxDecimals: 0), '', '1,234'),
+        '1234',
+      );
+    });
+    test('keeps it as a decimal when 3 decimals are allowed', () {
+      expect(
+        apply(DecimalTextInputFormatter(maxDecimals: 3), '', '1,234'),
+        '1,234',
+      );
     });
   });
 
@@ -106,8 +117,8 @@ void main() {
       final jpy = DecimalTextInputFormatter(maxDecimals: 0);
       expect(apply(jpy, '', '4500.00'), '4500');
       expect(apply(jpy, '', '12,5'), '13');
-      expect(apply(DecimalTextInputFormatter(), '', '1,005'), '1,01');
-      expect(apply(DecimalTextInputFormatter(), '12', '12,999'), '13,00');
+      expect(apply(DecimalTextInputFormatter(), '', '1,0051'), '1,01');
+      expect(apply(DecimalTextInputFormatter(), '12', '12,9999'), '13,00');
     });
 
     test('keeps refusing a single typed character', () {

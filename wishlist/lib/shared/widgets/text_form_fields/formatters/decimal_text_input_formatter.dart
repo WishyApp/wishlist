@@ -14,8 +14,10 @@ class DecimalTextInputFormatter extends TextInputFormatter {
 
   /// Cleans a pasted text: drops spaces and currency signs and, when the
   /// separators are unambiguous, the thousands one (`4,500.00`, `4,500,000`).
-  /// A lone separator followed by three digits (`4,500`) is left alone.
-  static String _cleanPaste(String raw) {
+  /// A lone separator followed by three digits (`4,500`) is a thousands one
+  /// when the currency has fewer than 3 decimals, and stays a decimal one
+  /// (ambiguous) otherwise.
+  static String _cleanPaste(String raw, int maxDecimals) {
     var text = raw.replaceAll(_noise, '');
     final commas = ','.allMatches(text).length;
     final dots = '.'.allMatches(text).length;
@@ -33,6 +35,9 @@ class DecimalTextInputFormatter extends TextInputFormatter {
           .hasMatch(text)) {
         text = text.replaceAll(group, '');
       }
+    } else if (maxDecimals < 3 &&
+        RegExp(r'^\d{1,3}[.,]\d{3}$').hasMatch(text)) {
+      text = text.replaceAll(RegExp('[.,]'), '');
     }
     return text;
   }
@@ -51,7 +56,7 @@ class DecimalTextInputFormatter extends TextInputFormatter {
 
     var accepted = newValue;
     if (isPaste) {
-      final cleaned = _cleanPaste(newValue.text);
+      final cleaned = _cleanPaste(newValue.text, maxDecimals);
       if (cleaned != newValue.text) {
         accepted = TextEditingValue(
           text: cleaned,

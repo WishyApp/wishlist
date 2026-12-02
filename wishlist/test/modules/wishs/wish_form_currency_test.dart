@@ -254,6 +254,22 @@ void main() {
       expect(mutations.created?.currency, 'JPY');
     });
 
+    testWidgets('a tap in the field does not replace the original price', (
+      tester,
+    ) async {
+      await pumpCreate(tester, userCurrency: 'EUR');
+
+      await tester.enterText(priceField(), '12,5');
+      await pickCurrency(tester, '€', 'JPY');
+      expect(priceText(tester), '13');
+
+      await tester.tap(priceField());
+      await tester.pumpAndSettle();
+      await pickCurrency(tester, 'JPY', 'EUR');
+
+      expect(priceText(tester), '12,5');
+    });
+
     testWidgets('picking a currency with more decimals changes nothing', (
       tester,
     ) async {
@@ -384,6 +400,8 @@ void main() {
     testWidgets('a paste with decimals is kept until the currency is known', (
       tester,
     ) async {
+      // The guessed currency (JPY phone) has 0 decimals, but the field allows
+      // 3 until the profile currency is known: '12,50' must survive.
       await pumpFallback(tester);
       final container = ProviderScope.containerOf(
         tester.element(find.byType(WishFormScreen)),
@@ -444,7 +462,7 @@ void main() {
       expect(mutations.updated?.currency, 'JPY');
     });
 
-    testWidgets('rounds a legacy price to the currency of the wish', (
+    testWidgets('shows a legacy price rounded but saves it untouched', (
       tester,
     ) async {
       final legacy =
@@ -466,7 +484,58 @@ void main() {
       expect(find.text('4501'), findsOneWidget);
       await save(tester);
 
-      expect(mutations.updated?.price, 4501);
+      expect(mutations.updated?.price, 4500.5);
+    });
+
+    testWidgets('saving an untouched EUR legacy price keeps 12.345', (
+      tester,
+    ) async {
+      final legacy = fakeWish1.copyWith(
+        currency: 'EUR',
+        price: const Optional<double?>.value(12.345),
+      );
+      await tester.pumpPushedScreen(
+        const EditWishScreen(wishId: 1),
+        overrides: [
+          ...knownCurrency(),
+          ...wishScreenOverrides(
+            wishId: 1,
+            wishlistId: 1,
+            wish: legacy,
+            wishlist: fakeWishlist1,
+          ),
+          wishMutationsProvider.overrideWith(() => mutations),
+        ],
+      );
+
+      await save(tester);
+
+      expect(mutations.updated?.price, 12.345);
+    });
+
+    testWidgets('editing the price saves the new value', (tester) async {
+      final legacy = fakeWish1.copyWith(
+        currency: 'EUR',
+        price: const Optional<double?>.value(12.345),
+      );
+      await tester.pumpPushedScreen(
+        const EditWishScreen(wishId: 1),
+        overrides: [
+          ...knownCurrency(),
+          ...wishScreenOverrides(
+            wishId: 1,
+            wishlistId: 1,
+            wish: legacy,
+            wishlist: fakeWishlist1,
+          ),
+          wishMutationsProvider.overrideWith(() => mutations),
+        ],
+      );
+
+      await tester.enterText(find.byType(TextFormField).at(1), '7,5');
+      await save(tester);
+
+      expect(mutations.updated?.price, 7.5);
     });
 
     testWidgets('saves the currency picked by the user', (tester) async {
