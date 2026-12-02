@@ -576,6 +576,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
                         initialPriceFromPreview:
                             _previewPriceToFill(previewData),
                         currencyFromPreview: previewData?.currency,
+                        previewLink: _previewUrl,
                         onPreviewPriceApplied: (code) =>
                             setState(() => _previewCurrency = code),
                         onPreviewPriceCleared: () =>

@@ -240,12 +240,15 @@ void main() {
       WidgetTester tester,
       Future<LinkPreviewData> preview, {
       String? prefillCurrency,
+      Map<String, Future<LinkPreviewData>> otherPreviews = const {},
       bool edit = false,
       bool settle = true,
     }) async {
       final overrides = [
         ...currencyOverrides(),
         linkPreviewDataProvider(url).overrideWith((ref) => preview),
+        for (final e in otherPreviews.entries)
+          linkPreviewDataProvider(e.key).overrideWith((ref) => e.value),
         wishMutationsProvider.overrideWith(() => mutations),
       ];
       if (edit) {
@@ -401,6 +404,124 @@ void main() {
 
       expect(mutations.created?.price, 29.99);
       expect(mutations.created?.currency, 'USD');
+    });
+
+    Future<void> pickCurrency(
+      WidgetTester tester,
+      String from,
+      String to,
+    ) async {
+      await tester.tap(find.text(from));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, to);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('currency-$to')));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> changeLink(WidgetTester tester, String link) async {
+      final field = find.widgetWithText(TextFormField, url);
+      await tester.enterText(field, link);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('clears the preview price when another currency is picked', (
+      tester,
+    ) async {
+      await pumpWithPreview(
+        tester,
+        Future.value(const LinkPreviewData(price: 29.99, currency: 'USD')),
+      );
+      await tester.pumpAndSettle();
+      expect(priceText(tester), '29,99');
+
+      await pickCurrency(tester, 'USD', 'EUR');
+
+      expect(priceText(tester), isEmpty);
+      await tester.enterText(find.byType(TextFormField).first, 'Lamp');
+      await save(tester);
+
+      expect(mutations.created?.price, isNull);
+      expect(mutations.created?.currency, 'EUR');
+    });
+
+    testWidgets('keeps a price the user edited when the currency changes', (
+      tester,
+    ) async {
+      await pumpWithPreview(
+        tester,
+        Future.value(const LinkPreviewData(price: 29.99, currency: 'USD')),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(priceField(), '25');
+      await tester.pumpAndSettle();
+
+      await pickCurrency(tester, 'USD', 'EUR');
+
+      expect(priceText(tester), '25');
+    });
+
+    testWidgets('replaces the preview price when the link changes', (
+      tester,
+    ) async {
+      const other = 'https://other.example/item';
+      await pumpWithPreview(
+        tester,
+        Future.value(const LinkPreviewData(price: 29.99, currency: 'USD')),
+        otherPreviews: {
+          other: Future.value(
+            const LinkPreviewData(price: 12, currency: 'GBP'),
+          ),
+        },
+      );
+      await tester.pumpAndSettle();
+
+      await changeLink(tester, other);
+
+      expect(priceText(tester), '12');
+      expect(find.text('GBP'), findsOneWidget);
+    });
+
+    testWidgets('clears the preview price when the new link has none', (
+      tester,
+    ) async {
+      const other = 'https://other.example/item';
+      await pumpWithPreview(
+        tester,
+        Future.value(const LinkPreviewData(price: 29.99, currency: 'USD')),
+        otherPreviews: {other: Future.value(const LinkPreviewData())},
+      );
+      await tester.pumpAndSettle();
+
+      await changeLink(tester, other);
+
+      expect(priceText(tester), isEmpty);
+      expect(find.text('USD'), findsNothing);
+      expect(find.text('€'), findsOneWidget);
+    });
+
+    testWidgets('keeps a price the user edited when the link changes', (
+      tester,
+    ) async {
+      const other = 'https://other.example/item';
+      await pumpWithPreview(
+        tester,
+        Future.value(const LinkPreviewData(price: 29.99, currency: 'USD')),
+        otherPreviews: {
+          other: Future.value(
+            const LinkPreviewData(price: 12, currency: 'GBP'),
+          ),
+        },
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(priceField(), '25');
+      await tester.pumpAndSettle();
+
+      await changeLink(tester, other);
+
+      expect(priceText(tester), '25');
     });
 
     testWidgets('changes nothing without a price in the preview', (

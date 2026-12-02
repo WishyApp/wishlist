@@ -72,6 +72,7 @@ class WishFormFields extends StatefulWidget {
     this.initialNameFromPreview,
     this.initialPriceFromPreview,
     this.currencyFromPreview,
+    this.previewLink,
     this.onPreviewPriceApplied,
     this.onPreviewPriceCleared,
   });
@@ -111,6 +112,10 @@ class WishFormFields extends StatefulWidget {
 
   /// Devise de [initialPriceFromPreview].
   final String? currencyFromPreview;
+
+  /// Lien dont vient la preview : quand il change, un prix rempli par la
+  /// preview précédente et resté intact est retiré.
+  final String? previewLink;
 
   /// Appelé (après le frame) quand le prix de la preview a rempli le champ,
   /// avec sa devise.
@@ -152,6 +157,25 @@ class WishFormFieldsState extends State<WishFormFields> {
   double? _lastSeenPreviewPrice;
   bool _priceFromPreview = false;
 
+  /// Texte et devise du prix rempli par la preview, tant que l'utilisateur n'y
+  /// a pas touché (null sinon).
+  String? _previewText;
+  String? _previewPriceCurrency;
+
+  bool get _isPreviewPriceUntouched =>
+      _previewText != null &&
+      widget.priceController.text.trim() == _previewText;
+
+  /// Vide le prix de la preview et abandonne sa devise.
+  void _discardPreviewPrice() {
+    _previewText = null;
+    _previewPriceCurrency = null;
+    if (_priceFromPreview) {
+      // Le listener signalera la devise abandonnée.
+      widget.priceController.clear();
+    }
+  }
+
   void _applyPreviewPrice() {
     final price = widget.initialPriceFromPreview;
     final currency = widget.currencyFromPreview;
@@ -165,6 +189,8 @@ class WishFormFieldsState extends State<WishFormFields> {
     }
     widget.priceController.text = price.toStringWithout0OrEmpty();
     _priceFromPreview = true;
+    _previewText = widget.priceController.text.trim();
+    _previewPriceCurrency = currency;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         widget.onPreviewPriceApplied?.call(currency);
@@ -204,6 +230,20 @@ class WishFormFieldsState extends State<WishFormFields> {
         nameFromPreview != oldWidget.initialNameFromPreview &&
         widget.nameController.text.trim().isEmpty) {
       widget.nameController.text = truncateWishName(nameFromPreview);
+    }
+    if (widget.previewLink != oldWidget.previewLink) {
+      // Autre lien : le prix de l'ancien produit ne doit pas rester, même si
+      // la nouvelle preview a le même montant ou n'en a pas.
+      if (_isPreviewPriceUntouched) {
+        _discardPreviewPrice();
+      }
+      _lastSeenPreviewPrice = null;
+    } else if (widget.currency != oldWidget.currency &&
+        _isPreviewPriceUntouched &&
+        widget.currency != _previewPriceCurrency) {
+      // Le montant de la preview est dans sa devise : changer de devise sans
+      // toucher au montant l'enregistrerait dans la mauvaise.
+      _discardPreviewPrice();
     }
     _applyPreviewPrice();
   }
