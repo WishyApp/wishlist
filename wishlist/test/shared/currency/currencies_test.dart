@@ -13,8 +13,10 @@ void main() {
       expect(defaultCurrencyForCountry('AE'), 'AED');
     });
 
-    test('picks the own currency when several are current', () {
-      expect(defaultCurrencyForCountry('PA'), 'PAB');
+    test('picks the currency of everyday prices when several are current', () {
+      expect(defaultCurrencyForCountry('PA'), 'USD');
+      expect(defaultCurrencyForCountry('ZW'), 'USD');
+      expect(defaultCurrencyForCountry('KH'), 'USD');
       expect(defaultCurrencyForCountry('NA'), 'NAD');
       expect(defaultCurrencyForCountry('BT'), 'BTN');
       expect(defaultCurrencyForCountry('LS'), 'LSL');
