@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wishlist/shared/widgets/text_form_fields/formatters/decimal_text_input_formatter.dart';
 
@@ -55,6 +56,48 @@ void main() {
       expect(apply(f, '45', '45,'), '45');
       expect(apply(f, '', ','), '');
       expect(apply(f, '45', '455'), '455');
+    });
+  });
+
+  group('paste over a selection', () {
+    String over(DecimalTextInputFormatter f, String old, String next) => f
+        .formatEditUpdate(
+          TextEditingValue(
+            text: old,
+            selection: TextSelection(
+              baseOffset: 0,
+              extentOffset: old.length,
+            ),
+          ),
+          v(next),
+        )
+        .text;
+
+    test('is rounded like a paste', () {
+      expect(over(DecimalTextInputFormatter(), '12,34', '9,999'), '10,00');
+      expect(
+        over(DecimalTextInputFormatter(maxDecimals: 0), '100', '1.5'),
+        '2',
+      );
+    });
+
+    test('one typed character over a one-char selection is typing', () {
+      final f = DecimalTextInputFormatter(maxDecimals: 0);
+      expect(over(f, '5', ','), '5');
+    });
+  });
+
+  group('paste noise', () {
+    final f = DecimalTextInputFormatter();
+    test('drops spaces, currency signs and thousands separators', () {
+      expect(apply(f, '', '4,500.00'), '4500.00');
+      expect(apply(f, '', '4.500,00'), '4500,00');
+      expect(apply(f, '', '4 500,00'), '4500,00');
+      expect(apply(f, '', '€12'), '12');
+      expect(apply(f, '', '4,500,000'), '4500000');
+    });
+    test('leaves an ambiguous lone separator alone', () {
+      expect(apply(f, '', '4,500'), '4,50');
     });
   });
 
