@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:wishlist/shared/currency/currencies.dart';
 
 /// Formatter qui permet la saisie avec virgule ou point
 /// pour les nombres décimaux, limités à [maxDecimals] chiffres après le
@@ -40,10 +41,17 @@ class DecimalTextInputFormatter extends TextInputFormatter {
       final oldDecimals =
           oldIndex < 0 ? null : oldValue.text.length - oldIndex - 1;
       final grows = oldDecimals == null || decimals > oldDecimals;
-      if (maxDecimals == 0 && oldDecimals == null) {
-        return oldValue;
-      }
-      if (decimals > maxDecimals && grows) {
+      if ((maxDecimals == 0 && oldDecimals == null) ||
+          (decimals > maxDecimals && grows)) {
+        // A paste (several characters at once) is rounded rather than
+        // refused, so `4500.00` pasted in a JPY field is not silently lost.
+        if (text.length - oldValue.text.length > 1) {
+          final rounded = roundPriceText(text, maxDecimals);
+          return TextEditingValue(
+            text: rounded,
+            selection: TextSelection.collapsed(offset: rounded.length),
+          );
+        }
         return oldValue;
       }
     }

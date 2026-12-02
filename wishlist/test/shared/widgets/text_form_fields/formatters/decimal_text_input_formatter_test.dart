@@ -57,4 +57,27 @@ void main() {
       expect(apply(f, '45', '455'), '455');
     });
   });
+
+  group('paste', () {
+    test('rounds too many decimals instead of refusing', () {
+      final jpy = DecimalTextInputFormatter(maxDecimals: 0);
+      expect(apply(jpy, '', '4500.00'), '4500');
+      expect(apply(jpy, '', '12,5'), '13');
+      expect(apply(DecimalTextInputFormatter(), '', '1,005'), '1,01');
+      expect(apply(DecimalTextInputFormatter(), '12', '12,999'), '13,00');
+    });
+
+    test('keeps refusing a single typed character', () {
+      expect(
+        apply(DecimalTextInputFormatter(maxDecimals: 0), '45', '45,'),
+        '45',
+      );
+      expect(apply(DecimalTextInputFormatter(), '12,34', '12,345'), '12,34');
+    });
+
+    test('still refuses invalid pastes', () {
+      expect(apply(DecimalTextInputFormatter(), '', '1.2.3'), '');
+      expect(apply(DecimalTextInputFormatter(), '', '12abc'), '');
+    });
+  });
 }
