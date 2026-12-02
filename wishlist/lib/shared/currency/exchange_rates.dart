@@ -20,3 +20,28 @@ class ExchangeRates {
     return amount * toRate / fromRate;
   }
 }
+
+/// Oldest `exchange_rates.updated_at` the app still converts with. The table
+/// is refreshed daily by an Edge Function, so a week means several runs in a
+/// row failed: past that, totals would silently age, and showing one total per
+/// currency is more honest than a stale conversion.
+const maxExchangeRateAge = Duration(days: 7);
+
+/// Rates of the `exchange_rates` [rows] (`currency`, `rate`, `updated_at`)
+/// that are at most [maxAge] old at [now]. A row with a missing or unreadable
+/// date counts as too old.
+Map<String, double> freshExchangeRates(
+  Iterable<Map<String, dynamic>> rows, {
+  required DateTime now,
+  Duration maxAge = maxExchangeRateAge,
+}) {
+  final rates = <String, double>{};
+  for (final row in rows) {
+    final updatedAt = DateTime.tryParse('${row['updated_at']}');
+    if (updatedAt == null || now.difference(updatedAt) > maxAge) {
+      continue;
+    }
+    rates[row['currency'] as String] = (row['rate'] as num).toDouble();
+  }
+  return rates;
+}

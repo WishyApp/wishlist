@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wishlist/shared/currency/exchange_rates.dart';
@@ -26,6 +27,7 @@ class _FakeCurrencyRepository implements CurrencyRepository {
     this.rateFailures = 0,
     this.hang = false,
     this.getFailures = 0,
+    this.emptyRates = false,
   }) {
     if (stored != null) {
       storedByUser['user-1'] = stored;
@@ -38,6 +40,9 @@ class _FakeCurrencyRepository implements CurrencyRepository {
   Exception rateError = Exception('rates failed');
   final bool hang;
   int getFailures;
+
+  /// The rates read succeed but the table is empty.
+  bool emptyRates;
 
   /// Users whose read never completes.
   final Set<String> hangingUsers = {};
@@ -74,7 +79,7 @@ class _FakeCurrencyRepository implements CurrencyRepository {
       rateFailures--;
       throw rateError;
     }
-    return {'USD': 1, 'EUR': 0.5};
+    return emptyRates ? {} : {'USD': 1, 'EUR': 0.5};
   }
 }
 
@@ -93,7 +98,19 @@ ProviderContainer _container(_FakeCurrencyRepository repo, String? country) {
 Future<String> _currentUserCurrency(ProviderContainer container) =>
     container.read(userCurrencyProvider('user-1').future);
 
+/// The app goes to the background then comes back.
+void _backgroundThenResume() {
+  WidgetsBinding.instance
+    ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+    ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+    ..handleAppLifecycleStateChanged(AppLifecycleState.paused)
+    ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+    ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+    ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+}
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   final capturedRateErrors = <Object>[];
 
   setUp(() {
@@ -306,5 +323,66 @@ void main() {
 
     final rates = await container.read(exchangeRatesProvider.future);
     expect(rates.convert(10, from: 'USD', to: 'EUR'), 5);
+  });
+
+  group('exchange rates on return to the foreground', () {
+    test('are read again when the last read is old', () {
+      fakeAsync((async) {
+        final repo = _FakeCurrencyRepository();
+        final container = _container(repo, 'US');
+        container.listen(exchangeRatesProvider, (previous, next) {});
+        async.flushMicrotasks();
+        expect(repo.rateCalls, 1);
+
+        async.elapse(exchangeRatesRefreshAge + const Duration(minutes: 1));
+        _backgroundThenResume();
+        // The rebuild of an invalidated provider is scheduled, not immediate.
+        async
+          ..elapse(Duration.zero)
+          ..flushMicrotasks();
+
+        expect(repo.rateCalls, 2);
+      });
+    });
+
+    test('are kept when the last read is recent', () {
+      fakeAsync((async) {
+        final repo = _FakeCurrencyRepository();
+        final container = _container(repo, 'US');
+        container.listen(exchangeRatesProvider, (previous, next) {});
+        async.flushMicrotasks();
+
+        async.elapse(exchangeRatesRefreshAge - const Duration(minutes: 1));
+        _backgroundThenResume();
+        // The rebuild of an invalidated provider is scheduled, not immediate.
+        async
+          ..elapse(Duration.zero)
+          ..flushMicrotasks();
+
+        expect(repo.rateCalls, 1);
+      });
+    });
+
+    test('are read again when the table was empty', () {
+      fakeAsync((async) {
+        final repo = _FakeCurrencyRepository(emptyRates: true);
+        final container = _container(repo, 'US');
+        container.listen(exchangeRatesProvider, (previous, next) {});
+        async.flushMicrotasks();
+        expect(container.read(exchangeRatesProvider).value?.perUsd, isEmpty);
+
+        repo.emptyRates = false;
+        async.elapse(const Duration(minutes: 1));
+        _backgroundThenResume();
+        // The rebuild of an invalidated provider is scheduled, not immediate.
+        async
+          ..elapse(Duration.zero)
+          ..flushMicrotasks();
+
+        expect(repo.rateCalls, 2);
+        final rates = container.read(exchangeRatesProvider).valueOrNull;
+        expect(rates?.convert(10, from: 'USD', to: 'EUR'), 5);
+      });
+    });
   });
 }

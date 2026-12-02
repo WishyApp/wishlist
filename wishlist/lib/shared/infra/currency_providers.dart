@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:wishlist/shared/currency/currencies.dart';
@@ -109,9 +111,32 @@ void _reportExchangeRatesFailure(Object error, StackTrace stackTrace) {
   }
 }
 
-/// One read per session. An error gives empty rates, never an exception, and
-/// the read is tried again after [currencyRetryDelay].
+/// Age from which rates already read are read again when the app comes back
+/// to the foreground. The table changes once a day.
+const exchangeRatesRefreshAge = Duration(hours: 6);
+
+/// Rates read when the provider is first used, then again when the app returns
+/// to the foreground if they were read more than [exchangeRatesRefreshAge]
+/// ago, or came back empty (table not filled yet, or only stale rates): an app
+/// kept in the background for days would otherwise keep day-one rates. An
+/// error gives empty rates, never an exception, and the read is tried again
+/// after [currencyRetryDelay].
 final exchangeRatesProvider = FutureProvider<ExchangeRates>((ref) async {
+  final readAt = clock.now();
+  final lifecycle = AppLifecycleListener(
+    onResume: () {
+      final rates = ref.state.valueOrNull;
+      if (rates == null) {
+        return; // still loading
+      }
+      if (rates.perUsd.isEmpty ||
+          clock.now().difference(readAt) > exchangeRatesRefreshAge) {
+        ref.invalidateSelf();
+      }
+    },
+  );
+  ref.onDispose(lifecycle.dispose);
+
   try {
     return ExchangeRates(
       await ref.watch(currencyRepositoryProvider).getExchangeRates(),
