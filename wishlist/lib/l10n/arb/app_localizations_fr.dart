@@ -160,7 +160,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Le téléchargement de la mise à jour a échoué';
 
   @override
-  String get updateOpenStoreButton => 'Ouvrir le store';
+  String get updateOpenStoreButton => 'Ouvrir le Play Store';
 
   @override
   String get pseudoField => 'Pseudo';

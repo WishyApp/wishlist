@@ -371,7 +371,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateOpenStoreButton.
   ///
   /// In fr, this message translates to:
-  /// **'Ouvrir le store'**
+  /// **'Ouvrir le Play Store'**
   String get updateOpenStoreButton;
 
   /// No description provided for @pseudoField.

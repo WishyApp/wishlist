@@ -145,7 +145,12 @@ class _FakePlay {
     this.flexibleError,
     this.flexibleEvents = const [InstallStatus.downloaded],
     this.flexibleFinishes = true,
+    this.statusAfterFirstCheck,
   });
+
+  /// What the checks after the first one report.
+  final InstallStatus? statusAfterFirstCheck;
+  static _FakePlay? _current;
 
   final UpdateAvailability availability;
   final InstallStatus installStatus;
@@ -169,6 +174,7 @@ class _FakePlay {
   static const _events = EventChannel('de.ffuf.in_app_update/stateEvents');
 
   void install() {
+    _current = this;
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(_methods, _handle);
@@ -201,7 +207,10 @@ class _FakePlay {
           'flexibleAllowed': flexibleAllowed,
           'flexibleAllowedPreconditions': <int>[],
           'availableVersionCode': 19,
-          'installStatus': installStatus.value,
+          'installStatus': (calls.where((c) => c == 'checkForUpdate').length > 1
+                  ? statusAfterFirstCheck ?? installStatus
+                  : installStatus)
+              .value,
           'packageName': 'com.raphtang.wishy',
           'clientVersionStalenessDays': 1,
           'updatePriority': 0,
@@ -516,7 +525,7 @@ void main() {
       );
       expect(opened, isEmpty);
 
-      await tester.tap(find.text('Ouvrir le store'));
+      await tester.tap(find.text('Ouvrir le Play Store'));
       await tester.pumpAndSettle();
       expect(opened, [_url]);
     });
@@ -668,8 +677,10 @@ void main() {
       });
 
       test('resumes an interrupted immediate update', () async {
+        // Play reports the download state of either type
         final play = _FakePlay(
           availability: UpdateAvailability.developerTriggeredUpdateInProgress,
+          installStatus: InstallStatus.downloading,
         )..install();
 
         final result = await updater().update(AppUpdateMode.immediate);
@@ -715,11 +726,53 @@ void main() {
         ]);
       });
 
+      test(
+          'a download that ended before the listener existed: found by polling',
+          () async {
+        final play = _FakePlay(
+          availability: UpdateAvailability.developerTriggeredUpdateInProgress,
+          installStatus: InstallStatus.downloading,
+          immediateAllowed: false,
+          flexibleEvents: const [],
+          flexibleFinishes: false,
+          statusAfterFirstCheck: InstallStatus.downloaded,
+        )..install();
+
+        final result = await PlayInAppUpdater(
+          report: (message, {capture = true, kind}) {},
+          pollInterval: const Duration(milliseconds: 20),
+        ).update(AppUpdateMode.immediate);
+
+        expect(result, InAppUpdateResult.done);
+        expect(play.calls, contains('completeFlexibleUpdate'));
+      });
+
+      test('a second flexible flow supersedes the first, which ends cancelled',
+          () async {
+        _FakePlay(
+          flexibleEvents: const [],
+          flexibleFinishes: false,
+        ).install();
+        final both =
+            PlayInAppUpdater(report: (message, {capture = true, kind}) {});
+
+        final first = both.update(AppUpdateMode.flexible);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        final second = both.update(AppUpdateMode.flexible);
+
+        expect(await first, InAppUpdateResult.cancelled);
+        // The second one is still waiting: it hears the download end
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        _FakePlay._current?._sink?.success(InstallStatus.downloaded.value);
+        expect(await second, InAppUpdateResult.downloaded);
+      });
+
       test('a flexible download that never ends: store page after the wait',
           () async {
         final play = _FakePlay(
           availability: UpdateAvailability.developerTriggeredUpdateInProgress,
           installStatus: InstallStatus.downloading,
+          immediateAllowed: false,
           flexibleEvents: const [InstallStatus.downloading],
           flexibleFinishes: false,
         )..install();
@@ -736,6 +789,7 @@ void main() {
       test('a flexible download that failed while waiting: failed', () async {
         _FakePlay(
           availability: UpdateAvailability.developerTriggeredUpdateInProgress,
+          immediateAllowed: false,
           installStatus: InstallStatus.pending,
           flexibleEvents: const [InstallStatus.failed],
           flexibleFinishes: false,

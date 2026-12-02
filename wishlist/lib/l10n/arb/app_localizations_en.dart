@@ -159,7 +159,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateDownloadFailedMessage => 'The update download failed';
 
   @override
-  String get updateOpenStoreButton => 'Open the store';
+  String get updateOpenStoreButton => 'Open Play Store';
 
   @override
   String get pseudoField => 'Pseudo';

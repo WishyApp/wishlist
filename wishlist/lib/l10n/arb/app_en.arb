@@ -45,7 +45,7 @@
   "updateReadyMessage": "Update ready",
   "updateRestartButton": "Restart",
   "updateDownloadFailedMessage": "The update download failed",
-  "updateOpenStoreButton": "Open the store",
+  "updateOpenStoreButton": "Open Play Store",
   "pseudoField": "Pseudo",
   "validPseudoError": "Pseudo cannot be empty",
   "pseudoAlreadyExists": "This pseudo is already used",
