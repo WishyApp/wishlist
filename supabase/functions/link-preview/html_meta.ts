@@ -32,17 +32,23 @@ export function decodeHtmlEntities(s: string): string {
 const TAG_SRC = `<(?:[^<>"']|"[^"<]*"|'[^'<]*')*>`;
 export const tagRe = () => new RegExp(TAG_SRC, "g");
 
+export type Tag = { name: string; value: string; at: number }[];
+
 /**
- * Attributs à valeur entre guillemets (simples ou doubles) d'une balise, avec
+ * Attributs à valeur d'une balise (entre guillemets simples ou doubles, ou sans guillemets), avec
  * leur position. Un seul regex consomme toujours un attribut entier (nom, puis
  * valeur éventuelle) : il ne repart jamais à l'intérieur d'un nom ou d'une
  * valeur, donc temps linéaire même sur une valeur de 500 Ko.
  */
-export function quotedAttrs(tag: string): { name: string; value: string; at: number }[] {
-  const attrRe = /([^\s"'<>=/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|[^\s"'=<>`]+))?/g;
-  const out: { name: string; value: string; at: number }[] = [];
+export function tagAttrs(tag: string): { name: string; value: string; at: number }[] {
+  const attrRe = /([^\s"'<>=/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  const out: Tag = [];
   for (const m of tag.matchAll(attrRe)) {
-    const value = m[2] ?? m[3];
+    let value = m[2] ?? m[3];
+    if (value === undefined && m[4] !== undefined) {
+      // Sans guillemets, le « / » de « /> » colle à la valeur.
+      value = m[4].endsWith("/") && tag[m.index! + m[0].length] === ">" ? m[4].slice(0, -1) : m[4];
+    }
     if (value !== undefined) out.push({ name: m[1].toLowerCase(), value, at: m.index! });
   }
   return out;
@@ -54,11 +60,17 @@ export function quotedAttrs(tag: string): { name: string; value: string; at: num
  * « < »). Comme avant, une balise où l'attribut précède `content` l'emporte
  * sur une balise où `content` vient d'abord.
  */
-function metaAttr(html: string, attr: string, key: string): string | null {
+/** Découpe la page une seule fois en balises avec leurs attributs. */
+export function tokenizeTags(html: string): Tag[] {
+  return [...html.matchAll(tagRe())].map((t) => tagAttrs(t[0]));
+}
+
+const asTags = (src: string | Tag[]): Tag[] => (typeof src === "string" ? tokenizeTags(src) : src);
+
+function metaAttr(src: string | Tag[], attr: string, key: string): string | null {
   const wanted = key.toLowerCase();
   let contentFirst: string | null = null;
-  for (const tag of html.matchAll(tagRe())) {
-    const attrs = quotedAttrs(tag[0]);
+  for (const attrs of asTags(src)) {
     const k = attrs.find((x) => x.name === attr && x.value.toLowerCase() === wanted);
     const c = attrs.find((x) => x.name === "content" && x.value);
     if (!k || !c) continue;
@@ -69,13 +81,13 @@ function metaAttr(html: string, attr: string, key: string): string | null {
   return contentFirst;
 }
 
-// Le paramètre `quote` est conservé pour les appelants : les deux types de guillemets sont lus.
-export function metaContent(html: string, property: string, _quote: string = '"'): string | null {
-  return metaAttr(html, "property", property);
+// Accepte la page brute ou ses balises déjà découpées (`tokenizeTags`) pour éviter de les relire.
+export function metaContent(src: string | Tag[], property: string): string | null {
+  return metaAttr(src, "property", property);
 }
 
-export function metaName(html: string, name: string, _quote: string = '"'): string | null {
-  return metaAttr(html, "name", name);
+export function metaName(src: string | Tag[], name: string): string | null {
+  return metaAttr(src, "name", name);
 }
 
 /** Les métadonnées Jina peuvent être une chaîne ou une liste (balises en double). */

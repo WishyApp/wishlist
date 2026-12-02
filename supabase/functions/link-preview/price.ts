@@ -1,12 +1,18 @@
 // Extraction du prix et de la devise d'un produit (JSON-LD, balises meta, microdata).
 // Jamais de devise devinée (symbole, domaine) : sans code ISO explicite, pas de prix.
-import { decodeHtmlEntities, firstString, metaContent, metaName, quotedAttrs, tagRe } from "./html_meta.ts";
+import { decodeHtmlEntities, firstString, metaContent, metaName, type Tag, tagAttrs, tokenizeTags } from "./html_meta.ts";
 
 export type ExtractedPrice = { price: number; currency: string };
 
-const MAX_PRICE = 10_000_000;
+// Simple garde-fou contre les valeurs absurdes (VND, IDR... dépassent vite 10 M).
+const MAX_PRICE = 1e12;
 
-/** « 29,99 », « 1 234,56 », « 1,234.56 », « 1.234,56 » : le dernier séparateur est la décimale. */
+/**
+ * « 29,99 », « 1 234,56 », « 1,234.56 », « 1.234,56 » : le dernier séparateur est la décimale.
+ * Toutes les sources sont structurées (schema.org, Open Graph) : un point seul est
+ * décimal (« 129.000 » TND = 129). Une virgule seule suivie de 3 chiffres (« 1,500 ») est
+ * ambiguë (milliers ou dinar) : null plutôt qu'un montant faux.
+ */
 export function parsePriceAmount(raw: unknown): number | null {
   let n: number;
   if (typeof raw === "number") {
@@ -25,9 +31,11 @@ export function parsePriceAmount(raw: unknown): number | null {
     } else if (lastDot >= 0 || lastComma >= 0) {
       const sep = lastDot >= 0 ? "." : ",";
       const parts = s.split(sep);
-      // Plusieurs séparateurs, ou exactement 3 chiffres derrière un seul : milliers.
-      if (parts.length > 2 || (parts.length === 2 && /^\d{3}$/.test(parts[1]) && parts[0] !== "0")) {
+      if (parts.length > 2) {
+        // Séparateur répété : milliers (« 1.234.567 »).
         s = parts.join("");
+      } else if (sep === "," && /^\d{3}$/.test(parts[1]) && parts[0] !== "0") {
+        return null;
       } else {
         s = parts.join(".");
       }
@@ -120,7 +128,9 @@ function fromJsonLd(html: string): ExtractedPrice | null {
   while ((m = open.exec(html)) !== null) {
     const end = html.indexOf("</script", open.lastIndex);
     if (end < 0) break;
-    const isLd = /\btype\s*=\s*["']application\/ld\+json["']/i.test(m[0]);
+    const isLd = tagAttrs(m[0]).some((a) =>
+      a.name === "type" && a.value.split(";")[0].trim().toLowerCase() === "application/ld+json"
+    );
     const body = html.slice(open.lastIndex, end);
     open.lastIndex = end;
     if (!isLd) continue;
@@ -134,19 +144,18 @@ function fromJsonLd(html: string): ExtractedPrice | null {
   return null;
 }
 
-function fromMetaTags(html: string): ExtractedPrice | null {
+function fromMetaTags(tags: Tag[]): ExtractedPrice | null {
   for (const prefix of ["product:price", "og:price"]) {
-    const read = (key: string) => metaContent(html, key) ?? metaName(html, key);
+    const read = (key: string) => metaContent(tags, key) ?? metaName(tags, key);
     const r = combine(read(`${prefix}:amount`), read(`${prefix}:currency`));
     if (r) return r;
   }
   return null;
 }
 
-function itempropContent(html: string, prop: string): string | null {
+function itempropContent(tags: Tag[], prop: string): string | null {
   const wanted = prop.toLowerCase();
-  for (const tag of html.matchAll(tagRe())) {
-    const attrs = quotedAttrs(tag[0]);
+  for (const attrs of tags) {
     if (!attrs.some((a) => a.name === "itemprop" && a.value.toLowerCase() === wanted)) continue;
     const content = attrs.find((a) => a.name === "content");
     if (content) return decodeHtmlEntities(content.value).trim();
@@ -154,12 +163,15 @@ function itempropContent(html: string, prop: string): string | null {
   return null;
 }
 
-function fromMicrodata(html: string): ExtractedPrice | null {
-  return combine(itempropContent(html, "price"), itempropContent(html, "priceCurrency"));
+function fromMicrodata(tags: Tag[]): ExtractedPrice | null {
+  return combine(itempropContent(tags, "price"), itempropContent(tags, "priceCurrency"));
 }
 
 export function extractPriceFromHtml(html: string): ExtractedPrice | null {
-  return fromJsonLd(html) ?? fromMetaTags(html) ?? fromMicrodata(html);
+  const fromLd = fromJsonLd(html);
+  if (fromLd) return fromLd;
+  const tags = tokenizeTags(html);
+  return fromMetaTags(tags) ?? fromMicrodata(tags);
 }
 
 export function extractPriceFromMetadata(meta: Record<string, unknown>): ExtractedPrice | null {

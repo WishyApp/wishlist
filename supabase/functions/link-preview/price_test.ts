@@ -101,7 +101,7 @@ Deno.test("parsePriceAmount table", () => {
     ["29.99", 29.99], ["29,99", 29.99], ["1 234,56", 1234.56], ["1 234,56", 1234.56],
     ["1 234,56", 1234.56], ["1,234.56", 1234.56], ["1.234,56", 1234.56], ["1234", 1234],
     ["€ 12,50", 12.5], [42, 42], ["abc", null], ["free", null], [NaN, null], [0, null],
-    ["-5", null], ["29.99.", null], [".5", null], ["1e3", null], ["12 EUR", null], ["1.234", 1234], ["1,234", 1234], ["10000001", null], [null, null], ["", null],
+    ["-5", null], ["29.99.", null], [".5", null], ["1e3", null], ["12 EUR", null], ["1.234", 1.234], ["129.000", 129], ["1.500", 1.5], ["1,500", null], ["1.234.567", 1234567], ["1,234,567", 1234567], ["25000000", 25000000], ["1e13", null], [null, null], ["", null],
   ];
   for (const [raw, want] of cases) assertEquals(parsePriceAmount(raw), want, String(raw));
 });
@@ -180,7 +180,7 @@ Deno.test("regression: hostile og:title meta repeated through metaContent", () =
 
 Deno.test("metaContent: attribute order, quotes, entities, case", () => {
   assertEquals(metaContent(`<meta property="og:title" content="A &amp; B">`, "og:title"), "A & B");
-  assertEquals(metaContent(`<meta content='X' property='og:title'>`, "og:title", "'"), "X");
+  assertEquals(metaContent(`<meta content='X' property='og:title'>`, "og:title"), "X");
   assertEquals(metaContent(`<META PROPERTY="OG:TITLE" CONTENT="Y">`, "og:title"), "Y");
   assertEquals(
     metaContent(`<meta content="late" property="og:title"><meta property="og:title" content="early">`, "og:title"),
@@ -211,4 +211,30 @@ Deno.test("regression: long attribute names and values, both quote types", () =>
     assertFast(() => metaContent(page, "og:title"), hasTitle ? "Titre" : null);
     assertFast(() => extractPriceFromHtml(page), null);
   }
+});
+
+Deno.test("3-decimal currencies: lone dot is decimal in structured data", () => {
+  const ld = (price: string, cur: string) =>
+    `<script type="application/ld+json">{"@type":"Product","offers":{"price":"${price}","priceCurrency":"${cur}"}}</script>`;
+  assertEquals(extractPriceFromHtml(ld("129.000", "TND")), { price: 129, currency: "TND" });
+  assertEquals(extractPriceFromHtml(ld("1.500", "KWD")), { price: 1.5, currency: "KWD" });
+  assertEquals(extractPriceFromHtml(ld("1,500", "KWD")), null);
+  assertEquals(extractPriceFromHtml(ld("25000000", "VND")), { price: 25000000, currency: "VND" });
+});
+
+Deno.test("minified markup: unquoted type and attribute values", () => {
+  const offer = `{"@type":"Product","offers":{"price":"19.99","priceCurrency":"EUR"}}`;
+  const want = { price: 19.99, currency: "EUR" };
+  assertEquals(extractPriceFromHtml(`<script type=application/ld+json>${offer}</script>`), want);
+  assertEquals(extractPriceFromHtml(`<script type="application/ld+json; charset=utf-8">${offer}</script>`), want);
+  assertEquals(
+    extractPriceFromHtml(
+      `<meta property=product:price:amount content=19.99><meta property=product:price:currency content=EUR/>`,
+    ),
+    want,
+  );
+  assertEquals(
+    extractPriceFromHtml(`<span itemprop=price content=19.99></span><meta itemprop=priceCurrency content=EUR>`),
+    want,
+  );
 });

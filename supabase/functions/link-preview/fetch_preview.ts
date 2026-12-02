@@ -1,5 +1,5 @@
 // Lecture de la page (directe puis Jina Reader) pour link-preview.
-import { firstString, metaContent, metaName } from "./html_meta.ts";
+import { firstString, metaContent, metaName, type Tag, tokenizeTags } from "./html_meta.ts";
 import { jinaTargetUrl } from "./jina_url.ts";
 import { extractPriceFromHtml, extractPriceFromMetadata, pickPrice } from "./price.ts";
 import { fetchPublic } from "./url_guard.ts";
@@ -7,7 +7,7 @@ import { fetchPublic } from "./url_guard.ts";
 const BROWSER_UA =
   "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
 
-function ogOrTwitter(html: string, name: string): string | null {
+function ogOrTwitter(html: Tag[], name: string): string | null {
   return metaContent(html, `og:${name}`) ?? metaName(html, `twitter:${name}`);
 }
 
@@ -250,8 +250,9 @@ async function fetchViaHtml(targetUrl: string, acceptLanguage: string): Promise<
   // Une page d'erreur (403 anti-bot...) n'a pas les métadonnées du produit.
   if (status >= 400 || html.length <= 500) return NO_PREVIEW;
 
-  const title = normalizeTitle(ogOrTwitter(html, "title") ?? metaName(html, "title"));
-  let imageUrl = ogOrTwitter(html, "image") ?? metaName(html, "twitter:image:src");
+  const tags = tokenizeTags(html);
+  const title = normalizeTitle(ogOrTwitter(tags, "title") ?? metaName(tags, "title"));
+  let imageUrl = ogOrTwitter(tags, "image") ?? metaName(tags, "twitter:image:src");
   if (imageUrl && !imageUrl.startsWith("http") && !imageUrl.startsWith("data:")) {
     imageUrl = resolveUrl(targetUrl, imageUrl);
   }
