@@ -57,6 +57,12 @@ BEGIN
   PERFORM set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
 END $$;
 
+CREATE FUNCTION pg_temp.act_as_service_role()
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM set_config('role', 'service_role', true);
+END $$;
+
 CREATE FUNCTION pg_temp.act_as_postgres()
 RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
@@ -83,6 +89,16 @@ SELECT pg_temp.expect_denied('authenticated cannot update',
   $$UPDATE public.exchange_rates SET rate = 99 WHERE currency = 'ZZA'$$);
 SELECT pg_temp.expect_denied('authenticated cannot delete',
   $$DELETE FROM public.exchange_rates WHERE currency = 'ZZA'$$);
+
+-- The Edge Function writes as service_role: bypassing RLS does not exempt it
+-- from GRANTs, so the upsert it runs must work (INSERT ... ON CONFLICT DO UPDATE)
+SELECT pg_temp.act_as_service_role();
+INSERT INTO public.exchange_rates (currency, rate) VALUES ('ZZA', 2.5), ('ZZD', 3)
+  ON CONFLICT (currency) DO UPDATE SET rate = EXCLUDED.rate, updated_at = now();
+SELECT pg_temp.expect_count('service_role upsert updates an existing rate',
+  $$SELECT count(*) FROM public.exchange_rates WHERE currency = 'ZZA' AND rate = 2.5$$, 1);
+SELECT pg_temp.expect_count('service_role upsert inserts a new rate',
+  $$SELECT count(*) FROM public.exchange_rates WHERE currency = 'ZZD'$$, 1);
 
 -- Column rules, as postgres
 SELECT pg_temp.act_as_postgres();
