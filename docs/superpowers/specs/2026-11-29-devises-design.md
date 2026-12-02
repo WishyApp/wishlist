@@ -100,7 +100,7 @@ Conversion : `montant × rate[cible] / rate[source]`. Si un taux manque (table v
 
 - Total des réservés (`booked_wishes_stats.dart`) : chaque prix converti dans la devise de la personne qui regarde, puis additionné. Le total porte « ≈ » dès qu'au moins un vœu a été converti. Si tout est déjà dans sa devise, on n'affiche pas de « ≈ ».
 - Tri par prix (`wish_sort_utils.dart`) : on compare les montants convertis. Les vœux sans prix gardent leur place actuelle dans le tri.
-- Détail d'un vœu (`consult_wish_info_container.dart`) : prix d'origine, puis « ≈ montant converti » en dessous. La ligne n'apparaît que lorsque la devise du profil est connue et que les taux permettent la conversion, pour éviter qu'elle apparaisse puis disparaisse (la devise du téléphone sert de repli pendant le chargement du profil).
+- Détail d'un vœu (`consult_wish_info_container.dart`) : prix d'origine, puis « ≈ montant converti » en dessous. La ligne n'apparaît que lorsque la devise du profil est connue et que les taux permettent la conversion, pour éviter qu'elle apparaisse puis disparaisse (la devise du téléphone sert de repli pendant le chargement du profil, ou si sa lecture échoue : nouvel essai toutes les 30 s).
 - Aucun autre calcul n'utilise les prix aujourd'hui. Le récap de l'année, les vœux terminés et les cartes de l'accueil ne lisent pas `price` (vérifié le 2026-11-29).
 
 ### Compatibilité avec les versions en stores
