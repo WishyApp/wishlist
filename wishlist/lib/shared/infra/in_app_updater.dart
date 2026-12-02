@@ -30,13 +30,18 @@ enum InAppUpdateResult {
   done,
 
   /// Flexible: the download is finished, the install waits for the user
-  /// ([InAppUpdater.completeUpdate]). Ignored, it is installed the next time
-  /// they tap "Mettre à jour".
+  /// ([InAppUpdater.completeUpdate]). Ignored, it is offered again when the
+  /// app comes back to the foreground, or at the next session (the
+  /// recommendation dialog, whose button installs it).
   downloaded,
 
   /// Ended without the update, and the store page would not help: the user
-  /// closed the Play dialog, or the download stopped after they accepted it.
+  /// closed the Play dialog, or cancelled the download.
   cancelled,
+
+  /// The download failed after the user accepted it: the caller says so, and
+  /// can point to the store page.
+  failed,
 
   /// Play cannot update from here (not installed from Play, no update seen by
   /// Play yet, flow refused or failed): the caller opens the store page.
@@ -51,6 +56,11 @@ abstract class InAppUpdater {
   /// Installs the update [update] left [InAppUpdateResult.downloaded]: the app
   /// restarts on the new version. Does not throw.
   void completeUpdate();
+
+  /// Whether Play holds a downloaded update waiting for its install. Google
+  /// recommends checking it when the app comes back to the foreground. Does
+  /// not throw: false when unknown.
+  Future<bool> isUpdateDownloaded();
 }
 
 /// Does nothing: the store page fallback is used.
@@ -63,6 +73,9 @@ class NoopInAppUpdater implements InAppUpdater {
 
   @override
   void completeUpdate() {}
+
+  @override
+  Future<bool> isUpdateDownloaded() async => false;
 }
 
 /// Play install error codes (`InstallErrorCode`) of a device or an install
@@ -93,16 +106,27 @@ String _describe(Object error) => error is PlatformException
 
 /// Google Play implementation (Android only), on top of `in_app_update`.
 class PlayInAppUpdater implements InAppUpdater {
-  const PlayInAppUpdater({AppUpdateReporter report = reportAppUpdateIssue})
-      : _report = report;
+  const PlayInAppUpdater({
+    AppUpdateReporter report = reportAppUpdateIssue,
+    this.checkTimeout = const Duration(seconds: 20),
+    this.waitTimeout = const Duration(minutes: 2),
+  }) : _report = report;
 
   final AppUpdateReporter _report;
+
+  /// The plugin answers `checkForUpdate` from a Play task: if that task never
+  /// ends, nothing else would.
+  final Duration checkTimeout;
+
+  /// How long the blocking screen waits for a flexible download already
+  /// running, before falling back to the store page.
+  final Duration waitTimeout;
 
   @override
   Future<InAppUpdateResult> update(AppUpdateMode mode) async {
     final AppUpdateInfo info;
     try {
-      info = await InAppUpdate.checkForUpdate();
+      info = await InAppUpdate.checkForUpdate().timeout(checkTimeout);
     } catch (e) {
       debugPrint('[Wishy InAppUpdate] check failed: $e');
       final code = _installErrorCode(e);
@@ -133,19 +157,36 @@ class PlayInAppUpdater implements InAppUpdater {
     return InAppUpdateResult.unavailable;
   }
 
+  /// A flexible download is running (started from the recommendation dialog,
+  /// maybe in an earlier session): `developerTriggeredUpdateInProgress` covers
+  /// it too, but it is not an immediate update to resume.
+  bool _flexibleRunning(AppUpdateInfo info) =>
+      info.installStatus == InstallStatus.pending ||
+      info.installStatus == InstallStatus.downloading;
+
   Future<InAppUpdateResult> _immediate(AppUpdateInfo info) async {
     // Downloaded by an earlier flexible update: only the install is left.
     if (info.installStatus == InstallStatus.downloaded) {
       return _completeFlexible();
     }
+    if (info.installStatus == InstallStatus.installing) {
+      return InAppUpdateResult.done;
+    }
+    // A flexible download is running: Play refuses an immediate flow over it
+    // and the plugin would never answer. Wait for the download, then install.
+    if (_flexibleRunning(info)) {
+      final result = await _flexibleFlow(timeout: waitTimeout);
+      return result == InAppUpdateResult.downloaded
+          ? _completeFlexible()
+          : result;
+    }
     // An immediate update interrupted (app killed) is resumed by the same
-    // call, as Play recommends.
-    final resumable = info.updateAvailability ==
-        UpdateAvailability.developerTriggeredUpdateInProgress;
-    final available =
-        info.updateAvailability == UpdateAvailability.updateAvailable &&
-            info.immediateUpdateAllowed;
-    if (!resumable && !available) {
+    // call, as Play recommends. Both cases need Play to allow IMMEDIATE:
+    // otherwise it launches nothing and the plugin never answers.
+    final offered = info.updateAvailability ==
+            UpdateAvailability.developerTriggeredUpdateInProgress ||
+        info.updateAvailability == UpdateAvailability.updateAvailable;
+    if (!offered || !info.immediateUpdateAllowed) {
       return _notOffered(AppUpdateMode.immediate, info);
     }
     try {
@@ -176,7 +217,16 @@ class PlayInAppUpdater implements InAppUpdater {
     if (info.installStatus == InstallStatus.downloaded) {
       return _completeFlexible();
     }
-    // Already downloading: nothing to start, nor to open.
+    if (info.installStatus == InstallStatus.installing) {
+      return InAppUpdateResult.done;
+    }
+    // Already downloading (the app was closed meanwhile): Play resumes the
+    // flow, and only the listener `startFlexibleUpdate` registers tells when
+    // it ends.
+    if (_flexibleRunning(info)) {
+      return _flexibleFlow();
+    }
+    // An immediate update in progress: its own flow takes over.
     if (info.updateAvailability ==
         UpdateAvailability.developerTriggeredUpdateInProgress) {
       return InAppUpdateResult.cancelled;
@@ -185,7 +235,12 @@ class PlayInAppUpdater implements InAppUpdater {
         !info.flexibleUpdateAllowed) {
       return _notOffered(AppUpdateMode.flexible, info);
     }
+    return _flexibleFlow();
+  }
 
+  /// Starts (or resumes) the flexible download and follows it to its end.
+  /// With a [timeout], gives up on a download that does not end.
+  Future<InAppUpdateResult> _flexibleFlow({Duration? timeout}) async {
     // The plugin's future ends when the download is finished, refused or
     // failed, but never when it is cancelled from the notification: the
     // install state stream tells that one.
@@ -230,9 +285,7 @@ class PlayInAppUpdater implements InAppUpdater {
             : 'in_app_update_flexible_error',
       );
       finish(
-        afterConsent
-            ? InAppUpdateResult.cancelled
-            : InAppUpdateResult.unavailable,
+        afterConsent ? InAppUpdateResult.failed : InAppUpdateResult.unavailable,
       );
     }
 
@@ -250,7 +303,7 @@ class PlayInAppUpdater implements InAppUpdater {
             'In-app update download failed',
             kind: 'in_app_update_download_failed',
           );
-          finish(InAppUpdateResult.cancelled);
+          finish(InAppUpdateResult.failed);
         }
       },
       onError: (Object _) {},
@@ -261,7 +314,18 @@ class PlayInAppUpdater implements InAppUpdater {
     // Downloaded: no restart from here, the user may be typing something.
     // The caller offers it.
     try {
-      return await outcome.future;
+      return await (timeout == null
+          ? outcome.future
+          : outcome.future.timeout(
+              timeout,
+              onTimeout: () {
+                _report(
+                  'In-app update download did not end in time',
+                  capture: false,
+                );
+                return InAppUpdateResult.unavailable;
+              },
+            ));
     } finally {
       await subscription.cancel();
     }
@@ -269,6 +333,16 @@ class PlayInAppUpdater implements InAppUpdater {
 
   @override
   void completeUpdate() => _completeFlexible();
+
+  @override
+  Future<bool> isUpdateDownloaded() async {
+    try {
+      final info = await InAppUpdate.checkForUpdate().timeout(checkTimeout);
+      return info.installStatus == InstallStatus.downloaded;
+    } catch (_) {
+      return false;
+    }
+  }
 
   /// Installs the downloaded update: Play restarts the app on the new
   /// version. The plugin never answers this call, so it is not awaited.
@@ -305,7 +379,7 @@ final inAppUpdaterProvider = Provider<InAppUpdater>((ref) {
 /// otherwise [openStore] with the server's `update_url`. Never throws, and a
 /// cancelled Play flow does not open the store (the wall stays, if any).
 /// Returns how the flow ended: on [InAppUpdateResult.downloaded], the caller
-/// offers the restart.
+/// offers the restart, on [InAppUpdateResult.failed] (flexible) it says so.
 Future<InAppUpdateResult> runAppUpdate({
   required InAppUpdater updater,
   required AppUpdateMode mode,
@@ -322,7 +396,10 @@ Future<InAppUpdateResult> runAppUpdate({
       kind: 'in_app_update_unexpected',
     );
   }
-  if (result == InAppUpdateResult.unavailable) {
+  // The blocking screen has no snack-bar to say a download failed: the store
+  // page is its way out.
+  if (result == InAppUpdateResult.unavailable ||
+      (result == InAppUpdateResult.failed && mode == AppUpdateMode.immediate)) {
     openStore?.call();
   }
   return result;

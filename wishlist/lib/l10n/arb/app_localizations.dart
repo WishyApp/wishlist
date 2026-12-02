@@ -362,6 +362,18 @@ abstract class AppLocalizations {
   /// **'Redémarrer'**
   String get updateRestartButton;
 
+  /// No description provided for @updateDownloadFailedMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le téléchargement de la mise à jour a échoué'**
+  String get updateDownloadFailedMessage;
+
+  /// No description provided for @updateOpenStoreButton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir le store'**
+  String get updateOpenStoreButton;
+
   /// No description provided for @pseudoField.
   ///
   /// In fr, this message translates to:

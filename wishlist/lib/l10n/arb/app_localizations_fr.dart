@@ -156,6 +156,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get updateRestartButton => 'Redémarrer';
 
   @override
+  String get updateDownloadFailedMessage =>
+      'Le téléchargement de la mise à jour a échoué';
+
+  @override
+  String get updateOpenStoreButton => 'Ouvrir le store';
+
+  @override
   String get pseudoField => 'Pseudo';
 
   @override

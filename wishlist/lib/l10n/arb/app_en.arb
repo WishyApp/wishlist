@@ -44,6 +44,8 @@
   "updateLaterButton": "Later",
   "updateReadyMessage": "Update ready",
   "updateRestartButton": "Restart",
+  "updateDownloadFailedMessage": "The update download failed",
+  "updateOpenStoreButton": "Open the store",
   "pseudoField": "Pseudo",
   "validPseudoError": "Pseudo cannot be empty",
   "pseudoAlreadyExists": "This pseudo is already used",

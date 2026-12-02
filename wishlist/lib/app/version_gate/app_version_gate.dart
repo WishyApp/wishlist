@@ -46,8 +46,20 @@ class _AppVersionGateState extends ConsumerState<AppVersionGate>
     with WidgetsBindingObserver {
   bool _recommendationShown = false;
 
-  /// An update flow is running: a second tap would start another Play flow.
-  bool _updating = false;
+  /// The popup's flexible flow runs, until the download ends (minutes). Apart
+  /// from [_wallUpdating]: the wall may show while it runs, and its button
+  /// must not wait for a download.
+  bool _flexibleUpdating = false;
+
+  /// The wall's immediate flow runs: a second tap would start another one.
+  bool _wallUpdating = false;
+
+  /// A flexible download finished and its restart was offered: offered again
+  /// on resume if Play still holds it (the snack-bar may have been dismissed).
+  bool _restartPending = false;
+
+  /// Removes the restart snack-bar currently shown.
+  VoidCallback? _closeRestartSnackBar;
 
   /// Route of the recommendation dialog, to remove it and nothing else.
   Route<void>? _dialogRoute;
@@ -68,7 +80,7 @@ class _AppVersionGateState extends ConsumerState<AppVersionGate>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _check();
+      unawaited(_check().then((_) => _reofferRestart()));
     }
   }
 
@@ -87,13 +99,21 @@ class _AppVersionGateState extends ConsumerState<AppVersionGate>
   }
 
   /// Play in-app update when available (Android, switch on), else the store
-  /// page. Ignored while a flow runs (a fast double tap). A flexible flow
-  /// runs until the download ends, which can take minutes.
+  /// page. Ignored while a flow of the same kind runs (a fast double tap). A
+  /// flexible flow runs until the download ends, which can take minutes: it
+  /// does not hold the wall's button.
   Future<void> _update(AppUpdateMode mode, String? url) async {
-    if (_updating) {
+    final isWall = mode == AppUpdateMode.immediate;
+    if (isWall ? _wallUpdating : _flexibleUpdating) {
       return;
     }
-    setState(() => _updating = true);
+    setState(() {
+      if (isWall) {
+        _wallUpdating = true;
+      } else {
+        _flexibleUpdating = true;
+      }
+    });
     final updater = ref.read(inAppUpdaterProvider);
     final result = await runAppUpdate(
       updater: updater,
@@ -103,18 +123,75 @@ class _AppVersionGateState extends ConsumerState<AppVersionGate>
     if (!mounted) {
       return;
     }
-    setState(() => _updating = false);
-    if (result == InAppUpdateResult.downloaded) {
-      _offerRestart(updater);
+    setState(() {
+      if (isWall) {
+        _wallUpdating = false;
+      } else {
+        _flexibleUpdating = false;
+      }
+    });
+    switch (result) {
+      case InAppUpdateResult.downloaded:
+        _restartPending = true;
+        _offerRestart(updater);
+      case InAppUpdateResult.failed:
+        _showDownloadFailed(url);
+      case InAppUpdateResult.done ||
+            InAppUpdateResult.cancelled ||
+            InAppUpdateResult.unavailable:
+        break;
     }
   }
 
   /// Download finished: the restart is the user's call (they may be typing
   /// something), from a snack-bar that stays until they act on it or dismiss
-  /// it, over whatever screen is open. Ignored, the update is installed the
-  /// next time they tap "Mettre à jour". Not shown over the wall (no
-  /// Navigator, hence no overlay): its button installs it.
+  /// it, over whatever screen is open. Dismissed, it comes back when the app
+  /// returns to the foreground, and the next session's dialog installs the
+  /// update. Not shown over the wall (no Navigator, hence no overlay): its
+  /// button installs it.
   void _offerRestart(InAppUpdater updater) {
+    final navigator = widget.navigatorKey.currentState;
+    final overlay = navigator?.overlay;
+    if (navigator == null || overlay == null) {
+      return;
+    }
+    _closeRestartSnackBar?.call();
+    final l10n = navigator.context.l10n;
+    _closeRestartSnackBar = showAppSnackBar(
+      navigator.context,
+      l10n.updateReadyMessage,
+      type: SnackBarType.success,
+      overlay: overlay,
+      autoClose: false,
+      actionLabel: l10n.updateRestartButton,
+      onAction: () {
+        _restartPending = false;
+        updater.completeUpdate();
+      },
+    );
+  }
+
+  /// Back in the foreground with a restart offered earlier: if Play still
+  /// holds the downloaded update, offers it again.
+  Future<void> _reofferRestart() async {
+    if (!_restartPending || !mounted) {
+      return;
+    }
+    final updater = ref.read(inAppUpdaterProvider);
+    final downloaded = await updater.isUpdateDownloaded();
+    if (!mounted) {
+      return;
+    }
+    if (!downloaded) {
+      _restartPending = false;
+      return;
+    }
+    _offerRestart(updater);
+  }
+
+  /// The download failed after the user accepted it: says so, with a way to
+  /// the store page when the server gave one.
+  void _showDownloadFailed(String? url) {
     final navigator = widget.navigatorKey.currentState;
     final overlay = navigator?.overlay;
     if (navigator == null || overlay == null) {
@@ -123,12 +200,11 @@ class _AppVersionGateState extends ConsumerState<AppVersionGate>
     final l10n = navigator.context.l10n;
     showAppSnackBar(
       navigator.context,
-      l10n.updateReadyMessage,
-      type: SnackBarType.success,
+      l10n.updateDownloadFailedMessage,
+      type: SnackBarType.error,
       overlay: overlay,
-      autoClose: false,
-      actionLabel: l10n.updateRestartButton,
-      onAction: updater.completeUpdate,
+      actionLabel: url == null ? null : l10n.updateOpenStoreButton,
+      onAction: url == null ? null : () => _openStore(url),
     );
   }
 
@@ -215,7 +291,7 @@ class _AppVersionGateState extends ConsumerState<AppVersionGate>
       final url = decision.updateUrl;
       return AppUpdateRequiredScreen(
         platform: ref.read(appUpdatePlatformProvider),
-        isUpdating: _updating,
+        isUpdating: _wallUpdating,
         onUpdate: url == null
             ? null
             : () => unawaited(_update(AppUpdateMode.immediate, url)),
