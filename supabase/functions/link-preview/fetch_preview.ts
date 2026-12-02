@@ -258,7 +258,7 @@ async function fetchViaHtml(targetUrl: string, acceptLanguage: string): Promise<
   }
   let price = null;
   try {
-    price = extractPriceFromHtml(html);
+    price = extractPriceFromHtml(html, tags);
   } catch {
     // Une erreur de prix ne doit jamais faire perdre le titre ni l'image.
   }

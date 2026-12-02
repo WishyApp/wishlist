@@ -1,5 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.168.0/testing/asserts.ts";
-import { metaContent } from "./html_meta.ts";
+import { metaContent, tokenizeTags } from "./html_meta.ts";
 import { extractPriceFromHtml, extractPriceFromMetadata, parsePriceAmount, pickPrice } from "./price.ts";
 
 const ld = (obj: unknown) =>
@@ -97,13 +97,13 @@ Deno.test("extractPriceFromMetadata", () => {
 });
 
 Deno.test("parsePriceAmount table", () => {
-  const cases: [unknown, number | null][] = [
+  const cases: [unknown, number | null, string?][] = [
     ["29.99", 29.99], ["29,99", 29.99], ["1 234,56", 1234.56], ["1 234,56", 1234.56],
     ["1 234,56", 1234.56], ["1,234.56", 1234.56], ["1.234,56", 1234.56], ["1234", 1234],
     ["€ 12,50", 12.5], [42, 42], ["abc", null], ["free", null], [NaN, null], [0, null],
-    ["-5", null], ["29.99.", null], [".5", null], ["1e3", null], ["12 EUR", null], ["1.234", 1.234], ["129.000", 129], ["1.500", 1.5], ["1,500", null], ["1.234.567", 1234567], ["1,234,567", 1234567], ["25000000", 25000000], ["1e13", null], [null, null], ["", null],
+    ["-5", null], ["29.99.", null], [".5", null], ["1e3", null], ["12 EUR", null], ["1.234", null], ["1.234", 1.234, "KWD"], ["129.000", 129, "TND"], ["1.500", 1.5, "KWD"], ["1,500", null], ["1,500", 1.5, "OMR"], ["1.23", 1.23], ["1.234.567", 1234567], ["1,234,567", 1234567], ["25000000", 25000000], ["1e13", null], [null, null], ["", null],
   ];
-  for (const [raw, want] of cases) assertEquals(parsePriceAmount(raw), want, String(raw));
+  for (const [raw, want, cur] of cases) assertEquals(parsePriceAmount(raw, cur), want, String(raw));
 });
 
 Deno.test("regression: hostile HTML runs in linear time", () => {
@@ -218,7 +218,11 @@ Deno.test("3-decimal currencies: lone dot is decimal in structured data", () => 
     `<script type="application/ld+json">{"@type":"Product","offers":{"price":"${price}","priceCurrency":"${cur}"}}</script>`;
   assertEquals(extractPriceFromHtml(ld("129.000", "TND")), { price: 129, currency: "TND" });
   assertEquals(extractPriceFromHtml(ld("1.500", "KWD")), { price: 1.5, currency: "KWD" });
-  assertEquals(extractPriceFromHtml(ld("1,500", "KWD")), null);
+  assertEquals(extractPriceFromHtml(ld("1,500", "KWD")), { price: 1.5, currency: "KWD" });
+  assertEquals(extractPriceFromHtml(ld("1.299", "EUR")), null);
+  assertEquals(extractPriceFromHtml(ld("12.000", "EUR")), null);
+  assertEquals(extractPriceFromHtml(ld("1,500", "EUR")), null);
+  assertEquals(extractPriceFromHtml(ld("0.500", "EUR")), { price: 0.5, currency: "EUR" });
   assertEquals(extractPriceFromHtml(ld("25000000", "VND")), { price: 25000000, currency: "VND" });
 });
 
@@ -236,5 +240,17 @@ Deno.test("minified markup: unquoted type and attribute values", () => {
   assertEquals(
     extractPriceFromHtml(`<span itemprop=price content=19.99></span><meta itemprop=priceCurrency content=EUR>`),
     want,
+  );
+});
+
+Deno.test("unquoted title/image, data-type is not JSON-LD, space before />", () => {
+  const tags = tokenizeTags(`<meta property=og:title content=Chaise><meta property=og:image content=https://x.com/a.png/>`);
+  assertEquals(metaContent(tags, "og:title"), "Chaise");
+  assertEquals(metaContent(tags, "og:image"), "https://x.com/a.png");
+  const offer = `{"@type":"Product","offers":{"price":"19.99","priceCurrency":"EUR"}}`;
+  assertEquals(extractPriceFromHtml(`<script data-type="application/ld+json">${offer}</script>`), null);
+  assertEquals(
+    extractPriceFromHtml(`<meta property=product:price:amount content=19.99 /><meta property=product:price:currency content=EUR />`),
+    { price: 19.99, currency: "EUR" },
   );
 });

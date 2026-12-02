@@ -32,7 +32,8 @@ export function decodeHtmlEntities(s: string): string {
 const TAG_SRC = `<(?:[^<>"']|"[^"<]*"|'[^'<]*')*>`;
 export const tagRe = () => new RegExp(TAG_SRC, "g");
 
-export type Tag = { name: string; value: string; at: number }[];
+export type Attr = { name: string; value: string; at: number };
+export type Tag = Attr[];
 
 /**
  * Attributs à valeur d'une balise (entre guillemets simples ou doubles, ou sans guillemets), avec
@@ -40,13 +41,15 @@ export type Tag = { name: string; value: string; at: number }[];
  * valeur éventuelle) : il ne repart jamais à l'intérieur d'un nom ou d'une
  * valeur, donc temps linéaire même sur une valeur de 500 Ko.
  */
-export function tagAttrs(tag: string): { name: string; value: string; at: number }[] {
+export function tagAttrs(tag: string): Tag {
   const attrRe = /([^\s"'<>=/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
   const out: Tag = [];
   for (const m of tag.matchAll(attrRe)) {
     let value = m[2] ?? m[3];
     if (value === undefined && m[4] !== undefined) {
-      // Sans guillemets, le « / » de « /> » colle à la valeur.
+      // Volontaire, hors spec HTML : sans guillemets, on retire le « / » de « /> » collé à la valeur
+      // (« content=EUR/> »). Un navigateur le garde (« content=https://x.com/a/> »), mais pour
+      // un prix ou une devise le « / » ferait échouer la lecture.
       value = m[4].endsWith("/") && tag[m.index! + m[0].length] === ">" ? m[4].slice(0, -1) : m[4];
     }
     if (value !== undefined) out.push({ name: m[1].toLowerCase(), value, at: m.index! });
@@ -54,12 +57,6 @@ export function tagAttrs(tag: string): { name: string; value: string; at: number
   return out;
 }
 
-/**
- * Valeur de `content` de la première balise dont l'attribut `attr` vaut `key`.
- * Les balises sont parcourues une seule fois, sans chevauchement (classe sans
- * « < »). Comme avant, une balise où l'attribut précède `content` l'emporte
- * sur une balise où `content` vient d'abord.
- */
 /** Découpe la page une seule fois en balises avec leurs attributs. */
 export function tokenizeTags(html: string): Tag[] {
   return [...html.matchAll(tagRe())].map((t) => tagAttrs(t[0]));
@@ -67,6 +64,12 @@ export function tokenizeTags(html: string): Tag[] {
 
 const asTags = (src: string | Tag[]): Tag[] => (typeof src === "string" ? tokenizeTags(src) : src);
 
+/**
+ * Valeur de `content` de la première balise dont l'attribut `attr` vaut `key`.
+ * Les balises sont parcourues une seule fois, sans chevauchement (classe sans
+ * « < »). Comme avant, une balise où l'attribut précède `content` l'emporte
+ * sur une balise où `content` vient d'abord.
+ */
 function metaAttr(src: string | Tag[], attr: string, key: string): string | null {
   const wanted = key.toLowerCase();
   let contentFirst: string | null = null;

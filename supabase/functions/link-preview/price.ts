@@ -7,13 +7,16 @@ export type ExtractedPrice = { price: number; currency: string };
 // Simple garde-fou contre les valeurs absurdes (VND, IDR... dépassent vite 10 M).
 const MAX_PRICE = 1e12;
 
+// Devises à 3 décimales : « 129.000 » y vaut 129, alors qu'ailleurs « 1.299 » peut être 1299.
+const THREE_DECIMALS = new Set(["BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"]);
+
 /**
  * « 29,99 », « 1 234,56 », « 1,234.56 », « 1.234,56 » : le dernier séparateur est la décimale.
- * Toutes les sources sont structurées (schema.org, Open Graph) : un point seul est
- * décimal (« 129.000 » TND = 129). Une virgule seule suivie de 3 chiffres (« 1,500 ») est
- * ambiguë (milliers ou dinar) : null plutôt qu'un montant faux.
+ * Un séparateur seul suivi d'exactement 3 chiffres (« 129.000 », « 1,500 », « 1.299 ») est
+ * décimal pour les devises à 3 décimales (TND, KWD...) ; pour toute autre devise (ou sans
+ * devise) il est ambigu (milliers ou décimale) : null plutôt qu'un montant faux.
  */
-export function parsePriceAmount(raw: unknown): number | null {
+export function parsePriceAmount(raw: unknown, currency?: string): number | null {
   let n: number;
   if (typeof raw === "number") {
     n = raw;
@@ -34,7 +37,7 @@ export function parsePriceAmount(raw: unknown): number | null {
       if (parts.length > 2) {
         // Séparateur répété : milliers (« 1.234.567 »).
         s = parts.join("");
-      } else if (sep === "," && /^\d{3}$/.test(parts[1]) && parts[0] !== "0") {
+      } else if (/^\d{3}$/.test(parts[1]) && parts[0] !== "0" && !THREE_DECIMALS.has(currency ?? "")) {
         return null;
       } else {
         s = parts.join(".");
@@ -55,8 +58,8 @@ function normalizeCurrency(raw: unknown): string | null {
 }
 
 function combine(amount: unknown, currency: unknown): ExtractedPrice | null {
-  const price = parsePriceAmount(amount);
   const cur = normalizeCurrency(currency);
+  const price = cur === null ? null : parsePriceAmount(amount, cur);
   return price !== null && cur !== null ? { price, currency: cur } : null;
 }
 
@@ -167,11 +170,11 @@ function fromMicrodata(tags: Tag[]): ExtractedPrice | null {
   return combine(itempropContent(tags, "price"), itempropContent(tags, "priceCurrency"));
 }
 
-export function extractPriceFromHtml(html: string): ExtractedPrice | null {
+export function extractPriceFromHtml(html: string, tags?: Tag[]): ExtractedPrice | null {
   const fromLd = fromJsonLd(html);
   if (fromLd) return fromLd;
-  const tags = tokenizeTags(html);
-  return fromMetaTags(tags) ?? fromMicrodata(tags);
+  const all = tags ?? tokenizeTags(html);
+  return fromMetaTags(all) ?? fromMicrodata(all);
 }
 
 export function extractPriceFromMetadata(meta: Record<string, unknown>): ExtractedPrice | null {
