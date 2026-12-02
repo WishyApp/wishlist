@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:wishlist/gen/assets.gen.dart';
 import 'package:wishlist/l10n/arb/app_localizations_fr.dart';
 import 'package:wishlist/modules/auth/view/birthday_step_screen.dart';
 import 'package:wishlist/modules/auth/view/pseudo_screen.dart';
+import 'package:wishlist/modules/auth/view/widgets/signup_step_layout.dart';
 import 'package:wishlist/shared/infra/user_service.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
 import 'package:wishlist/shared/widgets/birthday_picker.dart';
+import 'package:wishlist/shared/widgets/illustrated_header.dart';
 
 import '../../../fixtures/fake_providers.dart';
 import '../../../fixtures/mock_supabase.dart';
@@ -88,10 +91,10 @@ void main() {
   testWidgets(
       'a secondary action moved above the header sits right on it, without '
       'a gap', (tester) async {
-    // Small phone with the keyboard: the pseudo step moves its sign-out link
-    // above the header. With a tall text, the step still has free space to
-    // spread: it must go between the header and the input, not above the
-    // header.
+    // Small phone with large text (1.7x, no keyboard): the pseudo step moves
+    // its sign-out link above the header. With a tall text, the step still
+    // has free space to spread: it must go between the header and the input,
+    // not above the header.
     tester.view
       ..physicalSize = const Size(375, 667)
       ..devicePixelRatio = 1;
@@ -122,6 +125,49 @@ void main() {
           tester.getBottomLeft(explanation).dy,
       greaterThan(24),
     );
+  });
+
+  testWidgets('the header is not remounted when the secondary action moves',
+      (tester) async {
+    tester.view
+      ..physicalSize = const Size(375, 667)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    Future<void> pump({required double minHeight}) => tester.pumpWidget(
+          MaterialApp(
+            home: SignupStepLayout(
+              illustration: Assets.svg.birthday,
+              title: 'Title',
+              explanation: 'Explanation',
+              input: const SizedBox(height: 56),
+              primaryAction: const SizedBox(height: 48),
+              secondaryAction: TextButton(
+                onPressed: () {},
+                child: const Text('Link'),
+              ),
+              secondaryActionOnTopBelowHeight: minHeight,
+            ),
+          ),
+        );
+
+    // Anchored above the main button
+    await pump(minHeight: 100);
+    expect(tester.takeException(), isNull);
+    final header = tester.element(find.byType(IllustratedHeader));
+    final linkTop = tester.getTopLeft(find.byType(TextButton)).dy;
+
+    // Same screen, higher threshold: the link moves above the header
+    await pump(minHeight: 2000);
+    expect(tester.takeException(), isNull);
+    expect(tester.getTopLeft(find.byType(TextButton)).dy, lessThan(linkTop));
+    expect(tester.element(find.byType(IllustratedHeader)), same(header));
+
+    // And back
+    await pump(minHeight: 100);
+    expect(tester.takeException(), isNull);
+    expect(tester.getTopLeft(find.byType(TextButton)).dy, linkTop);
+    expect(tester.element(find.byType(IllustratedHeader)), same(header));
   });
 
   testWidgets('on a very short screen, the whole step scrolls without overflow',

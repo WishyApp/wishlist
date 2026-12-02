@@ -33,7 +33,8 @@ class SignupStepLayout extends StatelessWidget {
   /// The main button, at the very bottom.
   final Widget primaryAction;
 
-  /// Optional button right above the main one.
+  /// Optional button, right above the main one; it moves above the header
+  /// when the step is shorter than [secondaryActionOnTopBelowHeight].
   final Widget? secondaryAction;
 
   /// Height of the step's area (inside the safe area, above the keyboard),
@@ -112,21 +113,22 @@ class SignupStepLayout extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               // Together, so that spaceBetween does not
-                              // open a gap between the action and the header
-                              if (topAction != null)
-                                Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
+                              // open a gap between the action and the
+                              // header. Same structure whether the action
+                              // is there or not: the header keeps its state
+                              // (the illustration is not remounted) when the
+                              // action moves, during the keyboard animation.
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (topAction != null)
                                     Align(
                                       alignment: AlignmentDirectional.centerEnd,
                                       child: topAction,
                                     ),
-                                    header,
-                                  ],
-                                )
-                              else
-                                header,
+                                  header,
+                                ],
+                              ),
                               // Minimum gap between the blocks when space is
                               // short
                               const Gap(24),
