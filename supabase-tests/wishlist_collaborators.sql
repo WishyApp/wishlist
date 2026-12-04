@@ -312,8 +312,9 @@ SELECT pg_temp.act_as('00000000-0000-4000-c100-0000000000e0');
 SELECT pg_temp.expect_error('invitation to an archived wishlist cannot be accepted',
   $q$SELECT public.respond_to_invitation(950001, true)$q$,
   'Invitation not found');
-SELECT pg_temp.expect_ok('it can still be declined',
-  $q$SELECT public.respond_to_invitation(950001, false)$q$);
+-- Archiving cancels it (20261129140000_collaborators_for_wishlist_readers)
+SELECT pg_temp.expect_count('the invitation is gone with the archive',
+  $q$SELECT count(*) FROM public.wishlist_collaborators WHERE wishlist_id = 950001$q$, 0);
 
 
 -- Invariants, whoever writes
