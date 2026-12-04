@@ -17,7 +17,7 @@ class SignupStepLayout extends StatelessWidget {
     required this.input,
     required this.primaryAction,
     this.secondaryAction,
-    this.topAction,
+    this.secondaryActionOnTopBelowHeight,
     super.key,
   });
 
@@ -36,8 +36,12 @@ class SignupStepLayout extends StatelessWidget {
   /// Optional button right above the main one.
   final Widget? secondaryAction;
 
-  /// Optional button above the header, on the right, scrolling with it.
-  final Widget? topAction;
+  /// Height of the step's area (inside the safe area, above the keyboard),
+  /// scaled by the text size, below which [secondaryAction] moves above the
+  /// header, on the right, scrolling with it: it no longer takes room from the
+  /// blocks (small phones with the keyboard open, landscape). Null: it always
+  /// stays above the main button.
+  final double? secondaryActionOnTopBelowHeight;
 
   /// Below this visible height (scaled by the text size), the actions would
   /// leave no room for the blocks: they scroll with them instead of staying
@@ -65,23 +69,29 @@ class SignupStepLayout extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
     );
 
-    final actions = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (secondaryAction case final secondaryAction?) ...[
-          secondaryAction,
-          const SizedBox(height: 8),
-        ],
-        primaryAction,
-      ],
-    );
-
     return Scaffold(
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
             final isAnchored =
                 constraints.maxHeight >= _minAnchoredHeight * textScale;
+            // The space the step really has: safe area and keyboard removed
+            final isSecondaryOnTop = switch (secondaryActionOnTopBelowHeight) {
+              final minHeight? => constraints.maxHeight < minHeight * textScale,
+              null => false,
+            };
+            final topAction = isSecondaryOnTop ? secondaryAction : null;
+            final bottomSecondary = isSecondaryOnTop ? null : secondaryAction;
+            final actions = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (bottomSecondary != null) ...[
+                  bottomSecondary,
+                  const SizedBox(height: 8),
+                ],
+                primaryAction,
+              ],
+            );
 
             return Column(
               children: [
@@ -101,12 +111,22 @@ class SignupStepLayout extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              if (topAction case final topAction?)
-                                Align(
-                                  alignment: AlignmentDirectional.centerEnd,
-                                  child: topAction,
-                                ),
-                              header,
+                              // Together, so that spaceBetween does not
+                              // open a gap between the action and the header
+                              if (topAction != null)
+                                Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Align(
+                                      alignment: AlignmentDirectional.centerEnd,
+                                      child: topAction,
+                                    ),
+                                    header,
+                                  ],
+                                )
+                              else
+                                header,
                               // Minimum gap between the blocks when space is
                               // short
                               const Gap(24),

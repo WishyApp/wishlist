@@ -1,5 +1,5 @@
 -- Collaborative wishlists: invitations, membership and read rules
--- (20261129100000_wishlist_collaborators).
+-- (20261204100000_wishlist_collaborators).
 --
 -- Runs after all migrations, as postgres, in a transaction rolled back at the
 -- end. Any unexpected result raises an error.

@@ -5,7 +5,7 @@
 --    Set by the server on insert (the current user, or the wishlist owner for
 --    a statement without user) and kept on update: the app cannot forge it.
 --    Existing wishes get the owner of their wishlist, the only user who could
---    add them until 20261129110000. NULL once the author's account is deleted.
+--    add them until 20261204110000. NULL once the author's account is deleted.
 --
 -- 2. wishlist_activities: what happened on a wishlist and who did it, read
 --    by its members (owner and accepted collaborators, every wishlist, shared
