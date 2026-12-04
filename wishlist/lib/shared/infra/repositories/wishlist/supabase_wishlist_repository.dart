@@ -10,17 +10,27 @@ class SupabaseWishlistRepository implements WishlistRepository {
   final SupabaseClient _client;
   static const _wishlistsTableName = 'wishlists';
   static const _collaboratorsTableName = 'wishlist_collaborators';
+  static const _memberOrdersTableName = 'wishlist_member_orders';
+  static const _memberOrderKey = 'member_order';
   static const _columns = Wishlist.selectColumns;
 
+  /// Place of a collaborative wishlist whose order is not readable (the
+  /// wishlists of another user): after their own ones.
+  static const _unknownOrder = 1 << 15;
+
   /// The wishlists [userId] is an accepted collaborator of, with their place
-  /// in the user's list. [publicOnly] keeps the public ones.
+  /// in the user's list (`wishlist_member_orders`, readable by its user only).
+  /// [publicOnly] keeps the public ones.
   Future<List<Wishlist>> _getCollaborativeWishlistsOf(
     String userId, {
     bool publicOnly = false,
   }) async {
     var query = _client
         .from(_collaboratorsTableName)
-        .select('order, wishlist:$_wishlistsTableName!inner($_columns)')
+        .select(
+          'wishlist:$_wishlistsTableName!inner($_columns, '
+          '$_memberOrderKey:$_memberOrdersTableName(order))',
+        )
         .eq('user_id', userId)
         .eq('status', 'accepted')
         .isFilter('wishlist.deleted_at', null);
@@ -29,12 +39,17 @@ class SupabaseWishlistRepository implements WishlistRepository {
     }
     final rows = await query;
     return [
-      for (final row in rows)
-        Wishlist.fromJson({
-          ...row['wishlist'] as Map<String, dynamic>,
-          'viewer_order': row['order'],
-        }),
+      for (final row in rows) _collaborativeWishlistFrom(row['wishlist']),
     ];
+  }
+
+  static Wishlist _collaborativeWishlistFrom(Object? json) {
+    final wishlist = {...json! as Map<String, dynamic>};
+    final orders = wishlist.remove(_memberOrderKey) as List<dynamic>? ?? [];
+    final order = orders.isEmpty
+        ? _unknownOrder
+        : (orders.first as Map<String, dynamic>)['order'] as int;
+    return Wishlist.fromJson({...wishlist, 'viewer_order': order});
   }
 
   /// Waits for both loads. A failure rethrows its own error (a record wait
@@ -122,14 +137,23 @@ class SupabaseWishlistRepository implements WishlistRepository {
   Future<int> getNbWishlistsByUser(String userId) async {
     return executeSafely(
       () async {
-        final response = await _client
-            .from(_wishlistsTableName)
-            .select('id')
-            .eq('id_owner', userId)
-            .isFilter('deleted_at', null)
-            .count();
+        final (owned, collaborative) = await _bothOrFirstError(
+          _client
+              .from(_wishlistsTableName)
+              .select('id')
+              .eq('id_owner', userId)
+              .isFilter('deleted_at', null)
+              .count(),
+          _client
+              .from(_collaboratorsTableName)
+              .select('id, wishlist:$_wishlistsTableName!inner(id)')
+              .eq('user_id', userId)
+              .eq('status', 'accepted')
+              .isFilter('wishlist.deleted_at', null)
+              .count(),
+        );
 
-        return response.count;
+        return owned.count + collaborative.count;
       },
       errorMessage: 'Failed to get number of wishlists',
     );

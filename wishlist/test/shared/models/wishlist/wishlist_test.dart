@@ -70,6 +70,14 @@ void main() {
 
       expect(shared.hidesBookingsFrom('julie'), isFalse);
     });
+
+    test('hides them from an invitee, who reads none whatever the setting', () {
+      final shared = _withCollaborators(visible, [
+        _collaborator('paul', WishlistInvitationStatus.pending),
+      ]);
+
+      expect(shared.hidesBookingsFrom('paul'), isTrue);
+    });
   });
 
   group('Wishlist collaborators', () {

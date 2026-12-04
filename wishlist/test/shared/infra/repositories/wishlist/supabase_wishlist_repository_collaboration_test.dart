@@ -68,14 +68,18 @@ void main() {
             ],
           'wishlist_collaborators' => [
               {
-                // The owner's order (0) is not the collaborator's (1)
-                'order': 1,
-                'wishlist': _wishlistRow(
-                  id: 9,
-                  order: 0,
-                  owner: 'julie',
-                  createdAt: '2026-01-03T00:00:00Z',
-                ),
+                'wishlist': {
+                  // The owner's order (0) is not the collaborator's (1)
+                  ..._wishlistRow(
+                    id: 9,
+                    order: 0,
+                    owner: 'julie',
+                    createdAt: '2026-01-03T00:00:00Z',
+                  ),
+                  'member_order': [
+                    {'order': 1},
+                  ],
+                },
               },
             ],
           _ => throw StateError('unexpected ${req.url}'),
@@ -93,9 +97,11 @@ void main() {
         (r) => r.url.pathSegments.last == 'wishlist_collaborators',
       );
       expect(collaborative.url.queryParameters, {
-        'select': 'order,wishlist:wishlists!inner(*,collaborators:'
-            'wishlist_collaborators(*,profile:profiles!'
-            'wishlist_collaborators_user_id_fkey(id,pseudo,avatar_url)))',
+        'select': 'wishlist:wishlists!inner(*,collaborators:'
+            'wishlist_collaborators(id,wishlist_id,user_id,role,status,'
+            'created_at,profile:profiles!'
+            'wishlist_collaborators_user_id_fkey(id,pseudo,avatar_url)),'
+            'member_order:wishlist_member_orders(order))',
         'user_id': 'eq.romain',
         'status': 'eq.accepted',
         'wishlist.deleted_at': 'is.null',
@@ -110,12 +116,16 @@ void main() {
             ],
           _ => [
               {
-                'order': 0,
-                'wishlist': _wishlistRow(
-                  id: 1,
-                  order: 5,
-                  createdAt: '2026-01-01T00:00:00Z',
-                ),
+                'wishlist': {
+                  ..._wishlistRow(
+                    id: 1,
+                    order: 5,
+                    createdAt: '2026-01-01T00:00:00Z',
+                  ),
+                  'member_order': [
+                    {'order': 0},
+                  ],
+                },
               },
             ],
         },
@@ -161,6 +171,76 @@ void main() {
             .having((e) => e.statusCode, 'statusCode', 42501)
             .having((e) => e.cause, 'cause', isA<PostgrestException>()),
       ),
+    );
+  });
+
+  test(
+      'the collaborative wishlists of another user, whose order is not '
+      'readable, come after their own ones', () async {
+    final fake = fakeClient(
+      (req) => switch (req.url.pathSegments.last) {
+        'wishlists' => [
+            _wishlistRow(
+              id: 2,
+              order: 4,
+              owner: 'julie',
+              createdAt: '2026-01-02T00:00:00Z',
+            ),
+          ],
+        _ => [
+            {
+              'wishlist': {
+                ..._wishlistRow(
+                  id: 1,
+                  order: 0,
+                  createdAt: '2026-01-01T00:00:00Z',
+                ),
+                'member_order': <Object>[],
+              },
+            },
+          ],
+      },
+    );
+
+    final wishlists = await SupabaseWishlistRepository(fake.client)
+        .getPublicWishlistsByUser('julie');
+
+    expect(wishlists.map((w) => w.id), [2, 1]);
+  });
+
+  test('getNbWishlistsByUser counts the collaborative wishlists too', () async {
+    final fake = fakeClient((req) => null);
+    final client = SupabaseClient(
+      'https://example.supabase.co',
+      'anon-key',
+      httpClient: MockClient((req) async {
+        fake.requests.add(req);
+        final total =
+            req.url.pathSegments.last == 'wishlists' ? '0-1/2' : '0-0/1';
+        return http.Response(
+          '[]',
+          200,
+          headers: {
+            'content-type': 'application/json',
+            'content-range': total,
+          },
+          request: req,
+        );
+      }),
+    );
+    addTearDown(client.dispose);
+
+    expect(
+      await SupabaseWishlistRepository(client).getNbWishlistsByUser('julie'),
+      3,
+    );
+    final collaborative = fake.requests.firstWhere(
+      (r) => r.url.pathSegments.last == 'wishlist_collaborators',
+    );
+    expect(collaborative.url.queryParameters['status'], 'eq.accepted');
+    expect(
+      collaborative.url.queryParameters['wishlist.deleted_at'],
+      'is.null',
     );
   });
 
