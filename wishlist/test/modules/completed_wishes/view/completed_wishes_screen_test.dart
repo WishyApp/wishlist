@@ -111,6 +111,38 @@ void main() {
       expect(find.text(l10n.unmarkWishAsCompleted), findsOneWidget);
     });
 
+    testWidgets(
+        'leave out the removal of a wish of an archived wishlist of '
+        'someone else: only its owner gets it back', (tester) async {
+      final ofArchived = completed(1, name: 'Plaid');
+      await pumpScreen(tester, [
+        ofArchived.copyWith(
+          fromWishlistName: CompletedWishWithDetails.deletedWishlistName,
+          ownerId: fakeFriendUserId1,
+        ),
+      ]);
+
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.modifyCompletionDate), findsOneWidget);
+      expect(find.text(l10n.unmarkWishAsCompleted), findsNothing);
+    });
+
+    testWidgets("offer the removal of a wish of one's archived wishlist",
+        (tester) async {
+      await pumpScreen(tester, [
+        completed(1, name: 'Plaid').copyWith(
+          fromWishlistName: CompletedWishWithDetails.deletedWishlistName,
+        ),
+      ]);
+
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.unmarkWishAsCompleted), findsOneWidget);
+    });
+
     testWidgets('leave out the quantity of a single wish', (tester) async {
       await pumpScreen(tester, [completed(1, name: 'Plaid')]);
 

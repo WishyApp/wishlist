@@ -472,7 +472,7 @@
   "unsavedChangesMessage": "Tes modifications seront perdues.",
   "unsavedChangesLeave": "Quitter sans enregistrer",
   "unsavedChangesKeepEditing": "Continuer à modifier",
-  "wishlistSettingsOwnerOnly": "Seuls les membres de cette wishlist peuvent modifier ses paramètres",
+  "wishlistSettingsMembersOnly": "Seuls les membres de cette wishlist peuvent modifier ses paramètres",
   "homeMyWishlists": "Mes wishlists",
   "homeNoWishlist": "Pas encore de wishlist",
   "homeReceivedWishes": "{count, plural, =1 {1 wish reçu} other {{count} wishs reçus}}",

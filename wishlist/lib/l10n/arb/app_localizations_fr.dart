@@ -1123,7 +1123,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get unsavedChangesKeepEditing => 'Continuer à modifier';
 
   @override
-  String get wishlistSettingsOwnerOnly =>
+  String get wishlistSettingsMembersOnly =>
       'Seuls les membres de cette wishlist peuvent modifier ses paramètres';
 
   @override

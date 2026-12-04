@@ -30,12 +30,6 @@ mixin _$WishlistCollaborator {
   WishlistRole get role => throw _privateConstructorUsedError;
   @JsonKey(name: 'status')
   WishlistInvitationStatus get status => throw _privateConstructorUsedError;
-  @JsonKey(name: 'invited_by')
-  String? get invitedBy => throw _privateConstructorUsedError;
-
-  /// Place of the wishlist among the collaborator's wishlists
-  @JsonKey(name: 'order')
-  int get order => throw _privateConstructorUsedError;
   @JsonKey(name: 'created_at')
   DateTime get createdAt => throw _privateConstructorUsedError;
   @JsonKey(name: 'profile', includeToJson: false)
@@ -63,8 +57,6 @@ abstract class $WishlistCollaboratorCopyWith<$Res> {
       @JsonKey(name: 'user_id') String userId,
       @JsonKey(name: 'role') WishlistRole role,
       @JsonKey(name: 'status') WishlistInvitationStatus status,
-      @JsonKey(name: 'invited_by') String? invitedBy,
-      @JsonKey(name: 'order') int order,
       @JsonKey(name: 'created_at') DateTime createdAt,
       @JsonKey(name: 'profile', includeToJson: false) Profile? profile});
 }
@@ -90,8 +82,6 @@ class _$WishlistCollaboratorCopyWithImpl<$Res,
     Object? userId = null,
     Object? role = null,
     Object? status = null,
-    Object? invitedBy = freezed,
-    Object? order = null,
     Object? createdAt = null,
     Object? profile = freezed,
   }) {
@@ -116,14 +106,6 @@ class _$WishlistCollaboratorCopyWithImpl<$Res,
           ? _value.status
           : status // ignore: cast_nullable_to_non_nullable
               as WishlistInvitationStatus,
-      invitedBy: freezed == invitedBy
-          ? _value.invitedBy
-          : invitedBy // ignore: cast_nullable_to_non_nullable
-              as String?,
-      order: null == order
-          ? _value.order
-          : order // ignore: cast_nullable_to_non_nullable
-              as int,
       createdAt: null == createdAt
           ? _value.createdAt
           : createdAt // ignore: cast_nullable_to_non_nullable
@@ -150,8 +132,6 @@ abstract class _$$WishlistCollaboratorImplCopyWith<$Res>
       @JsonKey(name: 'user_id') String userId,
       @JsonKey(name: 'role') WishlistRole role,
       @JsonKey(name: 'status') WishlistInvitationStatus status,
-      @JsonKey(name: 'invited_by') String? invitedBy,
-      @JsonKey(name: 'order') int order,
       @JsonKey(name: 'created_at') DateTime createdAt,
       @JsonKey(name: 'profile', includeToJson: false) Profile? profile});
 }
@@ -174,8 +154,6 @@ class __$$WishlistCollaboratorImplCopyWithImpl<$Res>
     Object? userId = null,
     Object? role = null,
     Object? status = null,
-    Object? invitedBy = freezed,
-    Object? order = null,
     Object? createdAt = null,
     Object? profile = freezed,
   }) {
@@ -200,14 +178,6 @@ class __$$WishlistCollaboratorImplCopyWithImpl<$Res>
           ? _value.status
           : status // ignore: cast_nullable_to_non_nullable
               as WishlistInvitationStatus,
-      invitedBy: freezed == invitedBy
-          ? _value.invitedBy
-          : invitedBy // ignore: cast_nullable_to_non_nullable
-              as String?,
-      order: null == order
-          ? _value.order
-          : order // ignore: cast_nullable_to_non_nullable
-              as int,
       createdAt: null == createdAt
           ? _value.createdAt
           : createdAt // ignore: cast_nullable_to_non_nullable
@@ -229,8 +199,6 @@ class _$WishlistCollaboratorImpl extends _WishlistCollaborator {
       @JsonKey(name: 'user_id') required this.userId,
       @JsonKey(name: 'role') this.role = WishlistRole.editor,
       @JsonKey(name: 'status') required this.status,
-      @JsonKey(name: 'invited_by') this.invitedBy,
-      @JsonKey(name: 'order') this.order = 0,
       @JsonKey(name: 'created_at') required this.createdAt,
       @JsonKey(name: 'profile', includeToJson: false) this.profile})
       : super._();
@@ -254,14 +222,6 @@ class _$WishlistCollaboratorImpl extends _WishlistCollaborator {
   @JsonKey(name: 'status')
   final WishlistInvitationStatus status;
   @override
-  @JsonKey(name: 'invited_by')
-  final String? invitedBy;
-
-  /// Place of the wishlist among the collaborator's wishlists
-  @override
-  @JsonKey(name: 'order')
-  final int order;
-  @override
   @JsonKey(name: 'created_at')
   final DateTime createdAt;
   @override
@@ -270,7 +230,7 @@ class _$WishlistCollaboratorImpl extends _WishlistCollaborator {
 
   @override
   String toString() {
-    return 'WishlistCollaborator(id: $id, wishlistId: $wishlistId, userId: $userId, role: $role, status: $status, invitedBy: $invitedBy, order: $order, createdAt: $createdAt, profile: $profile)';
+    return 'WishlistCollaborator(id: $id, wishlistId: $wishlistId, userId: $userId, role: $role, status: $status, createdAt: $createdAt, profile: $profile)';
   }
 
   @override
@@ -284,9 +244,6 @@ class _$WishlistCollaboratorImpl extends _WishlistCollaborator {
             (identical(other.userId, userId) || other.userId == userId) &&
             (identical(other.role, role) || other.role == role) &&
             (identical(other.status, status) || other.status == status) &&
-            (identical(other.invitedBy, invitedBy) ||
-                other.invitedBy == invitedBy) &&
-            (identical(other.order, order) || other.order == order) &&
             (identical(other.createdAt, createdAt) ||
                 other.createdAt == createdAt) &&
             (identical(other.profile, profile) || other.profile == profile));
@@ -294,8 +251,8 @@ class _$WishlistCollaboratorImpl extends _WishlistCollaborator {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, id, wishlistId, userId, role,
-      status, invitedBy, order, createdAt, profile);
+  int get hashCode => Object.hash(
+      runtimeType, id, wishlistId, userId, role, status, createdAt, profile);
 
   /// Create a copy of WishlistCollaborator
   /// with the given fields replaced by the non-null parameter values.
@@ -322,8 +279,6 @@ abstract class _WishlistCollaborator extends WishlistCollaborator {
       @JsonKey(name: 'user_id') required final String userId,
       @JsonKey(name: 'role') final WishlistRole role,
       @JsonKey(name: 'status') required final WishlistInvitationStatus status,
-      @JsonKey(name: 'invited_by') final String? invitedBy,
-      @JsonKey(name: 'order') final int order,
       @JsonKey(name: 'created_at') required final DateTime createdAt,
       @JsonKey(name: 'profile', includeToJson: false)
       final Profile? profile}) = _$WishlistCollaboratorImpl;
@@ -347,14 +302,6 @@ abstract class _WishlistCollaborator extends WishlistCollaborator {
   @override
   @JsonKey(name: 'status')
   WishlistInvitationStatus get status;
-  @override
-  @JsonKey(name: 'invited_by')
-  String? get invitedBy;
-
-  /// Place of the wishlist among the collaborator's wishlists
-  @override
-  @JsonKey(name: 'order')
-  int get order;
   @override
   @JsonKey(name: 'created_at')
   DateTime get createdAt;

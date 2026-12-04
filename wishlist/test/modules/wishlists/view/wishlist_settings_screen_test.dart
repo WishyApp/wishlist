@@ -13,6 +13,8 @@ import 'package:wishlist/modules/wishlists/view/widgets/wishlist_settings_card.d
 import 'package:wishlist/modules/wishlists/view/wishlist_settings_screen.dart';
 import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_streams_providers.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_providers.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_repository.dart';
 import 'package:wishlist/shared/infra/wishlist_service.dart';
 import 'package:wishlist/shared/models/profile.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
@@ -28,6 +30,9 @@ import '../../../pump_app.dart';
 class _MockWishlistService extends Mock implements WishlistService {}
 
 class _FakeWishlist extends Fake implements Wishlist {}
+
+class _MockWishlistCollaboratorRepository extends Mock
+    implements WishlistCollaboratorRepository {}
 
 const _homeText = 'home';
 const _wishlistText = 'wishlist';
@@ -376,7 +381,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text(l10n.wishlistSettingsOwnerOnly), findsOneWidget);
+    expect(find.text(l10n.wishlistSettingsMembersOnly), findsOneWidget);
     expect(find.byType(AppSwitch), findsNothing);
   });
 
@@ -430,6 +435,55 @@ void main() {
 
       expect(find.text(l10n.leaveWishlist), findsWidgets);
       expect(find.text(l10n.deleteWishlist), findsNothing);
+    });
+
+    testWidgets(
+        'leaves a public wishlist and goes home, even when the wishlist '
+        'comes back without them first', (tester) async {
+      final publicWishlist =
+          sharedWishlist.copyWith(visibility: WishlistVisibility.public);
+      final wishlists = StreamController<Wishlist?>();
+      addTearDown(wishlists.close);
+      final collaborators = _MockWishlistCollaboratorRepository();
+      // Still readable once left: the stream sends it without the member
+      // before the call returns
+      final left = Completer<void>();
+      when(() => collaborators.leaveWishlist(any())).thenAnswer((_) {
+        wishlists.add(
+          Wishlist.fromJson({
+            ...publicWishlist.toJson(),
+            'collaborators': <Object>[],
+          }),
+        );
+        return left.future;
+      });
+      await tester.pumpRouterApp(
+        '/wishlist/${wishlist.id}/settings',
+        routes: _routes(wishlist.id),
+        overrides: [
+          ...overrides(wishlists: wishlists.stream),
+          wishlistCollaboratorRepositoryProvider
+              .overrideWithValue(collaborators),
+        ],
+      );
+      wishlists.add(publicWishlist);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(deleteButton().first);
+      await tester.pumpAndSettle();
+      await tester.tap(deleteButton().first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.leaveWishlist).last);
+      await tester.pump();
+      await tester.pump();
+      left.complete();
+      await tester.pumpAndSettle();
+
+      verify(() => collaborators.leaveWishlist(wishlist.id)).called(1);
+      expect(find.text(_homeText), findsOneWidget);
+      expect(find.text(l10n.wishlistSettingsMembersOnly), findsNothing);
+
+      await dismissSnackBar(tester);
     });
   });
 

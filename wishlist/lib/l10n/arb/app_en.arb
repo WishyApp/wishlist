@@ -455,7 +455,7 @@
   "unsavedChangesMessage": "Your changes will be lost.",
   "unsavedChangesLeave": "Leave without saving",
   "unsavedChangesKeepEditing": "Keep editing",
-  "wishlistSettingsOwnerOnly": "Only the members of this wishlist can change its settings",
+  "wishlistSettingsMembersOnly": "Only the members of this wishlist can change its settings",
   "homeMyWishlists": "My wishlists",
   "homeNoWishlist": "No wishlist yet",
   "homeReceivedWishes": "{count, plural, =1 {1 wish received} other {{count} wishes received}}",

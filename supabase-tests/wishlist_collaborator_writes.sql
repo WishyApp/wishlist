@@ -101,6 +101,14 @@ SELECT pg_temp.expect_error('member adds a wish in the name of another user',
   $q$INSERT INTO public.wishs (name, description, wishlist_id, updated_by)
      VALUES ('x', '', 950101, '00000000-0000-4000-c200-0000000000a0')$q$,
   'row-level security');
+SELECT pg_temp.expect_rows('an id chosen by the app is replaced',
+  $q$INSERT INTO public.wishs (id, name, description, wishlist_id, updated_by)
+     VALUES (960199, 'Chosen id', '', 950101, '00000000-0000-4000-c200-0000000000e0')$q$, 1);
+SELECT pg_temp.expect_rows('so the chosen id was not taken',
+  $q$SELECT 1 FROM public.wishs WHERE id = 960199$q$, 0);
+SELECT pg_temp.expect_error('the id of a wish does not change',
+  $q$UPDATE public.wishs SET id = 960198, updated_by = '00000000-0000-4000-c200-0000000000e0' WHERE id = 960101$q$,
+  'cannot change');
 SELECT pg_temp.expect_rows('member updates a wish',
   $q$UPDATE public.wishs SET name = 'Renamed by E', updated_by = '00000000-0000-4000-c200-0000000000e0' WHERE id = 960101$q$, 1);
 SELECT pg_temp.expect_rows('member deletes a wish',
@@ -161,8 +169,8 @@ SELECT pg_temp.expect_rows('member deletes the image the owner uploaded',
 -- As O, owner
 SELECT pg_temp.act_as('00000000-0000-4000-c200-0000000000a0');
 
-SELECT pg_temp.expect_rows('owner reads the wish the member added and its author',
-  $q$SELECT 1 FROM public.wishs WHERE wishlist_id = 950101 AND updated_by = '00000000-0000-4000-c200-0000000000e0'$q$, 2);
+SELECT pg_temp.expect_rows('owner reads the wishes the member added and their author',
+  $q$SELECT 1 FROM public.wishs WHERE wishlist_id = 950101 AND updated_by = '00000000-0000-4000-c200-0000000000e0'$q$, 3);
 SELECT pg_temp.expect_rows('owner deletes the image a member uploaded',
   $q$DELETE FROM storage.objects WHERE bucket_id = 'wish-images' AND name = '00000000-0000-4000-c200-0000000000e0/960101/e.webp'$q$, 1);
 SELECT pg_temp.expect_rows('owner changes the visibility and the sort order',

@@ -15,8 +15,6 @@ _$WishlistCollaboratorImpl _$$WishlistCollaboratorImplFromJson(
       role: $enumDecodeNullable(_$WishlistRoleEnumMap, json['role']) ??
           WishlistRole.editor,
       status: $enumDecode(_$WishlistInvitationStatusEnumMap, json['status']),
-      invitedBy: json['invited_by'] as String?,
-      order: (json['order'] as num?)?.toInt() ?? 0,
       createdAt: DateTime.parse(json['created_at'] as String),
       profile: json['profile'] == null
           ? null
@@ -31,8 +29,6 @@ Map<String, dynamic> _$$WishlistCollaboratorImplToJson(
       'user_id': instance.userId,
       'role': _$WishlistRoleEnumMap[instance.role]!,
       'status': _$WishlistInvitationStatusEnumMap[instance.status]!,
-      'invited_by': instance.invitedBy,
-      'order': instance.order,
       'created_at': instance.createdAt.toIso8601String(),
     };
 
