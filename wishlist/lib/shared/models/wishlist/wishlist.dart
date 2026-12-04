@@ -52,10 +52,18 @@ class Wishlist with _$Wishlist implements Updatable {
   /// Règle unique « réservations masquées pour cet utilisateur » : le
   /// propriétaire et les collaborateurs (invités compris) d'une wishlist qui
   /// ne leur montre pas les réservations. Ils sont tous co-bénéficiaires.
-  bool hidesBookingsFrom(String? userId) =>
-      userId != null &&
-      (userId == idOwner || collaboratorOf(userId) != null) &&
-      !canOwnerSeeTakenWish;
+  bool hidesBookingsFrom(String? userId) {
+    if (userId == null) {
+      return false;
+    }
+    final collaborator = collaboratorOf(userId);
+    // An invitee reads no booking, whatever the setting
+    // (can_read_wish_bookings)
+    if (collaborator != null && !collaborator.isAccepted) {
+      return true;
+    }
+    return (userId == idOwner || collaborator != null) && !canOwnerSeeTakenWish;
+  }
 
   /// The collaborator row of [userId], pending or accepted, if any.
   WishlistCollaborator? collaboratorOf(String? userId) {

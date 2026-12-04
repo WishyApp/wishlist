@@ -38,6 +38,11 @@
 --    wishs.icon_url only points at an image of its own wish. Details in
 --    section 3.
 --
+-- Deployment: restore_completed_wish still moves a received wish out of an
+-- archived collaborative wishlist, or into one, until
+-- 20261129130000_shared_completed_wishes refuses it. Both go to production
+-- together (same release).
+--
 -- Known limit: the images a collaborator uploaded are left in storage when
 -- the owner deletes the wishlist (the wishes are gone when the app cleans up,
 -- and they are not under the owner's folder).
@@ -264,6 +269,73 @@ CREATE POLICY "Users can upload their own wish images"
     bucket_id = 'wish-images'
     AND public.can_upload_wish_image(name)
   );
+
+-- The id of a wish is the database's: the storage rules above give a member
+-- of a wish's wishlist the images under that wish id, so a user who chose the
+-- id of a deleted wish for a new one of their own would get its leftover
+-- images. An id sent by the app (it never sends one) is replaced by the next
+-- one of the identity, and an update never changes it.
+-- The id the identity generates for a new wish: [p_id] when the default of
+-- the identity just generated it in this session (currval), a new one
+-- otherwise. SECURITY DEFINER: the app has no privilege on the sequence
+-- (20261012110000). Granted to authenticated, which the trigger below runs as;
+-- calling it directly only spends identity values.
+CREATE OR REPLACE FUNCTION public.generated_wish_id(p_id bigint)
+RETURNS bigint
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_sequence text := pg_get_serial_sequence('public.wishs', 'id');
+  v_generated bigint;
+BEGIN
+  BEGIN
+    v_generated := currval(v_sequence);
+  EXCEPTION WHEN object_not_in_prerequisite_state THEN
+    v_generated := NULL;
+  END;
+  IF v_generated IS DISTINCT FROM p_id THEN
+    RETURN nextval(v_sequence);
+  END IF;
+  RETURN p_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.generated_wish_id(bigint) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.generated_wish_id(bigint) TO authenticated;
+
+-- SECURITY INVOKER: current_user tells a statement sent by the app.
+CREATE OR REPLACE FUNCTION public.check_wish_id()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+BEGIN
+  IF current_user <> 'authenticated' THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'UPDATE' THEN
+    IF NEW.id IS DISTINCT FROM OLD.id THEN
+      RAISE EXCEPTION 'The id of a wish cannot change' USING ERRCODE = '42501';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  NEW.id := public.generated_wish_id(NEW.id);
+  RETURN NEW;
+END;
+$$;
+
+-- Named to run before check_wish_icon_url, which compares icon_url to the id
+DROP TRIGGER IF EXISTS check_wish_id ON public.wishs;
+CREATE TRIGGER check_wish_id
+  BEFORE INSERT OR UPDATE OF id ON public.wishs
+  FOR EACH ROW
+  EXECUTE FUNCTION public.check_wish_id();
+
+REVOKE ALL ON FUNCTION public.check_wish_id() FROM PUBLIC, anon, authenticated;
 
 -- The image of a wish is one of its own: an app user sets wishs.icon_url
 -- to a path under this wish's folder ("<user id>/<wish id>/..." or legacy
