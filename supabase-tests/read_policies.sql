@@ -241,7 +241,7 @@ SELECT pg_temp.expect_count('wish created with RETURNING',
 SELECT pg_temp.expect_count('wish updated with RETURNING',
   $q$WITH r AS (
        -- By name: the database picks the id of a wish the app creates
-       -- (20261129110000)
+       -- (20261204110000)
        UPDATE public.wishs SET name = 'A renamed wish' WHERE wishlist_id = 940101 AND name = 'A new wish'
        RETURNING *)
      SELECT count(*) FROM r$q$, 1);

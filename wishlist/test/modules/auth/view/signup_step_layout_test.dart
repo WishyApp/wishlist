@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:wishlist/l10n/arb/app_localizations_fr.dart';
 import 'package:wishlist/modules/auth/view/birthday_step_screen.dart';
 import 'package:wishlist/modules/auth/view/pseudo_screen.dart';
 import 'package:wishlist/shared/infra/user_service.dart';
@@ -81,6 +82,45 @@ void main() {
     expect(
       tester.getBottomLeft(find.byType(BirthdayPicker)).dy + 16,
       tester.getTopLeft(find.byType(TextButton)).dy,
+    );
+  });
+
+  testWidgets(
+      'a secondary action moved above the header sits right on it, without '
+      'a gap', (tester) async {
+    // Small phone with the keyboard: the pseudo step moves its sign-out link
+    // above the header. With a tall text, the step still has free space to
+    // spread: it must go between the header and the input, not above the
+    // header.
+    tester.view
+      ..physicalSize = const Size(375, 667)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.7;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpRouterApp(
+      '/',
+      overrides: [
+        ...pseudoScreenOverrides(),
+        userServiceProvider.overrideWithValue(MockUserService()),
+      ],
+      routes: [GoRoute(path: '/', builder: (_, __) => const PseudoScreen())],
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    final link = tester.getRect(find.byType(TextButton));
+    final illustration = tester.getRect(find.byType(SvgPicture));
+    // Moved above the header: 667 < 400 x 1.7
+    expect(link.top, 32);
+    expect(illustration.top, link.bottom);
+    // The free space went between the header and the field
+    final explanation = find.text(AppLocalizationsFr().pseudoStepExplanation);
+    expect(
+      tester.getTopLeft(find.byType(TextFormField)).dy -
+          tester.getBottomLeft(explanation).dy,
+      greaterThan(24),
     );
   });
 
