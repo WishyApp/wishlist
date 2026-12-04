@@ -1,5 +1,5 @@
 -- Members of a wishlist shown to its readers, and order of the wishlists of a
--- collaborator (20261129140000_collaborators_for_wishlist_readers).
+-- collaborator (20261204140000_collaborators_for_wishlist_readers).
 --
 -- Runs after all migrations, as postgres, in a transaction rolled back at the
 -- end. Any unexpected result raises an error.
@@ -199,7 +199,7 @@ SELECT pg_temp.expect_count('the owner does not read the order of their members'
 -- A member who leaves a private collaborative wishlist keeps reading what
 -- they received from it, and nothing else of it
 -- Wishes written as postgres: the ids of the app's are the database's
--- (20261129110000).
+-- (20261204110000).
 RESET ROLE;
 INSERT INTO public.wishs (id, name, description, wishlist_id, updated_by) VALUES
   (960401, 'Received',     '', 950402, '00000000-0000-4000-c500-0000000000a0'),
