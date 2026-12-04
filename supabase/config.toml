@@ -351,6 +351,12 @@ verify_jwt = true
 enabled = true
 verify_jwt = true
 
+# Called by pg_cron with the x-cron-secret header, no user JWT: the function
+# checks that secret itself.
+[functions.refresh-exchange-rates]
+enabled = true
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

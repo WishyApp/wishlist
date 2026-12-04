@@ -22,7 +22,7 @@
 --    reorder_my_wishlists(ids) writes one order for the user's wishlists,
 --    owned or collaborative, in one call (the app used to send one update per
 --    wishlist, which a collaborator may not send: "order" is the owner's, see
---    20261129110000). Two invitations accepted at the same time may get the
+--    20261204110000). Two invitations accepted at the same time may get the
 --    same place: the app sorts by creation date next.
 --
 -- 3. A user keeps reading the wishes they received and their wishlist, like
@@ -52,7 +52,7 @@ CREATE POLICY "Users read the collaborators of the wishlists they can read"
     )
   );
 
--- As in 20261129100000, plus the accepted collaborators of a wishlist read as
+-- As in 20261204100000, plus the accepted collaborators of a wishlist read as
 -- its owner, a member, a reader of a public list or a booker (not through a
 -- received wish, see above), and the authors of the wishes of the
 -- wishlists the user is a member of.
@@ -101,7 +101,7 @@ AS $$
       JOIN public.wishlists wl ON wl.id = mine.wishlist_id
       WHERE mine.user_id = (SELECT auth.uid())
         AND (
-          -- An invitee reads the owner only (20261129100000)
+          -- An invitee reads the owner only (20261204100000)
           wl.id_owner = p_profile_id
           OR (
             mine.status = 'accepted'
@@ -185,7 +185,7 @@ $$;
 
 REVOKE ALL ON FUNCTION public.next_wishlist_order_of(uuid) FROM PUBLIC, anon, authenticated;
 
--- Same definition as 20261129100000; an accepted wishlist comes after the
+-- Same definition as 20261204100000; an accepted wishlist comes after the
 -- user's other ones.
 CREATE OR REPLACE FUNCTION public.respond_to_invitation(
   p_wishlist_id bigint,
@@ -273,7 +273,7 @@ GRANT EXECUTE ON FUNCTION public.reorder_my_wishlists(bigint[]) TO authenticated
 
 
 -- 3. Received wishes stay readable. Same signatures, attributes and grants as
--- in 20261012100000; the wishlists policy as in 20261129100000.
+-- in 20261012100000; the wishlists policy as in 20261204100000.
 
 -- The current user received a wish of the wishlist. Reads neither wishlists
 -- nor wishs, so the policy of wishlists can call it.
