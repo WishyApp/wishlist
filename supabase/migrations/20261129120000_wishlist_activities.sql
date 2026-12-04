@@ -32,6 +32,15 @@
 --    migrations, backfills and service jobs are not activity. A user without
 --    profile (not expected) is logged without actor.
 --
+--    A member reads the log from the day they joined: what happened before
+--    (a wish deleted, a member removed) is not theirs to read, nor the period
+--    a former member was away. The owner reads all of it.
+--
+--    Archiving (delete_or_archive_wishlist on a wishlist holding received
+--    wishes) does not delete the wishlist: its wishes not received are
+--    deleted one by one (wish_deleted each), deleted_at is set
+--    (wishlist_updated, fields ["deleted_at"]) and the log stays.
+--
 --    Cascades: deleting a wishlist deletes its log. When the wishes or the
 --    collaborators of a wishlist are deleted by that cascade, the wishlist row
 --    is already gone (see 20261030100002_booked_wish_removals) and nothing is
@@ -187,12 +196,35 @@ GRANT SELECT ON public.wishlist_activities TO authenticated;
 
 ALTER TABLE public.wishlist_activities ENABLE ROW LEVEL SECURITY;
 
+-- Since when the current user is a member of the wishlist: always for the
+-- owner, since they accepted for a collaborator, NULL otherwise.
+CREATE OR REPLACE FUNCTION public.wishlist_member_since(p_wishlist_id bigint)
+RETURNS timestamptz
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT CASE
+    WHEN public.wishlist_role_of(p_wishlist_id) = 'owner' THEN '-infinity'::timestamptz
+    WHEN public.collaborator_role_of(p_wishlist_id) IS NOT NULL THEN (
+      SELECT c.responded_at
+      FROM public.wishlist_collaborators c
+      WHERE c.wishlist_id = p_wishlist_id
+        AND c.user_id = (SELECT auth.uid())
+    )
+  END;
+$$;
+
+REVOKE ALL ON FUNCTION public.wishlist_member_since(bigint) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.wishlist_member_since(bigint) TO authenticated;
+
 DROP POLICY IF EXISTS "Members read the activity of their wishlists" ON public.wishlist_activities;
 CREATE POLICY "Members read the activity of their wishlists"
   ON public.wishlist_activities
   FOR SELECT
   TO authenticated
-  USING (public.is_wishlist_member(wishlist_id));
+  USING (created_at >= public.wishlist_member_since(wishlist_id));
 
 
 -- 3. Writing the log. One helper, called by the triggers below.
