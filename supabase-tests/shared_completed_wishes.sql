@@ -169,9 +169,9 @@ SELECT pg_temp.expect_rows('direct update refused on a collaborative wishlist',
 SELECT pg_temp.expect_rows('direct delete refused on a collaborative wishlist',
   $q$DELETE FROM public.user_completed_wishs WHERE wish_id = 960301 AND user_id = '00000000-0000-4000-c400-0000000000a0'$q$, 0);
 SELECT pg_temp.expect_rows('direct insert still works on a personal wishlist',
-  $q$INSERT INTO public.user_completed_wishs (user_id, wish_id, from_wishlist_id, quantity)
-     VALUES ('00000000-0000-4000-c400-0000000000a0', 960303, 950302, 1)$q$, 1);
-SELECT pg_temp.expect_received('completed by the user of a direct insert', 960303,
+  $q$INSERT INTO public.user_completed_wishs (user_id, wish_id, from_wishlist_id, quantity, completed_by)
+     VALUES ('00000000-0000-4000-c400-0000000000a0', 960303, 950302, 1, '00000000-0000-4000-c400-0000000000e0')$q$, 1);
+SELECT pg_temp.expect_received('completed by the user of a direct insert, whatever it sends', 960303,
   'a0:1:' || public.paris_today() || ':a0');
 SELECT pg_temp.expect_rows('direct update still works on a personal wishlist',
   $q$UPDATE public.user_completed_wishs SET quantity = 1 WHERE wish_id = 960303$q$, 1);
@@ -297,5 +297,49 @@ SELECT pg_temp.expect_error('restore refused into a collaborative wishlist',
 SELECT pg_temp.as_postgres();
 SELECT pg_temp.expect_count('received wishes of the year of a collaborator',
   $q$SELECT (public.year_recap_stats('00000000-0000-4000-c400-0000000000e0', 2026) ->> 'received')::int$q$, 3);
+
+-- A wish received, then moved between the owner's lists, keeps one set of
+-- rows once its new list is collaborative
+SELECT pg_temp.as_postgres();
+INSERT INTO public.wishlists (id, name, id_owner, color, updated_by, visibility) VALUES
+  (950306, 'List A', '00000000-0000-4000-c400-0000000000a0', '#FFFFFF', '00000000-0000-4000-c400-0000000000a0', 'private'),
+  (950307, 'List B', '00000000-0000-4000-c400-0000000000a0', '#FFFFFF', '00000000-0000-4000-c400-0000000000a0', 'private');
+INSERT INTO public.wishs (id, name, description, wishlist_id, updated_by, quantity) VALUES
+  (960307, 'Moved', '', 950306, '00000000-0000-4000-c400-0000000000a0', 3);
+SELECT pg_temp.act_as('00000000-0000-4000-c400-0000000000a0');
+SELECT public.complete_wish(960307, 1, '2026-11-05');
+UPDATE public.wishs SET wishlist_id = 950307, updated_by = '00000000-0000-4000-c400-0000000000a0' WHERE id = 960307;
+SELECT pg_temp.as_postgres();
+INSERT INTO public.wishlist_collaborators (wishlist_id, user_id, status, responded_at, invited_by) VALUES
+  (950307, '00000000-0000-4000-c400-0000000000e0', 'accepted', now(), '00000000-0000-4000-c400-0000000000a0');
+SELECT pg_temp.act_as('00000000-0000-4000-c400-0000000000e0');
+SELECT public.complete_wish(960307, 1, '2026-11-06');
+SELECT pg_temp.expect_count('the owner''s earlier row follows the wish to its new list',
+  $q$SELECT count(*) FROM public.user_completed_wishs WHERE wish_id = 960307 AND from_wishlist_id = 950307$q$, 2);
+SELECT public.uncomplete_wish(960307);
+SELECT pg_temp.expect_received('the member''s change reaches the owner''s earlier row', 960307,
+  'a0:1:2026-11-06:e0');
+
+-- No restore of a wish a former member received
+SELECT pg_temp.act_as('00000000-0000-4000-c400-0000000000a0');
+SELECT public.complete_wish(960307, 1, '2026-11-07');
+SELECT pg_temp.act_as('00000000-0000-4000-c400-0000000000e0');
+SELECT public.leave_wishlist(950307);
+SELECT pg_temp.as_postgres();
+UPDATE public.wishlists SET deleted_at = now() WHERE id = 950307;
+SELECT pg_temp.act_as('00000000-0000-4000-c400-0000000000a0');
+SELECT pg_temp.expect_error('restore refused while a former member has it as received',
+  $q$SELECT public.restore_completed_wish(960307, 950306)$q$,
+  'received by others');
+
+-- Losing who marked a wish (their account deleted) does not date the rows
+SELECT pg_temp.as_postgres();
+ALTER TABLE public.user_completed_wishs DISABLE TRIGGER set_user_completed_wishs_updated_at;
+UPDATE public.user_completed_wishs SET updated_at = '2026-01-01T00:00:00Z' WHERE wish_id = 960306;
+ALTER TABLE public.user_completed_wishs ENABLE TRIGGER set_user_completed_wishs_updated_at;
+DELETE FROM auth.users WHERE id = '00000000-0000-4000-c400-0000000000f0';
+SELECT pg_temp.expect_count('who marked it is gone, the day of the row stays',
+  $q$SELECT count(*) FROM public.user_completed_wishs
+      WHERE wish_id = 960306 AND completed_by IS NULL AND updated_at = '2026-01-01T00:00:00Z'$q$, 1);
 
 ROLLBACK;
