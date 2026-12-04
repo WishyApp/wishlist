@@ -222,7 +222,9 @@ BEGIN
   SELECT wl.id_owner INTO v_owner
   FROM public.wishlists wl
   WHERE wl.id = NEW.wishlist_id
-  FOR UPDATE;
+  -- NO KEY: enough to serialize the invitations, without blocking the
+  -- foreign key checks of the wishes added to the list meanwhile
+  FOR NO KEY UPDATE;
 
   IF NEW.user_id = v_owner THEN
     RAISE EXCEPTION 'The owner of a wishlist cannot be one of its collaborators';
@@ -330,6 +332,11 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 BEGIN
+  -- A malformed call must not decline the invitation
+  IF p_accept IS NULL THEN
+    RAISE EXCEPTION 'p_accept must be true or false';
+  END IF;
+
   IF p_accept THEN
     UPDATE public.wishlist_collaborators AS c
     SET status = 'accepted',
@@ -404,6 +411,44 @@ GRANT EXECUTE ON FUNCTION public.invite_collaborators(bigint, uuid[]) TO authent
 GRANT EXECUTE ON FUNCTION public.respond_to_invitation(bigint, boolean) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.remove_collaborator(bigint, uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.leave_wishlist(bigint) TO authenticated;
+
+
+-- 4b. An invitation goes with the friendship it was sent in: when the owner
+-- and the invitee are no longer friends (the friendship is deleted, rejected
+-- or blocked), their pending invitations are cancelled. A member stays: they
+-- leave the wishlist themselves, or the owner removes them.
+
+CREATE OR REPLACE FUNCTION public.cancel_invitations_of_ended_friendship()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF TG_OP = 'UPDATE' AND NEW.status = 'accepted' THEN
+    RETURN NULL;
+  END IF;
+
+  DELETE FROM public.wishlist_collaborators AS c
+  USING public.wishlists AS wl
+  WHERE wl.id = c.wishlist_id
+    AND c.status = 'pending'
+    AND (
+      (wl.id_owner = OLD.requester_id AND c.user_id = OLD.receiver_id)
+      OR (wl.id_owner = OLD.receiver_id AND c.user_id = OLD.requester_id)
+    );
+  RETURN NULL;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.cancel_invitations_of_ended_friendship()
+  FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS cancel_invitations_of_ended_friendship ON public.friendships;
+CREATE TRIGGER cancel_invitations_of_ended_friendship
+  AFTER DELETE OR UPDATE OF status ON public.friendships
+  FOR EACH ROW
+  EXECUTE FUNCTION public.cancel_invitations_of_ended_friendship();
 
 
 -- 5. Existing read rules. Same signatures, attributes and grants as their
@@ -493,8 +538,8 @@ AS $$
 $$;
 
 -- As in 20261023120000, plus the users linked to a wishlist the current user
--- is linked to: as a collaborator (pending or accepted), the owner and the
--- other collaborators; as the owner, the collaborators.
+-- is linked to: as an invitee, its owner; as an accepted collaborator, the
+-- owner and the other collaborators; as the owner, the collaborators.
 CREATE OR REPLACE FUNCTION public.can_read_profile(p_profile_id uuid)
 RETURNS boolean
 LANGUAGE sql
@@ -524,12 +569,18 @@ AS $$
       JOIN public.wishlists wl ON wl.id = mine.wishlist_id
       WHERE mine.user_id = (SELECT auth.uid())
         AND (
+          -- An invitee reads the owner only, a member the other
+          -- collaborators too (invitations included, as in the policy of
+          -- wishlist_collaborators)
           wl.id_owner = p_profile_id
-          OR EXISTS (
-            SELECT 1
-            FROM public.wishlist_collaborators other
-            WHERE other.wishlist_id = mine.wishlist_id
-              AND other.user_id = p_profile_id
+          OR (
+            mine.status = 'accepted'
+            AND EXISTS (
+              SELECT 1
+              FROM public.wishlist_collaborators other
+              WHERE other.wishlist_id = mine.wishlist_id
+                AND other.user_id = p_profile_id
+            )
           )
         )
     )
