@@ -1,5 +1,5 @@
 -- Collaborative wishlists: members write the wishlist, its wishes and their
--- images (20261129110000_wishlist_collaborator_writes).
+-- images (20261204110000_wishlist_collaborator_writes).
 --
 -- Runs after all migrations, as postgres, in a transaction rolled back at the
 -- end. Any unexpected result raises an error.

@@ -1,5 +1,5 @@
 -- Collaborative wishlists: invitations, membership and read rules
--- (20261129100000_wishlist_collaborators).
+-- (20261204100000_wishlist_collaborators).
 --
 -- Runs after all migrations, as postgres, in a transaction rolled back at the
 -- end. Any unexpected result raises an error.
@@ -262,7 +262,7 @@ SELECT pg_temp.expect_count('nor the profile of the booker',
 
 -- As X: no relation with the wishlists' members
 SELECT pg_temp.act_as('00000000-0000-4000-c100-000000000010');
--- Since 20261129140000 the readers of a wishlist read its accepted members.
+-- Since 20261204140000 the readers of a wishlist read its accepted members.
 SELECT pg_temp.expect_count('stranger reads the accepted member of the public wishlist only',
   $q$SELECT count(*) FROM public.wishlist_collaborators$q$, 1);
 SELECT pg_temp.expect_count('stranger reads no row of the private wishlist',
@@ -312,7 +312,7 @@ SELECT pg_temp.act_as('00000000-0000-4000-c100-0000000000e0');
 SELECT pg_temp.expect_error('invitation to an archived wishlist cannot be accepted',
   $q$SELECT public.respond_to_invitation(950001, true)$q$,
   'Invitation not found');
--- Archiving cancels it (20261129140000_collaborators_for_wishlist_readers)
+-- Archiving cancels it (20261204140000_collaborators_for_wishlist_readers)
 SELECT pg_temp.expect_count('the invitation is gone with the archive',
   $q$SELECT count(*) FROM public.wishlist_collaborators WHERE wishlist_id = 950001$q$, 0);
 

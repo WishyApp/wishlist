@@ -1,6 +1,6 @@
 -- Collaborative wishlists, part 2: members write the wishlist and its wishes.
 --
--- Follows 20261129100000_wishlist_collaborators, which lets accepted
+-- Follows 20261204100000_wishlist_collaborators, which lets accepted
 -- collaborators read. "Member" below = the owner or an accepted collaborator
 -- (is_wishlist_member). A pending invitee writes nothing.
 --
@@ -40,7 +40,7 @@
 --
 -- Deployment: restore_completed_wish still moves a received wish out of an
 -- archived collaborative wishlist, or into one, until
--- 20261129130000_shared_completed_wishes refuses it. Both go to production
+-- 20261204130000_shared_completed_wishes refuses it. Both go to production
 -- together (same release).
 --
 -- Known limit: the images a collaborator uploaded are left in storage when

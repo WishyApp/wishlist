@@ -1,5 +1,5 @@
 -- Received wishes of a collaborative wishlist are received by all its members
--- (20261129130000_shared_completed_wishes).
+-- (20261204130000_shared_completed_wishes).
 --
 -- Runs after all migrations, as postgres, in a transaction rolled back at the
 -- end. Any unexpected result raises an error.
