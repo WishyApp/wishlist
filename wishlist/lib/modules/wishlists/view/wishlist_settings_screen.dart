@@ -40,14 +40,15 @@ class WishlistSettingsScreen extends ConsumerStatefulWidget {
 
 class _WishlistSettingsScreenState
     extends ConsumerState<WishlistSettingsScreen> {
-  /// Dernière version reçue, pour garder le formulaire affiché pendant que
-  /// l'utilisateur supprime la wishlist : le stream émet null avant que la
-  /// suppression ne rende la main et ne quitte l'écran.
+  /// Dernière version reçue avant une suppression, pour garder le formulaire
+  /// affiché pendant que l'utilisateur supprime ou quitte la wishlist : le
+  /// stream émet null (ou, pour une liste publique quittée, la liste sans
+  /// lui) avant que l'appel ne rende la main et ne quitte l'écran.
   Wishlist? _lastWishlist;
 
-  /// Suppression lancée depuis cet écran. Reste vrai une fois la suppression
-  /// finie : l'écran est encore affiché pendant l'animation du retour à
-  /// l'accueil et ne doit pas y montrer « wishlist supprimée ».
+  /// Suppression (ou départ) lancée depuis cet écran. Reste vrai une fois
+  /// l'appel fini : l'écran est encore affiché pendant l'animation du retour
+  /// à l'accueil et ne doit pas y montrer « wishlist supprimée ».
   bool _isDeletingHere = false;
 
   void _onDeletingChanged({required bool isDeleting}) {
@@ -65,23 +66,28 @@ class _WishlistSettingsScreenState
       // A failed refetch must not unmount the form and lose the user's edits
       skipError: wishlistAsync.hasValue,
       data: (wishlist) {
-        if (wishlist != null) {
+        if (wishlist != null && !_isDeletingHere) {
           _lastWishlist = wishlist;
         }
-        final shownWishlist =
-            wishlist ?? (_isDeletingHere ? _lastWishlist : null);
+        final shownWishlist = _isDeletingHere ? _lastWishlist : wishlist;
+        final userId = ref.read(currentUserIdProvider);
         if (shownWishlist == null) {
+          // Une liste privée dont l'utilisateur a été retiré disparaît aussi :
+          // elle n'est supprimée que pour son propriétaire
+          final wasOwner = _lastWishlist?.isOwnedBy(userId) ?? true;
           return ErrorPageWithBack.unavailable(
-            message: context.l10n.wishlistDeleted,
+            message: wasOwner
+                ? context.l10n.wishlistDeleted
+                : context.l10n.wishlistNoLongerAvailable,
           );
         }
         // La route s'ouvre aussi par un lien profond : la wishlist publique
         // d'un autre ne doit pas montrer un formulaire voué à échouer. read et
         // pas watch, comme WishlistScreen : l'écran survit quelques frames à
         // la session, jusqu'à la redirection du routeur
-        if (!shownWishlist.isMember(ref.read(currentUserIdProvider))) {
+        if (!shownWishlist.isMember(userId)) {
           return ErrorPageWithBack.unavailable(
-            message: context.l10n.wishlistSettingsOwnerOnly,
+            message: context.l10n.wishlistSettingsMembersOnly,
           );
         }
 

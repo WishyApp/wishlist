@@ -1784,11 +1784,11 @@ abstract class AppLocalizations {
   /// **'Continuer à modifier'**
   String get unsavedChangesKeepEditing;
 
-  /// No description provided for @wishlistSettingsOwnerOnly.
+  /// No description provided for @wishlistSettingsMembersOnly.
   ///
   /// In fr, this message translates to:
   /// **'Seuls les membres de cette wishlist peuvent modifier ses paramètres'**
-  String get wishlistSettingsOwnerOnly;
+  String get wishlistSettingsMembersOnly;
 
   /// No description provided for @homeMyWishlists.
   ///

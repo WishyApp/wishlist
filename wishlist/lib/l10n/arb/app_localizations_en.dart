@@ -1016,7 +1016,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unsavedChangesKeepEditing => 'Keep editing';
 
   @override
-  String get wishlistSettingsOwnerOnly =>
+  String get wishlistSettingsMembersOnly =>
       'Only the members of this wishlist can change its settings';
 
   @override

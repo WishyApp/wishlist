@@ -316,9 +316,12 @@ class WishlistScreen extends ConsumerWidget {
     // so a retry is only visible on the failed sources themselves
     final isRetrying = ref.isRetryingAny(_sourceProviders(ref));
 
+    // Neutre : une liste privée dont l'utilisateur a été retiré disparaît
+    // aussi, sans être supprimée (son propriétaire, lui, l'a supprimée
+    // depuis un autre écran ou un autre appareil)
     if (isWishlistDeleted) {
       return ErrorPageWithBack.unavailable(
-        message: context.l10n.wishlistDeleted,
+        message: context.l10n.wishlistNoLongerAvailable,
       );
     }
 
