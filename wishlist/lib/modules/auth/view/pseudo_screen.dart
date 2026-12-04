@@ -37,9 +37,10 @@ class _PseudoScreenState extends ConsumerState<PseudoScreen> {
   bool _isLoading = false;
   bool _isSigningOut = false;
 
-  /// Height left by the keyboard (scaled by the text size) below which the
-  /// sign-out link scrolls with the step instead of being anchored.
-  static const _minHeightForAnchoredSignOut = 450.0;
+  /// Height of the step's area (safe area and keyboard removed, scaled by the
+  /// text size) below which the sign-out link scrolls with the step instead
+  /// of being anchored.
+  static const _minHeightForAnchoredSignOut = 400.0;
 
   void onSuccess() {
     if (mounted) {
@@ -128,15 +129,6 @@ class _PseudoScreenState extends ConsumerState<PseudoScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final textScale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 3.0);
-    final visibleHeight = MediaQuery.sizeOf(context).height -
-        MediaQuery.viewInsetsOf(context).bottom;
-    // Anchored with the button when there is room; otherwise it scrolls with
-    // the step instead of pushing the illustration out of sight (small phones
-    // with the keyboard open, landscape).
-    final isSignOutAnchored =
-        visibleHeight >= _minHeightForAnchoredSignOut * textScale;
-
     final signOut = TextButton(
       onPressed: _isLoading || _isSigningOut ? null : _onSignOut,
       child: Text(
@@ -170,17 +162,19 @@ class _PseudoScreenState extends ConsumerState<PseudoScreen> {
       title: l10n.pseudoStepTitle,
       explanation: l10n.pseudoStepExplanation,
       input: field,
-      // Short of room, above the header: it scrolls with the step (reached by
-      // scrolling up) and, unlike under the field, leaves the scrolling the
-      // keyboard does as it was, so the illustration stays in sight
-      topAction: isSignOutAnchored ? null : signOut,
       primaryAction: PrimaryButton(
         onPressed: onPressed,
         text: l10n.savePseudo,
         style: BaseButtonStyle.large,
         isLoading: _isLoading,
       ),
-      secondaryAction: isSignOutAnchored ? signOut : null,
+      // Anchored with the button when there is room. Short of room (small
+      // phones with the keyboard open, landscape), above the header: it
+      // scrolls with the step (reached by scrolling up) and, unlike under the
+      // field, leaves the scrolling the keyboard does as it was, so the
+      // illustration stays in sight
+      secondaryAction: signOut,
+      secondaryActionOnTopBelowHeight: _minHeightForAnchoredSignOut,
     );
   }
 }
