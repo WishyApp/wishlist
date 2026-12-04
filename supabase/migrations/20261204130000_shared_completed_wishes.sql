@@ -59,7 +59,7 @@
 -- members included, through the foreign keys, as it did for the owner.
 --
 -- The members of a wishlist are listed by wishlist_member_ids. With
--- collaborator_role_of (20261129100000), it is the second place where the
+-- collaborator_role_of (20261204100000), it is the second place where the
 -- status filter (accepted) is written: one answers for the current user,
 -- the other lists everyone.
 
@@ -589,7 +589,7 @@ BEGIN
     FROM public.user_completed_wishs c
     JOIN public.wishs w ON w.id = c.wish_id
     -- Any wishlist: a collaborator received the wishes of a collaborative
-    -- wishlist too (20261129130000)
+    -- wishlist too (20261204130000)
     WHERE c.user_id = p_user
       AND c.completed_at BETWEEN v_start AND v_end
   ), longest AS (
