@@ -7,6 +7,7 @@ import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/friendships_realtime_provider.dart';
 import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_providers.dart';
+import 'package:wishlist/shared/infra/utils/postgrest_user_message_key.dart';
 import 'package:wishlist/shared/models/app_user.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/models/wishlist_collaborator/wishlist_collaborator.dart';
@@ -103,12 +104,22 @@ class WishlistMembersSection extends ConsumerWidget {
         style: AppTextStyles.small.copyWith(color: AppColors.makara),
       ),
       confirmButtonLabel: title,
-      // Une erreur est affichée par le dialog, qui reste ouvert
-      onConfirm: () =>
-          ref.read(wishlistCollaboratorRepositoryProvider).removeCollaborator(
+      // Une erreur est affichée par le dialog, qui reste ouvert. L'invité
+      // qui a refusé ou le membre parti entre-temps : c'est fait
+      onConfirm: () async {
+        try {
+          await ref
+              .read(wishlistCollaboratorRepositoryProvider)
+              .removeCollaborator(
                 wishlistId: wishlist.id,
                 userId: collaborator.userId,
-              ),
+              );
+        } catch (e) {
+          if (!isCollaboratorAlreadyGone(e)) {
+            rethrow;
+          }
+        }
+      },
       onCancel: () {},
     );
   }

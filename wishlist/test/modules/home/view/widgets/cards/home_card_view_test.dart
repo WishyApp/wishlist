@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/modules/home/cards/home_card_candidate.dart';
 import 'package:wishlist/modules/home/view/widgets/cards/home_card_view.dart';
+import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/repositories/card_state/card_state_repository.dart';
 import 'package:wishlist/shared/infra/repositories/card_state/card_state_repository_provider.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_streams_providers.dart';
@@ -402,7 +403,7 @@ void main() {
         card(
           WishlistInvitationReceived(
             WishlistInvitation(
-              id: 'row-1',
+              id: 'row-2',
               wishlistId: 4,
               wishlistName: 'Crémaillère',
               wishlistColor: '#FFAA00',
@@ -431,6 +432,118 @@ void main() {
       verifyNever(
         () => repository.respondToInvitation(wishlistId: 4, accept: false),
       );
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    Future<MockWishlistCollaboratorRepository> pumpInvitation(
+      WidgetTester tester,
+      String rowId,
+    ) async {
+      final repository = MockWishlistCollaboratorRepository();
+      await pumpCard(
+        tester,
+        card(
+          WishlistInvitationReceived(
+            WishlistInvitation(
+              // The answered rows are kept app-wide: one per test
+              id: rowId,
+              wishlistId: 5,
+              wishlistName: 'Crémaillère',
+              wishlistColor: '#FFAA00',
+              ownerId: 'romain',
+              ownerPseudo: 'Romain',
+              createdAt: DateTime(2026, 11, 29),
+            ),
+          ),
+          dismissable: false,
+        ),
+        overrides: [
+          wishlistCollaboratorRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      return repository;
+    }
+
+    testWidgets(
+        'an invitation no longer valid says so, and is not answered again',
+        (tester) async {
+      final repository = await pumpInvitation(tester, 'row-3');
+      when(
+        () => repository.respondToInvitation(
+          wishlistId: any(named: 'wishlistId'),
+          accept: any(named: 'accept'),
+        ),
+      ).thenThrow(
+        AppException(
+          statusCode: 400,
+          userMessageKey: AppUserMessageKey.invitationNoLongerValid,
+        ),
+      );
+
+      await tester.tap(find.text('Rejoindre'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text("Cette invitation n'est plus valable"), findsOneWidget);
+      expect(find.text('Une erreur est survenue'), findsNothing);
+
+      await tester.tap(find.text('Refuser'));
+      await tester.pump();
+      verify(
+        () => repository.respondToInvitation(
+          wishlistId: any(named: 'wishlistId'),
+          accept: any(named: 'accept'),
+        ),
+      ).called(1);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets(
+        'an answered invitation is not answered again while its card stays',
+        (tester) async {
+      final repository = await pumpInvitation(tester, 'row-4');
+      when(
+        () => repository.respondToInvitation(
+          wishlistId: any(named: 'wishlistId'),
+          accept: any(named: 'accept'),
+        ),
+      ).thenAnswer((_) async {});
+
+      await tester.tap(find.text('Rejoindre'));
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.text('Rejoindre'));
+      await tester.pump();
+
+      verify(
+        () => repository.respondToInvitation(wishlistId: 5, accept: true),
+      ).called(1);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('an invitation whose answer failed can be answered again',
+        (tester) async {
+      final repository = await pumpInvitation(tester, 'row-5');
+      when(
+        () => repository.respondToInvitation(
+          wishlistId: any(named: 'wishlistId'),
+          accept: any(named: 'accept'),
+        ),
+      ).thenThrow(AppException(statusCode: 500));
+
+      await tester.tap(find.text('Rejoindre'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Rejoindre'));
+      await tester.pump();
+
+      verify(
+        () => repository.respondToInvitation(wishlistId: 5, accept: true),
+      ).called(2);
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
     });

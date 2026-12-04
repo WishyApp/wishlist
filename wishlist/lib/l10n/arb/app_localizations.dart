@@ -1238,6 +1238,12 @@ abstract class AppLocalizations {
   /// **'Refuser'**
   String get declineInvitation;
 
+  /// No description provided for @invitationNoLongerValid.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette invitation n\'est plus valable'**
+  String get invitationNoLongerValid;
+
   /// No description provided for @invitationAccepted.
   ///
   /// In fr, this message translates to:

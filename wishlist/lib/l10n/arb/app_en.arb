@@ -221,6 +221,7 @@
   },
   "acceptInvitation": "Join",
   "declineInvitation": "Decline",
+  "invitationNoLongerValid": "This invitation is no longer valid",
   "invitationAccepted": "You joined the wishlist",
   "createSharedWishlist": "Create a shared wishlist",
   "createSharedWishlistTitle": "Shared wishlist with {pseudo}",

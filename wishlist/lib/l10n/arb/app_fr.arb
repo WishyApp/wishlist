@@ -238,6 +238,7 @@
   },
   "acceptInvitation": "Rejoindre",
   "declineInvitation": "Refuser",
+  "invitationNoLongerValid": "Cette invitation n'est plus valable",
   "invitationAccepted": "Tu as rejoint la wishlist",
   "createSharedWishlist": "Créer une wishlist commune",
   "createSharedWishlistTitle": "Wishlist commune avec {pseudo}",

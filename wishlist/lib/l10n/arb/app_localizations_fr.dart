@@ -660,6 +660,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get declineInvitation => 'Refuser';
 
   @override
+  String get invitationNoLongerValid => 'Cette invitation n\'est plus valable';
+
+  @override
   String get invitationAccepted => 'Tu as rejoint la wishlist';
 
   @override

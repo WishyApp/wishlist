@@ -12,6 +12,7 @@ import 'package:wishlist/modules/wishs/view/screens/consult_wish_screen.dart';
 import 'package:wishlist/shared/infra/clock_provider.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_providers.dart';
+import 'package:wishlist/shared/infra/utils/postgrest_user_message_key.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/models/wishlist_invitation/wishlist_invitation.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
@@ -617,25 +618,33 @@ class _Palette {
   final Color dotOff;
 }
 
-/// The invitations whose answer is being sent: a second tap (Join twice, or
-/// Join then Decline) is ignored until it is done.
-final _answeringInvitations = <int>{};
+/// The invitations (their row ids) whose answer is being sent or was sent: a
+/// second tap (Join twice, or Join then Decline) is ignored, also once
+/// answered, while the card waits for the invitations read again. A new
+/// invitation to the same wishlist is a new row.
+final _answeredInvitations = <String>{};
 
 /// Joins or declines a collaborative wishlist. The invitations are read again
 /// whatever happens: the card goes away after an answer, and an invitation
-/// that is no longer valid (its wishlist was archived) goes away too.
+/// that is no longer valid (cancelled, or its wishlist archived) goes away
+/// too, with a message of its own.
 Future<void> _respondToInvitation(
   BuildContext context,
   WidgetRef ref,
   WishlistInvitation invitation, {
   required bool accept,
 }) async {
-  if (!_answeringInvitations.add(invitation.wishlistId)) {
+  if (!_answeredInvitations.add(invitation.id)) {
     return;
   }
   final l10n = context.l10n;
+  // Taken before the call: the card may leave the tree meanwhile (the
+  // invitations change in real time), and its ref with it
+  final container = ProviderScope.containerOf(context, listen: false);
   try {
-    await ref.read(wishlistCollaboratorRepositoryProvider).respondToInvitation(
+    await container
+        .read(wishlistCollaboratorRepositoryProvider)
+        .respondToInvitation(
           wishlistId: invitation.wishlistId,
           accept: accept,
         );
@@ -647,11 +656,14 @@ Future<void> _respondToInvitation(
       );
     }
   } catch (e) {
+    // Not answered: it can be tried again, unless it is no longer valid
+    if (!isInvitationNoLongerValid(e)) {
+      _answeredInvitations.remove(invitation.id);
+    }
     if (context.mounted) {
       showGenericError(context, error: e);
     }
   } finally {
-    _answeringInvitations.remove(invitation.wishlistId);
-    ref.invalidate(pendingWishlistInvitationsProvider);
+    container.invalidate(pendingWishlistInvitationsProvider);
   }
 }

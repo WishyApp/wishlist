@@ -154,6 +154,14 @@ void _reportUnexpectedError(Object error, StackTrace? stackTrace) {
   }
 }
 
+/// Reports [error] to Sentry like [showGenericError] does, for an error not
+/// shown as is (a step that failed after the main one succeeded).
+void reportIfUnexpected(Object error, StackTrace? stackTrace) {
+  if (_isUnexpectedError(error)) {
+    _reportUnexpectedError(error, stackTrace);
+  }
+}
+
 /// Message shown for [error], the first matching case winning.
 String _errorMessageOf(Object? error, AppLocalizations l10n) {
   if (error is AppException) {

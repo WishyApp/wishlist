@@ -5,6 +5,7 @@ import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlis
 import 'package:wishlist/shared/infra/wishlist_service.dart';
 import 'package:wishlist/shared/models/wishlist/create_request/wishlist_create_request.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
+import 'package:wishlist/shared/utils/app_snackbar.dart';
 
 part 'wishlist_mutations_provider.g.dart';
 
@@ -44,8 +45,11 @@ class WishlistMutations extends _$WishlistMutations with Mutation<void> {
             userIds: inviteUserIds,
           );
       return true;
-    } catch (e) {
+    } catch (e, stackTrace) {
+      // Only "not sent" is shown: a real failure (RLS, RPC) must not go
+      // unnoticed behind it
       debugPrint('[Wishy] invitation after creating a wishlist failed: $e');
+      reportIfUnexpected(e, stackTrace);
       return false;
     }
   }
