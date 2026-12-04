@@ -454,9 +454,11 @@ void main() {
       wishlists.add(publicWishlist);
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(deleteButton().first);
+      final leaveButton =
+          find.widgetWithText(SecondaryButton, l10n.leaveWishlist).first;
+      await tester.ensureVisible(leaveButton);
       await tester.pumpAndSettle();
-      await tester.tap(deleteButton().first);
+      await tester.tap(leaveButton);
       await tester.pumpAndSettle();
       await tester.tap(find.text(l10n.leaveWishlist).last);
       await tester.pump();
