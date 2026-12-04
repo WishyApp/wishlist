@@ -210,32 +210,39 @@ BEGIN
   ON CONFLICT (user_id, wish_id) DO UPDATE
     SET quantity = ucw.quantity + EXCLUDED.quantity,
         completed_at = GREATEST(ucw.completed_at, EXCLUDED.completed_at),
-        completed_by = EXCLUDED.completed_by;
+        completed_by = EXCLUDED.completed_by,
+        -- A row of the wish received before it moved between the owner's
+        -- lists follows it, so that the changes below find every row
+        from_wishlist_id = EXCLUDED.from_wishlist_id;
 
   PERFORM public.log_wishlist_activity(v_wish.wishlist_id, 'wish_completed', v_wish.id,
     p_metadata => jsonb_build_object('wish_name', v_wish.name, 'quantity', v_added));
 END;
 $$;
 
--- The current user's row of a received wish, and whether its changes go to
--- every current member (the user is still a member of the wishlist) or only
--- to the user's own row. No row when the user has not received the wish.
+-- The current user's row of a received wish: its quantity, the wishlist the
+-- wish is in now, and whether the user's changes go to every current member
+-- of that wishlist (the user is still a member) or only to their own row. No
+-- row when the user has not received the wish. The wishlist the wish is in,
+-- not the one the row was received from: a wish received, then moved between
+-- the owner's lists, keeps one set of rows.
 CREATE OR REPLACE FUNCTION public.completed_wish_scope(p_wish_id bigint)
-RETURNS TABLE (from_wishlist_id bigint, quantity bigint, all_members boolean)
+RETURNS TABLE (wishlist_id bigint, quantity bigint, all_members boolean)
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $$
-  SELECT c.from_wishlist_id, c.quantity, public.is_wishlist_member(c.from_wishlist_id)
+  SELECT w.wishlist_id, c.quantity, public.is_wishlist_member(w.wishlist_id)
   FROM public.user_completed_wishs c
+  JOIN public.wishs w ON w.id = c.wish_id
   WHERE c.wish_id = p_wish_id
     AND c.user_id = (SELECT auth.uid());
 $$;
 
 -- The users whose rows a change of the current user applies to.
 CREATE OR REPLACE FUNCTION public.completed_wish_targets(
-  p_from_wishlist_id bigint,
+  p_wishlist_id bigint,
   p_all_members boolean
 )
 RETURNS SETOF uuid
@@ -247,7 +254,7 @@ AS $$
   SELECT (SELECT auth.uid())
   UNION
   SELECT m.id
-  FROM public.wishlist_member_ids(p_from_wishlist_id) AS m(id)
+  FROM public.wishlist_member_ids(p_wishlist_id) AS m(id)
   WHERE p_all_members;
 $$;
 
@@ -266,6 +273,7 @@ SET search_path = ''
 AS $$
 DECLARE
   v_scope record;
+  v_quantity bigint;
   v_delta bigint;
   v_wish_quantity bigint;
 BEGIN
@@ -273,24 +281,31 @@ BEGIN
     RAISE EXCEPTION 'The received quantity must be at least 1';
   END IF;
 
+  -- Locked before the rows are read, as in complete_wish: two changes of the
+  -- same wish at once apply one after the other, each from fresh rows
+  SELECT w.quantity INTO v_wish_quantity
+  FROM public.wishs w WHERE w.id = p_wish_id
+  FOR NO KEY UPDATE;
+
   SELECT * INTO v_scope FROM public.completed_wish_scope(p_wish_id);
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Completed wish not found for current user';
   END IF;
 
-  v_delta := COALESCE(p_quantity - v_scope.quantity, 0);
-  SELECT w.quantity INTO v_wish_quantity FROM public.wishs w WHERE w.id = p_wish_id;
+  -- The user's own row is capped like the others: at most the quantity of
+  -- the wish (or what it already has, above it)
+  v_quantity := LEAST(p_quantity, GREATEST(v_wish_quantity, v_scope.quantity));
+  v_delta := COALESCE(v_quantity - v_scope.quantity, 0);
 
   UPDATE public.user_completed_wishs AS c
   SET quantity = CASE
-        WHEN c.user_id = (SELECT auth.uid()) THEN COALESCE(p_quantity, c.quantity)
+        WHEN c.user_id = (SELECT auth.uid()) THEN COALESCE(v_quantity, c.quantity)
         ELSE GREATEST(1, LEAST(c.quantity + v_delta, GREATEST(v_wish_quantity, c.quantity)))
       END,
       completed_at = COALESCE(p_completed_at, c.completed_at)
   WHERE c.wish_id = p_wish_id
-    AND c.from_wishlist_id = v_scope.from_wishlist_id
     AND c.user_id IN (
-      SELECT public.completed_wish_targets(v_scope.from_wishlist_id, v_scope.all_members)
+      SELECT public.completed_wish_targets(v_scope.wishlist_id, v_scope.all_members)
     );
 END;
 $$;
@@ -304,6 +319,9 @@ AS $$
 DECLARE
   v_scope record;
 BEGIN
+  -- Locked before the rows are read, as in complete_wish
+  PERFORM 1 FROM public.wishs WHERE id = p_wish_id FOR NO KEY UPDATE;
+
   SELECT * INTO v_scope FROM public.completed_wish_scope(p_wish_id);
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Completed wish not found for current user';
@@ -313,22 +331,20 @@ BEGIN
   -- nothing go (the user's own row always does).
   DELETE FROM public.user_completed_wishs AS c
   WHERE c.wish_id = p_wish_id
-    AND c.from_wishlist_id = v_scope.from_wishlist_id
     AND c.user_id IN (
-      SELECT public.completed_wish_targets(v_scope.from_wishlist_id, v_scope.all_members)
+      SELECT public.completed_wish_targets(v_scope.wishlist_id, v_scope.all_members)
     )
     AND c.quantity <= v_scope.quantity;
 
   UPDATE public.user_completed_wishs AS c
   SET quantity = c.quantity - v_scope.quantity
   WHERE c.wish_id = p_wish_id
-    AND c.from_wishlist_id = v_scope.from_wishlist_id
     AND c.user_id IN (
-      SELECT public.completed_wish_targets(v_scope.from_wishlist_id, v_scope.all_members)
+      SELECT public.completed_wish_targets(v_scope.wishlist_id, v_scope.all_members)
     );
 
   IF v_scope.all_members THEN
-    PERFORM public.log_wishlist_activity(v_scope.from_wishlist_id, 'wish_restored', p_wish_id,
+    PERFORM public.log_wishlist_activity(v_scope.wishlist_id, 'wish_restored', p_wish_id,
       p_metadata => jsonb_build_object(
         'wish_name', (SELECT w.name FROM public.wishs w WHERE w.id = p_wish_id),
         'quantity', v_scope.quantity));
@@ -426,6 +442,17 @@ BEGIN
 
   IF public.is_collaborative_wishlist(p_target_wishlist_id) THEN
     RAISE EXCEPTION 'A wish cannot be restored to a collaborative wishlist';
+  END IF;
+
+  -- Received by someone else too (a former member of the wishlist): moving
+  -- it would put back a wish they still have as received
+  IF EXISTS (
+    SELECT 1
+    FROM public.user_completed_wishs c
+    WHERE c.wish_id = p_wish_id
+      AND c.user_id <> auth.uid()
+  ) THEN
+    RAISE EXCEPTION 'A wish received by others cannot be restored to another wishlist';
   END IF;
 
   IF NOT EXISTS (
@@ -563,7 +590,6 @@ BEGIN
     JOIN public.wishs w ON w.id = c.wish_id
     -- Any wishlist: a collaborator received the wishes of a collaborative
     -- wishlist too (20261129130000)
-    JOIN public.wishlists wl ON wl.id = w.wishlist_id
     WHERE c.user_id = p_user
       AND c.completed_at BETWEEN v_start AND v_end
   ), longest AS (

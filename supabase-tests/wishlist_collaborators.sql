@@ -201,6 +201,10 @@ SELECT pg_temp.expect_count('invitee reads their own invitation only',
   $q$SELECT count(*) FROM public.wishlist_collaborators WHERE wishlist_id = 950001$q$, 1);
 SELECT pg_temp.expect_count('invitee reads the owner profile',
   $q$SELECT count(*) FROM public.profiles WHERE id = '00000000-0000-4000-c100-0000000000a0'$q$, 1);
+SELECT pg_temp.expect_count('invitee does not read the profile of another invitee who is not their friend',
+  $q$SELECT count(*) FROM public.profiles WHERE id = '00000000-0000-4000-c100-0000000000f0'$q$, 0);
+SELECT pg_temp.expect_error('a malformed answer does not decline the invitation',
+  $q$SELECT public.respond_to_invitation(950001, NULL)$q$, 'must be true or false');
 SELECT pg_temp.expect_count('invitee has no role yet',
   $q$SELECT count(*) FROM (SELECT public.wishlist_role_of(950001) AS r) s WHERE r IS NULL$q$, 1);
 SELECT pg_temp.expect_count('invitee does not read the bookings of the public wishlist',
@@ -308,8 +312,9 @@ SELECT pg_temp.act_as('00000000-0000-4000-c100-0000000000e0');
 SELECT pg_temp.expect_error('invitation to an archived wishlist cannot be accepted',
   $q$SELECT public.respond_to_invitation(950001, true)$q$,
   'Invitation not found');
-SELECT pg_temp.expect_ok('it can still be declined',
-  $q$SELECT public.respond_to_invitation(950001, false)$q$);
+-- Archiving cancels it (20261129140000_collaborators_for_wishlist_readers)
+SELECT pg_temp.expect_count('the invitation is gone with the archive',
+  $q$SELECT count(*) FROM public.wishlist_collaborators WHERE wishlist_id = 950001$q$, 0);
 
 
 -- Invariants, whoever writes
@@ -323,5 +328,21 @@ SELECT pg_temp.expect_error('responded_at goes with the accepted status',
 DELETE FROM public.wishlists WHERE id = 950004;
 SELECT pg_temp.expect_count('deleting a wishlist deletes its collaborators',
   $q$SELECT count(*) FROM public.wishlist_collaborators WHERE wishlist_id = 950004$q$, 0);
+
+-- The end of a friendship cancels the pending invitations, not the members
+RESET ROLE;
+INSERT INTO public.wishlist_collaborators (wishlist_id, user_id, status, responded_at, invited_by) VALUES
+  (950002, '00000000-0000-4000-c100-0000000000e0', 'accepted', now(), '00000000-0000-4000-c100-0000000000a0'),
+  (950002, '00000000-0000-4000-c100-0000000000f0', 'pending',  NULL,  '00000000-0000-4000-c100-0000000000a0');
+UPDATE public.friendships SET status = 'blocked'
+  WHERE '00000000-0000-4000-c100-0000000000f0' IN (requester_id, receiver_id)
+    AND '00000000-0000-4000-c100-0000000000a0' IN (requester_id, receiver_id);
+DELETE FROM public.friendships
+  WHERE '00000000-0000-4000-c100-0000000000e0' IN (requester_id, receiver_id)
+    AND '00000000-0000-4000-c100-0000000000a0' IN (requester_id, receiver_id);
+SELECT pg_temp.expect_count('the pending invitation of a blocked friend is cancelled',
+  $q$SELECT count(*) FROM public.wishlist_collaborators WHERE wishlist_id = 950002 AND user_id = '00000000-0000-4000-c100-0000000000f0'$q$, 0);
+SELECT pg_temp.expect_count('a member who is no longer a friend stays',
+  $q$SELECT count(*) FROM public.wishlist_collaborators WHERE wishlist_id = 950002 AND user_id = '00000000-0000-4000-c100-0000000000e0'$q$, 1);
 
 ROLLBACK;
