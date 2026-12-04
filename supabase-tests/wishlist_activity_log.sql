@@ -1,5 +1,5 @@
 -- Activity log of a wishlist and author of a wish
--- (20261129120000_wishlist_activities).
+-- (20261204120000_wishlist_activities).
 --
 -- Runs after all migrations, as postgres, in a transaction rolled back at the
 -- end. Any unexpected result raises an error.
@@ -66,7 +66,7 @@ BEGIN
 END $$;
 
 -- The id of the wish named [p_name], read as postgres: the database picks the
--- id of a wish the app creates (check_wish_id, 20261129110000).
+-- id of a wish the app creates (check_wish_id, 20261204110000).
 CREATE FUNCTION pg_temp.wish_id(p_name text)
 RETURNS bigint LANGUAGE sql SECURITY DEFINER AS $$
   SELECT id FROM public.wishs WHERE name = p_name;

@@ -26,34 +26,24 @@ class WishFormAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return PreferredSize(
       preferredSize: preferredSize,
-      child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(
-          bottom: Radius.circular(32),
-        ),
-        child: AppWavePattern(
-          backgroundColor: backgroundColor,
-          preset: WavePreset.appBar,
-          rotationType: WaveRotationType.fixed,
-          rotationAngle: 45,
-          child: AppBar(
-            backgroundColor: Colors.transparent,
-            foregroundColor: AppColors.background,
-            elevation: 0,
-            title: Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Text(
-                title,
-                style: AppTextStyles.titleSmall,
-              ),
-            ),
-            centerTitle: true,
-            actions: [
-              FavouriteButton(
-                isLiked: isFavourite,
-                onTap: onFavouriteTap,
-              ),
-            ],
+      child: AppWavePattern(
+        backgroundColor: backgroundColor,
+        preset: WavePreset.appBar,
+        rotationType: WaveRotationType.fixed,
+        rotationAngle: 45,
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
+        child: AppBar(
+          backgroundColor: Colors.transparent,
+          foregroundColor: AppColors.background,
+          elevation: 0,
+          title: Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text(title, style: AppTextStyles.titleSmall),
           ),
+          centerTitle: true,
+          actions: [
+            FavouriteButton(isLiked: isFavourite, onTap: onFavouriteTap),
+          ],
         ),
       ),
     );

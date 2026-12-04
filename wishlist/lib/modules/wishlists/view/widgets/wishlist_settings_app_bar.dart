@@ -26,39 +26,37 @@ class WishlistSettingsAppBar extends StatelessWidget
   Widget build(BuildContext context) {
     return PreferredSize(
       preferredSize: preferredSize,
-      child: ClipRRect(
+      child: AppWavePattern(
+        backgroundColor: backgroundColor,
+        preset: WavePreset.appBar,
+        rotationType: WaveRotationType.fixed,
+        rotationAngle: 45,
         borderRadius: const BorderRadius.vertical(
           bottom: Radius.circular(_borderRadius),
         ),
-        child: AppWavePattern(
-          backgroundColor: backgroundColor,
-          preset: WavePreset.appBar,
-          rotationType: WaveRotationType.fixed,
-          rotationAngle: 45,
-          child: AppBar(
-            backgroundColor: Colors.transparent,
-            foregroundColor: AppColors.background,
-            elevation: 0,
-            centerTitle: true,
-            title: Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    context.l10n.wishlistSettingsTitle,
-                    style: AppTextStyles.tiny.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+        child: AppBar(
+          backgroundColor: Colors.transparent,
+          foregroundColor: AppColors.background,
+          elevation: 0,
+          centerTitle: true,
+          title: Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  context.l10n.wishlistSettingsTitle,
+                  style: AppTextStyles.tiny.copyWith(
+                    fontWeight: FontWeight.bold,
                   ),
-                  Text(
-                    wishlistName,
-                    style: AppTextStyles.titleSmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
+                ),
+                Text(
+                  wishlistName,
+                  style: AppTextStyles.titleSmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
           ),
         ),

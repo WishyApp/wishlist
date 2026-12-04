@@ -129,7 +129,7 @@ SELECT pg_temp.expect_rows('top-level folders listed are the own ones only',
 
 -- A wish pointing to a path does not give access to that path. The app can no
 -- longer point a wish at another wish's image (check_wish_icon_url,
--- 20261129110000): set here as postgres, to check storage anyway.
+-- 20261204110000): set here as postgres, to check storage anyway.
 RESET ROLE;
 UPDATE public.wishs SET icon_url = '910003/legacy.webp' WHERE id = 910001;
 SET LOCAL ROLE authenticated;

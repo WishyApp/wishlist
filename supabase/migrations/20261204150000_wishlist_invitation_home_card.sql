@@ -1,5 +1,5 @@
 -- Home card "wishlist invitation": an invitation to a collaborative wishlist
--- waiting for the user's answer (20261129100000_wishlist_collaborators), in
+-- waiting for the user's answer (20261204100000_wishlist_collaborators), in
 -- the stack of the home cards like the other alerts.
 --
 -- A computed card: the app builds one card per pending invitation, with
