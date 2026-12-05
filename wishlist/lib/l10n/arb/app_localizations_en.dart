@@ -33,7 +33,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passwordRequirementNumber => 'At least one number';
 
   @override
-  String get passwordRequirementSpecialChar => 'At least one special character';
+  String get passwordRequirementSpecialChar =>
+      'At least one special character (- _ ! ? @ …)';
 
   @override
   String get passwordSecurityError =>

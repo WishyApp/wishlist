@@ -8,7 +8,7 @@
   "passwordRequirementUppercase": "Au moins une majuscule",
   "passwordRequirementLowercase": "Au moins une minuscule",
   "passwordRequirementNumber": "Au moins un chiffre",
-  "passwordRequirementSpecialChar": "Au moins un caractère spécial",
+  "passwordRequirementSpecialChar": "Au moins un caractère spécial (- _ ! ? @ …)",
   "passwordSecurityError": "Le mot de passe ne respecte pas tous les critères de sécurité",
   "signIn": "Se connecter",
   "signUp": "S'inscrire",
