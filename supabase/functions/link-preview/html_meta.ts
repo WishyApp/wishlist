@@ -42,7 +42,7 @@ export type Tag = Attr[];
  * valeur, donc temps linéaire même sur une valeur de 500 Ko.
  */
 export function tagAttrs(tag: string): Tag {
-  const attrRe = /([^\s"'<>=/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  const attrRe = /([^\s"'<>=/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>`]+)))?/g;
   const out: Tag = [];
   for (const m of tag.matchAll(attrRe)) {
     let value = m[2] ?? m[3];

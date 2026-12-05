@@ -7,14 +7,22 @@ export type ExtractedPrice = { price: number; currency: string };
 // Simple garde-fou contre les valeurs absurdes (VND, IDR... dépassent vite 10 M).
 const MAX_PRICE = 1e12;
 
-// Devises à 3 décimales : « 129.000 » y vaut 129, alors qu'ailleurs « 1.299 » peut être 1299.
-const THREE_DECIMALS = new Set(["BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"]);
+// Décimales de la devise selon ICU/CLDR (comme `currencyDecimalDigits` côté app) : 3 pour
+// KWD/TND..., 0 pour JPY/IQD..., 2 sinon. Code inconnu ou invalide : 2 (le plus prudent).
+function currencyDigits(currency: string | undefined): number {
+  if (!currency) return 2;
+  try {
+    return new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
+  } catch {
+    return 2;
+  }
+}
 
 /**
  * « 29,99 », « 1 234,56 », « 1,234.56 », « 1.234,56 » : le dernier séparateur est la décimale.
- * Un séparateur seul suivi d'exactement 3 chiffres (« 129.000 », « 1,500 », « 1.299 ») est
- * décimal pour les devises à 3 décimales (TND, KWD...) ; pour toute autre devise (ou sans
- * devise) il est ambigu (milliers ou décimale) : null plutôt qu'un montant faux.
+ * Un séparateur seul suivi d'exactement 3 chiffres (« 129.000 », « 1,500 », « 1.299 ») dépend
+ * de la devise : 3 décimales (TND, KWD...) = décimal ; 0 décimale (JPY, KRW, IQD...) = milliers ;
+ * sinon (EUR, USD, sans devise...) c'est ambigu, null plutôt qu'un montant faux.
  */
 export function parsePriceAmount(raw: unknown, currency?: string): number | null {
   let n: number;
@@ -37,8 +45,11 @@ export function parsePriceAmount(raw: unknown, currency?: string): number | null
       if (parts.length > 2) {
         // Séparateur répété : milliers (« 1.234.567 »).
         s = parts.join("");
-      } else if (/^\d{3}$/.test(parts[1]) && parts[0] !== "0" && !THREE_DECIMALS.has(currency ?? "")) {
-        return null;
+      } else if (/^\d{3}$/.test(parts[1]) && parts[0] !== "0") {
+        const digits = currencyDigits(currency);
+        if (digits === 0) s = parts.join("");
+        else if (digits === 3) s = parts.join(".");
+        else return null;
       } else {
         s = parts.join(".");
       }
