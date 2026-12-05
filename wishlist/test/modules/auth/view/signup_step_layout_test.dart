@@ -170,6 +170,40 @@ void main() {
     expect(tester.element(find.byType(IllustratedHeader)), same(header));
   });
 
+  testWidgets('the input is not remounted when the actions stop being anchored',
+      (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1;
+
+    Future<void> pump(Size size) async {
+      tester.view.physicalSize = size;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SignupStepLayout(
+            illustration: Assets.svg.birthday,
+            title: 'Title',
+            explanation: 'Explanation',
+            input: const SizedBox(key: Key('input'), height: 56),
+            primaryAction: const SizedBox(height: 48),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    }
+
+    // Anchored: actions pinned under the scrolling blocks
+    await pump(const Size(375, 667));
+    final input = tester.element(find.byKey(const Key('input')));
+
+    // Landscape: too short to anchor, the actions scroll with the input
+    await pump(const Size(667, 200));
+    expect(tester.element(find.byKey(const Key('input'))), same(input));
+
+    // And back
+    await pump(const Size(375, 667));
+    expect(tester.element(find.byKey(const Key('input'))), same(input));
+  });
+
   testWidgets('on a very short screen, the whole step scrolls without overflow',
       (tester) async {
     // Landscape phone with the keyboard open: 200 px left for the step.

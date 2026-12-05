@@ -132,14 +132,19 @@ class SignupStepLayout extends StatelessWidget {
                               // Minimum gap between the blocks when space is
                               // short
                               const Gap(24),
-                              if (isAnchored)
-                                input
-                              else
-                                Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [input, const Gap(24), actions],
-                                ),
+                              // Same structure anchored or not: the input
+                              // is not remounted (it keeps its state) when
+                              // the height crosses the threshold.
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  input,
+                                  if (!isAnchored) ...[
+                                    const Gap(24),
+                                    actions,
+                                  ],
+                                ],
+                              ),
                             ],
                           ),
                         ),
