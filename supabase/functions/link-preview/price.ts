@@ -9,13 +9,27 @@ const MAX_PRICE = 1e12;
 
 // Décimales de la devise selon ICU/CLDR (comme `currencyDecimalDigits` côté app) : 3 pour
 // KWD/TND..., 0 pour JPY/IQD..., 2 sinon. Code inconnu ou invalide : 2 (le plus prudent).
+// ECMA-402 renvoie les décimales d'ISO 4217 (IQD = 3), alors que V8/ICU suivent CLDR (IQD = 0,
+// l'usage réel) : on fixe IQD pour qu'un moteur aligné sur la spec ne ramène pas le ÷1000.
+const DIGITS_OVERRIDE: Record<string, number> = { IQD: 0 };
+const digitsCache = new Map<string, number>();
+
 function currencyDigits(currency: string | undefined): number {
   if (!currency) return 2;
-  try {
-    return new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
-  } catch {
-    return 2;
+  const cached = digitsCache.get(currency);
+  if (cached !== undefined) return cached;
+  let digits = 2;
+  if (currency in DIGITS_OVERRIDE) {
+    digits = DIGITS_OVERRIDE[currency];
+  } else {
+    try {
+      digits = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
+    } catch {
+      // Code invalide : on reste sur 2.
+    }
   }
+  digitsCache.set(currency, digits);
+  return digits;
 }
 
 /**

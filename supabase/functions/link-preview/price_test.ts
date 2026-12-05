@@ -101,7 +101,7 @@ Deno.test("parsePriceAmount table", () => {
     ["29.99", 29.99], ["29,99", 29.99], ["1 234,56", 1234.56], ["1 234,56", 1234.56],
     ["1 234,56", 1234.56], ["1,234.56", 1234.56], ["1.234,56", 1234.56], ["1234", 1234],
     ["€ 12,50", 12.5], [42, 42], ["abc", null], ["free", null], [NaN, null], [0, null],
-    ["-5", null], ["29.99.", null], [".5", null], ["1e3", null], ["12 EUR", null], ["1.234", null], ["1.234", 1.234, "KWD"], ["129.000", 129, "TND"], ["1.500", 1.5, "KWD"], ["1,500", null], ["1,500", 1.5, "OMR"], ["25.000", 25000, "IQD"], ["1,500", 1500, "JPY"], ["1.500", 1500, "KRW"], ["25.000", 25000, "VND"], ["1.299", null, "EUR"], ["1.500", 1.5, "KWD"], ["1.500", null, "ZZ"], ["1.23", 1.23], ["1.234.567", 1234567], ["1,234,567", 1234567], ["25000000", 25000000], ["1e13", null], [null, null], ["", null],
+    ["-5", null], ["29.99.", null], [".5", null], ["1e3", null], ["12 EUR", null], ["1.234", null], ["1.234", 1.234, "KWD"], ["129.000", 129, "TND"], ["1.500", 1.5, "KWD"], ["1,500", null], ["1,500", 1.5, "OMR"], ["25.000", 25000, "IQD"], ["1,500", 1500, "JPY"], ["1.500", 1500, "KRW"], ["25.000", 25000, "VND"], ["1.299", null, "EUR"], ["1.500", null, "CLF"], ["1.500", null, "ZZ"], ["1.23", 1.23], ["1.234.567", 1234567], ["1,234,567", 1234567], ["25000000", 25000000], ["1e13", null], [null, null], ["", null],
   ];
   for (const [raw, want, cur] of cases) assertEquals(parsePriceAmount(raw, cur), want, String(raw));
 });
@@ -258,6 +258,7 @@ Deno.test("unquoted title/image, data-type is not JSON-LD, space before />", () 
 Deno.test("unquoted values may contain '=' (image URL query)", () => {
   const tags = tokenizeTags(`<meta property=og:image content=https://cdn.shop.com/a.jpg?w=800&h=2>`);
   assertEquals(metaContent(tags, "og:image"), "https://cdn.shop.com/a.jpg?w=800&h=2");
+  assertEquals(metaContent(tokenizeTags(`<meta property=og:title content= name=x>`), "og:title"), "name=x");
   const ab = tokenizeTags(`<x a=b c=d>`)[0];
   assertEquals(ab.map((x) => [x.name, x.value]), [["a", "b"], ["c", "d"]]);
 });
