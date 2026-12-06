@@ -1616,4 +1616,182 @@ class AppLocalizationsHy extends AppLocalizations {
   String priceConvertedApprox(String amount) {
     return 'մոտ $amount';
   }
+
+  @override
+  String homeCardReceiptRequestOverline(String pseudo) {
+    return '$pseudo-ի հարցումը';
+  }
+
+  @override
+  String get homeCardReceiptRequestOverlineNoPseudo => 'Հարց նվերի մասին';
+
+  @override
+  String homeCardReceiptRequestTitle(String pseudo, String wish) {
+    return '$pseudo-ն կարծում է, որ քեզ նվիրել է $wish։ Ստացե՞լ ես այն։';
+  }
+
+  @override
+  String homeCardReceiptRequestTitleNoPseudo(String wish) {
+    return 'Ինչ-որ մեկը կարծում է, որ քեզ նվիրել է $wish։ Ստացե՞լ ես այն։';
+  }
+
+  @override
+  String homeCardReceiptConfirmedTitle(String pseudo, String wish) {
+    return '$pseudo-ն ստացել է $wish';
+  }
+
+  @override
+  String homeCardReceiptConfirmedTitleNoPseudo(String wish) {
+    return 'Նվերը ստացվել է՝ $wish';
+  }
+
+  @override
+  String get homeCardReceiptConfirmedBody => 'Նվերդ տեղ է հասել։';
+
+  @override
+  String get receiptRequestAnswerReceived => 'Այո, ստացել եմ';
+
+  @override
+  String get receiptRequestAnswerNotYet => 'Դեռ ոչ';
+
+  @override
+  String receiptRequestOwnerQuestion(String pseudo) {
+    return '$pseudo-ն կարծում է, որ քեզ նվիրել է այս ցանկությունը։ Ստացե՞լ ես այն։';
+  }
+
+  @override
+  String get receiptRequestOwnerQuestionNoPseudo =>
+      'Ինչ-որ մեկը կարծում է, որ քեզ նվիրել է այս ցանկությունը։ Ստացե՞լ ես այն։';
+
+  @override
+  String receiptRequestAnswered(String pseudo) {
+    return 'Նշված է, կտեղեկացնենք $pseudo-ին';
+  }
+
+  @override
+  String get receiptRequestAnsweredNoPseudo => 'Նշված է';
+
+  @override
+  String get receiptRequestNoLongerWaiting =>
+      'Այս հարցումն այլևս պատասխանի չի սպասում';
+
+  @override
+  String get receiptRequestSendButton => 'Հարցնել՝ արդյոք ստացվել է';
+
+  @override
+  String receiptSheetAskExplanation(String pseudo) {
+    return '$pseudo-ն կկարողանա հաստատել, որ ստացել է այս նվերը։ Հարցումից նա կիմանա, որ նվերը քեզնից է․ եթե դեռ անակնկալ է, սպասիր, մինչև նվիրես։';
+  }
+
+  @override
+  String get receiptSheetAskExplanationNoPseudo =>
+      'Ցուցակի տերը կկարողանա հաստատել, որ ստացել է այս նվերը։ Հարցումից նա կիմանա, որ նվերը քեզնից է․ եթե դեռ անակնկալ է, սպասիր, մինչև նվիրես։';
+
+  @override
+  String get receiptRequestSent => 'Հարցումն ուղարկված է';
+
+  @override
+  String get receiptRequestCancelButton => 'Չեղարկել հարցումը';
+
+  @override
+  String receiptRequestNotYetStatus(String pseudo) {
+    return '$pseudo-ն դեռ չի ստացել այն';
+  }
+
+  @override
+  String get receiptRequestNotYetStatusNoPseudo => 'Դեռ չի ստացվել';
+
+  @override
+  String receiptRequestAskAgainOn(String date) {
+    return 'Նորից հարցնել կկարողանաս՝ սկսած $date';
+  }
+
+  @override
+  String get receiptRequestAskAgainButton => 'Նորից հարցնել';
+
+  @override
+  String receiptRequestReceivedStatus(String pseudo) {
+    return '$pseudo-ն հաստատեց, որ ստացել է այն';
+  }
+
+  @override
+  String get receiptRequestReceivedStatusNoPseudo => 'Ստացումը հաստատված է';
+
+  @override
+  String get receiptRequestAlreadyGiven =>
+      'Այս նվերն արդեն նշված է որպես ստացված';
+
+  @override
+  String get receiptRequestTooSoon => 'Նորից հարցնել կկարողանաս մի քանի օրից';
+
+  @override
+  String get bookingAlreadyReceived =>
+      'Նվերդ ստացվել է, ամրագրումդ այլևս չի կարող փոխվել';
+
+  @override
+  String receiptPillOwner(String pseudo) {
+    return '$pseudo՝ ստացե՞լ ես';
+  }
+
+  @override
+  String get receiptPillOwnerGeneric => 'Ստացե՞լ ես';
+
+  @override
+  String get receiptPillPending => 'Հարցումն ուղարկված է';
+
+  @override
+  String get receiptPillNotYet => 'Դեռ չի ստացվել';
+
+  @override
+  String receiptPillReceived(String pseudo) {
+    return '$pseudo-ն ստացել է';
+  }
+
+  @override
+  String get receiptPillReceivedNoPseudo => 'Ստացված է';
+
+  @override
+  String get receiptSheetTitle => 'Ստացման հաստատում';
+
+  @override
+  String get receiptSheetAskTitle => 'Նվերդ տեղ հասե՞լ է';
+
+  @override
+  String get receiptSheetAskButton => 'Խնդրել հաստատում';
+
+  @override
+  String receiptSheetOwnerBody(String pseudo) {
+    return 'Պատասխանիդ մասին կտեղեկացնենք $pseudo-ին։';
+  }
+
+  @override
+  String get receiptSheetOwnerBodyNoPseudo =>
+      'Պատասխանիդ մասին կտեղեկացնենք նվիրողին։';
+
+  @override
+  String receiptSheetRequestedOn(String date) {
+    return 'Հարցված է՝ $date';
+  }
+
+  @override
+  String receiptSheetOnDate(String date) {
+    return '$date';
+  }
+
+  @override
+  String receiptSheetWaiting(String pseudo) {
+    return '$pseudo-ն դեռ չի պատասխանել';
+  }
+
+  @override
+  String get receiptSheetWaitingNoPseudo => 'Սպասում ենք պատասխանի';
+
+  @override
+  String get bookedWishReceiptPending => 'Հարցումն ուղարկված է';
+
+  @override
+  String get bookedWishReceiptNotYet => 'Դեռ չի ստացվել';
+
+  @override
+  String get wishReceiptRequestBadge => 'Խնդրվել է ստացման հաստատում';
 }
