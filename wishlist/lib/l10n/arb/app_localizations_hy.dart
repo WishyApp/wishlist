@@ -30,7 +30,7 @@ class AppLocalizationsHy extends AppLocalizations {
   String get passwordRequirementLowercase => 'Առնվազն մեկ փոքրատառ';
 
   @override
-  String get passwordRequirementNumber => 'Առնվազն մեկ թիվ';
+  String get passwordRequirementNumber => 'Առնվազն մեկ թվանշան';
 
   @override
   String get passwordRequirementSpecialChar => 'Առնվազն մեկ հատուկ նշան';
@@ -188,7 +188,7 @@ class AppLocalizationsHy extends AppLocalizations {
   String get bookedWishesEmptyTitle => 'Ամրագրումներ չկան';
 
   @override
-  String get bookedWishesEmptyCallToAction => 'Նայիր ընկերներիդ ցուցակները';
+  String get bookedWishesEmptyCallToAction => 'Դիտիր ընկերներիդ ցուցակները';
 
   @override
   String get settingsScreenTitle => 'Կարգավորումներ';
@@ -222,7 +222,7 @@ class AppLocalizationsHy extends AppLocalizations {
   String get newPasswordField => 'Նոր գաղտնաբառ';
 
   @override
-  String get confirmNewPasswordField => 'Կրկնիր նոր գաղտնաբառը';
+  String get confirmNewPasswordField => 'Կրկնել նոր գաղտնաբառը';
 
   @override
   String get passwordsDoNotMatch => 'Գաղտնաբառերը չեն համընկնում';
@@ -241,7 +241,8 @@ class AppLocalizationsHy extends AppLocalizations {
   String get passwordTooWeak => 'Այս գաղտնաբառը շատ թույլ է, ընտրիր ուրիշը։';
 
   @override
-  String get reauthenticationNeeded => 'Սեսիայի ժամկետն անցել է, սկսիր նորից։';
+  String get reauthenticationNeeded =>
+      'Աշխատաշրջանի ժամկետն անցել է, սկսիր նորից։';
 
   @override
   String get changePseudoScreenTitle => 'Մականուն';
@@ -342,7 +343,7 @@ class AppLocalizationsHy extends AppLocalizations {
   String get confirmDialogConfirmButtonLabel => 'Լավ';
 
   @override
-  String get noWishlist => 'Ցուցակ չկա';
+  String get noWishlist => 'Ցուցակներ չկան';
 
   @override
   String get createButton => 'Ստեղծել';
@@ -442,7 +443,7 @@ class AppLocalizationsHy extends AppLocalizations {
 
   @override
   String get wishlistNoWishBookedDisplayed =>
-      'Դու ընտրել ես չցուցադրել ամրագրված ցանկությունները';
+      'Ընտրել ես չցուցադրել ամրագրված ցանկությունները';
 
   @override
   String get wishlistAddWish => 'Ավելացնել ցանկություն';
@@ -536,10 +537,10 @@ class AppLocalizationsHy extends AppLocalizations {
   String get iWantToGiveIt => 'Ուզում եմ նվիրել';
 
   @override
-  String get addToFavourites => 'Ավելացնել սիրելիների մեջ';
+  String get addToFavourites => 'Ավելացնել ընտրանուն';
 
   @override
-  String get removeFromFavourites => 'Հեռացնել սիրելիներից';
+  String get removeFromFavourites => 'Հեռացնել ընտրանուց';
 
   @override
   String get cancelBooking => 'Չեղարկել ամրագրումս';
@@ -548,7 +549,7 @@ class AppLocalizationsHy extends AppLocalizations {
   String get modifyBooking => 'Փոխել ամրագրումս';
 
   @override
-  String get modifyCompletedQuantity => 'Փոխել կատարված քանակը';
+  String get modifyCompletedQuantity => 'Փոխել ստացված քանակը';
 
   @override
   String get completedWishOptions => 'Ցանկության ընտրանքներ';
@@ -596,7 +597,7 @@ class AppLocalizationsHy extends AppLocalizations {
   String get sortWishs => 'Դասավորել ցանկությունները';
 
   @override
-  String get sortByFavorite => 'Ըստ սիրելիների';
+  String get sortByFavorite => 'Ըստ ընտրանու';
 
   @override
   String get sortByAlphabetical => 'Այբբենական կարգով';
@@ -617,7 +618,7 @@ class AppLocalizationsHy extends AppLocalizations {
   String get selectQuantityToGive => 'Քանի՞ հատ ես ուզում նվիրել';
 
   @override
-  String get selectQuantityToComplete => 'Քանի՞ հատ է կատարվել';
+  String get selectQuantityToComplete => 'Քանի՞ հատ ես ստացել';
 
   @override
   String get wishReservedSuccess => 'Ցանկությունն ամրագրվեց։';
@@ -695,7 +696,7 @@ class AppLocalizationsHy extends AppLocalizations {
   }
 
   @override
-  String get avatarOptions => 'Լուսանկարի փոփոխում';
+  String get avatarOptions => 'Փոխել լուսանկարը';
 
   @override
   String get chooseFromGallery => 'Ընտրել պատկերասրահից';
@@ -840,7 +841,7 @@ class AppLocalizationsHy extends AppLocalizations {
   }
 
   @override
-  String get completeButton => 'Կատարված է';
+  String get completeButton => 'Նշել կատարված';
 
   @override
   String get continueButton => 'Շարունակել';
@@ -935,7 +936,7 @@ class AppLocalizationsHy extends AppLocalizations {
   String get wishlistExitSelection => 'Դուրս գալ ընտրությունից';
 
   @override
-  String get wishlistSelectionComplete => 'Կատարված';
+  String get wishlistSelectionComplete => 'Նշել կատարված';
 
   @override
   String get wishlistSelectionMove => 'Տեղափոխել';
@@ -972,7 +973,7 @@ class AppLocalizationsHy extends AppLocalizations {
 
   @override
   String get wishlistPublicDescription =>
-      'Հարազատներդ կարող են տեսնել այն, իսկ դու կարող ես կիսվել հղումով։';
+      'Մտերիմներդ կարող են տեսնել այն, իսկ դու կարող ես կիսվել հղումով։';
 
   @override
   String get wishlistPrivateDescription =>
@@ -983,11 +984,11 @@ class AppLocalizationsHy extends AppLocalizations {
 
   @override
   String get seeBookedWishesOnDescription =>
-      'Դու տեսնում ես, թե որ ցանկություններն են ամրագրված։ Մնաս բարով, անակնկա՜լ։';
+      'Տեսնում ես, թե որ ցանկություններն են ամրագրված։ Մնաս բարո՜վ, անակնկալ։';
 
   @override
   String get seeBookedWishesOffDescription =>
-      'Դու չգիտես, թե ինչ է ամրագրված, և անակնկալն ամբողջությամբ պահպանվում է։';
+      'Չգիտես, թե ինչն է ամրագրված, ու անակնկալը մնում է անակնկալ։';
 
   @override
   String get deleteButton => 'Ջնջել';
@@ -1049,11 +1050,11 @@ class AppLocalizationsHy extends AppLocalizations {
 
   @override
   String homeCardFriendBirthdayTodayTitle(String pseudo) {
-    return 'Շնորհավոր ծնունդդ, $pseudo';
+    return 'Շնորհավոր $pseudo-ի ծնունդը';
   }
 
   @override
-  String get homeCardSeeTheirList => 'Նայել ցուցակը';
+  String get homeCardSeeTheirList => 'Դիտել ցուցակը';
 
   @override
   String homeCardFriendBirthdaySoonTitle(String pseudo) {
@@ -1061,7 +1062,7 @@ class AppLocalizationsHy extends AppLocalizations {
   }
 
   @override
-  String get homeCardSeeTheirWishlists => 'Նայել ցուցակները';
+  String get homeCardSeeTheirWishlists => 'Դիտել ցուցակները';
 
   @override
   String homeCardAfterPartyBirthdayOverline(int days) {
@@ -1089,7 +1090,7 @@ class AppLocalizationsHy extends AppLocalizations {
   String get homeCardAfterPartyChristmasTitle => 'Ձմեռ պապը եկա՞վ';
 
   @override
-  String get homeCardAfterPartyBirthdayTitle => 'Քեզ լավ երես տվեցի՞ն';
+  String get homeCardAfterPartyBirthdayTitle => 'Նվերներով ողողեցի՞ն';
 
   @override
   String get homeCardAfterPartyAction => 'Նշել ստացածս';
@@ -1124,11 +1125,11 @@ class AppLocalizationsHy extends AppLocalizations {
 
   @override
   String homeCardBookedReminderTitle(String wish) {
-    return 'Դու ամրագրել ես «$wish» ցանկությունը';
+    return 'Ամրագրել ես «$wish» ցանկությունը';
   }
 
   @override
-  String get homeCardSeeTheWish => 'Նայել ցանկությունը';
+  String get homeCardSeeTheWish => 'Դիտել ցանկությունը';
 
   @override
   String homeCardRemovedOverline(String pseudo) {
@@ -1157,7 +1158,7 @@ class AppLocalizationsHy extends AppLocalizations {
 
   @override
   String homeCardAcceptedTitle(String pseudo) {
-    return '$pseudo ընդունեց քո հարցումը';
+    return '$pseudo ընդունեց ընկերության հայտդ';
   }
 
   @override
@@ -1165,9 +1166,9 @@ class AppLocalizationsHy extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
-      other: 'Մինչև Սուրբ Ծնունդ $days օր',
+      other: 'Սուրբ Ծնունդը $days օրից է',
       one: 'Սուրբ Ծնունդը վաղն է',
-      zero: 'Մեծ օրը',
+      zero: 'Մեծ օրն է',
     );
     return '$_temp0';
   }
@@ -1202,7 +1203,7 @@ class AppLocalizationsHy extends AppLocalizations {
   String get homeCardChristmasDayTitle => 'Ձմեռ պապը կարդացե՞լ է ցուցակդ';
 
   @override
-  String get homeCardChristmasDayAction => 'Նայել ցուցակս';
+  String get homeCardChristmasDayAction => 'Դիտել ցուցակս';
 
   @override
   String homeCardOnboardingStep(int step, int total) {
@@ -1322,7 +1323,7 @@ class AppLocalizationsHy extends AppLocalizations {
 
   @override
   String yearRecapProfileIntro(String year) {
-    return '$year թվականին ես';
+    return '$year թվականին ես էի';
   }
 
   @override
@@ -1360,10 +1361,10 @@ class AppLocalizationsHy extends AppLocalizations {
   String get yearRecapProfileGateTagline => 'Շատ խելոք էի։ Կարծեմ։';
 
   @override
-  String get yearRecapProfileEquilibristeTitle => 'Հավասարակշռողը';
+  String get yearRecapProfileEquilibristeTitle => 'Լարախաղացը';
 
   @override
-  String get yearRecapProfileEquilibristeTagline => 'Տալ ու ստանալ։';
+  String get yearRecapProfileEquilibristeTagline => 'Դու՝ ինձ, ես՝ քեզ։';
 
   @override
   String get yearRecapProfileReveurTitle => 'Երազողը';
@@ -1375,17 +1376,16 @@ class AppLocalizationsHy extends AppLocalizations {
   String get yearRecapProfileRassembleurTitle => 'Համախմբողը';
 
   @override
-  String get yearRecapProfileRassembleurTagline =>
-      'Որքան շատ մարդ, այնքան շատ ուրախություն ու նվեր։';
+  String get yearRecapProfileRassembleurTagline => 'Շատ ընկեր, շատ նվեր։';
 
   @override
   String get yearRecapProfileAmiFideleTitle => 'Հավատարիմ ընկերը';
 
   @override
-  String get yearRecapProfileAmiFideleTagline => 'Ում պետք է, գիտի։';
+  String get yearRecapProfileAmiFideleTagline => 'Ում պետք է, կհասկանա։';
 
   @override
-  String get yearRecapProfileDernierMomentTitle => 'Վերջին րոպեի մարդը';
+  String get yearRecapProfileDernierMomentTitle => 'Վերջին րոպեի վարպետը';
 
   @override
   String get yearRecapProfileDernierMomentTagline =>
