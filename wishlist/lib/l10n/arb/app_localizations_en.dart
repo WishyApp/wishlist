@@ -601,6 +601,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get receivedOnCollaborativeWishlist => 'Received on a shared wishlist';
 
   @override
+  String get wishlistMembers => 'Members';
+
+  @override
+  String get wishlistOwnerRole => 'Owner';
+
+  @override
   String get collaborativeWishlistLabel => 'Shared wishlist';
 
   @override

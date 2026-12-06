@@ -191,6 +191,8 @@
   "deleteCollaborativeWishlistWarning": "Elle sera aussi supprimée pour les autres membres.",
   "collaborativeWishlistOwnerSettings": "La visibilité et les réservations sont réglées par le propriétaire de la wishlist.",
   "receivedOnCollaborativeWishlist": "Reçu sur une wishlist commune",
+  "wishlistMembers": "Membres",
+  "wishlistOwnerRole": "Propriétaire",
   "collaborativeWishlistLabel": "Wishlist commune",
   "wishlistDeleted": "Cette wishlist a été supprimée",
   "wishlistNoLongerAvailable": "Cette wishlist n'est plus disponible",

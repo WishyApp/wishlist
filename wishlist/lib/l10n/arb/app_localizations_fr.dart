@@ -602,6 +602,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get receivedOnCollaborativeWishlist => 'Reçu sur une wishlist commune';
 
   @override
+  String get wishlistMembers => 'Membres';
+
+  @override
+  String get wishlistOwnerRole => 'Propriétaire';
+
+  @override
   String get collaborativeWishlistLabel => 'Wishlist commune';
 
   @override
