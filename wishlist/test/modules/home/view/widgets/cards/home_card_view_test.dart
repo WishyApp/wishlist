@@ -371,7 +371,7 @@ void main() {
         ],
       );
 
-      expect(find.text('Wishlist commune'), findsOneWidget);
+      expect(find.text('Wishlist collaborative'), findsOneWidget);
       expect(
         find.text("Romain t'invite à rejoindre la wishlist « Crémaillère »"),
         findsOneWidget,

@@ -1139,7 +1139,7 @@ abstract class AppLocalizations {
   /// No description provided for @receivedOnCollaborativeWishlist.
   ///
   /// In fr, this message translates to:
-  /// **'Reçu sur une wishlist commune'**
+  /// **'Reçu sur une wishlist collaborative'**
   String get receivedOnCollaborativeWishlist;
 
   /// No description provided for @wishlistMembers.
@@ -1241,7 +1241,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeCardInvitationOverline.
   ///
   /// In fr, this message translates to:
-  /// **'Wishlist commune'**
+  /// **'Wishlist collaborative'**
   String get homeCardInvitationOverline;
 
   /// No description provided for @wishlistInvitationMessage.
@@ -1277,13 +1277,13 @@ abstract class AppLocalizations {
   /// No description provided for @createSharedWishlist.
   ///
   /// In fr, this message translates to:
-  /// **'Créer une wishlist commune'**
+  /// **'Créer une wishlist collaborative'**
   String get createSharedWishlist;
 
   /// No description provided for @createSharedWishlistTitle.
   ///
   /// In fr, this message translates to:
-  /// **'Wishlist commune avec {pseudo}'**
+  /// **'Wishlist collaborative avec {pseudo}'**
   String createSharedWishlistTitle(String pseudo);
 
   /// No description provided for @wishAddedBy.
@@ -1295,7 +1295,7 @@ abstract class AppLocalizations {
   /// No description provided for @collaborativeWishlistLabel.
   ///
   /// In fr, this message translates to:
-  /// **'Wishlist commune'**
+  /// **'Wishlist collaborative'**
   String get collaborativeWishlistLabel;
 
   /// No description provided for @wishlistDeleted.

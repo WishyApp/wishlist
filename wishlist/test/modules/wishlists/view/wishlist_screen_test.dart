@@ -492,7 +492,7 @@ void main() {
     testWidgets('are listed to a reader from the bar', (tester) async {
       await pumpWishlist(tester, collaborative(fakeFriendUserId1, 'julie'));
 
-      await tester.tap(find.byTooltip(l10n.wishlistMembers));
+      await tester.tap(find.bySemanticsLabel(l10n.wishlistMembers));
       await tester.pumpAndSettle();
 
       expect(find.text('Alice'), findsOneWidget);
@@ -506,7 +506,7 @@ void main() {
         collaborative(fakeFriendUserId1, fakeCurrentUserId),
       );
 
-      expect(find.byTooltip(l10n.wishlistMembers), findsNothing);
+      expect(find.bySemanticsLabel(l10n.wishlistMembers), findsNothing);
     });
   });
 

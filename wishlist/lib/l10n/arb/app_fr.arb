@@ -190,7 +190,7 @@
   "leaveWishlistSuccess": "Tu as quitté la wishlist",
   "deleteCollaborativeWishlistWarning": "Elle sera aussi supprimée pour les autres membres.",
   "collaborativeWishlistOwnerSettings": "La visibilité et les réservations sont réglées par le propriétaire de la wishlist.",
-  "receivedOnCollaborativeWishlist": "Reçu sur une wishlist commune",
+  "receivedOnCollaborativeWishlist": "Reçu sur une wishlist collaborative",
   "wishlistMembers": "Membres",
   "cancelInvitationConfirmation": "{pseudo} ne recevra plus cette invitation.",
   "@cancelInvitationConfirmation": {
@@ -228,7 +228,7 @@
     }
   },
   "cancelInvitation": "Annuler l'invitation",
-  "homeCardInvitationOverline": "Wishlist commune",
+  "homeCardInvitationOverline": "Wishlist collaborative",
   "wishlistInvitationMessage": "{ownerPseudo} t'invite à rejoindre la wishlist « {wishlistName} »",
   "@wishlistInvitationMessage": {
     "placeholders": {
@@ -244,8 +244,8 @@
   "declineInvitation": "Refuser",
   "invitationNoLongerValid": "Cette invitation n'est plus valable",
   "invitationAccepted": "Tu as rejoint la wishlist",
-  "createSharedWishlist": "Créer une wishlist commune",
-  "createSharedWishlistTitle": "Wishlist commune avec {pseudo}",
+  "createSharedWishlist": "Créer une wishlist collaborative",
+  "createSharedWishlistTitle": "Wishlist collaborative avec {pseudo}",
   "@createSharedWishlistTitle": {
     "placeholders": {
       "pseudo": {
@@ -261,7 +261,7 @@
       }
     }
   },
-  "collaborativeWishlistLabel": "Wishlist commune",
+  "collaborativeWishlistLabel": "Wishlist collaborative",
   "wishlistDeleted": "Cette wishlist a été supprimée",
   "wishlistNoLongerAvailable": "Cette wishlist n'est plus disponible",
   "wishUnavailable": "Ce wish n'est plus disponible",

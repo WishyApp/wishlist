@@ -598,7 +598,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Visibility and bookings are set by the owner of the wishlist.';
 
   @override
-  String get receivedOnCollaborativeWishlist => 'Received on a shared wishlist';
+  String get receivedOnCollaborativeWishlist =>
+      'Received on a collaborative wishlist';
 
   @override
   String get wishlistMembers => 'Members';
@@ -659,7 +660,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancelInvitation => 'Cancel the invitation';
 
   @override
-  String get homeCardInvitationOverline => 'Shared wishlist';
+  String get homeCardInvitationOverline => 'Collaborative wishlist';
 
   @override
   String wishlistInvitationMessage(String ownerPseudo, String wishlistName) {
@@ -679,11 +680,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invitationAccepted => 'You joined the wishlist';
 
   @override
-  String get createSharedWishlist => 'Create a shared wishlist';
+  String get createSharedWishlist => 'Create a collaborative wishlist';
 
   @override
   String createSharedWishlistTitle(String pseudo) {
-    return 'Shared wishlist with $pseudo';
+    return 'Collaborative wishlist with $pseudo';
   }
 
   @override
@@ -692,7 +693,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get collaborativeWishlistLabel => 'Shared wishlist';
+  String get collaborativeWishlistLabel => 'Collaborative wishlist';
 
   @override
   String get wishlistDeleted => 'This wishlist has been deleted';
