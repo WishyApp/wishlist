@@ -18,12 +18,6 @@ class SupabaseUserCompletedWishRepository
   /// completed_at is a date column: a day, without time or time zone.
   static final _dateFormat = DateFormat('yyyy-MM-dd');
 
-  /// The embedded collaborators of a wishlist hold an accepted one.
-  static bool _hasAcceptedCollaborator(Object? collaborators) =>
-      (collaborators as List<dynamic>? ?? const [])
-          .cast<Map<String, dynamic>>()
-          .any((c) => c['status'] == 'accepted');
-
   @override
   Future<void> markAsCompleted({
     required String userId,
@@ -139,7 +133,8 @@ class SupabaseUserCompletedWishRepository
                      pseudo,
                      avatar_url
                    ),
-                   collaborators:wishlist_collaborators(status)
+                   collaborators:wishlist_collaborators(status),
+                   has_accepted_collaborators
                  ),
                  taken_by_user:$_wishTakenByUserTableName(*)
                )
@@ -169,8 +164,13 @@ class SupabaseUserCompletedWishRepository
             completedAt: DateTime.parse(item['completed_at'] as String),
             quantity: (item['quantity'] as num).toInt(),
             completedBy: item['completed_by'] as String?,
+            // Computed by the database: a former member no longer reads
+            // the collaborators of the wishlist, but still sees that their
+            // received wish comes from a collaborative one
             isFromCollaborativeWishlist:
-                _hasAcceptedCollaborator(wishlistData['collaborators']),
+                wishlistData['has_accepted_collaborators'] as bool? ?? false,
+            // The owner's own wishlist: its collaborators, pending ones
+            // included, are readable
             isFromWishlistWithCollaborators:
                 (wishlistData['collaborators'] as List<dynamic>? ?? const [])
                     .isNotEmpty,
