@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
@@ -49,7 +51,12 @@ class AppScaffold extends ConsumerWidget {
         gestureInsets == bottomSafeArea && bottomSafeArea > 0;
     final navBarBottomOffset = hasSystemNavButtons ? 8.0 : 0.0;
 
-    final navBarBottomPosition = bottomSafeArea + navBarBottomOffset;
+    // Some Android skins (ColorOS on Oppo with the gesture bar hidden) report
+    // no bottom inset at all: keep a margin so the bar never sits on the edge.
+    final navBarBottomPosition = max(
+      bottomSafeArea + navBarBottomOffset,
+      AppSpacing.navBarMinBottomMargin,
+    );
     final contentPadding = AppSpacing.navBarHeight + navBarBottomPosition;
 
     // Le body est réduit de la hauteur du clavier : on décale la nav bar
