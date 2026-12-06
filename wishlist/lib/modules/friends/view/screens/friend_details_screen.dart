@@ -176,18 +176,24 @@ class _CreateSharedWishlistTile extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
+    void create() => showCreateDialog(context, ref, inviteFriend: friend);
+
     return Padding(
       padding: const EdgeInsets.only(left: 12),
-      // No room for a label: it is only for screen readers
+      // No room for a label: it is only for screen readers. Its own node (not
+      // merged with the friend's name and stats), and its own tap: the label
+      // replaces the semantics of the InkWell, its tap included
       child: Semantics(
+        container: true,
         button: true,
         label: context.l10n.createSharedWishlist,
+        onTap: create,
         excludeSemantics: true,
         child: Material(
           color: AppColors.gainsboro,
           borderRadius: BorderRadius.circular(_radius),
           child: InkWell(
-            onTap: () => showCreateDialog(context, ref, inviteFriend: friend),
+            onTap: create,
             borderRadius: BorderRadius.circular(_radius),
             child: CustomPaint(
               foregroundPainter: _DashedBorderPainter(

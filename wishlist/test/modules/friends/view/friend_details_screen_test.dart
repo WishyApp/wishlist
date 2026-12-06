@@ -435,6 +435,27 @@ void main() {
       expect(find.text(l10n.createSharedWishlistTitle(pseudo)), findsOneWidget);
     });
 
+    // A node of its own, with the tap action: its label replaces the
+    // semantics of the InkWell, and it was merged with the friend's name
+    testWidgets('is created from a screen reader', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpRouterApp(
+        FriendDetailsRoute(fakeFriendUserId1).location,
+        overrides: [
+          ...friendDetailsScreenOverrides(friendId: fakeFriendUserId1),
+          friendshipsRealtimeOverride(),
+        ],
+      );
+      await tester.pumpAndSettle();
+
+      tester.semantics.tap(find.semantics.byLabel(l10n.createSharedWishlist));
+      await tester.pumpAndSettle();
+
+      final pseudo = fakeFriendDetails.appUser.profile.pseudo;
+      expect(find.text(l10n.createSharedWishlistTitle(pseudo)), findsOneWidget);
+      semantics.dispose();
+    });
+
     testWidgets('is not offered to someone who is not a friend',
         (tester) async {
       await tester.pumpRouterApp(
