@@ -1,7 +1,7 @@
 -- Let the person who booked a wish ask its owner to confirm they received it.
 --
 -- The flow:
---   1. From the booked wishes screen, the booker sends a request on a booking
+--   1. From the screen of the wish, the booker sends a request on a booking
 --      they have not seen given yet (request_receipt_confirmation). Sending it
 --      tells the owner who booked the wish, even on a wishlist where the owner
 --      does not see the bookings (can_owner_see_taken_wish): the booker
@@ -37,6 +37,15 @@
 -- mark the bookings of other people as given (a received quantity consumes the
 -- bookings first, see 20261018140000_count_received_quantity_in_bookings).
 -- completed_at and updated_at move only when the quantity grows.
+--
+-- The answers follow the received quantity afterwards (triggers, section 5):
+--   - the owner unmarks the wish, or lowers its received quantity below what
+--     the "received" answers confirm: those answers no longer hold and are
+--     deleted, the bookers may ask again;
+--   - the owner ticks by hand a quantity covering every booking of the wish:
+--     the waiting requests are answered "received";
+--   - a booker raises the quantity of a booking confirmed "received": the
+--     confirmation covered less than the new booking and is deleted.
 --
 -- The pseudos of both sides are copied into the row when the request is sent,
 -- like owner_pseudo in booked_wish_removals: the owner may not be allowed to
@@ -154,7 +163,6 @@ DECLARE
   c_retry_after CONSTANT interval := interval '3 days';
   v_user_id uuid := (SELECT auth.uid());
   v_owner_id uuid;
-  v_wish_quantity bigint;
   v_received bigint;
   v_booked bigint;
   v_request public.receipt_requests%ROWTYPE;
@@ -175,7 +183,7 @@ BEGIN
   END IF;
 
   -- An archived wishlist no longer shows its wishes: same as no booking.
-  SELECT wl.id_owner, w.quantity INTO v_owner_id, v_wish_quantity
+  SELECT wl.id_owner INTO v_owner_id
   FROM public.wishs w
   JOIN public.wishlists wl ON wl.id = w.wishlist_id
   WHERE w.id = p_wish_id
@@ -422,7 +430,113 @@ END $$;
 REVOKE ALL ON FUNCTION public.record_booked_wish_removals(bigint[], bigint)
   FROM PUBLIC, anon, authenticated;
 
--- 5. Home cards (seeds, never overwritten, see 20261030100000_home_cards):
+-- 5. The answers follow the received quantity (rule of the header).
+
+-- On user_completed_wishs (the owner's received quantity of a wish).
+-- answer_receipt_request only raises the quantity: a raise covering every
+-- booking answers the other waiting requests of the wish too, which is right
+-- since every booking is then received.
+CREATE OR REPLACE FUNCTION public.sync_receipt_requests_with_received()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_user_id uuid;
+  v_wish_id bigint;
+  v_old bigint := 0;
+  v_new bigint := 0;
+  v_booked bigint;
+  v_confirmed bigint;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    v_user_id := OLD.user_id;
+    v_wish_id := OLD.wish_id;
+    v_old := OLD.quantity;
+  ELSE
+    v_user_id := NEW.user_id;
+    v_wish_id := NEW.wish_id;
+    v_new := NEW.quantity;
+    IF TG_OP = 'UPDATE' THEN
+      v_old := OLD.quantity;
+    END IF;
+  END IF;
+
+  IF v_new > v_old THEN
+    -- Whose gift was received is known once every booking is covered.
+    SELECT COALESCE(SUM(b.quantity), 0) INTO v_booked
+    FROM public.wish_taken_by_user b
+    WHERE b.wish_id = v_wish_id;
+    IF v_booked > 0 AND v_new >= v_booked THEN
+      UPDATE public.receipt_requests r
+      SET answer = 'received',
+          answered_at = now()
+      WHERE r.wish_id = v_wish_id
+        AND r.owner_id = v_user_id
+        AND r.answer IS NULL;
+    END IF;
+  ELSIF v_new < v_old THEN
+    -- What the "received" answers confirm, capped like in
+    -- answer_receipt_request. No wish (deleted with it): nothing to do, its
+    -- requests go with it.
+    SELECT LEAST(COALESCE(SUM(b.quantity), 0), w.quantity) INTO v_confirmed
+    FROM public.wishs w
+    LEFT JOIN public.receipt_requests r
+      ON r.wish_id = w.id
+     AND r.owner_id = v_user_id
+     AND r.answer = 'received'
+    LEFT JOIN public.wish_taken_by_user b
+      ON b.user_id = r.booker_id AND b.wish_id = r.wish_id
+    WHERE w.id = v_wish_id
+    GROUP BY w.quantity;
+    IF v_new < v_confirmed THEN
+      -- Nothing tells which confirmation the owner took back: all of them go.
+      DELETE FROM public.receipt_requests r
+      WHERE r.wish_id = v_wish_id
+        AND r.owner_id = v_user_id
+        AND r.answer = 'received';
+    END IF;
+  END IF;
+
+  RETURN NULL;
+END $$;
+
+REVOKE ALL ON FUNCTION public.sync_receipt_requests_with_received()
+  FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS sync_receipt_requests_with_received ON public.user_completed_wishs;
+CREATE TRIGGER sync_receipt_requests_with_received
+  AFTER INSERT OR DELETE OR UPDATE OF quantity ON public.user_completed_wishs
+  FOR EACH ROW
+  EXECUTE FUNCTION public.sync_receipt_requests_with_received();
+
+-- On wish_taken_by_user: a booking raised after its confirmation.
+CREATE OR REPLACE FUNCTION public.reset_receipt_request_on_booking_raise()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  DELETE FROM public.receipt_requests r
+  WHERE r.booker_id = NEW.user_id
+    AND r.wish_id = NEW.wish_id
+    AND r.answer = 'received';
+  RETURN NULL;
+END $$;
+
+REVOKE ALL ON FUNCTION public.reset_receipt_request_on_booking_raise()
+  FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS reset_receipt_request_on_booking_raise ON public.wish_taken_by_user;
+CREATE TRIGGER reset_receipt_request_on_booking_raise
+  AFTER UPDATE OF quantity ON public.wish_taken_by_user
+  FOR EACH ROW
+  WHEN (NEW.quantity > OLD.quantity)
+  EXECUTE FUNCTION public.reset_receipt_request_on_booking_raise();
+
+-- 6. Home cards (seeds, never overwritten, see 20261030100000_home_cards):
 --   receipt_request    the owner is asked to confirm, as long as the request
 --                      waits. Right after after_party (15): both ask the owner
 --                      to tick what they received.

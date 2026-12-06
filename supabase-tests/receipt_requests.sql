@@ -284,7 +284,61 @@ RESET ROLE;
 SELECT pg_temp.expect_value('cancelling the booking removes the request',
   $q$SELECT count(*)::text FROM public.receipt_requests WHERE wish_id = 991001$q$, '0');
 
--- 11. Table settings.
+-- 11. The answers follow the received quantity.
+-- W6 (quantity 2) booked 1 by A and 1 by B, both ask.
+INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_by) VALUES
+  (991006, 'W6 plates', '', 2, 990001, '00000000-0000-4000-e000-0000000000a1');
+INSERT INTO public.wish_taken_by_user (wish_id, user_id, quantity) VALUES
+  (991006, '00000000-0000-4000-e000-0000000000a2', 1),
+  (991006, '00000000-0000-4000-e000-0000000000a3', 1);
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a2');
+SELECT public.request_receipt_confirmation(991006) IS NOT NULL AS sent \gset
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a3');
+SELECT public.request_receipt_confirmation(991006) IS NOT NULL AS sent \gset
+RESET ROLE;
+-- Ticked by hand, 1 of 2: whose gift is unknown, both still wait.
+INSERT INTO public.user_completed_wishs (user_id, wish_id, from_wishlist_id, quantity) VALUES
+  ('00000000-0000-4000-e000-0000000000a1', 991006, 990001, 1);
+SELECT pg_temp.expect_value('a partial tick by hand answers nothing',
+  $q$SELECT count(*)::text FROM public.receipt_requests
+     WHERE wish_id = 991006 AND answer IS NULL$q$, '2');
+UPDATE public.user_completed_wishs SET quantity = 2
+WHERE wish_id = 991006 AND user_id = '00000000-0000-4000-e000-0000000000a1';
+SELECT pg_temp.expect_value('a tick covering every booking answers received',
+  $q$SELECT string_agg(answer || '/' || (answered_at IS NOT NULL)::text, ',')
+     FROM public.receipt_requests WHERE wish_id = 991006$q$, 'received/true,received/true');
+-- Unmarked: the confirmations no longer hold, A may ask again.
+DELETE FROM public.user_completed_wishs
+WHERE wish_id = 991006 AND user_id = '00000000-0000-4000-e000-0000000000a1';
+SELECT pg_temp.expect_value('unmarking removes the confirmations',
+  $q$SELECT count(*)::text FROM public.receipt_requests WHERE wish_id = 991006$q$, '0');
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a2');
+SELECT pg_temp.expect_value('A asks again after the unmarking',
+  $q$SELECT (public.request_receipt_confirmation(991006) IS NOT NULL)::text$q$, 'true');
+RESET ROLE;
+-- W2: A and B confirmed, 2 received. Lowered to 1: below the confirmations.
+UPDATE public.user_completed_wishs SET quantity = 1
+WHERE wish_id = 991002 AND user_id = '00000000-0000-4000-e000-0000000000a1';
+SELECT pg_temp.expect_value('lowering below the confirmations removes them',
+  $q$SELECT count(*)::text FROM public.receipt_requests WHERE wish_id = 991002$q$, '0');
+-- W3: B confirmed a booking of 2, 3 received. Lowered to 2: still covered.
+UPDATE public.user_completed_wishs SET quantity = 2
+WHERE wish_id = 991003 AND user_id = '00000000-0000-4000-e000-0000000000a1';
+SELECT pg_temp.expect_value('lowering that still covers the confirmations keeps them',
+  format($q$SELECT answer FROM public.receipt_requests WHERE id = %L$q$, :'b_w3'), 'received');
+-- B lowers then raises the booking of W3: only the raise drops the confirmation.
+UPDATE public.wish_taken_by_user SET quantity = 1
+WHERE wish_id = 991003 AND user_id = '00000000-0000-4000-e000-0000000000a3';
+SELECT pg_temp.expect_value('lowering a confirmed booking keeps the confirmation',
+  format($q$SELECT answer FROM public.receipt_requests WHERE id = %L$q$, :'b_w3'), 'received');
+-- Room for one more (a received quantity consumes the bookings first).
+UPDATE public.wishs SET quantity = 4 WHERE id = 991003;
+UPDATE public.wish_taken_by_user SET quantity = 2
+WHERE wish_id = 991003 AND user_id = '00000000-0000-4000-e000-0000000000a3';
+SELECT pg_temp.expect_value('raising a confirmed booking removes the confirmation',
+  $q$SELECT count(*)::text FROM public.receipt_requests WHERE wish_id = 991003$q$, '0');
+
+-- 12. Table settings.
 DO $$
 BEGIN
   IF (SELECT relreplident FROM pg_class
