@@ -174,17 +174,43 @@ function usableImageUrl(url: string | null): string | null {
 // au pire constaté. Le client coupe à 25 s.
 export const PREVIEW_TIMEOUT_MS = 10000;
 
-export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
-  return Promise.race([
-    p,
-    new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error("timeout")), ms)
-    ),
-  ]);
+/**
+ * Lance `collect` sur un résultat vide qu'il remplit au fur et à mesure, et
+ * l'attend au plus `ms` ms. Passé ce délai, renvoie une copie de ce qui est
+ * déjà rempli au lieu de tout jeter : le titre lu sur la page reste acquis
+ * même si Jina bute ensuite sur un challenge Cloudflare.
+ *
+ * `collect` n'est pas interrompu et peut encore écrire dans son objet après le
+ * délai : la copie renvoyée, elle, ne bouge plus. Une erreur de `collect` est
+ * propagée.
+ */
+export async function collectWithin<T>(
+  empty: () => T,
+  collect: (partial: T) => Promise<unknown>,
+  ms: number,
+): Promise<{ result: T; timedOut: boolean }> {
+  const partial = empty();
+  let timer: number | undefined;
+  const deadline = new Promise<"timeout">((resolve) => {
+    timer = setTimeout(() => resolve("timeout"), ms);
+  });
+  try {
+    const outcome = await Promise.race([
+      collect(partial).then(() => "done" as const),
+      deadline,
+    ]);
+    return { result: structuredClone(partial), timedOut: outcome === "timeout" };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 type Source = "html" | "jina" | "jina-browser" | null;
 export type PreviewResult = Preview & { source: { title: Source; image: Source } };
+
+export function emptyPreviewResult(): PreviewResult {
+  return { ...NO_PREVIEW, source: { title: null, image: null } };
+}
 
 /** Lecture directe de la page : fetch HTML puis og:title / og:image. */
 // Les <meta> sont dans le <head> : inutile de lire plus que le début de la
@@ -219,7 +245,7 @@ async function fetchViaHtml(targetUrl: string, acceptLanguage: string): Promise<
   let html = "";
   let status = 0;
   try {
-    // Signal d'annulation : withTimeout abandonne la promesse mais
+    // Signal d'annulation : le délai global abandonne la promesse mais
     // n'interromprait pas la requête, qui continuerait en arrière-plan.
     const res = await fetchPublic(targetUrl, {
       headers: {
@@ -273,16 +299,14 @@ async function fetchViaHtml(targetUrl: string, acceptLanguage: string): Promise<
 /**
  * Lecture directe de la page d'abord (gratuite, sans quota), puis Jina Reader
  * pour compléter ce qui manque (moteur navigateur si challenge Cloudflare). `source` indique d'où vient chaque champ
- * (pour tester, ignoré par l'app).
+ * (pour tester, ignoré par l'app). Remplit `result` au fur et à mesure, pour
+ * garder l'acquis si le délai global expire (`collectWithin`).
  */
-export async function fetchPreview(targetUrl: string, acceptLanguage: string): Promise<PreviewResult> {
-  const result: PreviewResult = {
-    title: null,
-    imageUrl: null,
-    price: null,
-    currency: null,
-    source: { title: null, image: null },
-  };
+export async function fetchPreview(
+  targetUrl: string,
+  acceptLanguage: string,
+  result: PreviewResult = emptyPreviewResult(),
+): Promise<PreviewResult> {
   const fill = (p: Preview | null, source: Source) => {
     if (!p) return;
     if (!result.title && p.title) {
