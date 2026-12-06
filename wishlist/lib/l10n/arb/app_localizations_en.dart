@@ -1636,7 +1636,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get receiptRequestTooSoon => 'You can ask again in a few days';
 
   @override
-  String get bookedWishReceiptPending => 'Confirmation requested';
+  String get bookedWishReceiptPending => 'Request sent';
 
   @override
   String get bookedWishReceiptNotYet => 'Not received yet';

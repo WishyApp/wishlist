@@ -1678,7 +1678,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Tu pourras redemander dans quelques jours';
 
   @override
-  String get bookedWishReceiptPending => 'Confirmation demandée';
+  String get bookedWishReceiptPending => 'Demande envoyée';
 
   @override
   String get bookedWishReceiptNotYet => 'Pas encore reçu';

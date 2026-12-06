@@ -2549,7 +2549,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookedWishReceiptPending.
   ///
   /// In fr, this message translates to:
-  /// **'Confirmation demandée'**
+  /// **'Demande envoyée'**
   String get bookedWishReceiptPending;
 
   /// No description provided for @bookedWishReceiptNotYet.

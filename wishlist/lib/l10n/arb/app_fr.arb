@@ -922,7 +922,7 @@
   "receiptRequestReceivedStatusNoPseudo": "Réception confirmée",
   "receiptRequestAlreadyGiven": "Ce cadeau est déjà marqué comme reçu",
   "receiptRequestTooSoon": "Tu pourras redemander dans quelques jours",
-  "bookedWishReceiptPending": "Confirmation demandée",
+  "bookedWishReceiptPending": "Demande envoyée",
   "bookedWishReceiptNotYet": "Pas encore reçu",
   "wishReceiptRequestBadge": "Confirmation de réception demandée"
 }

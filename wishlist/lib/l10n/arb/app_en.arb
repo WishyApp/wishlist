@@ -905,7 +905,7 @@
   "receiptRequestReceivedStatusNoPseudo": "Receipt confirmed",
   "receiptRequestAlreadyGiven": "This gift is already marked as received",
   "receiptRequestTooSoon": "You can ask again in a few days",
-  "bookedWishReceiptPending": "Confirmation requested",
+  "bookedWishReceiptPending": "Request sent",
   "bookedWishReceiptNotYet": "Not received yet",
   "wishReceiptRequestBadge": "Receipt confirmation requested"
 }
