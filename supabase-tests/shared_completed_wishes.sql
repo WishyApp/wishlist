@@ -285,6 +285,19 @@ SELECT public.uncomplete_wish(960306);
 SELECT pg_temp.expect_received('the former member keeps their received wish untouched', 960306,
   'e0:1:2026-11-03:f0');
 
+-- A change of the day only leaves the quantities alone
+SELECT pg_temp.as_postgres();
+INSERT INTO public.wishs (id, name, description, wishlist_id, updated_by, quantity) VALUES
+  (960399, 'Plates', '', 950305, '00000000-0000-4000-c400-0000000000a0', 3);
+SELECT pg_temp.act_as('00000000-0000-4000-c400-0000000000a0');
+SELECT public.complete_wish(960399, 1, '2026-11-05');
+SELECT pg_temp.act_as('00000000-0000-4000-c400-0000000000e0');
+SELECT public.update_completed_wish(960399, p_completed_at => '2026-11-06');
+SELECT pg_temp.expect_received('day changed, quantities unchanged', 960399,
+  'a0:1:2026-11-06:a0 e0:1:2026-11-06:a0');
+SELECT pg_temp.as_postgres();
+DELETE FROM public.user_completed_wishs WHERE wish_id = 960399;
+
 -- No restore into a collaborative wishlist either
 SELECT pg_temp.as_postgres();
 UPDATE public.wishlists SET deleted_at = now() WHERE id = 950302;
