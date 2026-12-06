@@ -6,10 +6,10 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 
 ### Nouvelles fonctionnalités
 
-- **Wishlists collaboratives** : le propriétaire d'une wishlist invite jusqu'à 9 amis depuis le panneau « Membres » des réglages. Les membres ajoutent et modifient les wishs, changent le nom, la couleur et l'icône de la liste ; un wish reçu l'est par tous les membres. Les invitations arrivent sur l'accueil, la liste porte un badge, et ses lecteurs voient à qui ils offrent. La visibilité, la date de fin, l'archivage et la suppression restent au propriétaire
+- **Wishlists collaboratives** : le propriétaire d'une wishlist invite jusqu'à 9 amis depuis le panneau « Membres » des réglages. Les membres ajoutent, modifient et suppriment les wishs, changent le nom, la couleur et l'icône de la liste ; un wish reçu l'est par tous les membres. Les invitations arrivent sur l'accueil, la liste porte un badge, et ses lecteurs voient à qui ils offrent. La visibilité, la date de fin, l'archivage et la suppression restent au propriétaire
 - **Confirmation de réception** : après avoir offert un cadeau réservé, on peut demander au propriétaire s'il l'a bien reçu. Il répond « Oui, reçu » ou « Pas encore » depuis l'accueil ou l'écran du wish. Une réservation confirmée ne peut plus être annulée ni modifiée
 - **Plusieurs devises** : chaque wish garde sa devise, choisie à côté du prix. La devise par défaut vient de la région du téléphone et se change dans les Paramètres. Les wishs existants restent en euros
-  - Le détail d'un wish affiche le prix converti dans sa devise quand elle diffère (« ≈ 27,64 € »)
+  - Le détail d'un wish affiche le prix converti dans ta devise quand elle diffère (« ≈ 27,64 € »)
   - Le champ prix suit les décimales de la devise (aucune pour le yen, trois pour le dinar koweïtien)
   - Ajouter un wish depuis un lien remplit le prix et sa devise quand la page produit les indique
 - **Arménien** : l'app est disponible en arménien
@@ -25,7 +25,8 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 
 ### Sécurité et confidentialité
 
-- La fonction qui renvoyait l'email d'un compte à partir de son pseudo est supprimée : la connexion par pseudo passe uniquement par le serveur depuis la 1.1.3
+- La fonction qui renvoyait l'email d'un compte à partir de son pseudo est supprimée : la connexion par pseudo passe uniquement par le serveur depuis la 1.1.4
+- Une demande de confirmation de réception dit au propriétaire qui lui a offert le wish, même sur une liste où il ne voit pas les réservations. L'app le rappelle avant l'envoi
 
 ### Technique
 
