@@ -155,15 +155,16 @@ class _FriendDetailsScreen extends StatelessWidget {
 /// Creates a wishlist shared with the friend: they are invited right away.
 /// Only for an accepted friend, the only users one can invite.
 ///
-/// A small wishlist still to create, right of the profile: a dashed square
-/// with a "+" and the badge of the shared wishlists, as on their cards (an
-/// icon alone looked like adding the friend).
+/// A small wishlist still to create, right of the profile. It looks like a
+/// completed wish without image on the same screen: the shared wishlists icon
+/// in place of the gift, and a "+" in place of the check (an icon alone looked
+/// like adding the friend).
 class _CreateSharedWishlistTile extends ConsumerWidget {
   const _CreateSharedWishlistTile({required this.friend});
   final AppUser friend;
 
   static const _size = 72.0;
-  static const _radius = 24.0;
+  static const _radius = 16.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -178,45 +179,42 @@ class _CreateSharedWishlistTile extends ConsumerWidget {
       child: Tooltip(
         message: context.l10n.createSharedWishlist,
         child: Material(
-          color: Colors.transparent,
+          color: AppColors.gainsboro,
+          borderRadius: BorderRadius.circular(_radius),
           child: InkWell(
             onTap: () => showCreateDialog(context, ref, inviteFriend: friend),
             borderRadius: BorderRadius.circular(_radius),
-            child: CustomPaint(
-              painter: const _DashedBorderPainter(
-                color: AppColors.primary,
-                radius: _radius,
-              ),
-              child: SizedBox.square(
-                dimension: _size,
-                child: Stack(
-                  children: [
-                    const Align(
-                      alignment: Alignment(-0.2, 0.3),
-                      child: Icon(
-                        Icons.add_rounded,
-                        size: 32,
+            child: SizedBox.square(
+              dimension: _size,
+              child: Stack(
+                children: [
+                  Center(
+                    child: Icon(
+                      Icons.people_alt,
+                      size: _size / 2,
+                      color: AppColors.makara.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  // As the check of a completed wish
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: Container(
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
                         color: AppColors.primary,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                      child: const Icon(
+                        Icons.add,
+                        color: Colors.white,
+                        size: 14,
                       ),
                     ),
-                    Positioned(
-                      top: 6,
-                      right: 6,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
-                          color: AppColors.gainsboro,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.people_alt,
-                          size: 12,
-                          color: AppColors.makara,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -224,43 +222,6 @@ class _CreateSharedWishlistTile extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// A dashed rounded outline around its child.
-class _DashedBorderPainter extends CustomPainter {
-  const _DashedBorderPainter({required this.color, required this.radius});
-
-  final Color color;
-  final double radius;
-
-  static const _dash = 4.0;
-  static const _gap = 3.0;
-  static const _strokeWidth = 1.5;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = _strokeWidth;
-    // Inside the bounds, so that the stroke is not clipped
-    final rect = (Offset.zero & size).deflate(_strokeWidth / 2);
-    final outline = Path()
-      ..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
-
-    for (final metric in outline.computeMetrics()) {
-      for (var start = 0.0; start < metric.length; start += _dash + _gap) {
-        canvas.drawPath(
-          metric.extractPath(start, min(start + _dash, metric.length)),
-          paint,
-        );
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedBorderPainter oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.radius != radius;
 }
 
 class _FriendStatsSection extends ConsumerWidget {
