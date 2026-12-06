@@ -23,7 +23,11 @@ class BookedWishesStats extends ConsumerWidget {
     final prices = [
       for (final bookedWish in bookedWishes)
         if (bookedWish.wish.price case final price?)
-          (amount: price, currency: bookedWish.wish.currency),
+          // The price is per unit: every booked copy counts.
+          (
+            amount: price * bookedWish.bookedQuantity,
+            currency: bookedWish.wish.currency,
+          ),
     ];
     // Rates still loading: only a total without conversion can be shown.
     if (rates == null &&

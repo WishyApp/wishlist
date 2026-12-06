@@ -7,7 +7,11 @@ Sources:
 - country -> current currency, names: CLDR 46.0.0 via jsDelivr
 
 Usage: EXCHANGE_RATE_API_KEY=... python3 scripts/generate_currency_data.py
+
+Without the key, the supported codes already in the generated file are kept
+(enough to regenerate the country mapping or the names).
 """
+import re
 import json
 import os
 import sys
@@ -16,6 +20,21 @@ import urllib.request
 
 CLDR_VERSION = "46.0.0"
 CDN = "https://cdn.jsdelivr.net/npm"
+
+# Countries whose everyday prices are in a currency other than the one CLDR
+# lists first. The order of CLDR's `currencyData.region` entries is not a
+# reliable "own currency first" (PA lists PAB before USD, ZW lists USD before
+# ZWG, BT lists BTN before INR, none of it by date), so the cases where the
+# usual currency is not the right one for prices are pinned here.
+COUNTRY_OVERRIDES = {
+    # Balboa is pegged 1:1 and only exists as coins: prices are in US dollars.
+    "PA": "USD",
+    # Zimbabwe Gold exists since 2024 but prices are mostly quoted in US
+    # dollars.
+    "ZW": "USD",
+    # Riel is legal tender but prices (and ATM cash) are largely in US dollars.
+    "KH": "USD",
+}
 OUT = os.path.join(
     os.path.dirname(os.path.abspath(__file__)),
     "..", "wishlist", "lib", "shared", "currency", "currency_data.dart",
@@ -34,14 +53,23 @@ def fetch_json(url, secret=False):
 
 def main():
     key = os.environ.get("EXCHANGE_RATE_API_KEY")
-    if not key:
-        sys.exit("EXCHANGE_RATE_API_KEY is not set")
-
-    codes_resp = fetch_json(
-        "https://v6.exchangerate-api.com/v6/%s/codes" % key, secret=True)
-    if codes_resp.get("result") != "success":
-        sys.exit("ExchangeRate-API error: %s" % codes_resp.get("error-type"))
-    codes = sorted(c[0] for c in codes_resp["supported_codes"])
+    if key:
+        codes_resp = fetch_json(
+            "https://v6.exchangerate-api.com/v6/%s/codes" % key, secret=True)
+        if codes_resp.get("result") != "success":
+            sys.exit("ExchangeRate-API error: %s"
+                     % codes_resp.get("error-type"))
+        codes = sorted(c[0] for c in codes_resp["supported_codes"])
+    else:
+        with open(OUT, encoding="utf-8") as f:
+            parts = f.read().split("supportedCurrencyCodes = [")
+        if len(parts) < 2 or "];" not in parts[1]:
+            sys.exit("Cannot read supportedCurrencyCodes from %s: set "
+                     "EXCHANGE_RATE_API_KEY or fix the file" % OUT)
+        codes = re.findall(r"'([A-Z]{3})'", parts[1].split("];")[0])
+        if not codes:
+            sys.exit("No currency code found in %s: set "
+                     "EXCHANGE_RATE_API_KEY" % OUT)
     supported = set(codes)
 
     cur = fetch_json(
@@ -53,10 +81,15 @@ def main():
             for code, info in entry.items():
                 if "_to" in info or info.get("_tender") == "false":
                     continue
-                # CLDR lists the country's own currency first (BT: BTN
-                # before INR, PA: PAB before USD): keep the first match.
+                # Entries are in CLDR's order, which is neither "own
+                # currency first" nor sorted by date: keep the first match,
+                # then apply COUNTRY_OVERRIDES.
                 if code in supported:
                     by_country.setdefault(country, code)
+    for country, code in COUNTRY_OVERRIDES.items():
+        if code not in supported:
+            sys.exit("Override %s -> %s: unsupported currency" % (country, code))
+        by_country[country] = code
 
     def names(lang):
         data = fetch_json(

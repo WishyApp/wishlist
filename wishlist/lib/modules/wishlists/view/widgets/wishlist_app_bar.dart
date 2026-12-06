@@ -36,47 +36,43 @@ class WishlistAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return PreferredSize(
       preferredSize: preferredSize,
-      child: ClipRRect(
+      child: AppWavePattern(
+        backgroundColor: wishlistTheme.primaryColor,
+        preset: WavePreset.appBar,
+        rotationType: WaveRotationType.fixed,
+        rotationAngle: 45,
         borderRadius: const BorderRadius.vertical(
           bottom: Radius.circular(_borderRadius),
         ),
-        child: AppWavePattern(
-          backgroundColor: wishlistTheme.primaryColor,
-          preset: WavePreset.appBar,
-          rotationType: WaveRotationType.fixed,
-          rotationAngle: 45,
-          child: AppBar(
-            backgroundColor: Colors.transparent,
-            actions: [
-              if (canShareWishlist)
-                Padding(
-                  padding: EdgeInsets.only(
-                    right: isMyWishlist ? 0 : 8,
-                  ),
-                  child: ShareIconButton(
-                    params: shareParams,
-                    onError: onShareError,
-                  ),
+        child: AppBar(
+          backgroundColor: Colors.transparent,
+          actions: [
+            if (canShareWishlist)
+              Padding(
+                padding: EdgeInsets.only(right: isMyWishlist ? 0 : 8),
+                child: ShareIconButton(
+                  params: shareParams,
+                  onError: onShareError,
                 ),
-              if (isMyWishlist)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: IconButton(
-                    icon: const Icon(Icons.settings, size: 32),
-                    onPressed: onSettings,
-                  ),
-                ),
-            ],
-            foregroundColor: AppColors.background,
-            title: Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Text(title, style: AppTextStyles.titleSmall),
-            ),
-            centerTitle: true,
-            shape: const RoundedRectangleBorder(
-              borderRadius: BorderRadius.vertical(
-                bottom: Radius.circular(_borderRadius),
               ),
+            if (isMyWishlist)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: IconButton(
+                  icon: const Icon(Icons.settings, size: 32),
+                  onPressed: onSettings,
+                ),
+              ),
+          ],
+          foregroundColor: AppColors.background,
+          title: Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text(title, style: AppTextStyles.titleSmall),
+          ),
+          centerTitle: true,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(
+              bottom: Radius.circular(_borderRadius),
             ),
           ),
         ),

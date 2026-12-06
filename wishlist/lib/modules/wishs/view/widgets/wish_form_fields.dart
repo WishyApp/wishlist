@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/wishs/view/widgets/image_upload_field.dart';
+import 'package:wishlist/shared/currency/currencies.dart';
 import 'package:wishlist/shared/infra/currency_providers.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
@@ -64,6 +65,7 @@ class WishFormFields extends StatefulWidget {
     required this.wishlistColor,
     required this.currency,
     required this.onCurrencyChanged,
+    this.maxPriceDecimals,
     this.linkFocusNode,
     this.onLinkPasted,
     this.existingImageUrl,
@@ -88,6 +90,10 @@ class WishFormFields extends StatefulWidget {
 
   /// ISO code of the price's currency.
   final String currency;
+
+  /// Decimals the price field accepts; null follows [currency]. The screen
+  /// widens it while the currency is only a guess.
+  final int? maxPriceDecimals;
   final ValueChanged<String> onCurrencyChanged;
 
   /// FocusNode du champ lien, possédé par l'écran parent.
@@ -420,7 +426,10 @@ class WishFormFieldsState extends State<WishFormFields> {
                     decimal: true,
                   ),
                   inputFormatters: [
-                    DecimalTextInputFormatter(),
+                    DecimalTextInputFormatter(
+                      maxDecimals: widget.maxPriceDecimals ??
+                          currencyDecimalDigits(widget.currency),
+                    ),
                   ],
                   suffixButtons: [
                     Consumer(

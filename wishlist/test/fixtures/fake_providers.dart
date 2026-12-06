@@ -176,13 +176,22 @@ Override crashReportsConsentOverride({CrashReportsConsent? consent}) {
 // =============================================================================
 
 /// The viewer's currency and the exchange rates, without any repository:
-/// prices render in euros, nothing is converted.
+/// prices render in euros, nothing is converted. [profileCurrencyLoaded]
+/// pins the profile currency: `true` loaded, `false` still loading (the
+/// viewer currency is then only the phone's guess); `null` leaves it alone.
 List<Override> currencyOverrides({
   String currency = 'EUR',
   ExchangeRates rates = ExchangeRates.empty,
+  bool? profileCurrencyLoaded,
 }) {
   return [
     viewerCurrencyProvider.overrideWithValue(currency),
+    if (profileCurrencyLoaded != null)
+      currentUserCurrencyProvider.overrideWithValue(
+        profileCurrencyLoaded
+            ? AsyncData(currency)
+            : const AsyncLoading<String>(),
+      ),
     exchangeRatesProvider.overrideWith((ref) async => rates),
   ];
 }

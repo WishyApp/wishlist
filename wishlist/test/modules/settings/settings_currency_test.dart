@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,7 +18,10 @@ class _UserIdNotifier extends CurrentUserIdNotifier {
 }
 
 class _FakeCurrencyRepository implements CurrencyRepository {
-  _FakeCurrencyRepository({this.failOnSet = false});
+  _FakeCurrencyRepository({this.failOnSet = false, this.hangOnGet = false});
+
+  /// The profile read never completes: the shown currency is the phone's.
+  final bool hangOnGet;
 
   String stored = 'EUR';
   final bool failOnSet;
@@ -27,6 +32,9 @@ class _FakeCurrencyRepository implements CurrencyRepository {
   @override
   Future<String?> getUserCurrency(String userId) async {
     getCalls++;
+    if (hangOnGet) {
+      return Completer<String?>().future;
+    }
     return stored;
   }
 
@@ -108,5 +116,32 @@ void main() {
     expect(repo.setCalls, ['CAD']);
     expect(find.text('Euro (EUR)'), findsOneWidget);
     expect(find.text('Dollar canadien (CAD)'), findsNothing);
+  });
+
+  testWidgets(
+      'saves the phone currency picked while the profile is still loading',
+      (tester) async {
+    final repo = _FakeCurrencyRepository(hangOnGet: true);
+    await pumpSettings(tester, repo);
+
+    await tester.tap(currencyLine());
+    await tester.pumpAndSettle();
+    // The phone currency (EUR here) is the preselected default.
+    await tester.tap(find.byKey(const ValueKey('currency-shortcut-EUR')));
+    await tester.pumpAndSettle();
+
+    expect(repo.setCalls, ['EUR']);
+  });
+
+  testWidgets('picking the saved currency again saves nothing', (tester) async {
+    final repo = _FakeCurrencyRepository();
+    await pumpSettings(tester, repo);
+
+    await tester.tap(currencyLine());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('currency-shortcut-EUR')));
+    await tester.pumpAndSettle();
+
+    expect(repo.setCalls, isEmpty);
   });
 }

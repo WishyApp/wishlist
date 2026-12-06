@@ -42,6 +42,10 @@
   "updateAvailableNoLinkAndroidMessage": "Update Wishy from the Play Store to get the latest improvements.",
   "updateButton": "Update",
   "updateLaterButton": "Later",
+  "updateReadyMessage": "Update ready",
+  "updateRestartButton": "Restart",
+  "updateDownloadFailedMessage": "The update download failed",
+  "updateOpenStoreButton": "Open Play Store",
   "pseudoField": "Pseudo",
   "validPseudoError": "Pseudo cannot be empty",
   "pseudoAlreadyExists": "This pseudo is already used",
@@ -770,6 +774,15 @@
     "placeholders": {
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "priceConvertedApprox": "about {amount}",
+  "@priceConvertedApprox": {
+    "description": "Screen reader label of the converted price shown under a price in another currency",
+    "placeholders": {
+      "amount": {
+        "type": "String"
       }
     }
   }
