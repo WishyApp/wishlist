@@ -276,11 +276,26 @@ SELECT pg_temp.expect_value('removing W5 alerts B only',
 SELECT pg_temp.expect_value('the requests of W5 went with it',
   $q$SELECT count(*)::text FROM public.receipt_requests WHERE wish_id = 991005$q$, '0');
 
--- 10. A request goes with its booking.
+-- 10. A confirmed booking stays; a request goes with its booking.
 SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a2');
+SELECT pg_temp.expect_error('A cancels the booking O confirmed',
+  $q$DELETE FROM public.wish_taken_by_user WHERE wish_id = 991001
+     AND user_id = '00000000-0000-4000-e000-0000000000a2'$q$, 'booking_already_received');
+RESET ROLE;
+SELECT pg_temp.expect_error('the confirmed booking moves to another wish',
+  $q$UPDATE public.wish_taken_by_user SET wish_id = 991004
+     WHERE wish_id = 991001 AND user_id = '00000000-0000-4000-e000-0000000000a2'$q$,
+  'booking_already_received');
+-- O unmarks W1: the booking is free again, A asks again then cancels.
+DELETE FROM public.user_completed_wishs
+WHERE wish_id = 991001 AND user_id = '00000000-0000-4000-e000-0000000000a1';
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a2');
+SELECT public.request_receipt_confirmation(991001) IS NOT NULL AS sent \gset
 DELETE FROM public.wish_taken_by_user WHERE wish_id = 991001
   AND user_id = '00000000-0000-4000-e000-0000000000a2';
 RESET ROLE;
+SELECT pg_temp.expect_value('cancelling the booking after the unmarking is allowed',
+  $q$SELECT count(*)::text FROM public.wish_taken_by_user WHERE wish_id = 991001$q$, '0');
 SELECT pg_temp.expect_value('cancelling the booking removes the request',
   $q$SELECT count(*)::text FROM public.receipt_requests WHERE wish_id = 991001$q$, '0');
 
@@ -302,8 +317,20 @@ INSERT INTO public.user_completed_wishs (user_id, wish_id, from_wishlist_id, qua
 SELECT pg_temp.expect_value('a partial tick by hand answers nothing',
   $q$SELECT count(*)::text FROM public.receipt_requests
      WHERE wish_id = 991006 AND answer IS NULL$q$, '2');
+-- The wishlist hides the bookings from O: covering them answers nothing
+-- either, or O would learn how many the others booked.
 UPDATE public.user_completed_wishs SET quantity = 2
 WHERE wish_id = 991006 AND user_id = '00000000-0000-4000-e000-0000000000a1';
+SELECT pg_temp.expect_value('bookings hidden: a covering tick answers nothing',
+  $q$SELECT count(*)::text FROM public.receipt_requests
+     WHERE wish_id = 991006 AND answer IS NULL$q$, '2');
+-- Bookings shown to O: ticked again, the requests are answered.
+DELETE FROM public.user_completed_wishs
+WHERE wish_id = 991006 AND user_id = '00000000-0000-4000-e000-0000000000a1';
+UPDATE public.wishlists SET can_owner_see_taken_wish = true WHERE id = 990001;
+INSERT INTO public.user_completed_wishs (user_id, wish_id, from_wishlist_id, quantity) VALUES
+  ('00000000-0000-4000-e000-0000000000a1', 991006, 990001, 2);
+UPDATE public.wishlists SET can_owner_see_taken_wish = false WHERE id = 990001;
 SELECT pg_temp.expect_value('a tick covering every booking answers received',
   $q$SELECT string_agg(answer || '/' || (answered_at IS NOT NULL)::text, ',')
      FROM public.receipt_requests WHERE wish_id = 991006$q$, 'received/true,received/true');
@@ -326,19 +353,68 @@ UPDATE public.user_completed_wishs SET quantity = 2
 WHERE wish_id = 991003 AND user_id = '00000000-0000-4000-e000-0000000000a1';
 SELECT pg_temp.expect_value('lowering that still covers the confirmations keeps them',
   format($q$SELECT answer FROM public.receipt_requests WHERE id = %L$q$, :'b_w3'), 'received');
--- B lowers then raises the booking of W3: only the raise drops the confirmation.
-UPDATE public.wish_taken_by_user SET quantity = 1
-WHERE wish_id = 991003 AND user_id = '00000000-0000-4000-e000-0000000000a3';
-SELECT pg_temp.expect_value('lowering a confirmed booking keeps the confirmation',
-  format($q$SELECT answer FROM public.receipt_requests WHERE id = %L$q$, :'b_w3'), 'received');
+-- B may not lower the confirmed booking of W3, may raise it: the raise drops
+-- the confirmation.
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a3');
+SELECT pg_temp.expect_error('B lowers the booking O confirmed',
+  $q$UPDATE public.wish_taken_by_user SET quantity = 1
+     WHERE wish_id = 991003 AND user_id = '00000000-0000-4000-e000-0000000000a3'$q$,
+  'booking_already_received');
+RESET ROLE;
 -- Room for one more (a received quantity consumes the bookings first).
 UPDATE public.wishs SET quantity = 4 WHERE id = 991003;
-UPDATE public.wish_taken_by_user SET quantity = 2
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a3');
+UPDATE public.wish_taken_by_user SET quantity = 3
 WHERE wish_id = 991003 AND user_id = '00000000-0000-4000-e000-0000000000a3';
+RESET ROLE;
 SELECT pg_temp.expect_value('raising a confirmed booking removes the confirmation',
   $q$SELECT count(*)::text FROM public.receipt_requests WHERE wish_id = 991003$q$, '0');
 
--- 12. Table settings.
+-- A confirmed booking still goes with the account of its booker.
+INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_by) VALUES
+  (991007, 'W7 vase', '', 1, 990001, '00000000-0000-4000-e000-0000000000a1');
+INSERT INTO public.wish_taken_by_user (wish_id, user_id, quantity) VALUES
+  (991007, '00000000-0000-4000-e000-0000000000a4', 1);
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a4');
+SELECT public.request_receipt_confirmation(991007) AS c_w7 \gset
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a1');
+SELECT public.answer_receipt_request(:'c_w7', true) AS answered \gset
+RESET ROLE;
+DELETE FROM auth.users WHERE id = '00000000-0000-4000-e000-0000000000a4';
+SELECT pg_temp.expect_value('deleting the account of a confirmed booker is allowed',
+  $q$SELECT count(*)::text FROM public.wish_taken_by_user WHERE wish_id = 991007$q$, '0');
+
+-- 12. Archiving a wishlist withdraws its waiting requests.
+-- W8 (quantity 2, list 990002) booked 1 by A, 1 by B. A waits, B was told
+-- "not yet".
+INSERT INTO public.wishlists (id, name, id_owner, color, updated_by, visibility) VALUES
+  (990002, 'Christmas', '00000000-0000-4000-e000-0000000000a1', '#FFFFFF', '00000000-0000-4000-e000-0000000000a1', 'public');
+INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_by) VALUES
+  (991008, 'W8 mugs', '', 2, 990002, '00000000-0000-4000-e000-0000000000a1');
+INSERT INTO public.wish_taken_by_user (wish_id, user_id, quantity) VALUES
+  (991008, '00000000-0000-4000-e000-0000000000a2', 1),
+  (991008, '00000000-0000-4000-e000-0000000000a3', 1);
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a2');
+SELECT public.request_receipt_confirmation(991008) AS a_w8 \gset
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a3');
+SELECT public.request_receipt_confirmation(991008) AS b_w8 \gset
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a1');
+SELECT public.answer_receipt_request(:'b_w8', false) AS answered \gset
+RESET ROLE;
+UPDATE public.wishlists SET deleted_at = now() WHERE id = 990002;
+SELECT pg_temp.expect_value('archiving keeps only the answered requests',
+  $q$SELECT string_agg(coalesce(answer, 'waiting'), ',') FROM public.receipt_requests
+     WHERE wish_id = 991008$q$, 'not_received');
+-- A request left waiting there (a screen still open): nothing to answer.
+INSERT INTO public.receipt_requests (id, booker_id, wish_id, owner_id, booker_pseudo, owner_pseudo)
+VALUES (:'a_w8', '00000000-0000-4000-e000-0000000000a2', 991008,
+        '00000000-0000-4000-e000-0000000000a1', 'rr_a', 'rr_owner');
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a1');
+SELECT pg_temp.expect_value('a request on an archived wishlist cannot be answered',
+  format($q$SELECT public.answer_receipt_request(%L, true)::text$q$, :'a_w8'), 'false');
+RESET ROLE;
+
+-- 13. Table settings.
 DO $$
 BEGIN
   IF (SELECT relreplident FROM pg_class

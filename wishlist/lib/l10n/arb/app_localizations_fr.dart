@@ -1670,6 +1670,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Tu pourras redemander dans quelques jours';
 
   @override
+  String get bookingAlreadyReceived =>
+      'Ton cadeau a été reçu, ta réservation ne peut plus changer';
+
+  @override
   String receiptPillOwner(String pseudo) {
     return '$pseudo : tu l\'as reçu ?';
   }

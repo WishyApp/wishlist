@@ -20,6 +20,9 @@ AppUserMessageKey? userMessageKeyForPostgrestException(PostgrestException e) {
   if (e.code == '23514' && e.message.contains('receipt_request_too_soon')) {
     return AppUserMessageKey.receiptRequestTooSoon;
   }
+  if (e.code == '23514' && e.message.contains('booking_already_received')) {
+    return AppUserMessageKey.bookingAlreadyReceived;
+  }
   if (e.code == '23505' && e.message.contains('pseudo')) {
     return AppUserMessageKey.pseudoAlreadyExists;
   }

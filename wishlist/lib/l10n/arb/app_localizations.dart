@@ -2534,6 +2534,12 @@ abstract class AppLocalizations {
   /// **'Tu pourras redemander dans quelques jours'**
   String get receiptRequestTooSoon;
 
+  /// No description provided for @bookingAlreadyReceived.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton cadeau a été reçu, ta réservation ne peut plus changer'**
+  String get bookingAlreadyReceived;
+
   /// No description provided for @receiptPillOwner.
   ///
   /// In fr, this message translates to:

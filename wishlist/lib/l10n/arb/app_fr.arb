@@ -913,6 +913,7 @@
   "receiptRequestReceivedStatusNoPseudo": "Réception confirmée",
   "receiptRequestAlreadyGiven": "Ce cadeau est déjà marqué comme reçu",
   "receiptRequestTooSoon": "Tu pourras redemander dans quelques jours",
+  "bookingAlreadyReceived": "Ton cadeau a été reçu, ta réservation ne peut plus changer",
   "receiptPillOwner": "{pseudo} : tu l'as reçu ?",
   "@receiptPillOwner": {
     "placeholders": {

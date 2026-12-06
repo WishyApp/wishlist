@@ -15,7 +15,11 @@
 --      After "not yet", they may ask again once c_retry_after has passed
 --      (see request_receipt_confirmation).
 --   While the request waits, the booker may withdraw it
---   (cancel_receipt_request).
+--   (cancel_receipt_request). Archiving the wishlist withdraws it too
+--   (section 5): the owner no longer sees the wish.
+--   The delay after "not yet" lives in the row: cancelling the booking and
+--   booking again starts afresh (the row goes with the booking). Accepted:
+--   asking again only shows the owner the same question.
 --
 -- One row per booking: (booker_id, wish_id) is unique and is a foreign key to
 -- the booking (wish_taken_by_user (user_id, wish_id)), ON DELETE CASCADE. The
@@ -43,9 +47,17 @@
 --     the "received" answers confirm: those answers no longer hold and are
 --     deleted, the bookers may ask again;
 --   - the owner ticks by hand a quantity covering every booking of the wish:
---     the waiting requests are answered "received";
+--     the waiting requests are answered "received". Only on a wishlist where
+--     the owner sees the bookings (can_owner_see_taken_wish): elsewhere, the
+--     request staying or going as the owner ticks one more would tell them
+--     how many the others booked, who did not choose to tell;
 --   - a booker raises the quantity of a booking confirmed "received": the
 --     confirmation covered less than the new booking and is deleted.
+-- And a booking confirmed "received" can no longer be cancelled, lowered or
+-- moved (section 5): its quantity would drop out of the booked total while
+-- the received quantity stays, which would then cover the other bookings and
+-- show them as given. The app hides these actions, the server refuses them
+-- (booking_already_received). The owner unmarking the wish frees it.
 --
 -- The pseudos of both sides are copied into the row when the request is sent,
 -- like owner_pseudo in booked_wish_removals: the owner may not be allowed to
@@ -56,9 +68,12 @@
 -- writes to the table directly: the three functions below check who calls
 -- them and set the times on the server. Realtime: published with REPLICA
 -- IDENTITY FULL, so that the filtered channels of the app (booker_id or
--- owner_id) receive the updates and deletions; Realtime applies the SELECT
--- policy. The primary key is a random uuid: a DELETE event sent to a channel
--- says nothing about the row (see 20261126100000_opaque_booking_primary_keys).
+-- owner_id) receive the inserts and updates, after the SELECT policy.
+-- Realtime filters neither by channel nor by policy the DELETE events: every
+-- subscriber of the table receives them, with the primary key only, and the
+-- app reloads on any of them (same as the other tables). The primary key is a
+-- random uuid, so such an event says nothing about the row (see
+-- 20261126100000_opaque_booking_primary_keys).
 
 -- 1. Table
 CREATE TABLE IF NOT EXISTS public.receipt_requests (
@@ -301,12 +316,14 @@ BEGIN
   END IF;
 
   -- The wish is still in a wishlist of the caller (owner_id was copied when
-  -- the request was sent).
+  -- the request was sent), not archived (its requests go then, a stale screen
+  -- may still answer).
   SELECT w.* INTO v_wish
   FROM public.wishs w
   JOIN public.wishlists wl ON wl.id = w.wishlist_id
   WHERE w.id = v_request.wish_id
     AND wl.id_owner = v_user_id
+    AND wl.deleted_at IS NULL
   FOR NO KEY UPDATE OF w;
   IF NOT FOUND THEN
     RETURN false;
@@ -449,6 +466,7 @@ DECLARE
   v_new bigint := 0;
   v_booked bigint;
   v_confirmed bigint;
+  v_shows_bookings boolean;
 BEGIN
   IF TG_OP = 'DELETE' THEN
     v_user_id := OLD.user_id;
@@ -464,11 +482,16 @@ BEGIN
   END IF;
 
   IF v_new > v_old THEN
-    -- Whose gift was received is known once every booking is covered.
+    -- Whose gift was received is known once every booking is covered. Only
+    -- where the owner sees the bookings (rule of the header).
+    SELECT wl.can_owner_see_taken_wish INTO v_shows_bookings
+    FROM public.wishs w
+    JOIN public.wishlists wl ON wl.id = w.wishlist_id
+    WHERE w.id = v_wish_id;
     SELECT COALESCE(SUM(b.quantity), 0) INTO v_booked
     FROM public.wish_taken_by_user b
     WHERE b.wish_id = v_wish_id;
-    IF v_booked > 0 AND v_new >= v_booked THEN
+    IF v_shows_bookings AND v_booked > 0 AND v_new >= v_booked THEN
       UPDATE public.receipt_requests r
       SET answer = 'received',
           answered_at = now()
@@ -535,6 +558,81 @@ CREATE TRIGGER reset_receipt_request_on_booking_raise
   FOR EACH ROW
   WHEN (NEW.quantity > OLD.quantity)
   EXECUTE FUNCTION public.reset_receipt_request_on_booking_raise();
+
+-- On wish_taken_by_user: a booking confirmed "received" can no longer be
+-- cancelled, lowered or moved (rule of the header). Raising it stays allowed
+-- (the trigger above deletes the confirmation). A cascade passes: the wish or
+-- the profile of the booker is gone (deleted, or its id changed) when the
+-- cascade reaches the booking. SECURITY DEFINER: the booker may not read the
+-- wish (RLS), which would look like a cascade.
+CREATE OR REPLACE FUNCTION public.guard_received_booking()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  IF TG_OP = 'UPDATE'
+     AND NEW.quantity >= OLD.quantity
+     AND NEW.user_id = OLD.user_id
+     AND NEW.wish_id = OLD.wish_id THEN
+    RETURN NEW;
+  END IF;
+
+  IF EXISTS (
+       SELECT 1
+       FROM public.receipt_requests r
+       WHERE r.booker_id = OLD.user_id
+         AND r.wish_id = OLD.wish_id
+         AND r.answer = 'received'
+     )
+     AND EXISTS (SELECT 1 FROM public.wishs w WHERE w.id = OLD.wish_id)
+     AND EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = OLD.user_id) THEN
+    RAISE EXCEPTION 'booking_already_received' USING ERRCODE = 'check_violation';
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+  RETURN NEW;
+END $$;
+
+REVOKE ALL ON FUNCTION public.guard_received_booking()
+  FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS guard_received_booking ON public.wish_taken_by_user;
+CREATE TRIGGER guard_received_booking
+  BEFORE DELETE OR UPDATE ON public.wish_taken_by_user
+  FOR EACH ROW
+  EXECUTE FUNCTION public.guard_received_booking();
+
+-- On wishlists: archiving a wishlist withdraws the waiting requests of its
+-- wishes, which the owner no longer sees (home card, badge). The answered
+-- ones stay; restoring the list lets the bookers ask again.
+CREATE OR REPLACE FUNCTION public.withdraw_receipt_requests_on_archive()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  DELETE FROM public.receipt_requests r
+  USING public.wishs w
+  WHERE w.id = r.wish_id
+    AND w.wishlist_id = NEW.id
+    AND r.answer IS NULL;
+  RETURN NULL;
+END $$;
+
+REVOKE ALL ON FUNCTION public.withdraw_receipt_requests_on_archive()
+  FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS withdraw_receipt_requests_on_archive ON public.wishlists;
+CREATE TRIGGER withdraw_receipt_requests_on_archive
+  AFTER UPDATE OF deleted_at ON public.wishlists
+  FOR EACH ROW
+  WHEN (OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL)
+  EXECUTE FUNCTION public.withdraw_receipt_requests_on_archive();
 
 -- 6. Home cards (seeds, never overwritten, see 20261030100000_home_cards):
 --   receipt_request    the owner is asked to confirm, as long as the request

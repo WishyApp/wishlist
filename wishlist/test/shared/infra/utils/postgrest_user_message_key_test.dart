@@ -105,6 +105,15 @@ void main() {
       expect(
         userMessageKeyForPostgrestException(
           const PostgrestException(
+            message: 'booking_already_received',
+            code: '23514',
+          ),
+        ),
+        AppUserMessageKey.bookingAlreadyReceived,
+      );
+      expect(
+        userMessageKeyForPostgrestException(
+          const PostgrestException(
             message: 'receipt_request_no_booking',
             code: '23514',
           ),

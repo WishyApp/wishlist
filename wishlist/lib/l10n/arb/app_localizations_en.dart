@@ -1628,6 +1628,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get receiptRequestTooSoon => 'You can ask again in a few days';
 
   @override
+  String get bookingAlreadyReceived =>
+      'Your gift was received, your booking can no longer change';
+
+  @override
   String receiptPillOwner(String pseudo) {
     return '$pseudo: did you get it?';
   }

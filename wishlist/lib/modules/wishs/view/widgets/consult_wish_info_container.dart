@@ -260,8 +260,9 @@ class ConsultWishInfoContainer extends ConsumerWidget {
     final receivedQuantity = ownerReceivedQuantity;
     final areReceiptsKnown = receivedQuantity != null;
     final isFullyCompleted = (receivedQuantity ?? 0) >= wish.quantity;
-    // Ticking every booking by hand answers the waiting receipt requests
-    // (trigger sync_receipt_requests_with_received).
+    // Ticking every booking by hand answers the waiting receipt requests, on
+    // wishlists showing the bookings (trigger
+    // sync_receipt_requests_with_received).
     final canMarkAsCompleted =
         isMyWishlist && areReceiptsKnown && !isFullyCompleted;
 
@@ -283,7 +284,8 @@ class ConsultWishInfoContainer extends ConsumerWidget {
     // booked total and make the other bookings look given too (the received
     // quantity consumes the bookings first). Same rule as
     // BookedWishWithDetails.isGiven; not gated on the receipts so a failed
-    // load keeps the cancel button.
+    // load keeps the cancel button. The server refuses it too once the owner
+    // confirmed (booking_already_received).
     final myBookedQuantity = wish.takenByUser
         .where((element) => element.userId == currentUserId)
         .fold(0, (sum, booking) => sum + booking.quantity);

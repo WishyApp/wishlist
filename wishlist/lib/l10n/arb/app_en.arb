@@ -896,6 +896,7 @@
   "receiptRequestReceivedStatusNoPseudo": "Receipt confirmed",
   "receiptRequestAlreadyGiven": "This gift is already marked as received",
   "receiptRequestTooSoon": "You can ask again in a few days",
+  "bookingAlreadyReceived": "Your gift was received, your booking can no longer change",
   "receiptPillOwner": "{pseudo}: did you get it?",
   "@receiptPillOwner": {
     "placeholders": {
