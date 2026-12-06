@@ -202,7 +202,7 @@ void main() {
             fakeFriendUserId1,
             friendDetails: FriendDetails(
               appUser: AppUser(
-                profile: Profile(
+                profile: const Profile(
                   id: fakeFriendUserId1,
                   pseudo: 'Un pseudo vraiment beaucoup trop long pour la page',
                 ),

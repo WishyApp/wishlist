@@ -20,6 +20,7 @@ _$WishImpl _$$WishImplFromJson(Map<String, dynamic> json) => _$WishImpl(
       wishlistId: (json['wishlist_id'] as num).toInt(),
       updatedBy: json['updated_by'] as String,
       updatedAt: DateTime.parse(json['updated_at'] as String),
+      createdBy: json['created_by'] as String?,
       takenByUser: json['taken_by_user'] == null
           ? const IListConst([])
           : IList<WishTakenByUser>.fromJson(

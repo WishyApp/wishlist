@@ -46,11 +46,22 @@ class _SliverWishlistsGridState extends ConsumerState<SliverWishlistsGrid> {
 
     // With an optimistic order, check whether the stream data matches it
     if (_optimisticWishlists != null) {
-      if (_isOrderMatching(widget.wishlists, _optimisticWishlists!)) {
-        // The stream caught up with the optimistic order: drop it
+      if (_isOrderMatching(widget.wishlists, _optimisticWishlists!) ||
+          !_haveSameIds(widget.wishlists, _optimisticWishlists!)) {
+        // The stream caught up with the optimistic order, or a wishlist came
+        // or went: the stream knows better (it reloaded, so it has the saved
+        // order). A reorder of collaborative wishlists only sends no event,
+        // so waiting for the same order would keep a deleted wishlist, or
+        // hide a new one.
         _optimisticWishlists = null;
       }
     }
+  }
+
+  bool _haveSameIds(List<Wishlist> list1, List<Wishlist> list2) {
+    final ids = {for (final wishlist in list1) wishlist.id};
+    return list1.length == list2.length &&
+        list2.every((wishlist) => ids.contains(wishlist.id));
   }
 
   bool _isOrderMatching(List<Wishlist> list1, List<Wishlist> list2) {
