@@ -248,6 +248,20 @@ SELECT pg_temp.expect_count('nor their profile',
   $q$SELECT count(*) FROM public.profiles WHERE id = '00000000-0000-4000-c500-000000000020'$q$, 0);
 SELECT pg_temp.expect_count('former member reads their own row of the received wish only, not the others''',
   $q$SELECT count(*) FROM public.user_completed_wishs WHERE wish_id = 960401$q$, 1);
+SELECT pg_temp.expect_count('former member still knows the wishlist has members, without reading them',
+  $q$SELECT count(*) FROM public.user_completed_wishs c
+       JOIN public.wishs w ON w.id = c.wish_id
+       JOIN public.wishlists wl ON wl.id = w.wishlist_id
+      WHERE c.user_id = '00000000-0000-4000-c500-0000000000e0'
+        AND public.has_accepted_collaborators(wl)$q$, 1);
+-- As an RPC, with a row built by hand
+SELECT pg_temp.act_as('00000000-0000-4000-c500-000000000010');
+SELECT pg_temp.expect_count('a stranger learns nothing of a wishlist they cannot read',
+  $q$SELECT count(*) WHERE public.has_accepted_collaborators(jsonb_populate_record(NULL::public.wishlists, '{"id": 950402}'))$q$, 0);
+SELECT pg_temp.act_as('00000000-0000-4000-c500-000000000020');
+SELECT pg_temp.expect_count('a member gets the same answer through the RPC',
+  $q$SELECT count(*) WHERE public.has_accepted_collaborators(jsonb_populate_record(NULL::public.wishlists, '{"id": 950402}'))$q$, 1);
+SELECT pg_temp.act_as('00000000-0000-4000-c500-0000000000e0');
 SELECT pg_temp.act_as('00000000-0000-4000-c500-000000000020');
 SELECT pg_temp.expect_count('a member reads every row of a received wish of the wishlist',
   $q$SELECT count(*) FROM public.user_completed_wishs WHERE wish_id = 960401$q$, 2);
