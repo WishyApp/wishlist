@@ -44,9 +44,12 @@ class SupabaseWishlistStreamRepository implements WishlistStreamRepository {
             ),
             callback: (payload) => reload(),
           )
-          // Collaborative wishlists joined, left or reordered. A change
-          // made by its owner to a collaborative wishlist shows at the
-          // next load (the wishlist screen follows it live).
+          // Collaborative wishlists joined or left. A change made by its
+          // owner to a collaborative wishlist shows at the next load (the
+          // wishlist screen follows it live). Their order is in
+          // wishlist_member_orders, outside realtime: a reorder of
+          // collaborative wishlists only sends no event, the grid keeps its
+          // own order until the next load.
           .onPostgresChanges(
             event: PostgresChangeEvent.all,
             schema: 'public',

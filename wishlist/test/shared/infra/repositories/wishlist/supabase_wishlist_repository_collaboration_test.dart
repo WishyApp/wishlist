@@ -206,6 +206,14 @@ void main() {
         .getPublicWishlistsByUser('julie');
 
     expect(wishlists.map((w) => w.id), [2, 1]);
+    // The reader's own place would mean nothing in Julie's list
+    final collaborative = fake.requests.firstWhere(
+      (r) => r.url.pathSegments.last == 'wishlist_collaborators',
+    );
+    expect(
+      collaborative.url.queryParameters['select'],
+      isNot(contains('wishlist_member_orders')),
+    );
   });
 
   test('getNbWishlistsByUser counts the collaborative wishlists too', () async {
