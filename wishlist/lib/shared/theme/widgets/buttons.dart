@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:wishlist/gen/fonts.gen.dart';
 import 'package:wishlist/shared/theme/colors.dart';
+import 'package:wishlist/shared/theme/text_styles.dart';
 
 abstract class BaseButton extends StatelessWidget {
   const BaseButton({
@@ -142,6 +143,7 @@ class BaseButtonStyle {
   static const small = BaseButtonStyle(
     textStyle: TextStyle(
       fontFamily: FontFamily.plusJakartaSans,
+      fontFamilyFallback: appFontFamilyFallback,
       fontSize: 16,
       fontWeight: FontWeight.normal,
       color: Colors.black,
@@ -155,6 +157,7 @@ class BaseButtonStyle {
   static const medium = BaseButtonStyle(
     textStyle: TextStyle(
       fontFamily: FontFamily.plusJakartaSans,
+      fontFamilyFallback: appFontFamilyFallback,
       fontSize: 18,
       fontWeight: FontWeight.normal,
       color: Colors.black,
@@ -168,6 +171,7 @@ class BaseButtonStyle {
   static const large = BaseButtonStyle(
     textStyle: TextStyle(
       fontFamily: FontFamily.plusJakartaSans,
+      fontFamilyFallback: appFontFamilyFallback,
       fontSize: 20,
       fontWeight: FontWeight.normal,
       color: Colors.black,
