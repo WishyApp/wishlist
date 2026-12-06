@@ -1,0 +1,8 @@
+Nouveau dans Wishy 1.2 :
+• Wishlists collaboratives : invite tes amis à remplir une liste avec toi
+• Demande au destinataire s'il a bien reçu ton cadeau
+• Chaque wish a sa devise, et le prix s'affiche converti dans la tienne
+• Le prix et la devise se remplissent depuis le lien d'un produit
+• Les mises à jour s'installent directement depuis l'app
+• Wishy existe en arménien
+• Les mots de passe acceptent tous les caractères spéciaux
