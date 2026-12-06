@@ -245,6 +245,7 @@
   "invitationNoLongerValid": "Cette invitation n'est plus valable",
   "invitationAccepted": "Tu as rejoint la wishlist",
   "createSharedWishlist": "Créer une wishlist commune",
+  "createSharedWishlistShort": "Wishlist commune",
   "createSharedWishlistTitle": "Wishlist commune avec {pseudo}",
   "@createSharedWishlistTitle": {
     "placeholders": {

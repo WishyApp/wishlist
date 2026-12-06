@@ -73,15 +73,19 @@ void main() {
     await tester.pumpRouterApp(
       FriendDetailsRoute(fakeFriendUserId1).location,
       windowConfig: variant,
-      overrides: friendDetailsScreenOverrides(
-        friendId: fakeFriendUserId1,
-        completedWishes: [
-          _completedWish(1, name: 'Casque Sony WH-1000XM5'),
-          _completedWish(2, name: 'Kindle Paperwhite', daysAgo: 3),
-          _completedWish(3, name: 'Cafetière Bialetti', daysAgo: 14),
-          _completedWish(4, name: 'Plaid en laine', daysAgo: 20, quantity: 2),
-        ],
-      ),
+      overrides: [
+        ...friendDetailsScreenOverrides(
+          friendId: fakeFriendUserId1,
+          completedWishes: [
+            _completedWish(1, name: 'Casque Sony WH-1000XM5'),
+            _completedWish(2, name: 'Kindle Paperwhite', daysAgo: 3),
+            _completedWish(3, name: 'Cafetière Bialetti', daysAgo: 14),
+            _completedWish(4, name: 'Plaid en laine', daysAgo: 20, quantity: 2),
+          ],
+        ),
+        // An accepted friend: the shared wishlist is offered
+        friendshipsRealtimeOverride(),
+      ],
     );
 
     await tester.pumpAndSettle();
@@ -401,7 +405,7 @@ void main() {
   });
 
   group('a shared wishlist with the friend', () {
-    testWidgets('is created from the icon next to the profile', (tester) async {
+    testWidgets('is created from the pill under the profile', (tester) async {
       await tester.pumpRouterApp(
         FriendDetailsRoute(fakeFriendUserId1).location,
         overrides: [
@@ -411,7 +415,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip(l10n.createSharedWishlist));
+      await tester.tap(find.text(l10n.createSharedWishlistShort));
       await tester.pumpAndSettle();
 
       final pseudo = fakeFriendDetails.appUser.profile.pseudo;
@@ -429,7 +433,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byTooltip(l10n.createSharedWishlist), findsNothing);
+      expect(find.text(l10n.createSharedWishlistShort), findsNothing);
     });
   });
 

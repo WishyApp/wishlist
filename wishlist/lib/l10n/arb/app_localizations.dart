@@ -1280,6 +1280,12 @@ abstract class AppLocalizations {
   /// **'Créer une wishlist commune'**
   String get createSharedWishlist;
 
+  /// No description provided for @createSharedWishlistShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wishlist commune'**
+  String get createSharedWishlistShort;
+
   /// No description provided for @createSharedWishlistTitle.
   ///
   /// In fr, this message translates to:

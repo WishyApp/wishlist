@@ -153,10 +153,13 @@ class _FriendDetailsScreen extends StatelessWidget {
 }
 
 /// Creates a wishlist shared with the friend: they are invited right away.
-/// Only for an accepted friend, the only users one can invite. An icon next
-/// to the profile, so that it does not take the middle of the page.
-class _CreateSharedWishlistButton extends ConsumerWidget {
-  const _CreateSharedWishlistButton({required this.friend});
+/// Only for an accepted friend, the only users one can invite.
+///
+/// A small dashed pill under the profile: seen without scrolling, and the
+/// dashes read as a wishlist still to create (an icon alone looked like adding
+/// the friend).
+class _CreateSharedWishlistPill extends ConsumerWidget {
+  const _CreateSharedWishlistPill({required this.friend});
   final AppUser friend;
 
   @override
@@ -166,20 +169,90 @@ class _CreateSharedWishlistButton extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
+    final l10n = context.l10n;
+    const radius = BorderRadius.all(Radius.circular(16));
+
     return Padding(
-      padding: const EdgeInsets.only(left: 8),
-      child: IconButton.filled(
-        icon: const Icon(Icons.group_add_rounded),
-        tooltip: context.l10n.createSharedWishlist,
-        onPressed: () => showCreateDialog(context, ref, inviteFriend: friend),
-        style: IconButton.styleFrom(
-          backgroundColor: AppColors.primary.withValues(alpha: 0.12),
-          foregroundColor: AppColors.primary,
-          fixedSize: const Size.square(48),
+      padding: const EdgeInsets.only(top: 8),
+      child: Semantics(
+        button: true,
+        label: l10n.createSharedWishlist,
+        excludeSemantics: true,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => showCreateDialog(context, ref, inviteFriend: friend),
+            borderRadius: radius,
+            child: CustomPaint(
+              painter: const _DashedBorderPainter(
+                color: AppColors.primary,
+                radius: 16,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.add, size: 16, color: AppColors.primary),
+                    const Gap(4),
+                    Flexible(
+                      child: Text(
+                        l10n.createSharedWishlistShort,
+                        style: AppTextStyles.smaller.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.bold,
+                          height: 1.2,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
+}
+
+/// A dashed rounded outline around its child.
+class _DashedBorderPainter extends CustomPainter {
+  const _DashedBorderPainter({required this.color, required this.radius});
+
+  final Color color;
+  final double radius;
+
+  static const _dash = 4.0;
+  static const _gap = 3.0;
+  static const _strokeWidth = 1.5;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = _strokeWidth;
+    // Inside the bounds, so that the stroke is not clipped
+    final rect = (Offset.zero & size).deflate(_strokeWidth / 2);
+    final outline = Path()
+      ..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
+
+    for (final metric in outline.computeMetrics()) {
+      for (var start = 0.0; start < metric.length; start += _dash + _gap) {
+        canvas.drawPath(
+          metric.extractPath(start, min(start + _dash, metric.length)),
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorderPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.radius != radius;
 }
 
 class _FriendStatsSection extends ConsumerWidget {
@@ -220,10 +293,10 @@ class _FriendStatsSection extends ConsumerWidget {
                 ),
               ),
               _FriendBirthdayLine(friendId: friendDetails.appUser.user.id),
+              _CreateSharedWishlistPill(friend: friendDetails.appUser),
             ],
           ),
         ),
-        _CreateSharedWishlistButton(friend: friendDetails.appUser),
       ],
     );
   }
