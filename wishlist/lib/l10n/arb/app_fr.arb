@@ -793,5 +793,14 @@
         "type": "int"
       }
     }
+  },
+  "priceConvertedApprox": "environ {amount}",
+  "@priceConvertedApprox": {
+    "description": "Screen reader label of the converted price shown under a price in another currency",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -14,10 +14,10 @@ Le but : que chacun voie sa monnaie sans rien régler, et puisse en choisir une 
 - Chaque vœu porte sa propre devise. À la création, c'est la devise par défaut de son auteur.
 - Le total des vœux réservés s'affiche dans la devise par défaut de la personne qui regarde, converti si besoin.
 - Le tri par prix compare des montants convertis dans la devise de la personne qui regarde.
+- Le détail d'un vœu affiche le prix d'origine (c'est le prix de l'objet en boutique), puis « ≈ montant converti » dans la devise de la personne qui regarde quand elle diffère.
 
 ## Non-objectifs
 
-- Convertir l'affichage d'un vœu. Un vœu s'affiche toujours dans sa propre devise : c'est le prix de l'objet en boutique.
 - Récupérer le prix depuis un lien (link-preview). Prévu juste après, dans sa propre PR (voir « Suite »). Cette PR prépare seulement le terrain.
 - Historiser les taux de change.
 
@@ -102,6 +102,7 @@ Péremption : si le rafraîchissement quotidien échoue longtemps, l'app ignore 
 
 - Total des réservés (`booked_wishes_stats.dart`) : chaque prix converti dans la devise de la personne qui regarde, puis additionné. Le total porte « ≈ » dès qu'au moins un vœu a été converti. Si tout est déjà dans sa devise, on n'affiche pas de « ≈ ».
 - Tri par prix (`wish_sort_utils.dart`) : on compare les montants convertis. Les vœux sans prix gardent leur place actuelle dans le tri.
+- Détail d'un vœu (`consult_wish_info_container.dart`) : prix d'origine, puis « ≈ montant converti » en dessous. La ligne n'apparaît que lorsque la devise du profil est connue et que les taux permettent la conversion, pour éviter qu'elle apparaisse puis disparaisse (la devise du téléphone sert de repli pendant le chargement du profil, ou si sa lecture échoue : nouvel essai toutes les 30 s).
 - Aucun autre calcul n'utilise les prix aujourd'hui. Le récap de l'année, les vœux terminés et les cartes de l'accueil ne lisent pas `price` (vérifié le 2026-11-29).
 
 ### Compatibilité avec les versions en stores

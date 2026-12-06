@@ -2365,6 +2365,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{count, plural, =0{0 wish coché le jour J} =1{1 wish coché le jour J} other{{count} wishs cochés le jour J}}'**
   String yearRecapStatOrganise(int count);
+
+  /// Screen reader label of the converted price shown under a price in another currency
+  ///
+  /// In fr, this message translates to:
+  /// **'environ {amount}'**
+  String priceConvertedApprox(String amount);
 }
 
 class _AppLocalizationsDelegate
