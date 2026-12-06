@@ -12,6 +12,7 @@ import 'package:wishlist/shared/infra/completed_wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/currency_providers.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
+import 'package:wishlist/shared/infra/repositories/receipt_request/receipt_request_repository_provider.dart';
 import 'package:wishlist/shared/infra/wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/wish_taken_by_user_service.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
@@ -258,8 +259,19 @@ class ConsultWishInfoContainer extends ConsumerWidget {
     final receivedQuantity = ownerReceivedQuantity;
     final areReceiptsKnown = receivedQuantity != null;
     final isFullyCompleted = (receivedQuantity ?? 0) >= wish.quantity;
-    final canMarkAsCompleted =
-        isMyWishlist && areReceiptsKnown && !isFullyCompleted;
+    // A booker asks whether it arrived: "Yes, received" stands for this
+    // button, and on a small screen both would not fit.
+    final hasPendingReceiptRequest = isMyWishlist &&
+        ref.watch(
+          pendingReceiptRequestsProvider.select(
+            (requests) =>
+                requests.valueOrNull?.any((r) => r.wishId == wish.id) ?? false,
+          ),
+        );
+    final canMarkAsCompleted = isMyWishlist &&
+        areReceiptsKnown &&
+        !isFullyCompleted &&
+        !hasPendingReceiptRequest;
 
     // Read-only screens (received wishes, friend details) pass
     // showActions: false, so the heart stays a plain indicator there.
