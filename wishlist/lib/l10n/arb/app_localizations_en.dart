@@ -150,6 +150,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateLaterButton => 'Later';
 
   @override
+  String get updateReadyMessage => 'Update ready';
+
+  @override
+  String get updateRestartButton => 'Restart';
+
+  @override
+  String get updateDownloadFailedMessage => 'The update download failed';
+
+  @override
+  String get updateOpenStoreButton => 'Open Play Store';
+
+  @override
   String get pseudoField => 'Pseudo';
 
   @override
