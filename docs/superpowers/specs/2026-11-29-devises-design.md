@@ -70,6 +70,8 @@ Conversion : `montant × rate[cible] / rate[source]`. Si un taux manque (table v
 - total : on additionne seulement ce qui est convertible et on affiche le total avec « ≈ » ; si rien n'est convertible, on affiche les totaux par devise (« 120 € · 45 USD ») ;
 - tri : un vœu non convertible est traité comme s'il n'avait pas de prix.
 
+Péremption : si le rafraîchissement quotidien échoue longtemps, l'app ignore les taux dont `updated_at` dépasse un seuil (nombre de jours fixé côté app) et les traite comme absents, avec les mêmes comportements. Géré dans la PR #411.
+
 ### Devise par défaut
 
 - Au démarrage, une fois connecté : si `profiles.currency` est `NULL`, l'app la calcule (code pays du téléphone → table) et l'enregistre. Les utilisateurs existants passent par ce chemin à la première ouverture de la nouvelle version, de même que les nouveaux inscrits (tous modes de connexion confondus).
