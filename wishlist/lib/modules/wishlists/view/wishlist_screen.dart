@@ -10,12 +10,12 @@ import 'package:wishlist/modules/wishlists/infra/wishlist_screen_data_realtime_p
 import 'package:wishlist/modules/wishlists/view/widgets/move_wishes_dialog.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_app_bar.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_floating_actions.dart';
+import 'package:wishlist/modules/wishlists/view/widgets/wishlist_members_sheet.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_screen_body.dart';
 import 'package:wishlist/modules/wishlists/view/wishlist_screen_notifier.dart';
 import 'package:wishlist/shared/infra/completed_wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
-import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_streams_providers.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
@@ -336,17 +336,6 @@ class WishlistScreen extends ConsumerWidget {
         final isMyWishlist = wishlist.isMember(ref.read(currentUserIdProvider));
         final canShareWishlist =
             wishlist.visibility == WishlistVisibility.public;
-        final memberAvatarUrls = wishlist.isCollaborative
-            ? [
-                ref
-                    .watch(watchProfileByIdProvider(wishlist.idOwner))
-                    .valueOrNull
-                    ?.avatarUrl,
-                for (final collaborator in wishlist.acceptedCollaborators)
-                  collaborator.profile?.avatarUrl,
-              ]
-            : const <String?>[];
-
         return AnimatedTheme(
           data: wishlistTheme,
           child: Builder(
@@ -367,7 +356,11 @@ class WishlistScreen extends ConsumerWidget {
                     wishlistTheme: wishlistTheme,
                     isMyWishlist: isMyWishlist,
                     canShareWishlist: canShareWishlist,
-                    memberAvatarUrls: memberAvatarUrls,
+                    // Members know each other: the button is for the
+                    // readers, who see whom they would give to
+                    onShowMembers: wishlist.isCollaborative && !isMyWishlist
+                        ? () => showWishlistMembersSheet(context, wishlist)
+                        : null,
                     shareParams: () => _wishlistShareParams(wishlist),
                     onShareError: (e) => showGenericError(context, error: e),
                     onSettings: () => WishlistSettingsRoute(

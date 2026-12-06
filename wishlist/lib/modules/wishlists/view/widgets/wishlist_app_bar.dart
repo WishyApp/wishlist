@@ -4,7 +4,6 @@ import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/app_wave_pattern.dart';
-import 'package:wishlist/shared/widgets/avatar/stacked_avatars.dart';
 import 'package:wishlist/shared/widgets/share_icon_button.dart';
 
 class WishlistAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -17,7 +16,7 @@ class WishlistAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.shareParams,
     required this.onShareError,
     required this.onSettings,
-    this.memberAvatarUrls = const [],
+    this.onShowMembers,
   });
 
   static const double _borderRadius = 32;
@@ -32,9 +31,10 @@ class WishlistAppBar extends StatelessWidget implements PreferredSizeWidget {
   final ValueChanged<Object> onShareError;
   final VoidCallback onSettings;
 
-  /// Avatars of the members of a collaborative wishlist (owner first), shown
-  /// in the bar. Empty for a wishlist without collaborators.
-  final List<String?> memberAvatarUrls;
+  /// Shows the members of a collaborative wishlist, to a reader who is not
+  /// one of them. Null: no button (a wishlist without collaborators, or a
+  /// member, who knows them).
+  final VoidCallback? onShowMembers;
 
   @override
   Size get preferredSize => const Size.fromHeight(_preferredHeight);
@@ -54,18 +54,11 @@ class WishlistAppBar extends StatelessWidget implements PreferredSizeWidget {
         child: AppBar(
           backgroundColor: Colors.transparent,
           actions: [
-            if (memberAvatarUrls.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(right: 4),
-                child: Semantics(
-                  label: context.l10n.collaborativeWishlistLabel,
-                  child: ExcludeSemantics(
-                    child: StackedAvatars(
-                      avatarUrls: memberAvatarUrls,
-                      size: 28,
-                    ),
-                  ),
-                ),
+            if (onShowMembers != null)
+              IconButton(
+                icon: const Icon(Icons.people_alt, size: 28),
+                tooltip: context.l10n.wishlistMembers,
+                onPressed: onShowMembers,
               ),
             if (canShareWishlist)
               Padding(
