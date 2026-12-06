@@ -155,12 +155,15 @@ class _FriendDetailsScreen extends StatelessWidget {
 /// Creates a wishlist shared with the friend: they are invited right away.
 /// Only for an accepted friend, the only users one can invite.
 ///
-/// A small dashed pill under the profile: seen without scrolling, and the
-/// dashes read as a wishlist still to create (an icon alone looked like adding
-/// the friend).
-class _CreateSharedWishlistPill extends ConsumerWidget {
-  const _CreateSharedWishlistPill({required this.friend});
+/// A small wishlist still to create, right of the profile: a dashed square
+/// with a "+" and the badge of the shared wishlists, as on their cards (an
+/// icon alone looked like adding the friend).
+class _CreateSharedWishlistTile extends ConsumerWidget {
+  const _CreateSharedWishlistTile({required this.friend});
   final AppUser friend;
+
+  static const _size = 72.0;
+  static const _radius = 24.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -169,42 +172,47 @@ class _CreateSharedWishlistPill extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    final l10n = context.l10n;
-    const radius = BorderRadius.all(Radius.circular(16));
-
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: Semantics(
-        button: true,
-        label: l10n.createSharedWishlist,
-        excludeSemantics: true,
+      padding: const EdgeInsets.only(left: 12),
+      // No room for a label: the tooltip says it, and to screen readers
+      child: Tooltip(
+        message: context.l10n.createSharedWishlist,
         child: Material(
           color: Colors.transparent,
           child: InkWell(
             onTap: () => showCreateDialog(context, ref, inviteFriend: friend),
-            borderRadius: radius,
+            borderRadius: BorderRadius.circular(_radius),
             child: CustomPaint(
               painter: const _DashedBorderPainter(
                 color: AppColors.primary,
-                radius: 16,
+                radius: _radius,
               ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+              child: SizedBox.square(
+                dimension: _size,
+                child: Stack(
                   children: [
-                    const Icon(Icons.add, size: 16, color: AppColors.primary),
-                    const Gap(4),
-                    Flexible(
-                      child: Text(
-                        l10n.createSharedWishlistShort,
-                        style: AppTextStyles.smaller.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.bold,
-                          height: 1.2,
+                    const Align(
+                      alignment: Alignment(-0.2, 0.3),
+                      child: Icon(
+                        Icons.add_rounded,
+                        size: 32,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(
+                          color: AppColors.gainsboro,
+                          shape: BoxShape.circle,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        child: const Icon(
+                          Icons.people_alt,
+                          size: 12,
+                          color: AppColors.makara,
+                        ),
                       ),
                     ),
                   ],
@@ -293,10 +301,10 @@ class _FriendStatsSection extends ConsumerWidget {
                 ),
               ),
               _FriendBirthdayLine(friendId: friendDetails.appUser.user.id),
-              _CreateSharedWishlistPill(friend: friendDetails.appUser),
             ],
           ),
         ),
+        _CreateSharedWishlistTile(friend: friendDetails.appUser),
       ],
     );
   }

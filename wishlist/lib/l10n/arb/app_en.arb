@@ -228,7 +228,6 @@
   "invitationNoLongerValid": "This invitation is no longer valid",
   "invitationAccepted": "You joined the wishlist",
   "createSharedWishlist": "Create a shared wishlist",
-  "createSharedWishlistShort": "Shared wishlist",
   "createSharedWishlistTitle": "Shared wishlist with {pseudo}",
   "@createSharedWishlistTitle": {
     "placeholders": {

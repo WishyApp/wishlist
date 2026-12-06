@@ -682,9 +682,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get createSharedWishlist => 'Créer une wishlist commune';
 
   @override
-  String get createSharedWishlistShort => 'Wishlist commune';
-
-  @override
   String createSharedWishlistTitle(String pseudo) {
     return 'Wishlist commune avec $pseudo';
   }

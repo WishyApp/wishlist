@@ -218,10 +218,13 @@ void main() {
               nbWishs: 0,
             ),
           ),
+          // An accepted friend: the shared wishlist square takes its room
+          friendshipsRealtimeOverride(),
         ],
       );
 
       expect(find.textContaining('28 octobre'), findsOneWidget);
+      expect(find.byTooltip(l10n.createSharedWishlist), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
@@ -405,7 +408,8 @@ void main() {
   });
 
   group('a shared wishlist with the friend', () {
-    testWidgets('is created from the pill under the profile', (tester) async {
+    testWidgets('is created from the square right of the profile',
+        (tester) async {
       await tester.pumpRouterApp(
         FriendDetailsRoute(fakeFriendUserId1).location,
         overrides: [
@@ -415,7 +419,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text(l10n.createSharedWishlistShort));
+      await tester.tap(find.byTooltip(l10n.createSharedWishlist));
       await tester.pumpAndSettle();
 
       final pseudo = fakeFriendDetails.appUser.profile.pseudo;
@@ -433,7 +437,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text(l10n.createSharedWishlistShort), findsNothing);
+      expect(find.byTooltip(l10n.createSharedWishlist), findsNothing);
     });
   });
 
