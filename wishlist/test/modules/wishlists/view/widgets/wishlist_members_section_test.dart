@@ -19,6 +19,9 @@ import '../../../../pump_app.dart';
 
 class _MockRepository extends Mock implements WishlistCollaboratorRepository {}
 
+/// Not the app color: the test tells them apart
+const _wishlistColor = Color(0xFF00897B);
+
 void main() {
   final l10n = AppLocalizationsFr();
   late _MockRepository repository;
@@ -88,9 +91,13 @@ void main() {
       routes: [
         GoRoute(
           path: '/',
-          builder: (_, __) => Scaffold(
-            body: SingleChildScrollView(
-              child: WishlistMembersSection(wishlist: wishlist),
+          // Under the wishlist theme, as in the settings
+          builder: (context, __) => Theme(
+            data: Theme.of(context).copyWith(primaryColor: _wishlistColor),
+            child: Scaffold(
+              body: SingleChildScrollView(
+                child: WishlistMembersSection(wishlist: wishlist),
+              ),
             ),
           ),
         ),
@@ -168,6 +175,28 @@ void main() {
     expect(find.text(l10n.genericError), findsNothing);
   });
 
+  testWidgets('counts the places taken, pending invitations included',
+      (tester) async {
+    await pump(tester, wishlist(owner: fakeCurrentUserId));
+
+    expect(
+      find.text('3/${WishlistMembersSection.maxMembers}'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('ticks the friends in the color of the wishlist', (tester) async {
+    await pump(tester, wishlist(owner: fakeCurrentUserId), withFriends: true);
+
+    await tester.tap(find.text(l10n.inviteFriends).first);
+    await tester.pumpAndSettle();
+
+    final box = tester.widget<CheckboxListTile>(
+      find.byType(CheckboxListTile).first,
+    );
+    expect(box.activeColor, _wishlistColor);
+  });
+
   testWidgets('invites the friends picked', (tester) async {
     await pump(tester, wishlist(owner: fakeCurrentUserId), withFriends: true);
 
@@ -211,7 +240,9 @@ void main() {
     });
     await pump(tester, oneLeft, withFriends: true);
 
-    await tester.tap(find.text(l10n.inviteFriends).first);
+    // The last row, below the members
+    await tester.ensureVisible(find.text(l10n.inviteFriends));
+    await tester.tap(find.text(l10n.inviteFriends));
     await tester.pumpAndSettle();
     await tester.tap(find.text(fakeFriendProfile1.pseudo));
     await tester.pump();

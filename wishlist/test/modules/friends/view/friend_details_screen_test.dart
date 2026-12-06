@@ -400,6 +400,39 @@ void main() {
     );
   });
 
+  group('a shared wishlist with the friend', () {
+    testWidgets('is created from the icon next to the profile', (tester) async {
+      await tester.pumpRouterApp(
+        FriendDetailsRoute(fakeFriendUserId1).location,
+        overrides: [
+          ...friendDetailsScreenOverrides(friendId: fakeFriendUserId1),
+          friendshipsRealtimeOverride(),
+        ],
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip(l10n.createSharedWishlist));
+      await tester.pumpAndSettle();
+
+      final pseudo = fakeFriendDetails.appUser.profile.pseudo;
+      expect(find.text(l10n.createSharedWishlistTitle(pseudo)), findsOneWidget);
+    });
+
+    testWidgets('is not offered to someone who is not a friend',
+        (tester) async {
+      await tester.pumpRouterApp(
+        FriendDetailsRoute(fakeFriendUserId1).location,
+        overrides: [
+          ...friendDetailsScreenOverrides(friendId: fakeFriendUserId1),
+          emptyFriendshipsRealtimeOverride(),
+        ],
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip(l10n.createSharedWishlist), findsNothing);
+    });
+  });
+
   testAdaptiveWidgets('$FriendDetailsScreen with a birthday',
       (tester, variant) async {
     await tester.pumpRouterApp(

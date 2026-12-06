@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:wishlist/l10n/l10n.dart';
+import 'package:wishlist/modules/wishlists/view/widgets/wishlist_settings_card.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/friendships_realtime_provider.dart';
 import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
@@ -38,48 +39,49 @@ class WishlistMembersSection extends ConsumerWidget {
     final owner = ref.watch(watchProfileByIdProvider(wishlist.idOwner));
     final collaborators = wishlist.collaborators;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          l10n.wishlistMembers,
-          style: AppTextStyles.small.copyWith(
-            fontWeight: FontWeight.bold,
-            color: AppColors.makara,
-          ),
-        ),
-        const Gap(8),
-        _MemberRow(
-          pseudo: owner.valueOrNull?.pseudo ?? '',
-          avatarUrl: owner.valueOrNull?.avatarUrl,
-          subtitle: l10n.wishlistOwnerRole,
-        ),
-        for (final collaborator in collaborators)
+    // The places count the pending invitations, as the database does
+    final memberCount = collaborators.length + 1;
+
+    // A settings panel, like the ones above it
+    return WishlistSettingsCard(
+      icon: Icons.people_alt_outlined,
+      title: l10n.wishlistMembers,
+      trailing: Text(
+        '$memberCount/$maxMembers',
+        style: AppTextStyles.smaller.copyWith(color: AppColors.makara),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           _MemberRow(
-            pseudo: collaborator.profile?.pseudo ?? '',
-            avatarUrl: collaborator.profile?.avatarUrl,
-            subtitle: collaborator.isAccepted ? null : l10n.invitationPending,
-            onRemove: isOwner
-                ? () => _confirmRemove(context, ref, collaborator)
-                : null,
-            removeTooltip: collaborator.isAccepted
-                ? l10n.removeMember
-                : l10n.cancelInvitation,
+            pseudo: owner.valueOrNull?.pseudo ?? '',
+            avatarUrl: owner.valueOrNull?.avatarUrl,
+            subtitle: l10n.wishlistOwnerRole,
           ),
-        if (isOwner && collaborators.length + 1 < maxMembers) ...[
-          const Gap(8),
-          SecondaryButton(
-            text: l10n.inviteFriends,
-            onPressed: () => showAppBottomSheet(
-              context,
-              expandToFillHeight: false,
-              body: _InviteFriendsSheet(wishlist: wishlist),
+          for (final collaborator in collaborators)
+            _MemberRow(
+              pseudo: collaborator.profile?.pseudo ?? '',
+              avatarUrl: collaborator.profile?.avatarUrl,
+              subtitle: collaborator.isAccepted ? null : l10n.invitationPending,
+              onRemove: isOwner
+                  ? () => _confirmRemove(context, ref, collaborator)
+                  : null,
+              removeTooltip: collaborator.isAccepted
+                  ? l10n.removeMember
+                  : l10n.cancelInvitation,
             ),
-            style: BaseButtonStyle.medium,
-            isStretched: true,
-          ),
+          // A member to add, not a button: it is not mistaken for the
+          // deletion of the wishlist at the bottom of the page
+          if (isOwner && memberCount < maxMembers)
+            _InviteRow(
+              onTap: () => showAppBottomSheet(
+                context,
+                expandToFillHeight: false,
+                body: _InviteFriendsSheet(wishlist: wishlist),
+              ),
+            ),
         ],
-      ],
+      ),
     );
   }
 
@@ -177,6 +179,47 @@ class _MemberRow extends StatelessWidget {
               onPressed: onRemove,
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// The last row of the members: a "+" in the wishlist color, where the next
+/// member would be.
+class _InviteRow extends StatelessWidget {
+  const _InviteRow({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).primaryColor;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              child: const Icon(Icons.add, color: Colors.white),
+            ),
+            const Gap(12),
+            Expanded(
+              child: Text(
+                context.l10n.inviteFriends,
+                style: AppTextStyles.small.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -294,7 +337,8 @@ class _InviteFriendsSheetState extends ConsumerState<_InviteFriendsSheet> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      activeColor: AppColors.primary,
+                      // The sheet is under the wishlist theme
+                      activeColor: Theme.of(context).primaryColor,
                       contentPadding: EdgeInsets.zero,
                     ),
                 ],

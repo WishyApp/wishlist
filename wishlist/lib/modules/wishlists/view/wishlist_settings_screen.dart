@@ -544,7 +544,7 @@ class _WishlistSettingsFormState extends ConsumerState<_WishlistSettingsForm> {
                                   ),
                                 ),
                               ],
-                              const Gap(24),
+                              const Gap(16),
                               WishlistMembersSection(wishlist: widget.wishlist),
                             ],
                           ),

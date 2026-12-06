@@ -22,7 +22,6 @@ import 'package:wishlist/shared/page_layout_error/page_layout_error.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/app_refresh_indicator.dart';
-import 'package:wishlist/shared/theme/widgets/buttons.dart';
 import 'package:wishlist/shared/utils/app_user_utils.dart';
 import 'package:wishlist/shared/utils/relative_date_utils.dart';
 import 'package:wishlist/shared/utils/retry_providers_extension.dart';
@@ -111,9 +110,6 @@ class _FriendDetailsScreen extends StatelessWidget {
                       // Stats
                       _FriendStatsSection(friendDetails: friendDetails),
                       const Gap(24),
-                      _CreateSharedWishlistButton(
-                        friend: friendDetails.appUser,
-                      ),
 
                       // Mutual friends
                       _MutualFriendsTitleAndSection(
@@ -157,7 +153,8 @@ class _FriendDetailsScreen extends StatelessWidget {
 }
 
 /// Creates a wishlist shared with the friend: they are invited right away.
-/// Only for an accepted friend, the only users one can invite.
+/// Only for an accepted friend, the only users one can invite. An icon next
+/// to the profile, so that it does not take the middle of the page.
 class _CreateSharedWishlistButton extends ConsumerWidget {
   const _CreateSharedWishlistButton({required this.friend});
   final AppUser friend;
@@ -169,14 +166,17 @@ class _CreateSharedWishlistButton extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    // Its own gap below: nothing changes on the page without the button
     return Padding(
-      padding: const EdgeInsets.only(bottom: 24),
-      child: SecondaryButton(
-        text: context.l10n.createSharedWishlist,
+      padding: const EdgeInsets.only(left: 8),
+      child: IconButton.filled(
+        icon: const Icon(Icons.group_add_rounded),
+        tooltip: context.l10n.createSharedWishlist,
         onPressed: () => showCreateDialog(context, ref, inviteFriend: friend),
-        style: BaseButtonStyle.medium,
-        isStretched: true,
+        style: IconButton.styleFrom(
+          backgroundColor: AppColors.primary.withValues(alpha: 0.12),
+          foregroundColor: AppColors.primary,
+          fixedSize: const Size.square(48),
+        ),
       ),
     );
   }
@@ -223,6 +223,7 @@ class _FriendStatsSection extends ConsumerWidget {
             ],
           ),
         ),
+        _CreateSharedWishlistButton(friend: friendDetails.appUser),
       ],
     );
   }
