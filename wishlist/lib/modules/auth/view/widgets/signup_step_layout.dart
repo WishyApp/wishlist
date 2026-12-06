@@ -17,7 +17,7 @@ class SignupStepLayout extends StatelessWidget {
     required this.input,
     required this.primaryAction,
     this.secondaryAction,
-    this.topAction,
+    this.secondaryActionOnTopBelowHeight,
     super.key,
   });
 
@@ -33,11 +33,16 @@ class SignupStepLayout extends StatelessWidget {
   /// The main button, at the very bottom.
   final Widget primaryAction;
 
-  /// Optional button right above the main one.
+  /// Optional button, right above the main one; it moves above the header
+  /// when the step is shorter than [secondaryActionOnTopBelowHeight].
   final Widget? secondaryAction;
 
-  /// Optional button above the header, on the right, scrolling with it.
-  final Widget? topAction;
+  /// Height of the step's area (inside the safe area, above the keyboard),
+  /// scaled by the text size, below which [secondaryAction] moves above the
+  /// header, on the right, scrolling with it: it no longer takes room from the
+  /// blocks (small phones with the keyboard open, landscape). Null: it always
+  /// stays above the main button.
+  final double? secondaryActionOnTopBelowHeight;
 
   /// Below this visible height (scaled by the text size), the actions would
   /// leave no room for the blocks: they scroll with them instead of staying
@@ -65,23 +70,29 @@ class SignupStepLayout extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
     );
 
-    final actions = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (secondaryAction case final secondaryAction?) ...[
-          secondaryAction,
-          const SizedBox(height: 8),
-        ],
-        primaryAction,
-      ],
-    );
-
     return Scaffold(
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
             final isAnchored =
                 constraints.maxHeight >= _minAnchoredHeight * textScale;
+            // The space the step really has: safe area and keyboard removed
+            final isSecondaryOnTop = switch (secondaryActionOnTopBelowHeight) {
+              final minHeight? => constraints.maxHeight < minHeight * textScale,
+              null => false,
+            };
+            final topAction = isSecondaryOnTop ? secondaryAction : null;
+            final bottomSecondary = isSecondaryOnTop ? null : secondaryAction;
+            final actions = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (bottomSecondary != null) ...[
+                  bottomSecondary,
+                  const SizedBox(height: 8),
+                ],
+                primaryAction,
+              ],
+            );
 
             return Column(
               children: [
@@ -101,23 +112,39 @@ class SignupStepLayout extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              if (topAction case final topAction?)
-                                Align(
-                                  alignment: AlignmentDirectional.centerEnd,
-                                  child: topAction,
-                                ),
-                              header,
+                              // Together, so that spaceBetween does not
+                              // open a gap between the action and the
+                              // header. Same structure whether the action
+                              // is there or not: the header keeps its state
+                              // (the illustration is not remounted) when the
+                              // action moves, during the keyboard animation.
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (topAction != null)
+                                    Align(
+                                      alignment: AlignmentDirectional.centerEnd,
+                                      child: topAction,
+                                    ),
+                                  header,
+                                ],
+                              ),
                               // Minimum gap between the blocks when space is
                               // short
                               const Gap(24),
-                              if (isAnchored)
-                                input
-                              else
-                                Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [input, const Gap(24), actions],
-                                ),
+                              // Same structure anchored or not: the input
+                              // is not remounted (it keeps its state) when
+                              // the height crosses the threshold.
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  input,
+                                  if (!isAnchored) ...[
+                                    const Gap(24),
+                                    actions,
+                                  ],
+                                ],
+                              ),
                             ],
                           ),
                         ),

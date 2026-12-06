@@ -74,4 +74,38 @@ void main() {
     expect(overlayColor.resolve({WidgetState.focused}), isNull);
     expect(overlayColor.resolve({WidgetState.hovered}), isNull);
   });
+
+  testWidgets('keeps the icons centred on their tab on a 360 dp wide screen',
+      (tester) async {
+    final tabController = TabController(
+      length: FloatingNavBarTab.values.length,
+      vsync: const TestVSync(),
+    );
+    addTearDown(tabController.dispose);
+
+    // 360 dp screen minus the scaffold margins, gap and add button
+    await tester.pumpApp(
+      Center(
+        child: SizedBox(
+          width: 360 - 150,
+          child: FloatingNavBar(
+            onTabChanged: (_) {},
+            currentTab: FloatingNavBarTab.home,
+            tabController: tabController,
+          ),
+        ),
+      ),
+      overrides: [friendshipsRealtimeOverride()],
+    );
+
+    final tabBar = tester.getRect(find.byType(TabBar));
+    final slotWidth = tabBar.width / FloatingNavBarTab.values.length;
+    final icons = [Icons.home, Icons.group, Icons.bookmark];
+
+    for (var i = 0; i < icons.length; i++) {
+      final icon = tester.getRect(find.byIcon(icons[i]));
+      expect(icon.width, 36, reason: 'icon $i is squeezed');
+      expect(icon.center.dx, tabBar.left + slotWidth * (i + 0.5));
+    }
+  });
 }

@@ -150,6 +150,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get updateLaterButton => 'Plus tard';
 
   @override
+  String get updateReadyMessage => 'Mise à jour prête';
+
+  @override
+  String get updateRestartButton => 'Redémarrer';
+
+  @override
+  String get updateDownloadFailedMessage =>
+      'Le téléchargement de la mise à jour a échoué';
+
+  @override
+  String get updateOpenStoreButton => 'Ouvrir le Play Store';
+
+  @override
   String get pseudoField => 'Pseudo';
 
   @override
@@ -468,6 +481,21 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get wishNameLabel => 'Nom';
+
+  @override
+  String get settingsCurrency => 'Devise';
+
+  @override
+  String get currencyPickerTitle => 'Devise';
+
+  @override
+  String get currencyPickerSearchHint => 'Rechercher une devise';
+
+  @override
+  String get currencyPickerAllCurrencies => 'Toutes les devises';
+
+  @override
+  String get currencyPickerChangeTooltip => 'Changer de devise';
 
   @override
   String get wishPriceLabel => 'Prix';
@@ -1524,5 +1552,10 @@ class AppLocalizationsFr extends AppLocalizations {
       zero: '0 wish coché le jour J',
     );
     return '$_temp0';
+  }
+
+  @override
+  String priceConvertedApprox(String amount) {
+    return 'environ $amount';
   }
 }

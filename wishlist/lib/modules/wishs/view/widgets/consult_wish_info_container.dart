@@ -9,6 +9,7 @@ import 'package:wishlist/modules/wishs/view/widgets/consult_box_shadow.dart';
 import 'package:wishlist/modules/wishs/view/widgets/scrollable_content_with_indicator.dart';
 import 'package:wishlist/shared/infra/completed_wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
+import 'package:wishlist/shared/infra/currency_providers.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/wish_taken_by_user_service.dart';
@@ -278,6 +279,30 @@ class ConsultWishInfoContainer extends ConsumerWidget {
     final shouldShowCancelButton = isWishTakenByMe;
 
     final price = wish.price;
+    final viewerCurrency = ref.watch(viewerCurrencyProvider);
+    final locale = Localizations.localeOf(context).languageCode;
+    // Nothing until the profile currency is known (before that the viewer
+    // currency is only the phone's guess) and the rates can convert: no
+    // placeholder, no layout jump.
+    final profileCurrencyKnown =
+        ref.watch(currentUserCurrencyProvider).hasValue;
+    final converted = price == null ||
+            !profileCurrencyKnown ||
+            wish.currency == viewerCurrency
+        ? null
+        : ref.watch(exchangeRatesProvider).valueOrNull?.convert(
+              price,
+              from: wish.currency,
+              to: viewerCurrency,
+            );
+    final convertedPrice = converted == null
+        ? null
+        : Formatters.currency(
+            converted,
+            currencyCode: viewerCurrency,
+            viewerCurrencyCode: viewerCurrency,
+            locale: locale,
+          );
 
     const spacing = 12.0;
     const padding = 16.0;
@@ -368,14 +393,33 @@ class ConsultWishInfoContainer extends ConsumerWidget {
                 ],
               ),
               const Gap(4),
-              if (price != null)
+              if (price != null) ...[
                 SizedBox(
                   width: double.infinity,
                   child: Text(
-                    Formatters.currency(price),
+                    Formatters.currency(
+                      price,
+                      currencyCode: wish.currency,
+                      viewerCurrencyCode: viewerCurrency,
+                      locale: locale,
+                    ),
                     style: AppTextStyles.small,
                   ),
                 ),
+                if (convertedPrice != null)
+                  SizedBox(
+                    width: double.infinity,
+                    child: Semantics(
+                      label: l10n.priceConvertedApprox(convertedPrice),
+                      excludeSemantics: true,
+                      child: Text(
+                        '≈ $convertedPrice',
+                        style: AppTextStyles.smaller
+                            .copyWith(color: AppColors.makara),
+                      ),
+                    ),
+                  ),
+              ],
               const Gap(spacing),
               SizedBox(
                 width: double.infinity,

@@ -12,7 +12,12 @@ class WishSortUtils {
     IList<Wish> wishs, {
     required WishSort wishSort,
     String searchQuery = '',
+    double? Function(Wish wish)? comparablePrice,
   }) {
+    // Prix utilisé pour le tri par prix : par défaut le prix brut, mais
+    // l'appelant peut le convertir dans une devise commune.
+    final priceOf = comparablePrice ?? (Wish wish) => wish.price;
+
     // D'abord filtrer par recherche
     var filteredWishs = wishs;
     if (searchQuery.isNotEmpty) {
@@ -36,7 +41,7 @@ class WishSortUtils {
           comparison = _compareAlphabetical(a, b);
 
         case WishSortType.price:
-          comparison = _comparePrice(a, b, wishSort.order);
+          comparison = _comparePrice(a, b, wishSort.order, priceOf);
 
         case WishSortType.createdAt:
           comparison = _compareCreatedAt(a, b);
@@ -67,9 +72,14 @@ class WishSortUtils {
   }
 
   /// Compare deux wishs par prix (éléments sans prix toujours à la fin)
-  static int _comparePrice(Wish a, Wish b, SortOrder order) {
-    final priceA = a.price ?? 0;
-    final priceB = b.price ?? 0;
+  static int _comparePrice(
+    Wish a,
+    Wish b,
+    SortOrder order,
+    double? Function(Wish wish) priceOf,
+  ) {
+    final priceA = priceOf(a) ?? 0;
+    final priceB = priceOf(b) ?? 0;
 
     // Gestion spéciale pour les éléments sans prix (toujours à la fin)
     if (priceA == 0 && priceB == 0) {

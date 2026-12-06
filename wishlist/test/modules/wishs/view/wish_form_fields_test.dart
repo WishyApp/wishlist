@@ -56,6 +56,8 @@ void main() {
           descriptionController: descriptionController,
           onImageSelected: (_) {},
           wishlistColor: AppColors.primary,
+          currency: 'EUR',
+          onCurrencyChanged: (_) {},
         ),
       ),
     );
@@ -105,6 +107,8 @@ void main() {
               descriptionController: others[3],
               onImageSelected: (_) {},
               wishlistColor: AppColors.primary,
+              currency: 'EUR',
+              onCurrencyChanged: (_) {},
             ),
           ),
         );
@@ -169,6 +173,8 @@ void main() {
           descriptionController: descriptionController,
           onImageSelected: (_) {},
           wishlistColor: AppColors.primary,
+          currency: 'EUR',
+          onCurrencyChanged: (_) {},
         ),
       ),
     );
@@ -253,6 +259,8 @@ void imagePreviewTests() {
                 descriptionController: controllers[4],
                 onImageSelected: (_) {},
                 wishlistColor: AppColors.primary,
+                currency: 'EUR',
+                onCurrencyChanged: (_) {},
                 initialImageFile: file,
               ),
             ),

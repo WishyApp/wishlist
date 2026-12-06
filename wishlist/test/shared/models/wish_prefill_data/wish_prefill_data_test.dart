@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wishlist/shared/models/wish_prefill_data/wish_prefill_data.dart';
 
 void main() {
+  currencyPrefillTests();
+
   group('WishPrefillData.fromSharedText', () {
     test('returns empty when text is empty or whitespace', () {
       expect(
@@ -115,6 +117,45 @@ void main() {
       expect(result.linkUrl, 'https://only-link.com');
       expect(result.description, isNull);
       expect(result.price, isNull);
+    });
+  });
+}
+
+void currencyPrefillTests() {
+  group('WishPrefillData currency', () {
+    test('reads a supported currency from the query', () {
+      expect(
+        WishPrefillData.fromQueryParams(const {'currency': 'USD'}).currency,
+        'USD',
+      );
+    });
+
+    test('ignores a lowercase or unknown code', () {
+      expect(
+        WishPrefillData.fromQueryParams(const {'currency': 'usd'}).currency,
+        isNull,
+      );
+      expect(
+        WishPrefillData.fromQueryParams(const {'currency': 'XYZ'}).currency,
+        isNull,
+      );
+    });
+
+    test('keeps the currency through toQueryParams and fromQueryParams', () {
+      const prefill =
+          WishPrefillData(name: 'Sushi', price: 12, currency: 'JPY');
+      final back = WishPrefillData.fromQueryParams(prefill.toQueryParams());
+      expect(back.currency, 'JPY');
+      expect(back, prefill);
+    });
+
+    test('omits a null currency from the query', () {
+      expect(
+        const WishPrefillData(name: 'a')
+            .toQueryParams()
+            .containsKey('currency'),
+        isFalse,
+      );
     });
   });
 }

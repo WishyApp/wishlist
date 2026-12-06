@@ -6,6 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/wishs/view/widgets/wish_form_app_bar.dart';
 import 'package:wishlist/modules/wishs/view/widgets/wish_form_fields.dart';
+import 'package:wishlist/shared/currency/currencies.dart';
+import 'package:wishlist/shared/infra/currency_providers.dart';
+import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/link_preview_client.dart';
 import 'package:wishlist/shared/infra/link_preview_provider.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_streams_providers.dart';
@@ -59,6 +62,106 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   late TextEditingController _descriptionInputController;
 
   late bool _isFavourite;
+
+  /// Currency the user picked, null until they do: the form then follows the
+  /// wish (edit), the prefill or the user's currency, which may still be
+  /// loading when the form opens.
+  String? _pickedCurrency;
+
+  /// Currency of the price the link preview filled in, null if it did not.
+  String? _previewCurrency;
+
+  /// [watch]: true in build, false in an event handler.
+  String _effectiveCurrency({required bool watch}) =>
+      _pickedCurrency ??
+      widget.wish?.currency ??
+      _previewCurrency ??
+      widget.prefill?.currency ??
+      (watch
+          ? ref.watch(viewerCurrencyProvider)
+          : ref.read(viewerCurrencyProvider));
+
+  /// Price as typed or prefilled, before any rounding, and what the field
+  /// holds for it. Any change the form did not make itself
+  /// (typing, paste) replaces it, see [_onPriceChanged]; a currency change
+  /// re-rounds from [_priceSource], so a provisional currency never costs
+  /// decimals.
+  String _priceSource = '';
+  bool _writingPrice = false;
+
+  String _lastPriceText = '';
+
+  /// Price of the wish when the form opened (edit mode).
+  String? _initialPriceText;
+
+  void _onPriceChanged() {
+    final text = _priceInputController.text;
+    // Selection and composing changes (a tap) are not edits.
+    if (text == _lastPriceText) {
+      return;
+    }
+    _lastPriceText = text;
+    if (!_writingPrice) {
+      _priceSource = text;
+    }
+  }
+
+  /// True once the profile currency is known: until then the viewer currency
+  /// is the phone's, only a guess. [watch]: true in build.
+  bool _isCurrencyKnown({required bool watch}) =>
+      _pickedCurrency != null ||
+      widget.wish?.currency != null ||
+      _previewCurrency != null ||
+      widget.prefill?.currency != null ||
+      (watch
+              ? ref.watch(currentUserCurrencyProvider)
+              : ref.read(currentUserCurrencyProvider))
+          .hasValue;
+
+  void _writePrice(String text) {
+    final controller = _priceInputController;
+    if (text == controller.text) {
+      return;
+    }
+    _writingPrice = true;
+    try {
+      controller.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    } finally {
+      _writingPrice = false;
+    }
+  }
+
+  /// Rounds the price to the decimals of the effective currency, from the
+  /// unrounded text, whatever made it change (pick, user currency loaded).
+  /// Does nothing while the currency is only a guess.
+  void _roundPriceField() {
+    if (!_isCurrencyKnown(watch: false)) {
+      return;
+    }
+    final rounded = roundPriceText(
+      _priceSource,
+      currencyDecimalDigits(_effectiveCurrency(watch: false)),
+    );
+    _writePrice(rounded);
+  }
+
+  void _onCurrencyChanged(String code) {
+    setState(() => _pickedCurrency = code);
+    _roundPriceField();
+  }
+
+  /// The preview wrote its price in the field like a paste, so
+  /// [_priceSource] already holds it unrounded: rounding to the preview
+  /// currency only changes the text shown, and [WishFormFields] still sees the
+  /// preview price as untouched.
+  void _onPreviewPriceApplied(String code) {
+    setState(() => _previewCurrency = code);
+    _roundPriceField();
+  }
+
   File? _selectedImage;
 
   /// URL dont on charge la prévisualisation (og:image / titre). Mise à jour
@@ -94,9 +197,10 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
       // Mode édition : initialiser avec les valeurs du wish
       final price = wish.price;
       _nameInputController = TextEditingController(text: wish.name);
-      _priceInputController = TextEditingController(
-        text: price.toStringWithout0OrEmpty(),
-      );
+      _priceSource = price.toStringWithout0OrEmpty();
+      _initialPriceText = _priceSource;
+      _priceInputController = TextEditingController(text: _priceSource);
+      _roundPriceField();
       _quantityInputController =
           TextEditingController(text: wish.quantity.toString());
       _linkInputController = TextEditingController(text: wish.linkUrl);
@@ -110,9 +214,9 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
       _nameInputController = TextEditingController(
         text: truncateWishName(prefill?.name ?? ''),
       );
-      _priceInputController = TextEditingController(
-        text: (prefill?.price).toStringWithout0OrEmpty(),
-      );
+      _priceSource = (prefill?.price).toStringWithout0OrEmpty();
+      _priceInputController = TextEditingController(text: _priceSource);
+      _roundPriceField();
       _quantityInputController = TextEditingController(text: '1');
       _linkInputController =
           TextEditingController(text: cleanWishLink(prefill?.linkUrl ?? ''));
@@ -133,6 +237,9 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
         _hadPendingSharedImage = true;
       }
     }
+
+    _lastPriceText = _priceInputController.text;
+    _priceInputController.addListener(_onPriceChanged);
   }
 
   void _onLinkFocusChange() {
@@ -210,7 +317,25 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     return true;
   }
 
+  /// Set synchronously: the mutation only turns loading once it starts, after
+  /// awaits (currency, wishlist) a second tap could otherwise save twice.
+  bool _isSubmitting = false;
+
   Future<void> _onSubmit() async {
+    if (_isSubmitting) {
+      return;
+    }
+    setState(() => _isSubmitting = true);
+    try {
+      await _submit();
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
+  }
+
+  Future<void> _submit() async {
     // Chaque enregistrement part avec un lien nettoyé, y compris en
     // modification et pour un lien collé depuis le clavier sans quitter le
     // champ.
@@ -235,7 +360,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     }
 
     final name = _nameInputController.text;
-    final price = _priceInputController.text.replaceAll(',', '.');
+    final price = _priceSource.replaceAll(',', '.');
     final quantity = int.tryParse(_quantityInputController.text);
     final link = _linkInputController.text;
     final description = _descriptionInputController.text;
@@ -249,6 +374,28 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     } else {
       await _createWish(name, price, quantity, link, description);
     }
+  }
+
+  /// The explicit choice, else the prefilled one, else the user's currency:
+  /// waited for a moment if it is still loading, so a wish saved right away
+  /// does not get the device country's currency.
+  Future<String> _currencyToSave() async {
+    final explicit =
+        _pickedCurrency ?? _previewCurrency ?? widget.prefill?.currency;
+    if (explicit != null) {
+      return explicit;
+    }
+    final userId = ref.read(currentUserIdProvider);
+    try {
+      if (userId != null) {
+        return await ref
+            .read(userCurrencyProvider(userId).future)
+            .timeout(const Duration(seconds: 2));
+      }
+    } on Object {
+      // Falls back to the currency shown in the form.
+    }
+    return _effectiveCurrency(watch: false);
   }
 
   Future<void> _createWish(
@@ -278,13 +425,21 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
         return;
       }
 
+      final currency = await _currencyToSave();
+      if (!mounted) {
+        return;
+      }
+
       final wish = WishCreateRequest(
         name: name,
-        price: double.tryParse(price),
+        price: double.tryParse(
+          roundPriceText(price, currencyDecimalDigits(currency)),
+        ),
         quantity: quantity,
         description: description,
         wishlistId: widget.wishlistId,
         updatedBy: wishlist.idOwner,
+        currency: currency,
         linkUrl: link,
         isFavourite: _isFavourite,
       );
@@ -321,13 +476,25 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
       return;
     }
 
-    final priceValue = price.isEmpty ? null : double.parse(price);
+    final currency = _pickedCurrency ?? wish.currency;
+    // An untouched price keeps its stored value: a legacy price with more
+    // decimals than the currency is not rounded by a save that did not edit it.
+    final untouched =
+        _pickedCurrency == null && _priceSource == _initialPriceText;
+    final priceValue = untouched
+        ? wish.price
+        : price.isEmpty
+            ? null
+            : double.parse(
+                roundPriceText(price, currencyDecimalDigits(currency)),
+              );
     final priceOptional = Optional<double?>.value(priceValue);
 
     final wishToUpdate = wish.copyWith(
       name: name,
       price: priceOptional,
       quantity: quantity,
+      currency: _pickedCurrency,
       description: description,
       linkUrl: link,
       isFavourite: _isFavourite,
@@ -418,9 +585,25 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     super.dispose();
   }
 
+  /// The preview price only fills the form together with its currency: not
+  /// when editing, nor when the user explicitly picked another currency.
+  double? _previewPriceToFill(LinkPreviewData? preview) {
+    if (widget.isEditMode || preview?.price == null) {
+      return null;
+    }
+    final picked = _pickedCurrency;
+    if (picked != null && picked != preview!.currency) {
+      return null;
+    }
+    return preview!.price;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    ref
+      ..listen(viewerCurrencyProvider, (_, __) => _roundPriceField())
+      ..listen(currentUserCurrencyProvider, (_, __) => _roundPriceField());
     final previewAsync = _shouldFetchPreview
         ? ref.watch(linkPreviewDataProvider(_previewUrl!))
         : null;
@@ -446,7 +629,8 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
           )
         : null;
 
-    final isLoading = ref.watch(wishMutationsProvider).isLoading;
+    final isLoading =
+        ref.watch(wishMutationsProvider).isLoading || _isSubmitting;
 
     return wishlistThemeAsync.when(
       data: (wishlistTheme) {
@@ -482,6 +666,10 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
                         linkController: _linkInputController,
                         descriptionController: _descriptionInputController,
                         onImageSelected: _onImageSelected,
+                        currency: _effectiveCurrency(watch: true),
+                        onCurrencyChanged: _onCurrencyChanged,
+                        maxPriceDecimals:
+                            _isCurrencyKnown(watch: true) ? null : 3,
                         wishlistColor: wishlistTheme.primaryColor,
                         linkFocusNode: _linkFocusNode,
                         onLinkPasted: _refreshPreviewUrl,
@@ -489,6 +677,14 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
                         initialImageFile: imageToDisplay,
                         isPreviewImageLoading: isPreviewImageLoading,
                         initialNameFromPreview: previewData?.title,
+                        initialPriceFromPreview:
+                            _previewPriceToFill(previewData),
+                        currencyFromPreview: previewData?.currency,
+                        previewLink: _previewUrl,
+                        priceSource: () => _priceSource,
+                        onPreviewPriceApplied: _onPreviewPriceApplied,
+                        onPreviewPriceCleared: () =>
+                            setState(() => _previewCurrency = null),
                       ),
                     ),
                   ),

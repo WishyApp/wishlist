@@ -83,7 +83,7 @@ void main() {
       ),
       findsWidgets,
     );
-    expect(find.textContaining('1478', findRichText: true), findsWidgets);
+    expect(find.textContaining('1\u202F478', findRichText: true), findsWidgets);
   });
 
   testWidgets('$BookedWishesScreen lists the given wishes in their tab',
@@ -98,7 +98,7 @@ void main() {
       find.textContaining(l10n.bookedWishesGivenCount(1), findRichText: true),
       findsWidgets,
     );
-    expect(find.textContaining('1478', findRichText: true), findsNothing);
+    expect(find.textContaining('1\u202F478', findRichText: true), findsNothing);
     // The date of receipt replaces the wishlist name
     expect(find.textContaining('Reçu le'), findsOneWidget);
     expect(find.text(fakeBookedWishGiven.wishlistName), findsNothing);

@@ -350,6 +350,30 @@ abstract class AppLocalizations {
   /// **'Plus tard'**
   String get updateLaterButton;
 
+  /// No description provided for @updateReadyMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mise à jour prête'**
+  String get updateReadyMessage;
+
+  /// No description provided for @updateRestartButton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Redémarrer'**
+  String get updateRestartButton;
+
+  /// No description provided for @updateDownloadFailedMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le téléchargement de la mise à jour a échoué'**
+  String get updateDownloadFailedMessage;
+
+  /// No description provided for @updateOpenStoreButton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir le Play Store'**
+  String get updateOpenStoreButton;
+
   /// No description provided for @pseudoField.
   ///
   /// In fr, this message translates to:
@@ -895,6 +919,36 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Nom'**
   String get wishNameLabel;
+
+  /// No description provided for @settingsCurrency.
+  ///
+  /// In fr, this message translates to:
+  /// **'Devise'**
+  String get settingsCurrency;
+
+  /// No description provided for @currencyPickerTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Devise'**
+  String get currencyPickerTitle;
+
+  /// No description provided for @currencyPickerSearchHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rechercher une devise'**
+  String get currencyPickerSearchHint;
+
+  /// No description provided for @currencyPickerAllCurrencies.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes les devises'**
+  String get currencyPickerAllCurrencies;
+
+  /// No description provided for @currencyPickerChangeTooltip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer de devise'**
+  String get currencyPickerChangeTooltip;
 
   /// No description provided for @wishPriceLabel.
   ///
@@ -2311,6 +2365,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{count, plural, =0{0 wish coché le jour J} =1{1 wish coché le jour J} other{{count} wishs cochés le jour J}}'**
   String yearRecapStatOrganise(int count);
+
+  /// Screen reader label of the converted price shown under a price in another currency
+  ///
+  /// In fr, this message translates to:
+  /// **'environ {amount}'**
+  String priceConvertedApprox(String amount);
 }
 
 class _AppLocalizationsDelegate
