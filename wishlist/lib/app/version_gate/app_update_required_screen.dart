@@ -8,7 +8,12 @@ import 'package:wishlist/shared/theme/colors.dart';
 /// Full-screen wall shown when the app version is older than the server's
 /// minimum. No app bar and no back button: there is nowhere to go.
 class AppUpdateRequiredScreen extends StatelessWidget {
-  const AppUpdateRequiredScreen({super.key, this.onUpdate, this.platform});
+  const AppUpdateRequiredScreen({
+    super.key,
+    this.onUpdate,
+    this.platform,
+    this.isUpdating = false,
+  });
 
   /// Opens the store. Null when the server gives no store page: the screen
   /// then only explains where to update from.
@@ -17,6 +22,9 @@ class AppUpdateRequiredScreen extends StatelessWidget {
   /// `ios` or `android`: names the store in the text shown without a store
   /// page.
   final String? platform;
+
+  /// An update flow is running: the button shows it and ignores taps.
+  final bool isUpdating;
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +48,7 @@ class AppUpdateRequiredScreen extends StatelessWidget {
         },
         callToAction: l10n.updateButton,
         onCallToAction: onUpdate,
+        isCallToActionLoading: isUpdating,
       ),
     );
   }

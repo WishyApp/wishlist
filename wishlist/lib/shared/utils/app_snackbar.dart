@@ -47,11 +47,15 @@ enum SnackBarType {
 /// `autoClose: false` (accessibilité), le délai ne le ferme pas : il reste
 /// jusqu'à un geste ou jusqu'à `close`.
 ///
+/// [overlay] l'affiche dans cet overlay plutôt que dans celui au-dessus de
+/// [context] : pour un widget placé au-dessus du Navigator, qui n'en a pas.
+///
 /// Retourne la fonction qui le retire tout de suite, sans animation.
 VoidCallback showAppSnackBar(
   BuildContext context,
   String message, {
   required SnackBarType type,
+  OverlayState? overlay,
   bool isTopSnackBar = false,
   Duration duration = const Duration(seconds: 4),
   String? actionLabel,
@@ -70,7 +74,7 @@ VoidCallback showAppSnackBar(
       ? Icons.check_circle_outline
       : Icons.error_outline;
 
-  final overlayState = Overlay.of(context, rootOverlay: true);
+  final overlayState = overlay ?? Overlay.of(context, rootOverlay: true);
 
   late final OverlayEntry overlayEntry;
   var isRemoved = false;
