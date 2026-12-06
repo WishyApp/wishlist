@@ -85,6 +85,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get inputTooLong => 'La saisie est trop longue.';
 
   @override
+  String get wishReceivedByOthers =>
+      'D\'autres personnes ont aussi reçu ce wish : il reste dans tes reçus.';
+
+  @override
   String get wishOverbooked =>
       'Ce wish vient d\'être réservé par quelqu\'un d\'autre. Actualise et réessaie.';
 

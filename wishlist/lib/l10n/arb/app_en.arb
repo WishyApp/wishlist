@@ -24,6 +24,7 @@
   "emailNotConfirmed": "Your email isn't confirmed yet. Open the link we emailed you, then sign in again.",
   "genericError": "An error occurred, please try again!",
   "inputTooLong": "The input is too long.",
+  "wishReceivedByOthers": "Other people received this wish too: it stays in your received wishes.",
   "wishOverbooked": "This wish has just been booked by someone else. Refresh and try again.",
   "wishQuantityBelowBooked": "You can't lower the quantity: part of this wish is already booked.",
   "networkError": "Connection problem. Check your network and try again.",

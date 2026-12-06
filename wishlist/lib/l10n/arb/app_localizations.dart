@@ -242,6 +242,12 @@ abstract class AppLocalizations {
   /// **'La saisie est trop longue.'**
   String get inputTooLong;
 
+  /// No description provided for @wishReceivedByOthers.
+  ///
+  /// In fr, this message translates to:
+  /// **'D\'autres personnes ont aussi reçu ce wish : il reste dans tes reçus.'**
+  String get wishReceivedByOthers;
+
   /// No description provided for @wishOverbooked.
   ///
   /// In fr, this message translates to:

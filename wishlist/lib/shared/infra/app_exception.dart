@@ -5,6 +5,7 @@ enum AppUserMessageKey {
   inputTooLong,
   wishOverbooked,
   wishQuantityBelowBooked,
+  wishReceivedByOthers,
   pseudoAlreadyExists,
   newPasswordShouldBeDifferent,
   oldPasswordIncorrect,
@@ -20,6 +21,8 @@ enum AppUserMessageKey {
         return l10n.wishOverbooked;
       case AppUserMessageKey.wishQuantityBelowBooked:
         return l10n.wishQuantityBelowBooked;
+      case AppUserMessageKey.wishReceivedByOthers:
+        return l10n.wishReceivedByOthers;
       case AppUserMessageKey.pseudoAlreadyExists:
         return l10n.pseudoAlreadyExists;
       case AppUserMessageKey.newPasswordShouldBeDifferent:
