@@ -1,8 +1,10 @@
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:wishlist/shared/currency/currencies.dart';
 
 const _browserHeaders = {
   'User-Agent':
@@ -14,9 +16,50 @@ const _browserHeaders = {
 
 /// Résultat du chargement de prévisualisation (image + titre de la page).
 class LinkPreviewData {
-  const LinkPreviewData({this.image, this.title});
+  const LinkPreviewData({this.image, this.title, this.price, this.currency});
   final File? image;
   final String? title;
+
+  /// Prix de la page, jamais sans [currency] (et inversement).
+  final double? price;
+
+  /// Code ISO supporté de [price].
+  final String? currency;
+}
+
+/// Lit `price` et `currency` de la réponse de l'Edge Function. Les deux sont
+/// renseignés ou aucun : un prix > 0 fini et une devise supportée. Les
+/// anciens déploiements n'envoient pas ces clés, jamais d'exception.
+({double? price, String? currency}) parsePreviewPrice(
+  Map<String, dynamic> data,
+) {
+  final price = data['price'];
+  final currency = data['currency'];
+  if (price is num &&
+      price.isFinite &&
+      price > 0 &&
+      currency is String &&
+      isSupportedCurrency(currency)) {
+    return (price: price.toDouble(), currency: currency);
+  }
+  return (price: null, currency: null);
+}
+
+/// Tag BCP 47 de la locale de l'appareil pour l'Edge Function (`en-US`, `fr`),
+/// sans script. Null si la langue est indéterminée (`und`) ou vide.
+String? previewLocaleTag(Locale locale) {
+  final language = locale.languageCode;
+  if (language.isEmpty || language == 'und') {
+    return null;
+  }
+  final country = locale.countryCode;
+  return country == null || country.isEmpty ? language : '$language-$country';
+}
+
+/// Corps de la requête `link-preview` : l'URL et, si connue, la locale.
+Map<String, String> linkPreviewRequestBody(String url, Locale locale) {
+  final tag = previewLocaleTag(locale);
+  return {'url': url, if (tag != null) 'locale': tag};
 }
 
 /// Appelle l'Edge Function Supabase "link-preview" pour récupérer
@@ -24,8 +67,9 @@ class LinkPreviewData {
 /// [LinkPreviewData].
 Future<LinkPreviewData> fetchPreviewDataViaEdgeFunction(
   SupabaseClient client,
-  String pageUrl,
-) async {
+  String pageUrl, {
+  Locale? deviceLocale,
+}) async {
   final url = pageUrl.trim();
   if (url.isEmpty ||
       !(url.startsWith('http://') || url.startsWith('https://'))) {
@@ -34,7 +78,10 @@ Future<LinkPreviewData> fetchPreviewDataViaEdgeFunction(
 
   final response = await client.functions.invoke(
     'link-preview',
-    body: {'url': url},
+    body: linkPreviewRequestBody(
+      url,
+      deviceLocale ?? PlatformDispatcher.instance.locale,
+    ),
   );
 
   if (response.status != 200) {
@@ -60,7 +107,13 @@ Future<LinkPreviewData> fetchPreviewDataViaEdgeFunction(
     imageFile = await downloadImageToTempFile(imageUrl);
   }
 
-  return LinkPreviewData(image: imageFile, title: title);
+  final priceData = parsePreviewPrice(data);
+  return LinkPreviewData(
+    image: imageFile,
+    title: title,
+    price: priceData.price,
+    currency: priceData.currency,
+  );
 }
 
 /// Télécharge une image depuis [imageUrl] vers un fichier temporaire.

@@ -13,6 +13,7 @@ import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/utils/app_image_cropper.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
+import 'package:wishlist/shared/utils/double_extension.dart';
 import 'package:wishlist/shared/utils/formatters.dart';
 import 'package:wishlist/shared/utils/link_utils.dart';
 import 'package:wishlist/shared/widgets/currency_picker_sheet.dart';
@@ -71,6 +72,12 @@ class WishFormFields extends StatefulWidget {
     this.initialImageFile,
     this.isPreviewImageLoading = false,
     this.initialNameFromPreview,
+    this.initialPriceFromPreview,
+    this.currencyFromPreview,
+    this.previewLink,
+    this.priceSource,
+    this.onPreviewPriceApplied,
+    this.onPreviewPriceCleared,
   });
 
   final GlobalKey<FormState> formKey;
@@ -107,6 +114,29 @@ class WishFormFields extends StatefulWidget {
   /// Titre de la page (og:title) : préremplit le nom quand vide.
   final String? initialNameFromPreview;
 
+  /// Prix de la page : préremplit le prix quand vide.
+  final double? initialPriceFromPreview;
+
+  /// Devise de [initialPriceFromPreview].
+  final String? currencyFromPreview;
+
+  /// Lien dont vient la preview : quand il change, un prix rempli par la
+  /// preview précédente et resté intact est retiré.
+  final String? previewLink;
+
+  /// Prix d'origine, avant l'arrondi que l'écran applique au champ selon la
+  /// devise. Sert à juger si le prix de la preview a été retouché : un arrondi
+  /// fait par l'écran ne change que le texte affiché, pas ce prix, et ne
+  /// compte donc pas comme une retouche. Null : le texte du champ.
+  final ValueGetter<String>? priceSource;
+
+  /// Appelé (après le frame) quand le prix de la preview a rempli le champ,
+  /// avec sa devise.
+  final ValueChanged<String>? onPreviewPriceApplied;
+
+  /// Appelé quand l'utilisateur vide le prix rempli par la preview.
+  final VoidCallback? onPreviewPriceCleared;
+
   @override
   State<WishFormFields> createState() => WishFormFieldsState();
 }
@@ -130,6 +160,76 @@ class WishFormFieldsState extends State<WishFormFields> {
         widget.nameController.text.trim().isEmpty) {
       widget.nameController.text =
           truncateWishName(widget.initialNameFromPreview!);
+    }
+    _applyPreviewPrice();
+    widget.priceController.addListener(_onPriceChanged);
+  }
+
+  /// Dernier prix de preview vu : un prix vidé par l'utilisateur n'est pas
+  /// rempli de nouveau tant que la preview ne propose pas un autre montant.
+  double? _lastSeenPreviewPrice;
+  bool _priceFromPreview = false;
+
+  /// Texte et devise du prix rempli par la preview, tant que l'utilisateur n'y
+  /// a pas touché (null dès que le texte change ou que le prix est retiré).
+  String? _previewText;
+  String? _previewPriceCurrency;
+
+  /// Le prix d'origine plutôt que le texte du champ, que l'écran arrondit.
+  String get _currentPriceSource =>
+      (widget.priceSource?.call() ?? widget.priceController.text).trim();
+
+  bool get _isPreviewPriceUntouched =>
+      _previewText != null && _currentPriceSource == _previewText;
+
+  /// Vide le prix de la preview et abandonne sa devise.
+  void _discardPreviewPrice() {
+    _previewText = null;
+    _previewPriceCurrency = null;
+    // La preview peut de nouveau remplir ce montant (ex. retour à sa devise).
+    _lastSeenPreviewPrice = null;
+    if (_priceFromPreview) {
+      // Le listener signalera la devise abandonnée.
+      widget.priceController.clear();
+    }
+  }
+
+  void _applyPreviewPrice() {
+    final price = widget.initialPriceFromPreview;
+    final currency = widget.currencyFromPreview;
+    if (price == null || currency == null) {
+      return;
+    }
+    final isNew = price != _lastSeenPreviewPrice;
+    _lastSeenPreviewPrice = price;
+    if (!isNew || widget.priceController.text.trim().isNotEmpty) {
+      return;
+    }
+    widget.priceController.text = price.toStringWithout0OrEmpty();
+    _priceFromPreview = true;
+    _previewText = widget.priceController.text.trim();
+    _previewPriceCurrency = currency;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        widget.onPreviewPriceApplied?.call(currency);
+      }
+    });
+  }
+
+  // Ajouté après le listener de l'écran (initState du parent avant le nôtre) :
+  // [WishFormFields.priceSource] est déjà à jour ici.
+  void _onPriceChanged() {
+    if (_previewText != null && _currentPriceSource != _previewText) {
+      _previewText = null;
+      _previewPriceCurrency = null;
+    }
+    if (_priceFromPreview && widget.priceController.text.trim().isEmpty) {
+      _priceFromPreview = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          widget.onPreviewPriceCleared?.call();
+        }
+      });
     }
   }
 
@@ -155,10 +255,22 @@ class WishFormFieldsState extends State<WishFormFields> {
         widget.nameController.text.trim().isEmpty) {
       widget.nameController.text = truncateWishName(nameFromPreview);
     }
+    if (widget.previewLink != oldWidget.previewLink) {
+      // Autre lien : le prix de l'ancien produit ne doit pas rester, même si
+      // la nouvelle preview a le même montant ou n'en a pas.
+      if (_isPreviewPriceUntouched) {
+        _discardPreviewPrice();
+      }
+      // Même sans prix à retirer (vidé ou modifié), un montant identique sur
+      // le nouveau lien doit pouvoir remplir le champ.
+      _lastSeenPreviewPrice = null;
+    }
+    _applyPreviewPrice();
   }
 
   @override
   void dispose() {
+    widget.priceController.removeListener(_onPriceChanged);
     _dummyFocusNode.dispose();
     super.dispose();
   }
@@ -252,6 +364,14 @@ class WishFormFieldsState extends State<WishFormFields> {
       selected: widget.currency,
     );
     if (code != null && mounted) {
+      // Le montant de la preview est dans sa devise : en changer sans toucher
+      // au montant l'enregistrerait dans la mauvaise. Fait ici, avant que le
+      // parent ne reformate le prix pour la nouvelle devise.
+      if (code != widget.currency &&
+          _isPreviewPriceUntouched &&
+          code != _previewPriceCurrency) {
+        _discardPreviewPrice();
+      }
       widget.onCurrencyChanged(code);
     }
   }

@@ -68,10 +68,14 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   /// loading when the form opens.
   String? _pickedCurrency;
 
+  /// Currency of the price the link preview filled in, null if it did not.
+  String? _previewCurrency;
+
   /// [watch]: true in build, false in an event handler.
   String _effectiveCurrency({required bool watch}) =>
       _pickedCurrency ??
       widget.wish?.currency ??
+      _previewCurrency ??
       widget.prefill?.currency ??
       (watch
           ? ref.watch(viewerCurrencyProvider)
@@ -107,6 +111,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   bool _isCurrencyKnown({required bool watch}) =>
       _pickedCurrency != null ||
       widget.wish?.currency != null ||
+      _previewCurrency != null ||
       widget.prefill?.currency != null ||
       (watch
               ? ref.watch(currentUserCurrencyProvider)
@@ -145,6 +150,15 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
 
   void _onCurrencyChanged(String code) {
     setState(() => _pickedCurrency = code);
+    _roundPriceField();
+  }
+
+  /// The preview wrote its price in the field like a paste, so
+  /// [_priceSource] already holds it unrounded: rounding to the preview
+  /// currency only changes the text shown, and [WishFormFields] still sees the
+  /// preview price as untouched.
+  void _onPreviewPriceApplied(String code) {
+    setState(() => _previewCurrency = code);
     _roundPriceField();
   }
 
@@ -366,7 +380,8 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   /// waited for a moment if it is still loading, so a wish saved right away
   /// does not get the device country's currency.
   Future<String> _currencyToSave() async {
-    final explicit = _pickedCurrency ?? widget.prefill?.currency;
+    final explicit =
+        _pickedCurrency ?? _previewCurrency ?? widget.prefill?.currency;
     if (explicit != null) {
       return explicit;
     }
@@ -570,6 +585,19 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     super.dispose();
   }
 
+  /// The preview price only fills the form together with its currency: not
+  /// when editing, nor when the user explicitly picked another currency.
+  double? _previewPriceToFill(LinkPreviewData? preview) {
+    if (widget.isEditMode || preview?.price == null) {
+      return null;
+    }
+    final picked = _pickedCurrency;
+    if (picked != null && picked != preview!.currency) {
+      return null;
+    }
+    return preview!.price;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -649,6 +677,14 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
                         initialImageFile: imageToDisplay,
                         isPreviewImageLoading: isPreviewImageLoading,
                         initialNameFromPreview: previewData?.title,
+                        initialPriceFromPreview:
+                            _previewPriceToFill(previewData),
+                        currencyFromPreview: previewData?.currency,
+                        previewLink: _previewUrl,
+                        priceSource: () => _priceSource,
+                        onPreviewPriceApplied: _onPreviewPriceApplied,
+                        onPreviewPriceCleared: () =>
+                            setState(() => _previewCurrency = null),
                       ),
                     ),
                   ),
