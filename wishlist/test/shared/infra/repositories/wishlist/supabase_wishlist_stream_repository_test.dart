@@ -303,6 +303,27 @@ void main() {
         verify(() => wishlistRepository.getWishlistsByUser('me')).called(times),
   );
 
+  group('reloadWishlistsByUser', () {
+    test('loads the watched wishlists again and returns them', () async {
+      var call = 0;
+      when(() => wishlistRepository.getWishlistsByUser('me'))
+          .thenAnswer((_) async => call++ == 0 ? wishlists : moreWishlists);
+      final received = <IList<Wishlist>>[];
+      final sub = repository.watchWishlistsByUser('me').listen(received.add);
+      await pumpEventQueue();
+
+      expect(await repository.reloadWishlistsByUser('me'), moreWishlists);
+      await pumpEventQueue();
+      expect(received, [wishlists, moreWishlists]);
+      await sub.cancel();
+    });
+
+    test('loads nothing when nobody watches them', () async {
+      expect(await repository.reloadWishlistsByUser('me'), isNull);
+      verifyNever(() => wishlistRepository.getWishlistsByUser(any()));
+    });
+  });
+
   streamTests<IList<Wishlist>>(
     'watchPublicWishlistsByUser',
     watch: () => repository.watchPublicWishlistsByUser('me'),

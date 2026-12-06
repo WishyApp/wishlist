@@ -1,3 +1,4 @@
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -5,6 +6,8 @@ import 'package:wishlist/shared/infra/repositories/wish/wish_repository.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_repository_provider.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_repository.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_repository_provider.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_stream_repository.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_stream_repository_provider.dart';
 import 'package:wishlist/shared/infra/user_service.dart';
 import 'package:wishlist/shared/infra/wishlist_service.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
@@ -16,6 +19,9 @@ import '../../fixtures/mock_supabase.dart';
 class MockWishRepository extends Mock implements WishRepository {}
 
 class MockWishlistRepository extends Mock implements WishlistRepository {}
+
+class MockWishlistStreamRepository extends Mock
+    implements WishlistStreamRepository {}
 
 void main() {
   group('WishlistService.deleteWishlist', () {
@@ -184,6 +190,46 @@ void main() {
       verify(() => wishlistRepository.updateWishlistDetails(any())).called(1);
       verifyNever(() => wishlistRepository.updateWishlist(any()));
       expect(updated.updatedBy, fakeCurrentUserId);
+    });
+  });
+
+  group('WishlistService.updateWishlistsOrder', () {
+    test('saves the order, then reloads the wishlists stream', () async {
+      final userService = MockUserService();
+      when(userService.getCurrentUserId).thenReturn(fakeCurrentUserId);
+      final wishlistRepository = MockWishlistRepository();
+      final streamRepository = MockWishlistStreamRepository();
+      final calls = <String>[];
+      when(() => wishlistRepository.reorderWishlists(any()))
+          .thenAnswer((_) async => calls.add('save'));
+      final reloaded = [fakeWishlist2, fakeWishlist1].lock;
+      when(() => streamRepository.reloadWishlistsByUser(fakeCurrentUserId))
+          .thenAnswer((_) async {
+        calls.add('reload');
+        return reloaded;
+      });
+
+      final container = ProviderContainer(
+        overrides: [
+          userServiceProvider.overrideWithValue(userService),
+          wishRepositoryProvider.overrideWithValue(MockWishRepository()),
+          wishlistRepositoryProvider.overrideWithValue(wishlistRepository),
+          wishlistStreamRepositoryProvider.overrideWithValue(streamRepository),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final result = await container
+          .read(wishlistServiceProvider)
+          .updateWishlistsOrder([fakeWishlist1, fakeWishlist2].lock);
+
+      verify(
+        () => wishlistRepository
+            .reorderWishlists([fakeWishlist1.id, fakeWishlist2.id]),
+      ).called(1);
+      // A reorder of collaborative wishlists only sends no event
+      expect(calls, ['save', 'reload']);
+      expect(result, reloaded);
     });
   });
 }

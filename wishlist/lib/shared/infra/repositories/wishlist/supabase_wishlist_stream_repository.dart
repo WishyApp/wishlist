@@ -23,7 +23,7 @@ class SupabaseWishlistStreamRepository implements WishlistStreamRepository {
 
   @override
   Stream<IList<Wishlist>> watchWishlistsByUser(String userId) {
-    final key = 'user_$userId';
+    final key = _userKey(userId);
 
     Future<IList<Wishlist>> fetch() =>
         _wishlistRepository.getWishlistsByUser(userId);
@@ -48,8 +48,8 @@ class SupabaseWishlistStreamRepository implements WishlistStreamRepository {
           // owner to a collaborative wishlist shows at the next load (the
           // wishlist screen follows it live). Their order is in
           // wishlist_member_orders, outside realtime: a reorder of
-          // collaborative wishlists only sends no event, the grid keeps its
-          // own order until the next load.
+          // collaborative wishlists only sends no event, so the order is
+          // reloaded once saved (reloadWishlistsByUser).
           .onPostgresChanges(
             event: PostgresChangeEvent.all,
             schema: 'public',
@@ -63,6 +63,12 @@ class SupabaseWishlistStreamRepository implements WishlistStreamRepository {
           ),
     );
   }
+
+  @override
+  Future<IList<Wishlist>?> reloadWishlistsByUser(String userId) =>
+      _streams.reload<IList<Wishlist>>(_userKey(userId));
+
+  static String _userKey(String userId) => 'user_$userId';
 
   @override
   Stream<Wishlist?> watchWishlistById(int wishlistId) {
