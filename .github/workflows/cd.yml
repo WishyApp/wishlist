@@ -217,8 +217,10 @@ jobs:
           GOOGLE_WEB_CLIENT_ID=${{ vars.GOOGLE_WEB_CLIENT_ID }}
           EOF
 
+      # PLAY_IN_APP_UPDATES: the version gate's update button runs Google
+      # Play's in-app update flows (Android only, off in dev and local builds).
       - name: Build App Bundle
-        run: flutter build appbundle --release --dart-define=APP_ENV=prod
+        run: flutter build appbundle --release --dart-define=APP_ENV=prod --dart-define=PLAY_IN_APP_UPDATES=true
 
       # Kept one day only, as a fallback if the store upload fails: the free
       # plan caps artifact storage at 500 MB, and the stores keep the builds.
