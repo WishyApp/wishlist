@@ -13,9 +13,14 @@ import 'package:wishlist/shared/theme/colors.dart';
 // FontWeight.w800	ExtraBold
 // FontWeight.w900	Black
 
+/// Fonts for the scripts Plus Jakarta Sans does not cover (Armenian), so
+/// they render the same on every device instead of the system fallback.
+const appFontFamilyFallback = [FontFamily.notoSansArmenian];
+
 class AppTextStyles {
   static const TextStyle title = TextStyle(
     fontFamily: FontFamily.plusJakartaSans,
+    fontFamilyFallback: appFontFamilyFallback,
     fontSize: 32,
     fontWeight: FontWeight.w800,
     color: AppColors.darkGrey,
@@ -23,6 +28,7 @@ class AppTextStyles {
 
   static const TextStyle titleSmall = TextStyle(
     fontFamily: FontFamily.plusJakartaSans,
+    fontFamilyFallback: appFontFamilyFallback,
     fontSize: 22,
     fontWeight: FontWeight.w800,
     height: 1.1,
@@ -30,30 +36,35 @@ class AppTextStyles {
 
   static const large = TextStyle(
     fontFamily: FontFamily.plusJakartaSans,
+    fontFamilyFallback: appFontFamilyFallback,
     fontSize: 20,
     fontWeight: FontWeight.w400,
   );
 
   static const TextStyle medium = TextStyle(
     fontFamily: FontFamily.plusJakartaSans,
+    fontFamilyFallback: appFontFamilyFallback,
     fontSize: 18,
     fontWeight: FontWeight.w500,
   );
 
   static const TextStyle small = TextStyle(
     fontFamily: FontFamily.plusJakartaSans,
+    fontFamilyFallback: appFontFamilyFallback,
     fontSize: 16,
     fontWeight: FontWeight.w400,
   );
 
   static const TextStyle smaller = TextStyle(
     fontFamily: FontFamily.plusJakartaSans,
+    fontFamilyFallback: appFontFamilyFallback,
     fontSize: 14,
     fontWeight: FontWeight.w400,
   );
 
   static const TextStyle tiny = TextStyle(
     fontFamily: FontFamily.plusJakartaSans,
+    fontFamilyFallback: appFontFamilyFallback,
     fontSize: 12,
     fontWeight: FontWeight.w400,
   );

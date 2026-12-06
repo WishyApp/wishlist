@@ -4,11 +4,13 @@ import 'package:wishlist/app/config/config.dart';
 import 'package:wishlist/app/config/config_provider.dart';
 import 'package:wishlist/modules/home/cards/home_card_candidate.dart';
 import 'package:wishlist/modules/home/cards/home_cards_provider.dart';
+import 'package:wishlist/shared/currency/exchange_rates.dart';
 import 'package:wishlist/shared/infra/app_info_provider.dart';
 import 'package:wishlist/shared/infra/booked_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/clock_provider.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/crash_reports_consent.dart';
+import 'package:wishlist/shared/infra/currency_providers.dart';
 import 'package:wishlist/shared/infra/current_user_birthday_provider.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/current_user_profile_provider.dart';
@@ -172,6 +174,27 @@ Override crashReportsConsentOverride({CrashReportsConsent? consent}) {
 // =============================================================================
 // COMBINED OVERRIDES FOR SCREENS
 // =============================================================================
+
+/// The viewer's currency and the exchange rates, without any repository:
+/// prices render in euros, nothing is converted. [profileCurrencyLoaded]
+/// pins the profile currency: `true` loaded, `false` still loading (the
+/// viewer currency is then only the phone's guess); `null` leaves it alone.
+List<Override> currencyOverrides({
+  String currency = 'EUR',
+  ExchangeRates rates = ExchangeRates.empty,
+  bool? profileCurrencyLoaded,
+}) {
+  return [
+    viewerCurrencyProvider.overrideWithValue(currency),
+    if (profileCurrencyLoaded != null)
+      currentUserCurrencyProvider.overrideWithValue(
+        profileCurrencyLoaded
+            ? AsyncData(currency)
+            : const AsyncLoading<String>(),
+      ),
+    exchangeRatesProvider.overrideWith((ref) async => rates),
+  ];
+}
 
 /// Overrides pour le HomeScreen (tab home de FloatingNavBarNavigator)
 List<Override> homeScreenOverrides({

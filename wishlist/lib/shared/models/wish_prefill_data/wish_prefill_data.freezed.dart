@@ -21,6 +21,9 @@ mixin _$WishPrefillData {
   String? get description => throw _privateConstructorUsedError;
   double? get price => throw _privateConstructorUsedError;
 
+  /// ISO 4217 code, only a supported one (see [isSupportedCurrency]).
+  String? get currency => throw _privateConstructorUsedError;
+
   /// Create a copy of WishPrefillData
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -35,7 +38,11 @@ abstract class $WishPrefillDataCopyWith<$Res> {
       _$WishPrefillDataCopyWithImpl<$Res, WishPrefillData>;
   @useResult
   $Res call(
-      {String? name, String? linkUrl, String? description, double? price});
+      {String? name,
+      String? linkUrl,
+      String? description,
+      double? price,
+      String? currency});
 }
 
 /// @nodoc
@@ -57,6 +64,7 @@ class _$WishPrefillDataCopyWithImpl<$Res, $Val extends WishPrefillData>
     Object? linkUrl = freezed,
     Object? description = freezed,
     Object? price = freezed,
+    Object? currency = freezed,
   }) {
     return _then(_value.copyWith(
       name: freezed == name
@@ -75,6 +83,10 @@ class _$WishPrefillDataCopyWithImpl<$Res, $Val extends WishPrefillData>
           ? _value.price
           : price // ignore: cast_nullable_to_non_nullable
               as double?,
+      currency: freezed == currency
+          ? _value.currency
+          : currency // ignore: cast_nullable_to_non_nullable
+              as String?,
     ) as $Val);
   }
 }
@@ -88,7 +100,11 @@ abstract class _$$WishPrefillDataImplCopyWith<$Res>
   @override
   @useResult
   $Res call(
-      {String? name, String? linkUrl, String? description, double? price});
+      {String? name,
+      String? linkUrl,
+      String? description,
+      double? price,
+      String? currency});
 }
 
 /// @nodoc
@@ -108,6 +124,7 @@ class __$$WishPrefillDataImplCopyWithImpl<$Res>
     Object? linkUrl = freezed,
     Object? description = freezed,
     Object? price = freezed,
+    Object? currency = freezed,
   }) {
     return _then(_$WishPrefillDataImpl(
       name: freezed == name
@@ -126,6 +143,10 @@ class __$$WishPrefillDataImplCopyWithImpl<$Res>
           ? _value.price
           : price // ignore: cast_nullable_to_non_nullable
               as double?,
+      currency: freezed == currency
+          ? _value.currency
+          : currency // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }
@@ -134,7 +155,7 @@ class __$$WishPrefillDataImplCopyWithImpl<$Res>
 
 class _$WishPrefillDataImpl extends _WishPrefillData {
   const _$WishPrefillDataImpl(
-      {this.name, this.linkUrl, this.description, this.price})
+      {this.name, this.linkUrl, this.description, this.price, this.currency})
       : super._();
 
   @override
@@ -146,9 +167,13 @@ class _$WishPrefillDataImpl extends _WishPrefillData {
   @override
   final double? price;
 
+  /// ISO 4217 code, only a supported one (see [isSupportedCurrency]).
+  @override
+  final String? currency;
+
   @override
   String toString() {
-    return 'WishPrefillData(name: $name, linkUrl: $linkUrl, description: $description, price: $price)';
+    return 'WishPrefillData(name: $name, linkUrl: $linkUrl, description: $description, price: $price, currency: $currency)';
   }
 
   @override
@@ -160,12 +185,14 @@ class _$WishPrefillDataImpl extends _WishPrefillData {
             (identical(other.linkUrl, linkUrl) || other.linkUrl == linkUrl) &&
             (identical(other.description, description) ||
                 other.description == description) &&
-            (identical(other.price, price) || other.price == price));
+            (identical(other.price, price) || other.price == price) &&
+            (identical(other.currency, currency) ||
+                other.currency == currency));
   }
 
   @override
   int get hashCode =>
-      Object.hash(runtimeType, name, linkUrl, description, price);
+      Object.hash(runtimeType, name, linkUrl, description, price, currency);
 
   /// Create a copy of WishPrefillData
   /// with the given fields replaced by the non-null parameter values.
@@ -182,7 +209,8 @@ abstract class _WishPrefillData extends WishPrefillData {
       {final String? name,
       final String? linkUrl,
       final String? description,
-      final double? price}) = _$WishPrefillDataImpl;
+      final double? price,
+      final String? currency}) = _$WishPrefillDataImpl;
   const _WishPrefillData._() : super._();
 
   @override
@@ -193,6 +221,10 @@ abstract class _WishPrefillData extends WishPrefillData {
   String? get description;
   @override
   double? get price;
+
+  /// ISO 4217 code, only a supported one (see [isSupportedCurrency]).
+  @override
+  String? get currency;
 
   /// Create a copy of WishPrefillData
   /// with the given fields replaced by the non-null parameter values.

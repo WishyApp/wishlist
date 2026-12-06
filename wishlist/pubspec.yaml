@@ -43,7 +43,6 @@ dependencies:
   clock: ^1.1.2
   crypto: ^3.0.8
   cupertino_icons: ^1.0.6
-  currency_formatter: ^2.2.1
   email_validator: ^2.1.17
   equatable: ^2.0.5
   fast_immutable_collections: ^11.0.0
@@ -183,3 +182,21 @@ flutter:
         - asset: fonts/PlusJakartaSans-ExtraBoldItalic.ttf
           weight: 800
           style: italic
+    # Fallback for Armenian, which Plus Jakarta Sans does not cover
+    # (SIL Open Font License, see fonts/NotoSansArmenian/OFL.txt)
+    - family: NotoSansArmenian
+      fonts:
+        - asset: fonts/NotoSansArmenian/NotoSansArmenian-ExtraLight.ttf
+          weight: 200
+        - asset: fonts/NotoSansArmenian/NotoSansArmenian-Light.ttf
+          weight: 300
+        - asset: fonts/NotoSansArmenian/NotoSansArmenian-Regular.ttf
+          weight: 400
+        - asset: fonts/NotoSansArmenian/NotoSansArmenian-Medium.ttf
+          weight: 500
+        - asset: fonts/NotoSansArmenian/NotoSansArmenian-SemiBold.ttf
+          weight: 600
+        - asset: fonts/NotoSansArmenian/NotoSansArmenian-Bold.ttf
+          weight: 700
+        - asset: fonts/NotoSansArmenian/NotoSansArmenian-ExtraBold.ttf
+          weight: 800

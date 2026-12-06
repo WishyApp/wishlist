@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import 'package:wishlist/shared/currency/exchange_rates.dart';
+import 'package:wishlist/shared/currency/price_total.dart';
+import 'package:wishlist/shared/infra/currency_providers.dart';
 import 'package:wishlist/shared/models/booked_wish_with_details/booked_wish_with_details.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/utils/formatters.dart';
 
-class BookedWishesStats extends StatelessWidget {
+class BookedWishesStats extends ConsumerWidget {
   const BookedWishesStats({
     super.key,
     required this.bookedWishes,
@@ -15,24 +19,33 @@ class BookedWishesStats extends StatelessWidget {
   final List<BookedWishWithDetails> bookedWishes;
   final String countLabel;
 
-  double? get _totalBudget {
-    double total = 0;
-    var hasPrice = false;
-
-    for (final bookedWish in bookedWishes) {
-      final price = bookedWish.wish.price;
-      if (price != null && price > 0) {
-        total += price;
-        hasPrice = true;
-      }
+  PriceTotal? _totalBudget(String viewerCurrency, ExchangeRates? rates) {
+    final prices = [
+      for (final bookedWish in bookedWishes)
+        if (bookedWish.wish.price case final price?)
+          // The price is per unit: every booked copy counts.
+          (
+            amount: price * bookedWish.bookedQuantity,
+            currency: bookedWish.wish.currency,
+          ),
+    ];
+    // Rates still loading: only a total without conversion can be shown.
+    if (rates == null &&
+        prices.any((p) => p.amount > 0 && p.currency != viewerCurrency)) {
+      return null;
     }
-
-    return hasPrice ? total : null;
+    return computePriceTotal(
+      prices,
+      target: viewerCurrency,
+      rates: rates ?? ExchangeRates.empty,
+    );
   }
 
   @override
-  Widget build(BuildContext context) {
-    final totalBudget = _totalBudget;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final viewerCurrency = ref.watch(viewerCurrencyProvider);
+    final rates = ref.watch(exchangeRatesProvider).valueOrNull;
+    final totalBudget = _totalBudget(viewerCurrency, rates);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -61,8 +74,9 @@ class BookedWishesStats extends StatelessWidget {
                   if (totalBudget != null) ...[
                     const TextSpan(text: ' • '),
                     TextSpan(
-                      text: Formatters.currency(
+                      text: Formatters.priceTotal(
                         totalBudget,
+                        locale: Localizations.localeOf(context).languageCode,
                       ),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
