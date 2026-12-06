@@ -3,11 +3,11 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
 import { acceptLanguageFor, normalizeLocale } from "./accept_language.ts";
 import {
+  collectWithin,
+  emptyPreviewResult,
   errorName,
   fetchPreview,
   PREVIEW_TIMEOUT_MS,
-  type PreviewResult,
-  withTimeout,
 } from "./fetch_preview.ts";
 import { assertPublicUrl, UrlRejectedError } from "./url_guard.ts";
 
@@ -60,37 +60,37 @@ serve(async (req) => {
     }
     const acceptLanguage = acceptLanguageFor(locale);
     const maxAttempts = 2;
-    const empty: PreviewResult = {
-      title: null,
-      imageUrl: null,
-      price: null,
-      currency: null,
-      source: { title: null, image: null },
-    };
-    let result = empty;
+    let result = emptyPreviewResult();
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
-        result = await withTimeout(fetchPreview(targetUrl, acceptLanguage), PREVIEW_TIMEOUT_MS);
-      } catch (e) {
-        const isTimeout = e instanceof Error && e.message === "timeout";
-        console.log(
-          "[link-preview] attempt",
-          attempt,
-          isTimeout ? "timeout" : "error",
-          isTimeout ? "" : errorName(e)
+        const run = await collectWithin(
+          emptyPreviewResult,
+          (partial) => fetchPreview(targetUrl, acceptLanguage, partial),
+          PREVIEW_TIMEOUT_MS,
         );
-        if (attempt < maxAttempts) {
-          console.log("[link-preview] retrying…");
-          continue;
+        result = run.result;
+        if (run.timedOut) {
+          console.log("[link-preview] attempt", attempt, "timeout", {
+            hasTitle: !!result.title,
+            hasImageUrl: !!result.imageUrl,
+            hasPrice: result.price !== null,
+          });
         }
-        console.error("[link-preview] all attempts failed");
-        result = empty;
-        break;
+        // Pas de retry quand on a un résultat (même sans image, même partiel
+        // après le délai) : refaire les mêmes appels donnerait la même chose.
+        // On ne retry que sur erreur ou délai dépassé sans rien trouver.
+        const found = result.title || result.imageUrl || result.price !== null;
+        if (!run.timedOut || found) break;
+      } catch (e) {
+        console.log("[link-preview] attempt", attempt, "error", errorName(e));
+        result = emptyPreviewResult();
       }
-      // Pas de retry quand on a un résultat (même sans image) : refaire les
-      // mêmes appels donnerait la même chose. On ne retry que sur timeout/erreur.
-      break;
+      if (attempt < maxAttempts) {
+        console.log("[link-preview] retrying…");
+      } else {
+        console.error("[link-preview] all attempts failed");
+      }
     }
 
     console.log("[link-preview] response", {
