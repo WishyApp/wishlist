@@ -78,7 +78,8 @@ class WishlistScreenBody extends ConsumerWidget {
     required WishlistScreenNotifier notifier,
     Map<int, int>? quantityOverrideMap,
   }) {
-    // Only the owner is asked whether they received a wish
+    // Only the owner is asked whether they received a wish. An ISet: select
+    // compares with ==, two Sets are only equal when identical.
     final receiptRequestWishIds = isMyWishlist
         ? ref.watch(
             pendingReceiptRequestsProvider.select(
@@ -86,10 +87,10 @@ class WishlistScreenBody extends ConsumerWidget {
                 for (final request
                     in requests.valueOrNull ?? const <ReceiptRequest>[])
                   request.wishId,
-              },
+              }.lock,
             ),
           )
-        : const <int>{};
+        : const ISetConst<int>({});
     return WishsTab(
       wishlist: wishlist,
       wishsToDisplay: wishs,

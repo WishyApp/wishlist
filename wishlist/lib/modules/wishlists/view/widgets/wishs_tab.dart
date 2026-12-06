@@ -30,7 +30,7 @@ class WishsTab extends StatelessWidget {
     this.selectedWishIds = const {},
     this.onLongPressWish,
     this.quantityOverrideMap,
-    this.receiptRequestWishIds = const {},
+    this.receiptRequestWishIds = const ISetConst({}),
   });
 
   static const double _verticalPadding = 16;
@@ -62,7 +62,7 @@ class WishsTab extends StatelessWidget {
 
   /// Wishes someone asks the owner about (did they receive it?): a badge on
   /// their card.
-  final Set<int> receiptRequestWishIds;
+  final ISet<int> receiptRequestWishIds;
 
   @override
   Widget build(BuildContext context) {
@@ -143,7 +143,7 @@ class _WishList extends StatelessWidget {
     this.selectedWishIds = const {},
     this.onLongPressWish,
     this.quantityOverrideMap,
-    this.receiptRequestWishIds = const {},
+    this.receiptRequestWishIds = const ISetConst({}),
   });
 
   static const double _itemSpacing = 8;
@@ -165,7 +165,7 @@ class _WishList extends StatelessWidget {
   final Set<int> selectedWishIds;
   final Function(int)? onLongPressWish;
   final Map<int, int>? quantityOverrideMap;
-  final Set<int> receiptRequestWishIds;
+  final ISet<int> receiptRequestWishIds;
 
   @override
   Widget build(BuildContext context) {
