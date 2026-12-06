@@ -106,6 +106,31 @@ SELECT pg_temp.expect_rows('an id chosen by the app is replaced',
      VALUES (960199, 'Chosen id', '', 950101, '00000000-0000-4000-c200-0000000000e0')$q$, 1);
 SELECT pg_temp.expect_rows('so the chosen id was not taken',
   $q$SELECT 1 FROM public.wishs WHERE id = 960199$q$, 0);
+SELECT pg_temp.expect_error('an id chosen with an image under that id: the id is replaced first',
+  $q$INSERT INTO public.wishs (id, name, description, wishlist_id, updated_by, icon_url)
+     VALUES (960102, 'Chosen id and image', '', 950101, '00000000-0000-4000-c200-0000000000e0',
+             '00000000-0000-4000-c200-0000000000a0/960102/owner.webp')$q$,
+  'under its own folder');
+-- currval holds for the whole session (a pooled connection): the id of a wish
+-- the session created then deleted is not given back
+DO $$
+DECLARE
+  v_deleted bigint;
+  v_new bigint;
+BEGIN
+  INSERT INTO public.wishs (name, description, wishlist_id, updated_by)
+    VALUES ('Created then deleted', '', 950101, '00000000-0000-4000-c200-0000000000e0')
+    RETURNING id INTO v_deleted;
+  DELETE FROM public.wishs WHERE id = v_deleted;
+  INSERT INTO public.wishs (id, name, description, wishlist_id, updated_by)
+    VALUES (v_deleted, 'Id of the deleted wish', '', 950101, '00000000-0000-4000-c200-0000000000e0')
+    RETURNING id INTO v_new;
+  IF v_new = v_deleted THEN
+    RAISE EXCEPTION 'FAIL the id of a wish deleted in the session was given back';
+  END IF;
+  DELETE FROM public.wishs WHERE id = v_new;
+  RAISE NOTICE 'ok   the id of a wish deleted in the session is not given back';
+END $$;
 SELECT pg_temp.expect_error('the id of a wish does not change',
   $q$UPDATE public.wishs SET id = 960198, updated_by = '00000000-0000-4000-c200-0000000000e0' WHERE id = 960101$q$,
   'cannot change');
@@ -243,5 +268,26 @@ SELECT pg_temp.expect_rows('a stranger learns nothing of a private wishlist',
 RESET ROLE;
 SELECT pg_temp.expect_rows('a maintenance statement moves a shared wish',
   $q$UPDATE public.wishs SET wishlist_id = 950102 WHERE id = 960101$q$, 1);
+
+-- assign_wish_id is the first BEFORE INSERT trigger of wishs (Postgres fires
+-- them in name order): the other checks see the final id
+RESET ROLE;
+DO $$
+DECLARE
+  v_first name;
+BEGIN
+  SELECT tgname INTO v_first
+    FROM pg_trigger
+   WHERE tgrelid = 'public.wishs'::regclass
+     AND NOT tgisinternal
+     AND tgtype & 2 = 2   -- BEFORE
+     AND tgtype & 4 = 4   -- INSERT
+   ORDER BY tgname
+   LIMIT 1;
+  IF v_first IS DISTINCT FROM 'assign_wish_id' THEN
+    RAISE EXCEPTION 'FAIL the first BEFORE INSERT trigger of wishs is %, expected assign_wish_id', v_first;
+  END IF;
+  RAISE NOTICE 'ok   assign_wish_id runs first';
+END $$;
 
 ROLLBACK;
