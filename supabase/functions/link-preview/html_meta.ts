@@ -65,7 +65,7 @@ export function tokenizeTags(html: string): Tag[] {
 const asTags = (src: string | Tag[]): Tag[] => (typeof src === "string" ? tokenizeTags(src) : src);
 
 /**
- * Valeur de `content` de la première balise dont l'attribut `attr` vaut `key`.
+ * Valeur de `content` non vide de la première balise dont l'attribut `attr` vaut `key`.
  * Les balises sont parcourues une seule fois, sans chevauchement (classe sans
  * « < »). Comme avant, une balise où l'attribut précède `content` l'emporte
  * sur une balise où `content` vient d'abord.
@@ -78,6 +78,9 @@ function metaAttr(src: string | Tag[], attr: string, key: string): string | null
     const c = attrs.find((x) => x.name === "content" && x.value);
     if (!k || !c) continue;
     const value = decodeHtmlEntities(c.value).trim();
+    // Balise vide (" ", "&nbsp;") : absente, pour passer à la suivante ou au
+    // repli (og:title vide → twitter:title).
+    if (!value) continue;
     if (k.at < c.at) return value;
     contentFirst ??= value;
   }
