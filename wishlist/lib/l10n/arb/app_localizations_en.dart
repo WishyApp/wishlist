@@ -33,7 +33,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get passwordRequirementNumber => 'At least one number';
 
   @override
-  String get passwordRequirementSpecialChar => 'At least one special character';
+  String get passwordRequirementSpecialChar =>
+      'At least one special character (- _ ! ? @, etc.)';
 
   @override
   String get passwordSecurityError =>
@@ -484,6 +485,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wishNameLabel => 'Name';
+
+  @override
+  String get settingsCurrency => 'Currency';
+
+  @override
+  String get currencyPickerTitle => 'Currency';
+
+  @override
+  String get currencyPickerSearchHint => 'Search for a currency';
+
+  @override
+  String get currencyPickerAllCurrencies => 'All currencies';
+
+  @override
+  String get currencyPickerChangeTooltip => 'Change currency';
 
   @override
   String get wishPriceLabel => 'Price';
@@ -1621,5 +1637,10 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '1 wish ticked off on the big day',
     );
     return '$_temp0';
+  }
+
+  @override
+  String priceConvertedApprox(String amount) {
+    return 'about $amount';
   }
 }

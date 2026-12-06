@@ -36,6 +36,7 @@ class MyApp extends StatelessWidget {
       supportedLocales: const [
         Locale('fr'),
         Locale('en'),
+        Locale('hy'),
       ],
       routerConfig: router,
       theme: theme,

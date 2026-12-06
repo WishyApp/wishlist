@@ -5,13 +5,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/modules/wishs/view/widgets/consult_wish_info_container.dart';
+import 'package:wishlist/shared/currency/exchange_rates.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 import 'package:wishlist/shared/infra/user_service.dart';
 import 'package:wishlist/shared/infra/wish_service.dart';
 import 'package:wishlist/shared/infra/wish_taken_by_user_service.dart';
+import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/models/wish_taken_by_user/wish_taken_by_user.dart';
+import 'package:wishlist/shared/utils/optional.dart';
 
 import '../../../fixtures/fake_data.dart';
+import '../../../fixtures/fake_providers.dart';
 import '../../../fixtures/mock_supabase.dart';
 import '../../../pump_app.dart';
 
@@ -283,6 +287,104 @@ void main() {
       );
 
       expect(find.byIcon(Icons.favorite_border), findsNothing);
+    });
+  });
+
+  group('converted price hint', () {
+    Future<void> pumpPrice(
+      WidgetTester tester, {
+      required Wish wish,
+      required ExchangeRates rates,
+      String viewer = 'EUR',
+      bool profileCurrencyLoaded = true,
+    }) async {
+      final session = FakeAuthSession(userId: 'user-a');
+      addTearDown(session.close);
+      await tester.pumpApp(
+        ConsultWishInfoContainer(
+          wish: wish,
+          descriptionText: '',
+          ownerReceivedQuantity: 0,
+        ),
+        overrides: [
+          supabaseClientProvider.overrideWithValue(session.client),
+          ...currencyOverrides(
+            currency: viewer,
+            rates: rates,
+            profileCurrencyLoaded: profileCurrencyLoaded,
+          ),
+        ],
+      );
+      await tester.pump();
+      await tester.pump();
+    }
+
+    const rates = ExchangeRates({'USD': 1.0, 'EUR': 0.92});
+    final usdWish =
+        fakeWish1.copyWith(price: const Optional.value(30), currency: 'USD');
+
+    testWidgets('shows the converted amount under a foreign price',
+        (tester) async {
+      await pumpPrice(tester, wish: usdWish, rates: rates);
+
+      expect(find.text('30,00\u00a0USD'), findsOneWidget);
+      expect(find.text('\u2248 27,60\u00a0\u20ac'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('environ 27,60\u00a0\u20ac'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('shows nothing extra for the viewer currency', (tester) async {
+      await pumpPrice(
+        tester,
+        wish: fakeWish1.copyWith(price: const Optional.value(30)),
+        rates: rates,
+      );
+
+      expect(find.textContaining('\u2248'), findsNothing);
+    });
+
+    testWidgets('shows nothing while the profile currency is loading',
+        (tester) async {
+      await pumpPrice(
+        tester,
+        wish: usdWish,
+        rates: rates,
+        profileCurrencyLoaded: false,
+      );
+
+      expect(find.textContaining('\u2248'), findsNothing);
+    });
+
+    testWidgets('shows nothing while no rate is known', (tester) async {
+      await pumpPrice(tester, wish: usdWish, rates: ExchangeRates.empty);
+
+      expect(find.textContaining('\u2248'), findsNothing);
+    });
+
+    testWidgets('shows nothing when the source currency has no rate',
+        (tester) async {
+      await pumpPrice(
+        tester,
+        wish: usdWish,
+        rates: const ExchangeRates({'EUR': 0.92}),
+      );
+
+      expect(find.textContaining('\u2248'), findsNothing);
+    });
+
+    testWidgets('shows nothing for a wish without price', (tester) async {
+      await pumpPrice(
+        tester,
+        wish: fakeWish1.copyWith(
+          price: const Optional.value(null),
+          currency: 'USD',
+        ),
+        rates: rates,
+      );
+
+      expect(find.textContaining('\u2248'), findsNothing);
     });
   });
 }
