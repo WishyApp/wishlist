@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:wishlist/shared/page_layout_error/page_layout_error.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
+import 'package:wishlist/shared/widgets/app_back_button.dart';
 
 /// Full-page state of a screen that cannot show its content, with a back
 /// button so that the user is never stuck on it.
@@ -56,7 +57,7 @@ class ErrorPageWithBack extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: AppColors.background,
         leading: onBack == null
-            ? null
+            ? AppBackButton.implied(context)
             : IconButton(
                 icon: const Icon(Icons.arrow_back),
                 onPressed: onBack,

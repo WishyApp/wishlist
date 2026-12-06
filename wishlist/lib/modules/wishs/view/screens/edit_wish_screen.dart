@@ -6,6 +6,7 @@ import 'package:wishlist/shared/infra/repositories/wish/wish_streams_providers.d
 import 'package:wishlist/shared/infra/utils/not_found_error.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/utils/retry_providers_extension.dart';
+import 'package:wishlist/shared/widgets/app_back_button.dart';
 
 class EditWishScreen extends ConsumerWidget {
   const EditWishScreen({
@@ -29,7 +30,10 @@ class EditWishScreen extends ConsumerWidget {
       ),
       loading: () => Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(backgroundColor: AppColors.background),
+        appBar: AppBar(
+          leading: AppBackButton.implied(context),
+          backgroundColor: AppColors.background,
+        ),
         body: const Center(child: CircularProgressIndicator()),
       ),
       error: (error, stackTrace) => WishLoadError(
