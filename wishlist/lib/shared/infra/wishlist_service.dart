@@ -6,6 +6,7 @@ import 'package:wishlist/shared/infra/repositories/wish/wish_repository.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_repository_provider.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_repository.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_repository_provider.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_stream_repository_provider.dart';
 import 'package:wishlist/shared/infra/user_service.dart';
 import 'package:wishlist/shared/infra/utils/update_entity.dart';
 import 'package:wishlist/shared/models/wishlist/create_request/wishlist_create_request.dart';
@@ -55,10 +56,21 @@ class WishlistService {
 
   /// Saves the order of the user's wishlists, owned or collaborative, as
   /// [wishlists] lists them.
-  Future<void> updateWishlistsOrder(IList<Wishlist> wishlists) async {
+  ///
+  /// Then reloads the user's wishlists stream, and returns its wishlists
+  /// loaded after the save: a reorder of collaborative wishlists only sends
+  /// no realtime event. `null` when nobody watches that stream, or when it
+  /// could not be reloaded.
+  Future<IList<Wishlist>?> updateWishlistsOrder(
+    IList<Wishlist> wishlists,
+  ) async {
     await _wishlistRepository.reorderWishlists(
       [for (final wishlist in wishlists) wishlist.id],
     );
+    final userId = ref.read(userServiceProvider).getCurrentUserId();
+    return ref
+        .read(wishlistStreamRepositoryProvider)
+        .reloadWishlistsByUser(userId);
   }
 
   Future<int> getNextWishlistOrderByUser(String userId) async {

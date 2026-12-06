@@ -8,6 +8,12 @@ abstract class WishlistStreamRepository {
   /// Émet une nouvelle liste à chaque changement (INSERT, UPDATE, DELETE)
   Stream<IList<Wishlist>> watchWishlistsByUser(String userId);
 
+  /// Recharge tout de suite le flux de [watchWishlistsByUser], pour une
+  /// écriture qu'aucun événement ne signale (l'ordre des listes
+  /// collaboratives), et retourne les wishlists rechargées. `null` si personne
+  /// n'écoute ce flux ou si le rechargement a échoué.
+  Future<IList<Wishlist>?> reloadWishlistsByUser(String userId);
+
   /// Écoute les changements sur une wishlist spécifique
   ///
   /// Émet la wishlist mise à jour à chaque changement, ou `null` si elle
