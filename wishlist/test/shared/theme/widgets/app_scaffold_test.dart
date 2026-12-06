@@ -10,6 +10,7 @@ void main() {
   Future<void> pumpAppScaffold(
     WidgetTester tester, {
     required double keyboardHeight,
+    double bottomInset = 48,
   }) async {
     tester.view
       ..physicalSize = screenSize
@@ -23,8 +24,8 @@ void main() {
             data: MediaQueryData(
               size: screenSize,
               // Android à 3 boutons, en bord à bord
-              viewPadding: const EdgeInsets.only(bottom: 48),
-              systemGestureInsets: const EdgeInsets.only(bottom: 48),
+              viewPadding: EdgeInsets.only(bottom: bottomInset),
+              systemGestureInsets: EdgeInsets.only(bottom: bottomInset),
               viewInsets: EdgeInsets.only(bottom: keyboardHeight),
             ),
             child: const AppScaffold(
@@ -50,5 +51,13 @@ void main() {
 
     expect(tester.getRect(find.byKey(navBarKey)).bottom, 800 - 48 - 8);
     expect(find.byKey(navBarKey).hitTestable(), findsNothing);
+  });
+
+  testWidgets('keeps a margin under the nav bar when no inset is reported',
+      (tester) async {
+    // ColorOS (Oppo) avec la barre de gestes masquée
+    await pumpAppScaffold(tester, keyboardHeight: 0, bottomInset: 0);
+
+    expect(tester.getRect(find.byKey(navBarKey)).bottom, 800 - 16);
   });
 }
