@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:adaptive_test/adaptive_test.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
@@ -450,6 +452,24 @@ void main() {
         await pumpRequest(tester);
 
         await tester.tap(find.text('Oui, reçu'));
+        await tester.pumpAndSettle();
+
+        verify(() => requests.answer('request-1', received: true)).called(1);
+      });
+
+      testWidgets('a second tap while answering sends nothing more',
+          (tester) async {
+        final answer = Completer<bool>();
+        when(
+          () => requests.answer(any(), received: any(named: 'received')),
+        ).thenAnswer((_) => answer.future);
+        await pumpRequest(tester);
+
+        await tester.tap(find.text('Oui, reçu'));
+        await tester.pump();
+        await tester.tap(find.text('Oui, reçu'));
+        await tester.pump();
+        answer.complete(true);
         await tester.pumpAndSettle();
 
         verify(() => requests.answer('request-1', received: true)).called(1);

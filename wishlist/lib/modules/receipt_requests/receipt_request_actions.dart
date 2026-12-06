@@ -58,13 +58,21 @@ Future<void> cancelReceiptRequest(
   }
 }
 
+/// Requests whose answer is on its way: a second tap waits for the first.
+final _answering = <String>{};
+
 /// The owner answers [request]: [received] records the gift as received.
+/// A tap while the same request is being answered does nothing: its answer
+/// would come back "no longer waiting" and hide the first one's message.
 Future<void> answerReceiptRequest(
   BuildContext context,
   WidgetRef ref,
   ReceiptRequest request, {
   required bool received,
 }) async {
+  if (!_answering.add(request.id)) {
+    return;
+  }
   final l10n = context.l10n;
   final repository = ref.read(receiptRequestRepositoryProvider);
   try {
@@ -86,5 +94,7 @@ Future<void> answerReceiptRequest(
     if (context.mounted) {
       showGenericError(context, error: e, stackTrace: stackTrace);
     }
+  } finally {
+    _answering.remove(request.id);
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -256,6 +258,68 @@ void main() {
       await tester.tap(find.text('Pas encore').first);
       await tester.pumpAndSettle();
       verify(() => requests.answer('request-1', received: false)).called(1);
+    });
+
+    testWidgets('closes the sheet once its request is answered elsewhere',
+        (tester) async {
+      final pending = StreamController<List<ReceiptRequest>>();
+      addTearDown(pending.close);
+      await tester.pumpPushedScreen(
+        Scaffold(
+          body: Center(
+            child: ReceiptRequestPill(wishId: wishId, isMyWishlist: true),
+          ),
+        ),
+        overrides: [
+          clockProvider.overrideWithValue(() => now),
+          pendingReceiptRequestsProvider.overrideWith((ref) => pending.stream),
+          receiptRequestRepositoryProvider.overrideWithValue(requests),
+        ],
+        settle: false,
+      );
+      pending.add([request()]);
+      await tester.pumpAndSettle();
+      await openSheet(tester);
+
+      pending.add(const []);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Oui, reçu'), findsNothing);
+      // The wish screen stays
+      expect(find.byType(ReceiptRequestPill), findsOneWidget);
+    });
+
+    testWidgets('a dismissed sheet answered meanwhile keeps the screen',
+        (tester) async {
+      final pending = StreamController<List<ReceiptRequest>>();
+      addTearDown(pending.close);
+      await tester.pumpPushedScreen(
+        Scaffold(
+          body: Center(
+            child: ReceiptRequestPill(wishId: wishId, isMyWishlist: true),
+          ),
+        ),
+        overrides: [
+          clockProvider.overrideWithValue(() => now),
+          pendingReceiptRequestsProvider.overrideWith((ref) => pending.stream),
+          receiptRequestRepositoryProvider.overrideWithValue(requests),
+        ],
+        settle: false,
+      );
+      pending.add([request()]);
+      await tester.pumpAndSettle();
+      await openSheet(tester);
+
+      // Tap on the barrier: the sheet starts closing, then the request is
+      // answered from another device during the animation.
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pump(const Duration(milliseconds: 50));
+      pending.add(const []);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Oui, reçu'), findsNothing);
+      expect(find.byType(ReceiptRequestPill), findsOneWidget);
+      expect(find.text('open'), findsNothing);
     });
 
     testWidgets('several bookers: a generic pill, one question each',

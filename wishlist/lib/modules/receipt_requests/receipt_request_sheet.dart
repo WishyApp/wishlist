@@ -84,9 +84,11 @@ class _ReceiptRequestSheetState extends ConsumerState<_ReceiptRequestSheet> {
       isMyWishlist: widget.isMyWishlist,
     );
     if (status == null) {
-      // Answered or withdrawn elsewhere (another device, the home card)
+      // Answered or withdrawn elsewhere (another device, the home card).
+      // Only while the sheet is the top route: once it is being dismissed,
+      // a pop would close the wish screen behind it.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
+        if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
           _close();
         }
       });

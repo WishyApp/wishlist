@@ -369,7 +369,7 @@ void main() {
       expect(find.text('Marquer comme complété'), findsWidgets);
     });
 
-    testWidgets('hides marking it while a booker waits for an answer',
+    testWidgets('keeps marking it while a booker waits for an answer',
         (tester) async {
       await pumpOwnerInfo(
         tester,
@@ -386,7 +386,8 @@ void main() {
         ],
       );
 
-      expect(find.text('Marquer comme complété'), findsNothing);
+      // Ticking every booking answers the request (server trigger)
+      expect(find.text('Marquer comme complété'), findsWidgets);
     });
   });
 }
