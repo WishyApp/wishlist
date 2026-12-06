@@ -2,6 +2,37 @@
 
 Toutes les modifications notables de ce projet seront documentées dans ce fichier.
 
+## [1.2.0] - 2026-12-06
+
+### Nouvelles fonctionnalités
+
+- **Wishlists collaboratives** : le propriétaire d'une wishlist invite jusqu'à 9 amis depuis le panneau « Membres » des réglages. Les membres ajoutent, modifient et suppriment les wishs, changent le nom, la couleur et l'icône de la liste ; un wish reçu l'est par tous les membres. Les invitations arrivent sur l'accueil, la liste porte un badge, et ses lecteurs voient à qui ils offrent. La visibilité, la date de fin, l'archivage et la suppression restent au propriétaire
+- **Confirmation de réception** : après avoir offert un cadeau réservé, on peut demander au propriétaire s'il l'a bien reçu. Il répond « Oui, reçu » ou « Pas encore » depuis l'accueil ou l'écran du wish. Une réservation confirmée ne peut plus être annulée ni modifiée
+- **Plusieurs devises** : chaque wish garde sa devise, choisie à côté du prix. La devise par défaut vient de la région du téléphone et se change dans les Paramètres. Les wishs existants restent en euros
+  - Le détail d'un wish affiche le prix converti dans ta devise quand elle diffère (« ≈ 27,64 € »)
+  - Le champ prix suit les décimales de la devise (aucune pour le yen, trois pour le dinar koweïtien)
+  - Ajouter un wish depuis un lien remplit le prix et sa devise quand la page produit les indique
+- **Arménien** : l'app est disponible en arménien
+- **Android** : quand une mise à jour est nécessaire ou conseillée, elle s'installe depuis l'app via Google Play, sans passer par la fiche du store
+
+### Corrections de bugs
+
+- Les mots de passe acceptent tous les caractères spéciaux que le serveur accepte (`-`, `_`, `+`, `/`…). Certains étaient refusés à l'inscription alors que tous les critères étaient remplis
+- La barre de navigation flottante garde une marge en bas sur les téléphones qui n'en annoncent pas (iPhone 8, Android sans barre de gestes), et le trait de l'onglet actif reste centré sous l'icône sur les petits écrans
+- L'aperçu d'un lien garde le titre ou l'image de secours quand une balise de la page est vide, et rend ce qu'il a trouvé quand la page est trop lente
+- À l'étape du pseudo, le lien « Se déconnecter » se place selon la place réellement disponible au-dessus du clavier
+- Plus de fine ligne en bord des vagues dans les barres d'en-tête
+
+### Sécurité et confidentialité
+
+- La fonction qui renvoyait l'email d'un compte à partir de son pseudo est supprimée : la connexion par pseudo passe uniquement par le serveur depuis la 1.1.4
+- Une demande de confirmation de réception dit au propriétaire qui lui a offert le wish, même sur une liste où il ne voit pas les réservations. L'app le rappelle avant l'envoi
+
+### Technique
+
+- Taux de change rafraîchis chaque jour côté serveur
+- Le CD renvoie le build sur la piste interne de Play sans l'envoyer en examen quand Google refuse l'envoi automatique
+
 ## [1.1.5] - 2026-11-28
 
 ### Corrections de bugs
