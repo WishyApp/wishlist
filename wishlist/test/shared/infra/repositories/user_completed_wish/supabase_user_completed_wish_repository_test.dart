@@ -6,6 +6,7 @@ import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/repositories/user_completed_wish/supabase_user_completed_wish_repository.dart';
+import 'package:wishlist/shared/models/completed_wish_with_details/completed_wish_with_details.dart';
 import 'package:wishlist/shared/models/received_wishes_summary/received_wishes_summary.dart';
 
 void main() {
@@ -124,7 +125,13 @@ void main() {
   });
 
   group('SupabaseUserCompletedWishRepository.getCompletedWishesByUser', () {
-    test('reads the day of completion, the last completed first', () async {
+    /// The received wishes PostgREST sends back: one, from a wishlist with
+    /// the [collaborators] embedded and the computed
+    /// [hasAcceptedCollaborators].
+    Future<(CompletedWishWithDetails, http.Request)> completedWish({
+      List<Map<String, dynamic>> collaborators = const [],
+      bool hasAcceptedCollaborators = false,
+    }) async {
       final requests = <http.Request>[];
       final client = SupabaseClient(
         'https://example.supabase.co',
@@ -150,12 +157,10 @@ void main() {
                   'wishlist': {
                     'name': 'Noël',
                     'deleted_at': null,
-                    'id_owner': 'me',
+                    'id_owner': 'alice',
                     'profiles': {'pseudo': 'Alice', 'avatar_url': null},
-                    'collaborators': [
-                      {'status': 'pending'},
-                      {'status': 'accepted'},
-                    ],
+                    'collaborators': collaborators,
+                    'has_accepted_collaborators': hasAcceptedCollaborators,
                   },
                 },
               },
@@ -170,14 +175,50 @@ void main() {
 
       final result = await SupabaseUserCompletedWishRepository(client)
           .getCompletedWishesByUser('me');
+      return (result.single, requests.single);
+    }
 
-      expect(result.single.completedAt, DateTime(2026, 3, 5));
-      expect(result.single.completedBy, 'julie');
-      expect(result.single.isFromCollaborativeWishlist, isTrue);
+    test('reads the day of completion, the last completed first', () async {
+      final (wish, request) = await completedWish(
+        collaborators: [
+          {'status': 'pending'},
+          {'status': 'accepted'},
+        ],
+        hasAcceptedCollaborators: true,
+      );
+
+      expect(wish.completedAt, DateTime(2026, 3, 5));
+      expect(wish.completedBy, 'julie');
+      expect(wish.isFromCollaborativeWishlist, isTrue);
+      expect(wish.isFromWishlistWithCollaborators, isTrue);
       expect(
-        requests.single.url.queryParameters['order'],
+        request.url.queryParameters['order'],
         'completed_at.desc.nullslast,created_at.desc.nullslast',
       );
+      expect(
+        request.url.queryParameters['select'],
+        contains('has_accepted_collaborators'),
+      );
+    });
+
+    // A former member no longer reads the collaborators of the wishlist: the
+    // database tells that it still has accepted ones.
+    test("keeps a former member's received wish collaborative", () async {
+      final (wish, _) = await completedWish(hasAcceptedCollaborators: true);
+
+      expect(wish.isFromCollaborativeWishlist, isTrue);
+      expect(wish.isFromWishlistWithCollaborators, isFalse);
+    });
+
+    test('is not collaborative with pending collaborators only', () async {
+      final (wish, _) = await completedWish(
+        collaborators: [
+          {'status': 'pending'},
+        ],
+      );
+
+      expect(wish.isFromCollaborativeWishlist, isFalse);
+      expect(wish.isFromWishlistWithCollaborators, isTrue);
     });
   });
 
