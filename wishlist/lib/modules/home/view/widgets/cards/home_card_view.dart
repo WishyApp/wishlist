@@ -282,10 +282,10 @@ class HomeCardView extends ConsumerWidget {
           ),
           actionLabel: l10n.acceptInvitation,
           onAction: () =>
-              _respondToInvitation(context, ref, invitation, accept: true),
+              _respondToInvitation(context, invitation, accept: true),
           secondaryLabel: l10n.declineInvitation,
           onSecondary: () =>
-              _respondToInvitation(context, ref, invitation, accept: false),
+              _respondToInvitation(context, invitation, accept: false),
           illustration: Assets.svg.noFriend,
         );
       case FriendAccepted(:final friend, :final acceptedAt):
@@ -630,7 +630,6 @@ final _answeredInvitations = <String>{};
 /// too, with a message of its own.
 Future<void> _respondToInvitation(
   BuildContext context,
-  WidgetRef ref,
   WishlistInvitation invitation, {
   required bool accept,
 }) async {
