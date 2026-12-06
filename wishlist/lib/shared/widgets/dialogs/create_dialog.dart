@@ -63,6 +63,7 @@ Future<void> showCreateDialog(
   final userId = ref.read(supabaseClientProvider).auth.currentUserNonNull.id;
   // Read now: the snackbar outlives the dialog, and can outlive the screen
   final router = GoRouter.maybeOf(context);
+  final overlay = Overlay.maybeOf(context, rootOverlay: true);
 
   return showAppDialog(
     context,
@@ -86,10 +87,13 @@ Future<void> showCreateDialog(
           if (inviteFriend != null) inviteFriend.user.id,
         ],
       );
-      if (inviteFriend != null && context.mounted) {
+      // Also when the friend's page was left during the creation: in the
+      // root overlay, which outlives it
+      if (inviteFriend != null && overlay != null && overlay.mounted) {
         final wishlistId = router == null ? null : created.wishlistId;
         showAppSnackBar(
-          context,
+          overlay.context,
+          overlay: overlay,
           created.invited
               ? l10n.sharedWishlistCreated(inviteFriend.profile.pseudo)
               : l10n.sharedWishlistInviteFailed,

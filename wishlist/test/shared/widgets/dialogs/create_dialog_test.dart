@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +10,7 @@ import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlis
 import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_repository.dart';
 import 'package:wishlist/shared/infra/wishlist_service.dart';
 import 'package:wishlist/shared/models/wishlist/create_request/wishlist_create_request.dart';
+import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/widgets/dialogs/create_dialog.dart';
 
@@ -69,6 +72,10 @@ void main() {
           path: WishlistRoute(wishlistId: fakeWishlist1.id).location,
           builder: (_, __) => const Scaffold(body: Text('the new wishlist')),
         ),
+        GoRoute(
+          path: '/elsewhere',
+          builder: (_, __) => const Scaffold(body: Text('elsewhere')),
+        ),
       ],
       overrides: [
         supabaseClientOverride(userId: fakeCurrentUserId),
@@ -117,6 +124,37 @@ void main() {
       ).thenThrow(Exception('offline'));
 
       await createWithFriend(tester);
+
+      expect(find.text(l10n.sharedWishlistInviteFailed), findsOneWidget);
+      await tester.tap(find.text(l10n.snackBarSeeAction));
+      await tester.pumpAndSettle();
+
+      expect(find.text('the new wishlist'), findsOneWidget);
+    });
+
+    // The snackbar is in the root overlay: it does not need the friend's page
+    testWidgets('is announced after the page that created it was left',
+        (tester) async {
+      final creation = Completer<Wishlist>();
+      when(() => service.createWishlist(any()))
+          .thenAnswer((_) => creation.future);
+      when(
+        () => collaborators.inviteCollaborators(
+          wishlistId: any(named: 'wishlistId'),
+          userIds: any(named: 'userIds'),
+        ),
+      ).thenThrow(Exception('offline'));
+
+      await createWithFriend(tester);
+      GoRouter.of(tester.element(find.text('create'))).go('/elsewhere');
+      await tester.pumpAndSettle();
+      expect(find.text('create'), findsNothing);
+
+      creation.complete(fakeWishlist1);
+      // The creation ends, then the snackbar slides in
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
 
       expect(find.text(l10n.sharedWishlistInviteFailed), findsOneWidget);
       await tester.tap(find.text(l10n.snackBarSeeAction));
