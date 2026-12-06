@@ -95,8 +95,10 @@ const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : v === undefine
 const typeNames = (node: Json): string[] =>
   asList(node["@type"]).filter((t): t is string => typeof t === "string").map((t) => t.split(/[/:#]/).pop()!);
 const hasType = (node: Json, type: string) => typeNames(node).includes(type);
-// Produits liés : leurs offres ne sont pas celles du produit de la page.
-const SKIPPED_KEYS = new Set(["isRelatedTo", "isSimilarTo", "isAccessoryOrSparePartFor"]);
+// Produits liés : leurs offres ne sont pas celles du produit de la page. Catalogue
+// d'un magasin (Store décrit avant le produit) : ses offres non plus.
+const SKIPPED_KEYS = new Set(["isRelatedTo", "isSimilarTo", "isAccessoryOrSparePartFor", "hasOfferCatalog", "makesOffer"]);
+const SKIPPED_TYPES = ["ItemList", "OfferCatalog"];
 
 function fromOffer(offer: unknown): ExtractedPrice | null {
   if (Array.isArray(offer)) {
@@ -107,9 +109,10 @@ function fromOffer(offer: unknown): ExtractedPrice | null {
     return null;
   }
   if (!isObj(offer)) return null;
-  const direct = offer.price ?? offer.lowPrice;
-  if (direct !== undefined) {
-    const r = combine(direct, offer.priceCurrency);
+  // Un `price` vide ou à 0 ne doit pas masquer `lowPrice`.
+  for (const amount of [offer.price, offer.lowPrice]) {
+    if (amount === undefined) continue;
+    const r = combine(amount, offer.priceCurrency);
     if (r) return r;
   }
   for (const spec of asList(offer.priceSpecification)) {
@@ -122,54 +125,103 @@ function fromOffer(offer: unknown): ExtractedPrice | null {
   return offer.offers !== undefined ? fromOffer(offer.offers) : null;
 }
 
-function walkJsonLd(node: unknown): ExtractedPrice | null {
+/** Nœuds JSON-LD candidats, dans l'ordre du document. */
+type LdCandidates = { mainProducts: Json[]; products: Json[]; offers: Json[] };
+
+/**
+ * Range les Product (ceux du `mainEntity` à part) et les Offer isolées (hors
+ * d'un Product). `main` : on est sous un `mainEntity`, sans Product rencontré.
+ */
+function collectJsonLd(node: unknown, out: LdCandidates, main: boolean, inProduct: boolean): void {
   if (Array.isArray(node)) {
-    for (const n of node) {
-      const r = walkJsonLd(n);
-      if (r) return r;
-    }
-    return null;
+    for (const n of node) collectJsonLd(n, out, main, inProduct);
+    return;
   }
-  if (!isObj(node) || hasType(node, "ItemList")) return null;
-  if (hasType(node, "Product")) {
-    const r = fromOffer(node.offers);
-    if (r) return r;
-  } else if (hasType(node, "Offer") || hasType(node, "AggregateOffer")) {
-    const r = fromOffer(node);
-    if (r) return r;
-  }
+  if (!isObj(node) || SKIPPED_TYPES.some((t) => hasType(node, t))) return;
+  const isProduct = hasType(node, "Product");
+  if (isProduct) (main ? out.mainProducts : out.products).push(node);
+  else if (!inProduct && (hasType(node, "Offer") || hasType(node, "AggregateOffer"))) out.offers.push(node);
   for (const [key, value] of Object.entries(node)) {
-    if (SKIPPED_KEYS.has(key)) continue;
-    if (value && typeof value === "object") {
-      const r = walkJsonLd(value);
-      if (r) return r;
-    }
+    if (SKIPPED_KEYS.has(key) || !value || typeof value !== "object") continue;
+    collectJsonLd(value, out, key === "mainEntity" || (main && !isProduct), inProduct || isProduct);
+  }
+}
+
+/** Product du `mainEntity`, puis les autres Product, puis seulement une Offer isolée. */
+function priceFromJsonLd(docs: unknown[]): ExtractedPrice | null {
+  const found: LdCandidates = { mainProducts: [], products: [], offers: [] };
+  for (const doc of docs) collectJsonLd(doc, found, false, false);
+  for (const product of [...found.mainProducts, ...found.products]) {
+    const r = fromOffer(product.offers);
+    if (r) return r;
+  }
+  for (const offer of found.offers) {
+    const r = fromOffer(offer);
+    if (r) return r;
   }
   return null;
 }
 
-// Balises <script> repérées une à une (classe sans « < »), corps trouvé par
-// indexOf après l'ouverture : temps linéaire sur un HTML hostile.
+// Enveloppes héritées autour d'un JSON-LD : « //<![CDATA[ ... //]]> »,
+// « /*<![CDATA[*/ ... /*]]>*/ », « <!-- ... --> ».
+const LD_WRAPPER_START = /^(?:\/\/|\/\*)?[ \t]*(?:<!\[CDATA\[|<!--)(?:[ \t]*\*\/)?/;
+const LD_WRAPPER_END = /(?:\/\/|\/\*)?[ \t]*(?:\]\]>|-->)(?:[ \t]*\*\/)?$/;
+
+function unwrapJsonLd(body: string): string {
+  let s = body.trim();
+  for (let i = 0; i < 2; i++) {
+    const before = s;
+    s = s.replace(LD_WRAPPER_START, "").trim();
+    // Fin cherchée sur les derniers caractères seulement : temps constant.
+    const tail = LD_WRAPPER_END.exec(s.slice(-16));
+    if (tail) s = s.slice(0, s.length - tail[0].length).trim();
+    if (s === before) break;
+  }
+  return s;
+}
+
+/** JSON-LD tel quel, sinon sans enveloppe et sans retour à la ligne brut (caractère de contrôle, interdit dans une chaîne JSON). */
+function parseJsonLd(body: string): unknown {
+  try {
+    return JSON.parse(body.trim());
+  } catch {
+    // deno-lint-ignore no-control-regex -- on remplace justement ces caractères.
+    return JSON.parse(unwrapJsonLd(body).replace(/[\u0000-\u001f]/g, " "));
+  }
+}
+
+// Balises <script> repérées une à une (classe sans « < »), corps trouvé en
+// cherchant la fermeture après l'ouverture : temps linéaire sur un HTML hostile.
 function fromJsonLd(html: string): ExtractedPrice | null {
   const open = /<script\b(?:[^<>"']|"[^"<]*"|'[^'<]*')*>/gi;
+  const close = /<\/script/gi;
+  const docs: unknown[] = [];
+  let invalid = 0;
   let m: RegExpExecArray | null;
   while ((m = open.exec(html)) !== null) {
-    const end = html.indexOf("</script", open.lastIndex);
+    close.lastIndex = open.lastIndex;
+    const end = close.exec(html)?.index ?? -1;
     if (end < 0) break;
     const isLd = tagAttrs(m[0]).some((a) =>
       a.name === "type" && a.value.split(";")[0].trim().toLowerCase() === "application/ld+json"
     );
     const body = html.slice(open.lastIndex, end);
     open.lastIndex = end;
-    if (!isLd) continue;
+    if (!isLd || !body.trim()) continue;
     try {
-      const r = walkJsonLd(JSON.parse(body.trim()));
-      if (r) return r;
+      docs.push(parseJsonLd(body));
     } catch {
-      // Bloc JSON-LD invalide : on passe au suivant.
+      invalid++;
     }
   }
-  return null;
+  // Jamais le contenu de la page dans les journaux, seulement le nombre de blocs.
+  if (invalid > 0) console.warn("[link-preview] invalid JSON-LD blocks skipped", { count: invalid });
+  try {
+    return priceFromJsonLd(docs);
+  } catch {
+    // JSON-LD imbriqué à l'extrême (pile dépassée) : on laisse sa chance aux balises meta.
+    return null;
+  }
 }
 
 function fromMetaTags(tags: Tag[]): ExtractedPrice | null {
@@ -181,25 +233,104 @@ function fromMetaTags(tags: Tag[]): ExtractedPrice | null {
   return null;
 }
 
-function itempropContent(tags: Tag[], prop: string): string | null {
-  const wanted = prop.toLowerCase();
-  for (const attrs of tags) {
-    if (!attrs.some((a) => a.name === "itemprop" && a.value.toLowerCase() === wanted)) continue;
+// Microdata : il faut l'imbrication des balises pour savoir à quel itemscope appartient
+// chaque itemprop, d'où une lecture dédiée (avec le nom des balises et leurs fermetures).
+const VOID_ELEMENTS = new Set([
+  "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr",
+]);
+// Texte brut : leur contenu n'est pas du balisage (« </div> » dans un script).
+const RAW_TEXT_ELEMENTS = new Set(["script", "style", "textarea", "title"]);
+// Profondeur suivie au plus : borne le dépilement, donc le temps reste linéaire.
+const MAX_DEPTH = 256;
+
+// `nested` : première devise d'un scope descendant (« priceSpecification » à côté de « offers »).
+type Scope = { parent: Scope | null; currency: string | null; nested: string | null };
+
+function hasItemscope(tag: string): boolean {
+  if (!/itemscope/i.test(tag)) return false;
+  return /[\s"']itemscope(?![^\s=>/])/i.test(tag.replace(/"[^"]*"|'[^']*'/g, '""'));
+}
+
+/**
+ * Prix et devise d'un même itemscope (l'offre, sinon le produit ou un scope englobant) :
+ * jamais le prix d'un article avec la devise d'un autre. Un prix illisible ou à 0
+ * laisse la place au suivant.
+ */
+function fromMicrodata(html: string): ExtractedPrice | null {
+  const root: Scope = { parent: null, currency: null, nested: null };
+  const stack: { name: string; scope: Scope }[] = [];
+  const prices: { amount: string; scope: Scope }[] = [];
+  // Commentaires sautés d'un bloc : une balise commentée ne compte pas.
+  const re = /<!--|<(?:[^<>"']|"[^"<]*"|'[^'<]*')*>/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html)) !== null) {
+    const tag = m[0];
+    if (tag === "<!--") {
+      const end = html.indexOf("-->", re.lastIndex);
+      if (end < 0) break;
+      re.lastIndex = end + 3;
+      continue;
+    }
+    const head = /^<(\/?)([a-z][a-z0-9-]*)/i.exec(tag);
+    if (!head) continue;
+    const name = head[2].toLowerCase();
+    if (head[1]) {
+      // Fermeture : dépile jusqu'à l'ouverture correspondante (balises non fermées comprises).
+      for (let i = stack.length - 1; i >= 0; i--) {
+        if (stack[i].name === name) {
+          stack.length = i;
+          break;
+        }
+      }
+      continue;
+    }
+    const scope = stack.length > 0 ? stack[stack.length - 1].scope : root;
+    const attrs = tagAttrs(tag);
+    const props = attrs.find((a) => a.name === "itemprop")?.value.toLowerCase().split(/\s+/) ?? [];
     const content = attrs.find((a) => a.name === "content");
-    if (content) return decodeHtmlEntities(content.value).trim();
+    if (content && props.includes("price")) {
+      prices.push({ amount: decodeHtmlEntities(content.value).trim(), scope });
+    }
+    if (content && props.includes("pricecurrency")) {
+      const currency = normalizeCurrency(decodeHtmlEntities(content.value));
+      if (currency && scope.currency === null) {
+        scope.currency = currency;
+        // Les ancêtres d'un scope déjà renseigné le sont aussi : on s'arrête là.
+        for (let s = scope.parent; s && s.nested === null; s = s.parent) s.nested = currency;
+      }
+    }
+    if (RAW_TEXT_ELEMENTS.has(name)) {
+      const close = new RegExp(`</${name}`, "gi");
+      close.lastIndex = re.lastIndex;
+      if (!close.exec(html)) break;
+      re.lastIndex = close.lastIndex;
+      continue;
+    }
+    // « /> » (SVG, XHTML) : élément sans contenu, comme les éléments vides.
+    if (VOID_ELEMENTS.has(name) || tag.endsWith("/>") || stack.length >= MAX_DEPTH) continue;
+    stack.push({ name, scope: hasItemscope(tag) ? { parent: scope, currency: null, nested: null } : scope });
+  }
+  for (const { amount, scope } of prices) {
+    // Devise du scope le plus proche qui en a une, sinon d'un scope voisin dans le même
+    // produit (jamais la page entière : ce serait la devise d'un autre article).
+    let s: Scope | null = scope;
+    while (s && s.currency === null) s = s.parent;
+    const parent = scope.parent;
+    const currency = s?.currency ?? (parent && parent !== root ? parent.nested : null);
+    const r = currency ? combine(amount, currency) : null;
+    if (r) return r;
   }
   return null;
 }
 
-function fromMicrodata(tags: Tag[]): ExtractedPrice | null {
-  return combine(itempropContent(tags, "price"), itempropContent(tags, "priceCurrency"));
-}
+const hasMicrodataPrice = (tags: Tag[]) =>
+  tags.some((attrs) => attrs.some((a) => a.name === "itemprop" && /(^|\s)price(\s|$)/i.test(a.value)));
 
 export function extractPriceFromHtml(html: string, tags?: Tag[]): ExtractedPrice | null {
   const fromLd = fromJsonLd(html);
   if (fromLd) return fromLd;
   const all = tags ?? tokenizeTags(html);
-  return fromMetaTags(all) ?? fromMicrodata(all);
+  return fromMetaTags(all) ?? (hasMicrodataPrice(all) ? fromMicrodata(html) : null);
 }
 
 export function extractPriceFromMetadata(meta: Record<string, unknown>): ExtractedPrice | null {

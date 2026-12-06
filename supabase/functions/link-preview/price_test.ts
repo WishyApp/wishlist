@@ -262,3 +262,201 @@ Deno.test("unquoted values may contain '=' (image URL query)", () => {
   const ab = tokenizeTags(`<x a=b c=d>`)[0];
   assertEquals(ab.map((x) => [x.name, x.value]), [["a", "b"], ["c", "d"]]);
 });
+
+Deno.test("JSON-LD: Product offer wins over a store catalog described first", () => {
+  const store = {
+    "@type": "Store",
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      itemListElement: [{ "@type": "Offer", price: "9.99", priceCurrency: "EUR" }],
+    },
+    makesOffer: { "@type": "Offer", price: "4.99", priceCurrency: "EUR" },
+  };
+  const product = { "@type": "Product", offers: { "@type": "Offer", price: "249", priceCurrency: "EUR" } };
+  const want = { price: 249, currency: "EUR" };
+  assertEquals(extractPriceFromHtml(ld({ "@graph": [store, product] })), want);
+  // Store et produit dans deux blocs : le Product du second bloc gagne quand même.
+  assertEquals(extractPriceFromHtml(ld(store) + ld(product)), want);
+  // Offer isolée en premier, Product ensuite : le Product gagne.
+  assertEquals(
+    extractPriceFromHtml(ld([{ "@type": "Offer", price: "1", priceCurrency: "EUR" }, product])),
+    want,
+  );
+  // Catalogue seul : pas de prix plutôt que celui d'un autre article.
+  assertEquals(extractPriceFromHtml(ld(store)), null);
+  assertEquals(extractPriceFromHtml(ld({ "@type": "OfferCatalog", itemListElement: [store.makesOffer] })), null);
+});
+
+Deno.test("JSON-LD: mainEntity product first, isolated Offer only as a fallback", () => {
+  const other = { "@type": "Product", offers: { price: "15", priceCurrency: "EUR" } };
+  const main = { "@type": "Product", offers: { price: "30", priceCurrency: "EUR" } };
+  assertEquals(
+    extractPriceFromHtml(ld({ "@graph": [other, { "@type": "ItemPage", mainEntity: main }] })),
+    { price: 30, currency: "EUR" },
+  );
+  // Product sans offre lisible : on retombe sur l'Offer isolée.
+  assertEquals(
+    extractPriceFromHtml(ld({
+      "@graph": [{ "@type": "Product", name: "X" }, { "@type": "Offer", price: "12", priceCurrency: "USD" }],
+    })),
+    { price: 12, currency: "USD" },
+  );
+  // ProductGroup : l'offre de la première variante.
+  assertEquals(
+    extractPriceFromHtml(ld({
+      "@type": "ProductGroup",
+      hasVariant: [{ "@type": "Product", offers: { price: "20", priceCurrency: "EUR" } }],
+    })),
+    { price: 20, currency: "EUR" },
+  );
+});
+
+Deno.test("JSON-LD: empty or zero price falls back to lowPrice", () => {
+  const offer = (price: unknown) =>
+    ld({ "@type": "Product", offers: { "@type": "AggregateOffer", price, lowPrice: "19.90", priceCurrency: "EUR" } });
+  const want = { price: 19.9, currency: "EUR" };
+  assertEquals(extractPriceFromHtml(offer("")), want);
+  assertEquals(extractPriceFromHtml(offer("0")), want);
+  assertEquals(extractPriceFromHtml(offer(0)), want);
+  assertEquals(extractPriceFromHtml(offer("39.90")), { price: 39.9, currency: "EUR" });
+});
+
+Deno.test("JSON-LD: uppercase </SCRIPT> closing tag", () => {
+  const offer = `{"@type":"Product","offers":{"price":"19.99","priceCurrency":"EUR"}}`;
+  assertEquals(
+    extractPriceFromHtml(`<SCRIPT TYPE="application/ld+json">${offer}</SCRIPT>`),
+    { price: 19.99, currency: "EUR" },
+  );
+});
+
+Deno.test("JSON-LD: CDATA and comment wrappers, raw newlines in strings", () => {
+  const offer = `{"@type":"Product","name":"A","offers":{"price":"19.99","priceCurrency":"EUR"}}`;
+  const want = { price: 19.99, currency: "EUR" };
+  const script = (body: string) => `<script type="application/ld+json">${body}</script>`;
+  assertEquals(extractPriceFromHtml(script(`\n//<![CDATA[\n${offer}\n//]]>\n`)), want);
+  assertEquals(extractPriceFromHtml(script(`/*<![CDATA[*/${offer}/*]]>*/`)), want);
+  assertEquals(extractPriceFromHtml(script(`<![CDATA[${offer}]]>`)), want);
+  assertEquals(extractPriceFromHtml(script(`<!--\n${offer}\n-->`)), want);
+  assertEquals(extractPriceFromHtml(script(`// <!--\n${offer}\n// -->`)), want);
+  const multiline = `{"@type":"Product","description":"ligne 1\nligne 2\r\nligne 3","offers":{"price":"19.99","priceCurrency":"EUR"}}`;
+  assertEquals(extractPriceFromHtml(script(multiline)), want);
+});
+
+Deno.test("JSON-LD: still invalid after cleanup is logged without page content", () => {
+  const warnings: unknown[][] = [];
+  const original = console.warn;
+  console.warn = (...args: unknown[]) => warnings.push(args);
+  try {
+    const secret = "contenu-de-page-secret";
+    const html = `<script type="application/ld+json">{${secret}</script>` +
+      `<script type="application/ld+json">{"@type":"Product","offers":{"price":3,"priceCurrency":"EUR"}}</script>`;
+    assertEquals(extractPriceFromHtml(html), { price: 3, currency: "EUR" });
+  } finally {
+    console.warn = original;
+  }
+  assertEquals(warnings.length, 1);
+  assertEquals(JSON.stringify(warnings).includes("secret"), false);
+});
+
+Deno.test("microdata: price and currency paired by itemscope", () => {
+  const item = (price: string, currency: string) =>
+    `<div itemscope itemtype="https://schema.org/Product"><span itemprop="name">X</span>` +
+    `<div itemprop="offers" itemscope itemtype="https://schema.org/Offer">${price}${currency}</div></div>`;
+  const price = (v: string) => `<meta itemprop="price" content="${v}">`;
+  const cur = (v: string) => `<meta itemprop="priceCurrency" content="${v}">`;
+  // Premier article sans devise, second sans prix : pas de mélange.
+  assertEquals(extractPriceFromHtml(item(price("9.99"), "") + item("", cur("USD"))), null);
+  // Deux articles complets : le premier.
+  assertEquals(extractPriceFromHtml(item(price("9.99"), cur("GBP")) + item(price("20"), cur("USD"))), {
+    price: 9.99,
+    currency: "GBP",
+  });
+  // Prix illisible ou à 0 : candidat suivant.
+  assertEquals(extractPriceFromHtml(item(price("0"), cur("EUR")) + item(price("49"), cur("EUR"))), {
+    price: 49,
+    currency: "EUR",
+  });
+  assertEquals(extractPriceFromHtml(item(price("gratuit"), cur("EUR")) + item(price("49"), cur("EUR"))), {
+    price: 49,
+    currency: "EUR",
+  });
+  // Devise sur le produit, prix dans l'offre : scope englobant.
+  assertEquals(
+    extractPriceFromHtml(
+      `<div itemscope itemtype="Product">${cur("CHF")}<div itemprop="offers" itemscope>${price("12")}</div></div>`,
+    ),
+    { price: 12, currency: "CHF" },
+  );
+  // Un « </div> » dans un script ne ferme pas le scope.
+  assertEquals(
+    extractPriceFromHtml(
+      `<div itemscope>${price("5")}<script>var s = "</div>";</script>${cur("EUR")}</div>`,
+    ),
+    { price: 5, currency: "EUR" },
+  );
+});
+
+Deno.test("regression: hostile microdata nesting runs in linear time", () => {
+  assertFast(() => extractPriceFromHtml(hostile("<div itemscope>") + '<meta itemprop="price" content="1">'), null);
+  assertFast(() => extractPriceFromHtml('<meta itemprop="price" content="1">' + hostile("<div>") + hostile("</span>")), null);
+  assertFast(
+    () => extractPriceFromHtml(hostile('<div itemscope><meta itemprop="price" content="1">')),
+    null,
+  );
+});
+
+Deno.test("microdata: currency in a sibling scope of the same product", () => {
+  const product = (price: string, currency: string) =>
+    `<div itemscope itemtype="Product"><div itemprop="offers" itemscope>${price}</div>` +
+    `<div itemprop="priceSpecification" itemscope>${currency}</div></div>`;
+  const price = (v: string) => `<meta itemprop="price" content="${v}">`;
+  const cur = (v: string) => `<meta itemprop="priceCurrency" content="${v}">`;
+  assertEquals(extractPriceFromHtml(product(price("19.9"), cur("EUR"))), { price: 19.9, currency: "EUR" });
+  // Sans scope produit commun, pas d'emprunt à un autre article.
+  assertEquals(
+    extractPriceFromHtml(`<div itemscope>${price("9.99")}</div><div itemscope>${cur("USD")}</div>`),
+    null,
+  );
+});
+
+Deno.test("microdata: comments and self-closing tags do not break scopes", () => {
+  const price = `<meta itemprop="price" content="12">`;
+  const cur = `<meta itemprop="priceCurrency" content="EUR">`;
+  const want = { price: 12, currency: "EUR" };
+  assertEquals(extractPriceFromHtml(`<!-- <script src=x> --><div itemscope>${price}${cur}</div>`), want);
+  assertEquals(extractPriceFromHtml(`<div itemscope><!-- </div> -->${price}${cur}</div>`), want);
+  const svg = `<svg>${"<path d='M0'/>".repeat(300)}</svg>`;
+  assertEquals(
+    extractPriceFromHtml(
+      `<div>${svg}<div itemscope>${price}</div><div itemscope>${price}${cur}</div></div>`,
+    ),
+    want,
+  );
+});
+
+Deno.test("JSON-LD: empty blocks are not logged, control chars cleaned, deep nesting falls back", () => {
+  const warnings: unknown[][] = [];
+  const original = console.warn;
+  console.warn = (...args: unknown[]) => warnings.push(args);
+  try {
+    const empty = `<script type="application/ld+json"> \n </script>`;
+    assertEquals(extractPriceFromHtml(empty + ld({ "@type": "Product", offers: { price: 3, priceCurrency: "EUR" } })), {
+      price: 3,
+      currency: "EUR",
+    });
+    assertEquals(warnings.length, 0);
+    const ctrl = `{"@type":"Product","description":"a\fb\u000bc","offers":{"price":"8","priceCurrency":"EUR"}}`;
+    assertEquals(extractPriceFromHtml(`<script type="application/ld+json">${ctrl}</script>`), {
+      price: 8,
+      currency: "EUR",
+    });
+    const deep = "[".repeat(200_000) + "]".repeat(200_000);
+    const meta = `<meta property="product:price:amount" content="5"><meta property="product:price:currency" content="EUR">`;
+    assertEquals(extractPriceFromHtml(`<script type="application/ld+json">${deep}</script>${meta}`), {
+      price: 5,
+      currency: "EUR",
+    });
+  } finally {
+    console.warn = original;
+  }
+});

@@ -1,4 +1,4 @@
-// Lecture des balises <meta> et métadonnées Jina, partagée par index.ts et price.ts.
+// Lecture des balises <meta> et métadonnées Jina, partagée par fetch_preview.ts et price.ts.
 
 /**
  * Décode les entités HTML d'un attribut (« L&#039;Or&eacute;al &amp; Co » →
