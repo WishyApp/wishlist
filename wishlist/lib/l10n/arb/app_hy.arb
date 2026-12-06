@@ -8,7 +8,7 @@
   "passwordRequirementUppercase": "Առնվազն մեկ մեծատառ",
   "passwordRequirementLowercase": "Առնվազն մեկ փոքրատառ",
   "passwordRequirementNumber": "Առնվազն մեկ թվանշան",
-  "passwordRequirementSpecialChar": "Առնվազն մեկ հատուկ նշան",
+  "passwordRequirementSpecialChar": "Առնվազն մեկ հատուկ նշան (- _ ! ? @, և այլն)",
   "passwordSecurityError": "Գաղտնաբառը չի բավարարում անվտանգության բոլոր պահանջներին",
   "signIn": "Մուտք գործել",
   "signUp": "Գրանցվել",

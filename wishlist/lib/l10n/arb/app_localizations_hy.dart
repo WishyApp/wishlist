@@ -33,7 +33,8 @@ class AppLocalizationsHy extends AppLocalizations {
   String get passwordRequirementNumber => 'Առնվազն մեկ թվանշան';
 
   @override
-  String get passwordRequirementSpecialChar => 'Առնվազն մեկ հատուկ նշան';
+  String get passwordRequirementSpecialChar =>
+      'Առնվազն մեկ հատուկ նշան (- _ ! ? @, և այլն)';
 
   @override
   String get passwordSecurityError =>
