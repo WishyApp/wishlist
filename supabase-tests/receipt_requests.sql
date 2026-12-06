@@ -1,0 +1,305 @@
+-- Rules of receipt_requests (20261206100000_receipt_requests).
+--
+-- A booker asks the owner of a wish to confirm they received it; the owner
+-- answers. Who may send, withdraw, answer and read a request, what an answer
+-- records in user_completed_wishs, and what goes with the booking.
+--
+-- Runs after all migrations, as postgres, in a transaction rolled back at the
+-- end. Any unexpected result raises an error.
+
+BEGIN;
+
+-- Functions created by postgres have no EXECUTE for PUBLIC by default
+-- (20261012110000_restrict_anon_privileges): the helpers below are called
+-- after switching role. Rolled back with the rest.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
+
+-- Runs statement, expects it to fail with the message (key) expected.
+CREATE FUNCTION pg_temp.expect_error(label text, statement text, expected text)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE statement;
+  RAISE EXCEPTION 'FAIL %: allowed, expected %', label, expected;
+EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM LIKE 'FAIL %' THEN
+    RAISE;
+  END IF;
+  IF SQLERRM <> expected THEN
+    RAISE EXCEPTION 'FAIL %: error "%", expected %', label, SQLERRM, expected;
+  END IF;
+  RAISE NOTICE 'ok   % (%)', label, expected;
+END $$;
+
+CREATE FUNCTION pg_temp.expect_denied(label text, statement text)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE statement;
+  RAISE EXCEPTION 'FAIL %: allowed, expected a denial', label;
+EXCEPTION WHEN insufficient_privilege THEN
+  RAISE NOTICE 'ok   % (denied)', label;
+END $$;
+
+-- Expects the value of a SELECT returning one value, with the current role.
+CREATE FUNCTION pg_temp.expect_value(label text, statement text, expected text)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  v text;
+BEGIN
+  EXECUTE statement INTO v;
+  IF v IS DISTINCT FROM expected THEN
+    RAISE EXCEPTION 'FAIL %: %, expected %', label, coalesce(v, 'NULL'), coalesce(expected, 'NULL');
+  END IF;
+  RAISE NOTICE 'ok   % (%)', label, coalesce(v, 'NULL');
+END $$;
+
+CREATE FUNCTION pg_temp.act_as(user_id uuid)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM set_config('role', 'authenticated', true);
+  PERFORM set_config('request.jwt.claim.sub', user_id::text, true);
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub', user_id, 'role', 'authenticated')::text, true);
+END $$;
+
+CREATE FUNCTION pg_temp.act_as_anon()
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM set_config('role', 'anon', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
+END $$;
+
+-- No after-the-party window (see booked_wish_removals.sql): a removal is
+-- recorded whatever the day the test runs.
+CREATE OR REPLACE FUNCTION public.paris_today()
+RETURNS date LANGUAGE sql STABLE AS $$ SELECT DATE '2026-06-01' $$;
+
+-- Fixtures. O owns the wishlist (bookings hidden from O), A and B book, C is
+-- a stranger.
+INSERT INTO auth.users (id) VALUES
+  ('00000000-0000-4000-e000-0000000000a1'),
+  ('00000000-0000-4000-e000-0000000000a2'),
+  ('00000000-0000-4000-e000-0000000000a3'),
+  ('00000000-0000-4000-e000-0000000000a4');
+INSERT INTO public.profiles (id, pseudo) VALUES
+  ('00000000-0000-4000-e000-0000000000a1', 'rr_owner'),
+  ('00000000-0000-4000-e000-0000000000a2', 'rr_a'),
+  ('00000000-0000-4000-e000-0000000000a3', NULL),
+  ('00000000-0000-4000-e000-0000000000a4', 'rr_c');
+
+-- W1 (quantity 1, booked by A), W2 (quantity 2, booked 1 by A and 1 by B),
+-- W3 (received by O, booked by B), W4 (O's own booking).
+INSERT INTO public.wishlists (id, name, id_owner, color, updated_by, visibility) VALUES
+  (990001, 'Birthday', '00000000-0000-4000-e000-0000000000a1', '#FFFFFF', '00000000-0000-4000-e000-0000000000a1', 'public');
+INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_by) VALUES
+  (991001, 'W1 lamp', '', 1, 990001, '00000000-0000-4000-e000-0000000000a1'),
+  (991002, 'W2 cups', '', 2, 990001, '00000000-0000-4000-e000-0000000000a1'),
+  (991003, 'W3 book', '', 1, 990001, '00000000-0000-4000-e000-0000000000a1'),
+  (991004, 'W4 pen',  '', 1, 990001, '00000000-0000-4000-e000-0000000000a1');
+INSERT INTO public.wish_taken_by_user (wish_id, user_id, quantity) VALUES
+  (991001, '00000000-0000-4000-e000-0000000000a2', 1),
+  (991002, '00000000-0000-4000-e000-0000000000a2', 1),
+  (991002, '00000000-0000-4000-e000-0000000000a3', 1),
+  (991003, '00000000-0000-4000-e000-0000000000a3', 1),
+  (991004, '00000000-0000-4000-e000-0000000000a1', 1);
+INSERT INTO public.user_completed_wishs (user_id, wish_id, from_wishlist_id, quantity) VALUES
+  ('00000000-0000-4000-e000-0000000000a1', 991003, 990001, 1);
+
+-- 1. Nobody writes to the table directly, anon calls nothing.
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a2');
+SELECT pg_temp.expect_denied('a booker inserts a request',
+  $q$INSERT INTO public.receipt_requests (booker_id, wish_id, owner_id, booker_pseudo, owner_pseudo)
+     VALUES ('00000000-0000-4000-e000-0000000000a2', 991001, '00000000-0000-4000-e000-0000000000a1', 'x', 'y')$q$);
+SELECT pg_temp.act_as_anon();
+SELECT pg_temp.expect_denied('anon sends a request',
+  $q$SELECT public.request_receipt_confirmation(991001)$q$);
+SELECT pg_temp.expect_denied('anon answers a request',
+  $q$SELECT public.answer_receipt_request(gen_random_uuid(), true)$q$);
+SELECT pg_temp.expect_denied('anon withdraws a request',
+  $q$SELECT public.cancel_receipt_request(991001)$q$);
+RESET ROLE;
+
+-- 2. Who may send.
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a4');
+SELECT pg_temp.expect_error('a stranger asks about a wish they did not book',
+  $q$SELECT public.request_receipt_confirmation(991001)$q$, 'receipt_request_no_booking');
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a1');
+SELECT pg_temp.expect_error('the owner asks about their own booking',
+  $q$SELECT public.request_receipt_confirmation(991004)$q$, 'receipt_request_own_wish');
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a3');
+SELECT pg_temp.expect_error('B asks about W3, already received',
+  $q$SELECT public.request_receipt_confirmation(991003)$q$, 'receipt_request_already_given');
+RESET ROLE;
+
+-- 3. A sends on W1: one row, pseudos copied, sending again changes nothing.
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a2');
+SELECT public.request_receipt_confirmation(991001) AS a_w1 \gset
+DO $$
+BEGIN
+  IF public.request_receipt_confirmation(991001)
+     <> (SELECT id FROM public.receipt_requests WHERE wish_id = 991001) THEN
+    RAISE EXCEPTION 'FAIL sending again created another request';
+  END IF;
+  RAISE NOTICE 'ok   sending again returns the waiting request';
+END $$;
+SELECT pg_temp.expect_value('A reads their request',
+  $q$SELECT booker_pseudo || '/' || owner_pseudo || '/' || coalesce(answer, 'waiting')
+     FROM public.receipt_requests WHERE wish_id = 991001$q$, 'rr_a/rr_owner/waiting');
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a4');
+SELECT pg_temp.expect_value('a stranger reads no request',
+  $q$SELECT count(*)::text FROM public.receipt_requests$q$, '0');
+SELECT pg_temp.expect_value('a stranger cannot answer it',
+  format($q$SELECT public.answer_receipt_request(%L, true)::text$q$, :'a_w1'), 'false');
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a2');
+SELECT pg_temp.expect_value('the booker cannot answer it',
+  format($q$SELECT public.answer_receipt_request(%L, true)::text$q$, :'a_w1'), 'false');
+RESET ROLE;
+
+-- 4. B (no pseudo) sends on W2, then withdraws; A sends on W2.
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a3');
+SELECT public.request_receipt_confirmation(991002) IS NOT NULL AS sent \gset
+SELECT pg_temp.expect_value('a missing pseudo is copied as empty',
+  $q$SELECT booker_pseudo FROM public.receipt_requests WHERE wish_id = 991002$q$, '');
+SELECT public.cancel_receipt_request(991002);
+SELECT pg_temp.expect_value('B withdrew their request',
+  $q$SELECT count(*)::text FROM public.receipt_requests WHERE wish_id = 991002$q$, '0');
+SELECT public.request_receipt_confirmation(991002) IS NOT NULL AS sent \gset
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a2');
+SELECT public.request_receipt_confirmation(991002) AS a_w2 \gset
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a1');
+SELECT pg_temp.expect_value('the owner reads the requests on their wishes',
+  $q$SELECT string_agg(coalesce(nullif(booker_pseudo, ''), '?') || ':' || wish_id, ',' ORDER BY wish_id, booker_pseudo)
+     FROM public.receipt_requests$q$, 'rr_a:991001,?:991002,rr_a:991002');
+RESET ROLE;
+
+-- 5. O answers "received" for A on W1: the gift is recorded.
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a1');
+SELECT pg_temp.expect_value('O answers received for W1',
+  format($q$SELECT public.answer_receipt_request(%L, true)::text$q$, :'a_w1'), 'true');
+SELECT pg_temp.expect_value('answering twice does nothing',
+  format($q$SELECT public.answer_receipt_request(%L, false)::text$q$, :'a_w1'), 'false');
+RESET ROLE;
+SELECT pg_temp.expect_value('W1 answer recorded',
+  $q$SELECT answer || '/' || (answered_at IS NOT NULL)::text FROM public.receipt_requests
+     WHERE wish_id = 991001$q$, 'received/true');
+SELECT pg_temp.expect_value('W1 received by O',
+  $q$SELECT quantity::text || '/' || from_wishlist_id FROM public.user_completed_wishs
+     WHERE wish_id = 991001 AND user_id = '00000000-0000-4000-e000-0000000000a1'$q$, '1/990001');
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a2');
+SELECT pg_temp.expect_error('A asks again about a confirmed gift',
+  $q$SELECT public.request_receipt_confirmation(991001)$q$, 'receipt_request_already_given');
+SELECT public.cancel_receipt_request(991001);
+SELECT pg_temp.expect_value('withdrawing an answered request keeps it',
+  $q$SELECT count(*)::text FROM public.receipt_requests WHERE wish_id = 991001$q$, '1');
+RESET ROLE;
+
+-- 6. W2: O answers "received" for A only. The received quantity covers A's
+-- booking (1 of 2), not B's.
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a1');
+SELECT pg_temp.expect_value('O answers received for A on W2',
+  format($q$SELECT public.answer_receipt_request(%L, true)::text$q$, :'a_w2'), 'true');
+RESET ROLE;
+SELECT pg_temp.expect_value('W2 received quantity is A''s booking',
+  $q$SELECT quantity::text FROM public.user_completed_wishs
+     WHERE wish_id = 991002 AND user_id = '00000000-0000-4000-e000-0000000000a1'$q$, '1');
+
+-- 7. B's request on W2: "not yet", then too soon to ask again, then allowed
+-- after the delay; "received" then covers both bookings.
+SELECT id AS b_w2 FROM public.receipt_requests
+WHERE wish_id = 991002 AND booker_id = '00000000-0000-4000-e000-0000000000a3' \gset
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a1');
+SELECT pg_temp.expect_value('O answers not yet for B on W2',
+  format($q$SELECT public.answer_receipt_request(%L, false)::text$q$, :'b_w2'), 'true');
+RESET ROLE;
+SELECT pg_temp.expect_value('not yet records nothing',
+  $q$SELECT quantity::text FROM public.user_completed_wishs
+     WHERE wish_id = 991002 AND user_id = '00000000-0000-4000-e000-0000000000a1'$q$, '1');
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a3');
+SELECT pg_temp.expect_error('B asks again right away',
+  $q$SELECT public.request_receipt_confirmation(991002)$q$, 'receipt_request_too_soon');
+RESET ROLE;
+UPDATE public.receipt_requests SET answered_at = now() - interval '4 days' WHERE id = :'b_w2';
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a3');
+SELECT public.request_receipt_confirmation(991002) = :'b_w2' AS same_request \gset
+SELECT pg_temp.expect_value('B asks again after the delay: same request, waiting',
+  format($q$SELECT (id = %L)::text || '/' || coalesce(answer, 'waiting')
+     FROM public.receipt_requests WHERE wish_id = 991002
+       AND booker_id = '00000000-0000-4000-e000-0000000000a3'$q$, :'b_w2'), 'true/waiting');
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a1');
+SELECT pg_temp.expect_value('O answers received for B on W2',
+  format($q$SELECT public.answer_receipt_request(%L, true)::text$q$, :'b_w2'), 'true');
+RESET ROLE;
+SELECT pg_temp.expect_value('W2 received quantity covers both bookings',
+  $q$SELECT quantity::text FROM public.user_completed_wishs
+     WHERE wish_id = 991002 AND user_id = '00000000-0000-4000-e000-0000000000a1'$q$, '2');
+
+-- 8. A received quantity ticked by hand is never lowered nor added to.
+UPDATE public.wishs SET quantity = 3 WHERE id = 991003;
+UPDATE public.wish_taken_by_user SET quantity = 2
+WHERE wish_id = 991003 AND user_id = '00000000-0000-4000-e000-0000000000a3';
+-- O had ticked 1, B now booked 2 of 3: not given, B may ask.
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a3');
+SELECT public.request_receipt_confirmation(991003) AS b_w3 \gset
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a1');
+SELECT public.answer_receipt_request(:'b_w3', true) AS answered \gset
+RESET ROLE;
+SELECT pg_temp.expect_value('W3 raised to the confirmed booking, not added',
+  $q$SELECT quantity::text FROM public.user_completed_wishs
+     WHERE wish_id = 991003 AND user_id = '00000000-0000-4000-e000-0000000000a1'$q$, '2');
+UPDATE public.user_completed_wishs SET quantity = 3
+WHERE wish_id = 991003 AND user_id = '00000000-0000-4000-e000-0000000000a1';
+UPDATE public.receipt_requests SET answer = NULL, answered_at = NULL WHERE id = :'b_w3';
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a1');
+SELECT public.answer_receipt_request(:'b_w3', true) AS answered \gset
+RESET ROLE;
+SELECT pg_temp.expect_value('W3 quantity ticked by hand is not lowered',
+  $q$SELECT quantity::text FROM public.user_completed_wishs
+     WHERE wish_id = 991003 AND user_id = '00000000-0000-4000-e000-0000000000a1'$q$, '3');
+
+-- 9. Removing a wish: the confirmed booker is not alerted, the others are.
+-- W5 (quantity 2) booked by A and B, A confirmed, nothing else received...
+-- except A's confirmation, which is 1 of 2: the removal still alerts B only.
+INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_by) VALUES
+  (991005, 'W5 socks', '', 2, 990001, '00000000-0000-4000-e000-0000000000a1');
+INSERT INTO public.wish_taken_by_user (wish_id, user_id, quantity) VALUES
+  (991005, '00000000-0000-4000-e000-0000000000a2', 1),
+  (991005, '00000000-0000-4000-e000-0000000000a3', 1);
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a2');
+SELECT public.request_receipt_confirmation(991005) AS a_w5 \gset
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a1');
+SELECT public.answer_receipt_request(:'a_w5', true) AS answered \gset
+DELETE FROM public.wishs WHERE id = 991005;
+RESET ROLE;
+SELECT pg_temp.expect_value('removing W5 alerts B only',
+  $q$SELECT string_agg(booker_id::text, ',') FROM public.booked_wish_removals WHERE wish_id = 991005$q$,
+  '00000000-0000-4000-e000-0000000000a3');
+SELECT pg_temp.expect_value('the requests of W5 went with it',
+  $q$SELECT count(*)::text FROM public.receipt_requests WHERE wish_id = 991005$q$, '0');
+
+-- 10. A request goes with its booking.
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a2');
+DELETE FROM public.wish_taken_by_user WHERE wish_id = 991001
+  AND user_id = '00000000-0000-4000-e000-0000000000a2';
+RESET ROLE;
+SELECT pg_temp.expect_value('cancelling the booking removes the request',
+  $q$SELECT count(*)::text FROM public.receipt_requests WHERE wish_id = 991001$q$, '0');
+
+-- 11. Table settings.
+DO $$
+BEGIN
+  IF (SELECT relreplident FROM pg_class
+      WHERE oid = 'public.receipt_requests'::regclass) <> 'f' THEN
+    RAISE EXCEPTION 'FAIL receipt_requests must be REPLICA IDENTITY FULL';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime'
+      AND schemaname = 'public'
+      AND tablename = 'receipt_requests'
+  ) THEN
+    RAISE EXCEPTION 'FAIL receipt_requests must be in the supabase_realtime publication';
+  END IF;
+  RAISE NOTICE 'ok   receipt_requests is REPLICA IDENTITY FULL and published';
+END $$;
+
+ROLLBACK;
