@@ -149,7 +149,7 @@ abstract class AppLocalizations {
   /// No description provided for @passwordRequirementSpecialChar.
   ///
   /// In fr, this message translates to:
-  /// **'Au moins un caractère spécial (- _ ! ? @ …)'**
+  /// **'Au moins un caractère spécial (- _ ! ? @, etc.)'**
   String get passwordRequirementSpecialChar;
 
   /// No description provided for @passwordSecurityError.

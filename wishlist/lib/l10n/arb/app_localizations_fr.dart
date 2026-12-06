@@ -34,7 +34,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get passwordRequirementSpecialChar =>
-      'Au moins un caractère spécial (- _ ! ? @ …)';
+      'Au moins un caractère spécial (- _ ! ? @, etc.)';
 
   @override
   String get passwordSecurityError =>
