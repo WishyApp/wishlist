@@ -178,9 +178,11 @@ class _CreateSharedWishlistTile extends ConsumerWidget {
 
     return Padding(
       padding: const EdgeInsets.only(left: 12),
-      // No room for a label: the tooltip says it, and to screen readers
-      child: Tooltip(
-        message: context.l10n.createSharedWishlist,
+      // No room for a label: it is only for screen readers
+      child: Semantics(
+        button: true,
+        label: context.l10n.createSharedWishlist,
+        excludeSemantics: true,
         child: Material(
           color: AppColors.gainsboro,
           borderRadius: BorderRadius.circular(_radius),

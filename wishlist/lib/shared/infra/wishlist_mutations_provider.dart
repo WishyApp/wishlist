@@ -17,11 +17,11 @@ class WishlistMutations extends _$WishlistMutations with Mutation<void> {
   }
 
   /// Creates the wishlist, then invites [inviteUserIds] (accepted friends) to
-  /// it. Returns false when the wishlist was created but the invitation
-  /// failed: it is not an error of the creation, which must not be retried
-  /// (a second wishlist would be created). The owner invites again from its
-  /// settings.
-  Future<bool> create(
+  /// it. Returns the id of the wishlist, to open it, and `invited: false`
+  /// when the wishlist was created but the invitation failed: it is not an
+  /// error of the creation, which must not be retried (a second wishlist
+  /// would be created). The owner invites again from its settings.
+  Future<({int? wishlistId, bool invited})> create(
     WishlistCreateRequest request, {
     List<String> inviteUserIds = const [],
   }) async {
@@ -35,7 +35,7 @@ class WishlistMutations extends _$WishlistMutations with Mutation<void> {
     );
     final wishlist = created;
     if (inviteUserIds.isEmpty || wishlist == null) {
-      return true;
+      return (wishlistId: wishlist?.id, invited: true);
     }
     try {
       await ref
@@ -44,13 +44,13 @@ class WishlistMutations extends _$WishlistMutations with Mutation<void> {
             wishlistId: wishlist.id,
             userIds: inviteUserIds,
           );
-      return true;
+      return (wishlistId: wishlist.id, invited: true);
     } catch (e, stackTrace) {
       // Only "not sent" is shown: a real failure (RLS, RPC) must not go
       // unnoticed behind it
       debugPrint('[Wishy] invitation after creating a wishlist failed: $e');
       reportIfUnexpected(e, stackTrace);
-      return false;
+      return (wishlistId: wishlist.id, invited: false);
     }
   }
 

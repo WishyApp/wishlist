@@ -64,6 +64,15 @@ CompletedWishWithDetails _completedWish(
   );
 }
 
+/// The square of the shared wishlist: it has no text, only a label for screen
+/// readers
+Finder _createSharedWishlistTile(AppLocalizationsFr l10n) =>
+    find.byWidgetPredicate(
+      (widget) =>
+          widget is Semantics &&
+          widget.properties.label == l10n.createSharedWishlist,
+    );
+
 void main() {
   final l10n = AppLocalizationsFr();
   setUpAll(() => registerFallbackValue(const ISetConst<String>({})));
@@ -224,7 +233,7 @@ void main() {
       );
 
       expect(find.textContaining('28 octobre'), findsOneWidget);
-      expect(find.byTooltip(l10n.createSharedWishlist), findsOneWidget);
+      expect(_createSharedWishlistTile(l10n), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
@@ -419,7 +428,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip(l10n.createSharedWishlist));
+      await tester.tap(_createSharedWishlistTile(l10n));
       await tester.pumpAndSettle();
 
       final pseudo = fakeFriendDetails.appUser.profile.pseudo;
@@ -437,7 +446,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byTooltip(l10n.createSharedWishlist), findsNothing);
+      expect(_createSharedWishlistTile(l10n), findsNothing);
     });
   });
 

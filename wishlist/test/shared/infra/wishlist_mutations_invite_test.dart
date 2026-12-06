@@ -55,11 +55,11 @@ void main() {
   test('creates the wishlist, then invites the friend', () async {
     stubInvite(() async {});
 
-    final invited = await container
+    final created = await container
         .read(wishlistMutationsProvider.notifier)
         .create(request, inviteUserIds: ['julie']);
 
-    expect(invited, isTrue);
+    expect(created, (wishlistId: fakeWishlist1.id, invited: true));
     verify(
       () => collaborators.inviteCollaborators(
         wishlistId: fakeWishlist1.id,
@@ -73,11 +73,11 @@ void main() {
       'create a second wishlist', () async {
     stubInvite(() async => throw Exception('offline'));
 
-    final invited = await container
+    final created = await container
         .read(wishlistMutationsProvider.notifier)
         .create(request, inviteUserIds: ['julie']);
 
-    expect(invited, isFalse);
+    expect(created, (wishlistId: fakeWishlist1.id, invited: false));
     verify(() => service.createWishlist(any())).called(1);
   });
 }
