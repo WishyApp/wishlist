@@ -1153,7 +1153,7 @@ abstract class AppLocalizations {
   /// No description provided for @leaveWishlistConfirmation.
   ///
   /// In fr, this message translates to:
-  /// **'Tu ne verras plus cette wishlist, sauf si on t\'y invite à nouveau. Les wishs que tu as ajoutés y restent, et tu gardes ceux que tu as reçus.'**
+  /// **'Tu ne feras plus partie de cette wishlist, sauf si on t\'y invite à nouveau. Les wishs que tu as ajoutés y restent, et tu gardes ceux que tu as reçus.'**
   String get leaveWishlistConfirmation;
 
   /// No description provided for @leaveWishlistSuccess.
@@ -1186,11 +1186,149 @@ abstract class AppLocalizations {
   /// **'Membres'**
   String get wishlistMembers;
 
+  /// No description provided for @cancelInvitationConfirmation.
+  ///
+  /// In fr, this message translates to:
+  /// **'{pseudo} ne recevra plus cette invitation.'**
+  String cancelInvitationConfirmation(String pseudo);
+
+  /// No description provided for @wishlistPrivateCollaborativeDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seuls ses membres la voient. Le partage par lien est désactivé.'**
+  String get wishlistPrivateCollaborativeDescription;
+
+  /// No description provided for @seeBookedWishesAllMembersNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce réglage vaut pour tous les membres.'**
+  String get seeBookedWishesAllMembersNote;
+
+  /// No description provided for @sharedWishlistCreated.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wishlist créée, invitation envoyée à {pseudo}'**
+  String sharedWishlistCreated(String pseudo);
+
+  /// No description provided for @sharedWishlistInviteFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wishlist créée, mais l\'invitation n\'est pas partie. Tu peux inviter depuis ses paramètres.'**
+  String get sharedWishlistInviteFailed;
+
+  /// No description provided for @friendsLoadError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de charger tes amis.'**
+  String get friendsLoadError;
+
   /// No description provided for @wishlistOwnerRole.
   ///
   /// In fr, this message translates to:
   /// **'Propriétaire'**
   String get wishlistOwnerRole;
+
+  /// No description provided for @invitationPending.
+  ///
+  /// In fr, this message translates to:
+  /// **'Invitation envoyée'**
+  String get invitationPending;
+
+  /// No description provided for @inviteFriends.
+  ///
+  /// In fr, this message translates to:
+  /// **'Inviter des amis'**
+  String get inviteFriends;
+
+  /// No description provided for @inviteButton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Inviter'**
+  String get inviteButton;
+
+  /// No description provided for @noFriendToInvite.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tous tes amis sont déjà membres ou invités.'**
+  String get noFriendToInvite;
+
+  /// No description provided for @inviteFriendsSuccess.
+  ///
+  /// In fr, this message translates to:
+  /// **'Invitations envoyées'**
+  String get inviteFriendsSuccess;
+
+  /// No description provided for @removeMember.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer de la wishlist'**
+  String get removeMember;
+
+  /// No description provided for @removeMemberConfirmation.
+  ///
+  /// In fr, this message translates to:
+  /// **'{pseudo} ne verra plus cette wishlist. Les wishs ajoutés par {pseudo} y restent.'**
+  String removeMemberConfirmation(String pseudo);
+
+  /// No description provided for @cancelInvitation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler l\'invitation'**
+  String get cancelInvitation;
+
+  /// No description provided for @homeCardInvitationOverline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wishlist collaborative'**
+  String get homeCardInvitationOverline;
+
+  /// No description provided for @wishlistInvitationMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'{ownerPseudo} t\'invite à rejoindre la wishlist « {wishlistName} »'**
+  String wishlistInvitationMessage(String ownerPseudo, String wishlistName);
+
+  /// No description provided for @acceptInvitation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rejoindre'**
+  String get acceptInvitation;
+
+  /// No description provided for @declineInvitation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Refuser'**
+  String get declineInvitation;
+
+  /// No description provided for @invitationNoLongerValid.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette invitation n\'est plus valable'**
+  String get invitationNoLongerValid;
+
+  /// No description provided for @invitationAccepted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu as rejoint la wishlist'**
+  String get invitationAccepted;
+
+  /// No description provided for @createSharedWishlist.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer une wishlist collaborative'**
+  String get createSharedWishlist;
+
+  /// No description provided for @createSharedWishlistTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wishlist collaborative avec {pseudo}'**
+  String createSharedWishlistTitle(String pseudo);
+
+  /// No description provided for @wishAddedBy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouté par {pseudo}'**
+  String wishAddedBy(String pseudo);
 
   /// No description provided for @collaborativeWishlistLabel.
   ///

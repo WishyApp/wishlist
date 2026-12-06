@@ -617,7 +617,92 @@ class AppLocalizationsHy extends AppLocalizations {
   String get wishlistMembers => 'Անդամներ';
 
   @override
+  String cancelInvitationConfirmation(String pseudo) {
+    return '$pseudo-ն այլևս չի ստանա այս հրավերը։';
+  }
+
+  @override
+  String get wishlistPrivateCollaborativeDescription =>
+      'Այն տեսնում են միայն անդամները։ Հղումով կիսվելն անջատված է։';
+
+  @override
+  String get seeBookedWishesAllMembersNote =>
+      'Այս կարգավորումը գործում է բոլոր անդամների համար։';
+
+  @override
+  String sharedWishlistCreated(String pseudo) {
+    return 'Ցուցակը ստեղծվեց, հրավերն ուղարկվեց $pseudo-ին';
+  }
+
+  @override
+  String get sharedWishlistInviteFailed =>
+      'Ցուցակը ստեղծվեց, բայց հրավերը չուղարկվեց։ Կարող ես հրավիրել նրա կարգավորումներից։';
+
+  @override
+  String get friendsLoadError => 'Չհաջողվեց բեռնել ընկերներիդ։';
+
+  @override
   String get wishlistOwnerRole => 'Սեփականատեր';
+
+  @override
+  String get invitationPending => 'Հրավերն ուղարկված է';
+
+  @override
+  String get inviteFriends => 'Հրավիրել ընկերների';
+
+  @override
+  String get inviteButton => 'Հրավիրել';
+
+  @override
+  String get noFriendToInvite =>
+      'Բոլոր ընկերներդ արդեն անդամ են կամ հրավիրված են։';
+
+  @override
+  String get inviteFriendsSuccess => 'Հրավերներն ուղարկվեցին';
+
+  @override
+  String get removeMember => 'Հեռացնել ցուցակից';
+
+  @override
+  String removeMemberConfirmation(String pseudo) {
+    return '$pseudo-ն այլևս չի տեսնի այս ցուցակը։ $pseudo-ի ավելացրած ցանկությունները կմնան ցուցակում։';
+  }
+
+  @override
+  String get cancelInvitation => 'Չեղարկել հրավերը';
+
+  @override
+  String get homeCardInvitationOverline => 'Համատեղ ցուցակ';
+
+  @override
+  String wishlistInvitationMessage(String ownerPseudo, String wishlistName) {
+    return '$ownerPseudo-ն քեզ հրավիրում է միանալու «$wishlistName» ցուցակին';
+  }
+
+  @override
+  String get acceptInvitation => 'Միանալ';
+
+  @override
+  String get declineInvitation => 'Մերժել';
+
+  @override
+  String get invitationNoLongerValid => 'Այս հրավերն այլևս վավեր չէ';
+
+  @override
+  String get invitationAccepted => 'Միացար ցուցակին';
+
+  @override
+  String get createSharedWishlist => 'Ստեղծել համատեղ ցուցակ';
+
+  @override
+  String createSharedWishlistTitle(String pseudo) {
+    return 'Համատեղ ցուցակ $pseudo-ի հետ';
+  }
+
+  @override
+  String wishAddedBy(String pseudo) {
+    return 'Ավելացրել է $pseudo-ն';
+  }
 
   @override
   String get collaborativeWishlistLabel => 'Համատեղ ցուցակ';

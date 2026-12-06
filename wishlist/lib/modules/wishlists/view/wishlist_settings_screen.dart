@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_color_selector.dart';
+import 'package:wishlist/modules/wishlists/view/widgets/wishlist_members_section.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_settings_app_bar.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_settings_card.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
@@ -196,6 +197,16 @@ class _WishlistSettingsFormState extends ConsumerState<_WishlistSettingsForm> {
   }
 
   bool get _isPublic => _visibility == WishlistVisibility.public;
+
+  /// The members of a collaborative wishlist see it, even private.
+  String _visibilityDescription(AppLocalizations l10n) {
+    if (_isPublic) {
+      return l10n.wishlistPublicDescription;
+    }
+    return widget.wishlist.isCollaborative
+        ? l10n.wishlistPrivateCollaborativeDescription
+        : l10n.wishlistPrivateDescription;
+  }
 
   void _setPublic({required bool isPublic}) {
     setState(() {
@@ -489,9 +500,9 @@ class _WishlistSettingsFormState extends ConsumerState<_WishlistSettingsForm> {
                                         ? Icons.lock_open_outlined
                                         : Icons.lock_outline,
                                     title: l10n.publicWishlistLabel,
-                                    description: _isPublic
-                                        ? l10n.wishlistPublicDescription
-                                        : l10n.wishlistPrivateDescription,
+                                    description: _visibilityDescription(
+                                      l10n,
+                                    ),
                                     onTap: () =>
                                         _setPublic(isPublic: !_isPublic),
                                     trailing: AppSwitch(
@@ -508,9 +519,15 @@ class _WishlistSettingsFormState extends ConsumerState<_WishlistSettingsForm> {
                                   child: WishlistSettingsCard(
                                     icon: Icons.card_giftcard,
                                     title: l10n.seeBookedWishesLabel,
-                                    description: _canOwnerSeeTakenWish
-                                        ? l10n.seeBookedWishesOnDescription
-                                        : l10n.seeBookedWishesOffDescription,
+                                    description: [
+                                      if (_canOwnerSeeTakenWish)
+                                        l10n.seeBookedWishesOnDescription
+                                      else
+                                        l10n.seeBookedWishesOffDescription,
+                                      // It reveals the bookings to every member
+                                      if (widget.wishlist.isCollaborative)
+                                        l10n.seeBookedWishesAllMembersNote,
+                                    ].join(' '),
                                     onTap: () => setState(
                                       () => _canOwnerSeeTakenWish =
                                           !_canOwnerSeeTakenWish,
@@ -527,6 +544,8 @@ class _WishlistSettingsFormState extends ConsumerState<_WishlistSettingsForm> {
                                   ),
                                 ),
                               ],
+                              const Gap(16),
+                              WishlistMembersSection(wishlist: widget.wishlist),
                             ],
                           ),
                         ),

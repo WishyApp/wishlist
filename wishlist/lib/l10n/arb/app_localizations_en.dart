@@ -604,7 +604,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get leaveWishlistConfirmation =>
-      'You will no longer see this wishlist unless you are invited again. The wishes you added stay in it, and you keep the ones you received.';
+      'You will no longer be a member of this wishlist unless you are invited again. The wishes you added stay in it, and you keep the ones you received.';
 
   @override
   String get leaveWishlistSuccess => 'You left the wishlist';
@@ -625,7 +625,92 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wishlistMembers => 'Members';
 
   @override
+  String cancelInvitationConfirmation(String pseudo) {
+    return '$pseudo will no longer receive this invitation.';
+  }
+
+  @override
+  String get wishlistPrivateCollaborativeDescription =>
+      'Only its members can see it. Sharing with a link is turned off.';
+
+  @override
+  String get seeBookedWishesAllMembersNote =>
+      'This setting applies to every member.';
+
+  @override
+  String sharedWishlistCreated(String pseudo) {
+    return 'Wishlist created, invitation sent to $pseudo';
+  }
+
+  @override
+  String get sharedWishlistInviteFailed =>
+      'Wishlist created, but the invitation was not sent. You can invite from its settings.';
+
+  @override
+  String get friendsLoadError => 'Your friends could not be loaded.';
+
+  @override
   String get wishlistOwnerRole => 'Owner';
+
+  @override
+  String get invitationPending => 'Invitation sent';
+
+  @override
+  String get inviteFriends => 'Invite friends';
+
+  @override
+  String get inviteButton => 'Invite';
+
+  @override
+  String get noFriendToInvite =>
+      'All your friends are already members or invited.';
+
+  @override
+  String get inviteFriendsSuccess => 'Invitations sent';
+
+  @override
+  String get removeMember => 'Remove from the wishlist';
+
+  @override
+  String removeMemberConfirmation(String pseudo) {
+    return '$pseudo will no longer see this wishlist. The wishes added by $pseudo stay in it.';
+  }
+
+  @override
+  String get cancelInvitation => 'Cancel the invitation';
+
+  @override
+  String get homeCardInvitationOverline => 'Collaborative wishlist';
+
+  @override
+  String wishlistInvitationMessage(String ownerPseudo, String wishlistName) {
+    return '$ownerPseudo invites you to join the wishlist “$wishlistName”';
+  }
+
+  @override
+  String get acceptInvitation => 'Join';
+
+  @override
+  String get declineInvitation => 'Decline';
+
+  @override
+  String get invitationNoLongerValid => 'This invitation is no longer valid';
+
+  @override
+  String get invitationAccepted => 'You joined the wishlist';
+
+  @override
+  String get createSharedWishlist => 'Create a collaborative wishlist';
+
+  @override
+  String createSharedWishlistTitle(String pseudo) {
+    return 'Collaborative wishlist with $pseudo';
+  }
+
+  @override
+  String wishAddedBy(String pseudo) {
+    return 'Added by $pseudo';
+  }
 
   @override
   String get collaborativeWishlistLabel => 'Collaborative wishlist';

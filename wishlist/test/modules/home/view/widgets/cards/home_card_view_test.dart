@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:adaptive_test/adaptive_test.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
@@ -7,11 +9,15 @@ import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/modules/home/cards/home_card_candidate.dart';
 import 'package:wishlist/modules/home/view/widgets/cards/home_card_view.dart';
+import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/repositories/card_state/card_state_repository.dart';
 import 'package:wishlist/shared/infra/repositories/card_state/card_state_repository_provider.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_streams_providers.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_providers.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_repository.dart';
 import 'package:wishlist/shared/models/birthday.dart';
 import 'package:wishlist/shared/models/booked_wish_removal.dart';
+import 'package:wishlist/shared/models/wishlist_invitation/wishlist_invitation.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 
@@ -21,6 +27,9 @@ import '../../../../../fixtures/fake_year_recap.dart';
 import '../../../../../pump_app.dart';
 
 class MockCardStateRepository extends Mock implements CardStateRepository {}
+
+class MockWishlistCollaboratorRepository extends Mock
+    implements WishlistCollaboratorRepository {}
 
 HomeCardCandidate card(
   HomeCardContent content, {
@@ -329,6 +338,214 @@ void main() {
       );
 
       expect(find.text("Rappel · c'est Noël aujourd'hui"), findsOneWidget);
+    });
+
+    testWidgets('an invitation says who invites to which wishlist, and joins',
+        (tester) async {
+      final repository = MockWishlistCollaboratorRepository();
+      when(
+        () => repository.respondToInvitation(
+          wishlistId: any(named: 'wishlistId'),
+          accept: any(named: 'accept'),
+        ),
+      ).thenAnswer((_) async {});
+      await pumpCard(
+        tester,
+        card(
+          WishlistInvitationReceived(
+            WishlistInvitation(
+              id: 'row-1',
+              wishlistId: 3,
+              wishlistName: 'Crémaillère',
+              wishlistColor: '#FFAA00',
+              ownerId: 'romain',
+              ownerPseudo: 'Romain',
+              createdAt: DateTime(2026, 11, 29),
+            ),
+          ),
+          tone: HomeCardTone.highlighted,
+          dismissable: false,
+        ),
+        overrides: [
+          wishlistCollaboratorRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+
+      expect(find.text('Wishlist collaborative'), findsOneWidget);
+      expect(
+        find.text("Romain t'invite à rejoindre la wishlist « Crémaillère »"),
+        findsOneWidget,
+      );
+      expect(find.text('Refuser'), findsOneWidget);
+
+      await tester.tap(find.text('Rejoindre'));
+      await tester.pump();
+      verify(
+        () => repository.respondToInvitation(wishlistId: 3, accept: true),
+      ).called(1);
+      // Lets the success snackbar go away
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('an invitation ignores a second answer while the first is sent',
+        (tester) async {
+      final repository = MockWishlistCollaboratorRepository();
+      final answer = Completer<void>();
+      when(
+        () => repository.respondToInvitation(
+          wishlistId: any(named: 'wishlistId'),
+          accept: any(named: 'accept'),
+        ),
+      ).thenAnswer((_) => answer.future);
+      await pumpCard(
+        tester,
+        card(
+          WishlistInvitationReceived(
+            WishlistInvitation(
+              id: 'row-2',
+              wishlistId: 4,
+              wishlistName: 'Crémaillère',
+              wishlistColor: '#FFAA00',
+              ownerId: 'romain',
+              ownerPseudo: 'Romain',
+              createdAt: DateTime(2026, 11, 29),
+            ),
+          ),
+          dismissable: false,
+        ),
+        overrides: [
+          wishlistCollaboratorRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+
+      await tester.tap(find.text('Rejoindre'));
+      await tester.pump();
+      await tester.tap(find.text('Refuser'));
+      await tester.pump();
+      answer.complete();
+      await tester.pump();
+
+      verify(
+        () => repository.respondToInvitation(wishlistId: 4, accept: true),
+      ).called(1);
+      verifyNever(
+        () => repository.respondToInvitation(wishlistId: 4, accept: false),
+      );
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    Future<MockWishlistCollaboratorRepository> pumpInvitation(
+      WidgetTester tester,
+      String rowId,
+    ) async {
+      final repository = MockWishlistCollaboratorRepository();
+      await pumpCard(
+        tester,
+        card(
+          WishlistInvitationReceived(
+            WishlistInvitation(
+              // The answered rows are kept app-wide: one per test
+              id: rowId,
+              wishlistId: 5,
+              wishlistName: 'Crémaillère',
+              wishlistColor: '#FFAA00',
+              ownerId: 'romain',
+              ownerPseudo: 'Romain',
+              createdAt: DateTime(2026, 11, 29),
+            ),
+          ),
+          dismissable: false,
+        ),
+        overrides: [
+          wishlistCollaboratorRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      return repository;
+    }
+
+    testWidgets(
+        'an invitation no longer valid says so, and is not answered again',
+        (tester) async {
+      final repository = await pumpInvitation(tester, 'row-3');
+      when(
+        () => repository.respondToInvitation(
+          wishlistId: any(named: 'wishlistId'),
+          accept: any(named: 'accept'),
+        ),
+      ).thenThrow(
+        AppException(
+          statusCode: 400,
+          userMessageKey: AppUserMessageKey.invitationNoLongerValid,
+        ),
+      );
+
+      await tester.tap(find.text('Rejoindre'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text("Cette invitation n'est plus valable"), findsOneWidget);
+      expect(find.text('Une erreur est survenue'), findsNothing);
+
+      await tester.tap(find.text('Refuser'));
+      await tester.pump();
+      verify(
+        () => repository.respondToInvitation(
+          wishlistId: any(named: 'wishlistId'),
+          accept: any(named: 'accept'),
+        ),
+      ).called(1);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets(
+        'an answered invitation is not answered again while its card stays',
+        (tester) async {
+      final repository = await pumpInvitation(tester, 'row-4');
+      when(
+        () => repository.respondToInvitation(
+          wishlistId: any(named: 'wishlistId'),
+          accept: any(named: 'accept'),
+        ),
+      ).thenAnswer((_) async {});
+
+      await tester.tap(find.text('Rejoindre'));
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.text('Rejoindre'));
+      await tester.pump();
+
+      verify(
+        () => repository.respondToInvitation(wishlistId: 5, accept: true),
+      ).called(1);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('an invitation whose answer failed can be answered again',
+        (tester) async {
+      final repository = await pumpInvitation(tester, 'row-5');
+      when(
+        () => repository.respondToInvitation(
+          wishlistId: any(named: 'wishlistId'),
+          accept: any(named: 'accept'),
+        ),
+      ).thenThrow(AppException(statusCode: 500));
+
+      await tester.tap(find.text('Rejoindre'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Rejoindre'));
+      await tester.pump();
+
+      verify(
+        () => repository.respondToInvitation(wishlistId: 5, accept: true),
+      ).called(2);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
     });
 
     testWidgets('a removed wish names its owner and opens their list',

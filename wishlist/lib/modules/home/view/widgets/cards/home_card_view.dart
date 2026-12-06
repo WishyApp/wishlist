@@ -11,11 +11,15 @@ import 'package:wishlist/modules/wishlists/view/default_received_day.dart';
 import 'package:wishlist/modules/wishs/view/screens/consult_wish_screen.dart';
 import 'package:wishlist/shared/infra/clock_provider.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_streams_providers.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_providers.dart';
+import 'package:wishlist/shared/infra/utils/postgrest_user_message_key.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
+import 'package:wishlist/shared/models/wishlist_invitation/wishlist_invitation.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
+import 'package:wishlist/shared/utils/app_snackbar.dart';
 import 'package:wishlist/shared/utils/relative_date_utils.dart';
 import 'package:wishlist/shared/widgets/dialogs/create_dialog.dart';
 
@@ -267,6 +271,22 @@ class HomeCardView extends ConsumerWidget {
               ? () => FriendDetailsRoute(removal.ownerId).push(context)
               : null,
           illustration: Assets.svg.noWishFlashlight,
+        );
+      case WishlistInvitationReceived(:final invitation):
+        return _CardSpec(
+          overline: l10n.homeCardInvitationOverline,
+          badge: const _BadgeIcon(Icons.people_alt),
+          title: l10n.wishlistInvitationMessage(
+            invitation.ownerPseudo,
+            invitation.wishlistName,
+          ),
+          actionLabel: l10n.acceptInvitation,
+          onAction: () =>
+              _respondToInvitation(context, invitation, accept: true),
+          secondaryLabel: l10n.declineInvitation,
+          onSecondary: () =>
+              _respondToInvitation(context, invitation, accept: false),
+          illustration: Assets.svg.noFriend,
         );
       case FriendAccepted(:final friend, :final acceptedAt):
         final id = friend.user.id;
@@ -596,4 +616,53 @@ class _Palette {
   final Color badge;
   final Color badgeContent;
   final Color dotOff;
+}
+
+/// The invitations (their row ids) whose answer is being sent or was sent: a
+/// second tap (Join twice, or Join then Decline) is ignored, also once
+/// answered, while the card waits for the invitations read again. A new
+/// invitation to the same wishlist is a new row.
+final _answeredInvitations = <String>{};
+
+/// Joins or declines a collaborative wishlist. The invitations are read again
+/// whatever happens: the card goes away after an answer, and an invitation
+/// that is no longer valid (cancelled, or its wishlist archived) goes away
+/// too, with a message of its own.
+Future<void> _respondToInvitation(
+  BuildContext context,
+  WishlistInvitation invitation, {
+  required bool accept,
+}) async {
+  if (!_answeredInvitations.add(invitation.id)) {
+    return;
+  }
+  final l10n = context.l10n;
+  // Taken before the call: the card may leave the tree meanwhile (the
+  // invitations change in real time), and its ref with it
+  final container = ProviderScope.containerOf(context, listen: false);
+  try {
+    await container
+        .read(wishlistCollaboratorRepositoryProvider)
+        .respondToInvitation(
+          wishlistId: invitation.wishlistId,
+          accept: accept,
+        );
+    if (accept && context.mounted) {
+      showAppSnackBar(
+        context,
+        l10n.invitationAccepted,
+        type: SnackBarType.success,
+      );
+    }
+  } catch (e) {
+    // Not answered: it can be tried again, unless it is no longer valid
+    if (!isInvitationNoLongerValid(e)) {
+      _answeredInvitations.remove(invitation.id);
+    }
+    if (context.mounted) {
+      showGenericError(context, error: e);
+    }
+  } finally {
+    container.invalidate(pendingWishlistInvitationsProvider);
+  }
 }

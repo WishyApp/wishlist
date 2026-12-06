@@ -11,10 +11,12 @@ import 'package:wishlist/l10n/arb/app_localizations_fr.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_settings_app_bar.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_settings_card.dart';
 import 'package:wishlist/modules/wishlists/view/wishlist_settings_screen.dart';
+import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_repository.dart';
 import 'package:wishlist/shared/infra/wishlist_service.dart';
+import 'package:wishlist/shared/models/profile.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/models/wishlist_collaborator/wishlist_collaborator.dart';
 import 'package:wishlist/shared/theme/colors.dart';
@@ -73,6 +75,13 @@ void main() {
 
   List<Override> overrides({Stream<Wishlist?>? wishlists}) => [
         supabaseClientOverride(userId: fakeCurrentUserId),
+        // The members section: the owner's profile and the friends to invite
+        watchProfileByIdProvider.overrideWith(
+          (ref, userId) => Stream.value(
+            Profile(id: userId, pseudo: 'Romain'),
+          ),
+        ),
+        emptyFriendshipsRealtimeOverride(),
         watchWishlistByIdProvider(wishlist.id).overrideWith(
           (ref) => wishlists ?? Stream.value(wishlist),
         ),
@@ -101,7 +110,10 @@ void main() {
   // also laid out invisible, to keep the height of the button while loading
   Finder saveButton() => find.byType(PrimaryButton);
 
-  Finder deleteButton() => find.byType(SecondaryButton);
+  // "Invite friends" is a SecondaryButton too
+  // (its text is found twice, see saveButton)
+  Finder deleteButton() =>
+      find.widgetWithText(SecondaryButton, l10n.deleteWishlist).first;
 
   /// The switch of the setting titled [title]
   Finder switchOf(String title) => find.descendant(
@@ -114,6 +126,9 @@ void main() {
 
   Future<void> toggle(WidgetTester tester, String title) async {
     await tester.ensureVisible(switchOf(title));
+    // The members section makes the page scroll: let it settle where it
+    // scrolled
+    await tester.pumpAndSettle();
     await tester.tap(switchOf(title));
     await tester.pump();
   }

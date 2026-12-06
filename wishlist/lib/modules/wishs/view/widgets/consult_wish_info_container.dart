@@ -11,6 +11,7 @@ import 'package:wishlist/shared/infra/completed_wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/currency_providers.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
+import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_streams_providers.dart';
 import 'package:wishlist/shared/infra/wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/wish_taken_by_user_service.dart';
@@ -406,6 +407,7 @@ class ConsultWishInfoContainer extends ConsumerWidget {
                     ),
                 ],
               ),
+              _WishAddedBy(wish: wish),
               const Gap(4),
               if (price != null) ...[
                 SizedBox(
@@ -551,6 +553,43 @@ class _FavouriteHeart extends StatelessWidget {
           visualDensity: VisualDensity.standard,
         );
       },
+    );
+  }
+}
+
+/// "Added by Julie" on a wish of a collaborative wishlist, when another member
+/// added it. Nothing otherwise, nor while the wishlist or the author's profile
+/// loads.
+class _WishAddedBy extends ConsumerWidget {
+  const _WishAddedBy({required this.wish});
+
+  final Wish wish;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final authorId = wish.createdBy;
+    final wishlist =
+        ref.watch(watchWishlistByIdProvider(wish.wishlistId)).valueOrNull;
+    if (authorId == null ||
+        wishlist == null ||
+        !wishlist.isCollaborative ||
+        authorId == ref.watch(currentUserIdProvider)) {
+      return const SizedBox.shrink();
+    }
+
+    final pseudo = authorId == wishlist.idOwner
+        ? ref.watch(watchProfileByIdProvider(authorId)).valueOrNull?.pseudo
+        : wishlist.collaboratorOf(authorId)?.profile?.pseudo;
+    if (pseudo == null) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Text(
+        context.l10n.wishAddedBy(pseudo),
+        style: AppTextStyles.smaller.copyWith(color: AppColors.makara),
+      ),
     );
   }
 }

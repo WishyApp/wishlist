@@ -10,7 +10,8 @@ enum AppUserMessageKey {
   newPasswordShouldBeDifferent,
   oldPasswordIncorrect,
   passwordTooWeak,
-  reauthenticationNeeded;
+  reauthenticationNeeded,
+  invitationNoLongerValid;
 
   /// Message localisé pour cette clé.
   String toLocalizedString(AppLocalizations l10n) {
@@ -33,6 +34,8 @@ enum AppUserMessageKey {
         return l10n.passwordTooWeak;
       case AppUserMessageKey.reauthenticationNeeded:
         return l10n.reauthenticationNeeded;
+      case AppUserMessageKey.invitationNoLongerValid:
+        return l10n.invitationNoLongerValid;
     }
   }
 }

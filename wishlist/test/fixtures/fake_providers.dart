@@ -20,6 +20,7 @@ import 'package:wishlist/shared/infra/received_wishes_summary_provider.dart';
 import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_streams_providers.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_providers.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 import 'package:wishlist/shared/infra/user_service.dart';
 import 'package:wishlist/shared/infra/visible_birthdays_provider.dart';
@@ -33,6 +34,7 @@ import 'package:wishlist/shared/models/profile.dart';
 import 'package:wishlist/shared/models/received_wishes_summary/received_wishes_summary.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
+import 'package:wishlist/shared/models/wishlist_invitation/wishlist_invitation.dart';
 
 import 'fake_data.dart';
 import 'mock_supabase.dart';
@@ -216,6 +218,9 @@ List<Override> homeScreenOverrides({
 
   /// `false` : visibleBirthdaysProvider reste le vrai, au-dessus du service.
   bool overrideBirthdays = true,
+
+  /// Invitations to collaborative wishlists waiting for an answer
+  List<WishlistInvitation> invitations = const [],
 }) {
   return [
     supabaseClientOverride(userId: currentUserId),
@@ -241,6 +246,9 @@ List<Override> homeScreenOverrides({
     bookedWishesRealtimeOverride(bookedWishes: bookedWishes),
     if (overrideBirthdays) visibleBirthdaysOverride(birthdays: birthdays),
     if (now != null) clockOverride(now),
+    pendingWishlistInvitationsProvider.overrideWith(
+      (ref) => Stream.value(invitations.toIList()),
+    ),
   ];
 }
 

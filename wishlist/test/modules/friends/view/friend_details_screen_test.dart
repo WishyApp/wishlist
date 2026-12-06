@@ -64,6 +64,15 @@ CompletedWishWithDetails _completedWish(
   );
 }
 
+/// The square of the shared wishlist: it has no text, only a label for screen
+/// readers
+Finder _createSharedWishlistTile(AppLocalizationsFr l10n) =>
+    find.byWidgetPredicate(
+      (widget) =>
+          widget is Semantics &&
+          widget.properties.label == l10n.createSharedWishlist,
+    );
+
 void main() {
   final l10n = AppLocalizationsFr();
   setUpAll(() => registerFallbackValue(const ISetConst<String>({})));
@@ -73,15 +82,19 @@ void main() {
     await tester.pumpRouterApp(
       FriendDetailsRoute(fakeFriendUserId1).location,
       windowConfig: variant,
-      overrides: friendDetailsScreenOverrides(
-        friendId: fakeFriendUserId1,
-        completedWishes: [
-          _completedWish(1, name: 'Casque Sony WH-1000XM5'),
-          _completedWish(2, name: 'Kindle Paperwhite', daysAgo: 3),
-          _completedWish(3, name: 'Cafetière Bialetti', daysAgo: 14),
-          _completedWish(4, name: 'Plaid en laine', daysAgo: 20, quantity: 2),
-        ],
-      ),
+      overrides: [
+        ...friendDetailsScreenOverrides(
+          friendId: fakeFriendUserId1,
+          completedWishes: [
+            _completedWish(1, name: 'Casque Sony WH-1000XM5'),
+            _completedWish(2, name: 'Kindle Paperwhite', daysAgo: 3),
+            _completedWish(3, name: 'Cafetière Bialetti', daysAgo: 14),
+            _completedWish(4, name: 'Plaid en laine', daysAgo: 20, quantity: 2),
+          ],
+        ),
+        // An accepted friend: the shared wishlist is offered
+        friendshipsRealtimeOverride(),
+      ],
     );
 
     await tester.pumpAndSettle();
@@ -214,10 +227,13 @@ void main() {
               nbWishs: 0,
             ),
           ),
+          // An accepted friend: the shared wishlist square takes its room
+          friendshipsRealtimeOverride(),
         ],
       );
 
       expect(find.textContaining('28 octobre'), findsOneWidget);
+      expect(_createSharedWishlistTile(l10n), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
@@ -398,6 +414,61 @@ void main() {
       tester.getBottomLeft(lastWishlist).dy,
       lessThanOrEqualTo(400 - bottomInset),
     );
+  });
+
+  group('a shared wishlist with the friend', () {
+    testWidgets('is created from the square right of the profile',
+        (tester) async {
+      await tester.pumpRouterApp(
+        FriendDetailsRoute(fakeFriendUserId1).location,
+        overrides: [
+          ...friendDetailsScreenOverrides(friendId: fakeFriendUserId1),
+          friendshipsRealtimeOverride(),
+        ],
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(_createSharedWishlistTile(l10n));
+      await tester.pumpAndSettle();
+
+      final pseudo = fakeFriendDetails.appUser.profile.pseudo;
+      expect(find.text(l10n.createSharedWishlistTitle(pseudo)), findsOneWidget);
+    });
+
+    // A node of its own, with the tap action: its label replaces the
+    // semantics of the InkWell, and it was merged with the friend's name
+    testWidgets('is created from a screen reader', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpRouterApp(
+        FriendDetailsRoute(fakeFriendUserId1).location,
+        overrides: [
+          ...friendDetailsScreenOverrides(friendId: fakeFriendUserId1),
+          friendshipsRealtimeOverride(),
+        ],
+      );
+      await tester.pumpAndSettle();
+
+      tester.semantics.tap(find.semantics.byLabel(l10n.createSharedWishlist));
+      await tester.pumpAndSettle();
+
+      final pseudo = fakeFriendDetails.appUser.profile.pseudo;
+      expect(find.text(l10n.createSharedWishlistTitle(pseudo)), findsOneWidget);
+      semantics.dispose();
+    });
+
+    testWidgets('is not offered to someone who is not a friend',
+        (tester) async {
+      await tester.pumpRouterApp(
+        FriendDetailsRoute(fakeFriendUserId1).location,
+        overrides: [
+          ...friendDetailsScreenOverrides(friendId: fakeFriendUserId1),
+          emptyFriendshipsRealtimeOverride(),
+        ],
+      );
+      await tester.pumpAndSettle();
+
+      expect(_createSharedWishlistTile(l10n), findsNothing);
+    });
   });
 
   testAdaptiveWidgets('$FriendDetailsScreen with a birthday',
