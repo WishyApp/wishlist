@@ -9,6 +9,7 @@ import 'package:wishlist/modules/wishs/view/widgets/consult_box_shadow.dart';
 import 'package:wishlist/modules/wishs/view/widgets/scrollable_content_with_indicator.dart';
 import 'package:wishlist/shared/infra/completed_wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
+import 'package:wishlist/shared/infra/currency_providers.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/wish_taken_by_user_service.dart';
@@ -372,7 +373,12 @@ class ConsultWishInfoContainer extends ConsumerWidget {
                 SizedBox(
                   width: double.infinity,
                   child: Text(
-                    Formatters.currency(price),
+                    Formatters.currency(
+                      price,
+                      currencyCode: wish.currency,
+                      viewerCurrencyCode: ref.watch(viewerCurrencyProvider),
+                      locale: Localizations.localeOf(context).languageCode,
+                    ),
                     style: AppTextStyles.small,
                   ),
                 ),

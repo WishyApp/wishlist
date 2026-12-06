@@ -1,15 +1,20 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/wishs/view/widgets/image_upload_field.dart';
+import 'package:wishlist/shared/infra/currency_providers.dart';
 import 'package:wishlist/shared/theme/colors.dart';
+import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/utils/app_image_cropper.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
+import 'package:wishlist/shared/utils/formatters.dart';
 import 'package:wishlist/shared/utils/link_utils.dart';
+import 'package:wishlist/shared/widgets/currency_picker_sheet.dart';
 import 'package:wishlist/shared/widgets/image_options_bottom_sheet.dart';
 import 'package:wishlist/shared/widgets/text_form_fields/app_text_field.dart';
 import 'package:wishlist/shared/widgets/text_form_fields/formatters/decimal_text_input_formatter.dart';
@@ -56,6 +61,8 @@ class WishFormFields extends StatefulWidget {
     required this.descriptionController,
     required this.onImageSelected,
     required this.wishlistColor,
+    required this.currency,
+    required this.onCurrencyChanged,
     this.linkFocusNode,
     this.onLinkPasted,
     this.existingImageUrl,
@@ -72,6 +79,10 @@ class WishFormFields extends StatefulWidget {
   final TextEditingController descriptionController;
   final ValueChanged<File?> onImageSelected;
   final Color wishlistColor;
+
+  /// ISO code of the price's currency.
+  final String currency;
+  final ValueChanged<String> onCurrencyChanged;
 
   /// FocusNode du champ lien, possédé par l'écran parent.
   final FocusNode? linkFocusNode;
@@ -229,6 +240,16 @@ class WishFormFieldsState extends State<WishFormFields> {
     widget.onImageSelected(null);
   }
 
+  Future<void> _pickCurrency() async {
+    final code = await showCurrencyPickerSheet(
+      context,
+      selected: widget.currency,
+    );
+    if (code != null && mounted) {
+      widget.onCurrencyChanged(code);
+    }
+  }
+
   Future<void> _pasteLink(BuildContext context) async {
     final clipboardData = await Clipboard.getData(Clipboard.kTextPlain);
     final text = clipboardData?.text;
@@ -285,12 +306,38 @@ class WishFormFieldsState extends State<WishFormFields> {
                 child: AppTextField(
                   controller: widget.priceController,
                   label: l10n.wishPriceLabel,
-                  icon: Icons.attach_money,
+                  icon: Icons.payments_outlined,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
                   inputFormatters: [
                     DecimalTextInputFormatter(),
+                  ],
+                  suffixButtons: [
+                    Consumer(
+                      builder: (context, ref, _) => Tooltip(
+                        message: l10n.currencyPickerChangeTooltip,
+                        child: TextButton(
+                          onPressed: _pickCurrency,
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(40, 40),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            foregroundColor: AppColors.makara,
+                          ),
+                          child: Text(
+                            Formatters.currencyLabel(
+                              widget.currency,
+                              viewerCurrencyCode:
+                                  ref.watch(viewerCurrencyProvider),
+                              locale:
+                                  Localizations.localeOf(context).languageCode,
+                            ),
+                            style: AppTextStyles.small
+                                .copyWith(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),

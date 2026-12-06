@@ -1,0 +1,246 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wishlist/modules/wishs/view/screens/edit_wish_screen.dart';
+import 'package:wishlist/modules/wishs/view/wish_form_screen.dart';
+import 'package:wishlist/shared/infra/currency_providers.dart';
+import 'package:wishlist/shared/infra/wish_mutations_provider.dart';
+import 'package:wishlist/shared/models/wish/create_request/wish_create_request.dart';
+import 'package:wishlist/shared/models/wish/wish.dart';
+import 'package:wishlist/shared/models/wish_prefill_data/wish_prefill_data.dart';
+import 'package:wishlist/shared/navigation/routes.dart';
+import 'package:wishlist/shared/theme/widgets/buttons.dart';
+
+import '../../fixtures/fake_data.dart';
+import '../../fixtures/fake_providers.dart';
+import '../../pump_app.dart';
+
+class _RecordingWishMutations extends WishMutations {
+  Wish? updated;
+  WishCreateRequest? created;
+  int createCalls = 0;
+
+  @override
+  Future<void> update(Wish wish) async => updated = wish;
+
+  @override
+  Future<void> create(WishCreateRequest request) async {
+    createCalls++;
+    created = request;
+  }
+}
+
+void main() {
+  late _RecordingWishMutations mutations;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    mutations = _RecordingWishMutations();
+  });
+
+  Future<void> save(WidgetTester tester) async {
+    final button = find.byType(PrimaryButton);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> pumpCreate(
+    WidgetTester tester, {
+    String userCurrency = 'USD',
+    WishPrefillData? prefill,
+  }) async {
+    await tester.pumpPushedScreen(
+      WishFormScreen(wishlistId: 1, prefill: prefill),
+      overrides: [
+        ...currencyOverrides(currency: userCurrency),
+        supabaseClientOverride(),
+        userServiceOverride(),
+        watchWishlistByIdOverride(1, wishlist: fakeWishlist1),
+        wishMutationsProvider.overrideWith(() => mutations),
+      ],
+    );
+  }
+
+  testWidgets('creates a wish in the currency of the user', (tester) async {
+    await pumpCreate(tester);
+
+    expect(find.text(r'$'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).first, 'Sushi');
+    await save(tester);
+
+    expect(mutations.created?.currency, 'USD');
+  });
+
+  testWidgets('creates a wish in the prefilled currency', (tester) async {
+    await pumpCreate(
+      tester,
+      prefill: const WishPrefillData(name: 'Sushi', currency: 'JPY'),
+    );
+
+    expect(find.text('JPY'), findsOneWidget);
+
+    await save(tester);
+
+    expect(mutations.created?.currency, 'JPY');
+  });
+
+  testWidgets('creates a wish in the currency picked in the sheet', (
+    tester,
+  ) async {
+    await pumpCreate(tester, prefill: const WishPrefillData(name: 'Sushi'));
+
+    await tester.tap(find.text(r'$'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'CHF');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('currency-CHF')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('CHF'), findsOneWidget);
+    await save(tester);
+
+    expect(mutations.created?.currency, 'CHF');
+  });
+
+  testWidgets('waits for the currency of the user when saving right away', (
+    tester,
+  ) async {
+    await tester.pumpPushedScreen(
+      const WishFormScreen(wishlistId: 1),
+      overrides: [
+        ...currencyOverrides(),
+        userCurrencyProvider.overrideWith((ref, userId) async {
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+          return 'GBP';
+        }),
+        supabaseClientOverride(),
+        userServiceOverride(),
+        watchWishlistByIdOverride(1, wishlist: fakeWishlist1),
+        wishMutationsProvider.overrideWith(() => mutations),
+      ],
+    );
+    await tester.enterText(find.byType(TextFormField).first, 'Tea');
+    final button = find.byType(PrimaryButton);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(mutations.created?.currency, 'GBP');
+  });
+
+  testWidgets('saves once when the button is tapped twice quickly', (
+    tester,
+  ) async {
+    await tester.pumpPushedScreen(
+      const WishFormScreen(wishlistId: 1),
+      overrides: [
+        ...currencyOverrides(),
+        userCurrencyProvider.overrideWith((ref, userId) async {
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+          return 'GBP';
+        }),
+        supabaseClientOverride(),
+        userServiceOverride(),
+        watchWishlistByIdOverride(1, wishlist: fakeWishlist1),
+        wishMutationsProvider.overrideWith(() => mutations),
+      ],
+    );
+    await tester.enterText(find.byType(TextFormField).first, 'Tea');
+    final button = find.byType(PrimaryButton);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(button, warnIfMissed: false);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(mutations.createCalls, 1);
+  });
+
+  testWidgets('falls back to the displayed currency when it never loads', (
+    tester,
+  ) async {
+    await tester.pumpPushedScreen(
+      const WishFormScreen(wishlistId: 1),
+      overrides: [
+        ...currencyOverrides(currency: 'USD'),
+        userCurrencyProvider.overrideWith(
+          (ref, userId) => Completer<String>().future,
+        ),
+        supabaseClientOverride(),
+        userServiceOverride(),
+        watchWishlistByIdOverride(1, wishlist: fakeWishlist1),
+        wishMutationsProvider.overrideWith(() => mutations),
+      ],
+    );
+    await tester.enterText(find.byType(TextFormField).first, 'Tea');
+    final button = find.byType(PrimaryButton);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    expect(mutations.created?.currency, 'USD');
+  });
+
+  group('editing', () {
+    final jpyWish = fakeWish1.copyWith(currency: 'JPY');
+
+    Future<void> pumpEdit(WidgetTester tester) => tester.pumpPushedScreen(
+          const EditWishScreen(wishId: 1),
+          overrides: [
+            ...currencyOverrides(currency: 'USD'),
+            ...wishScreenOverrides(
+              wishId: 1,
+              wishlistId: 1,
+              wish: jpyWish,
+              wishlist: fakeWishlist1,
+            ),
+            wishMutationsProvider.overrideWith(() => mutations),
+          ],
+        );
+
+    testWidgets('keeps the currency of the wish', (tester) async {
+      await pumpEdit(tester);
+
+      expect(find.text('JPY'), findsOneWidget);
+
+      await save(tester);
+
+      expect(mutations.updated?.currency, 'JPY');
+    });
+
+    testWidgets('saves the currency picked by the user', (tester) async {
+      await pumpEdit(tester);
+
+      await tester.tap(find.text('JPY'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'CHF');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('currency-CHF')));
+      await tester.pumpAndSettle();
+      await save(tester);
+
+      expect(mutations.updated?.currency, 'CHF');
+    });
+  });
+
+  test('routes carry the prefilled currency', () {
+    final route = CreateWishRoute(wishlistId: 1, name: 'a', currency: 'JPY');
+    expect(Uri.parse(route.location).queryParameters['currency'], 'JPY');
+    expect(route.prefill?.currency, 'JPY');
+    expect(
+      CreateWishRoute(wishlistId: 1, name: 'a', currency: 'usd')
+          .prefill
+          ?.currency,
+      isNull,
+    );
+    expect(AddWishRoute(name: 'a', currency: 'JPY').prefill?.currency, 'JPY');
+    expect(AddWishRoute(name: 'a', currency: 'XYZ').prefill?.currency, isNull);
+  });
+}

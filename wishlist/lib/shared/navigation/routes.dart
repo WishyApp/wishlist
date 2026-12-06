@@ -193,6 +193,7 @@ class CreateWishRoute extends AuthenticatedRoute {
     this.link,
     this.description,
     this.price,
+    this.currency,
     this.$extra,
   });
 
@@ -201,6 +202,7 @@ class CreateWishRoute extends AuthenticatedRoute {
   final String? link;
   final String? description;
   final String? price;
+  final String? currency;
 
   /// Chemin local de l'image partagée. Passé en `extra` et pas en query
   /// param : un lien profond ne doit pas pouvoir désigner un fichier de l'app.
@@ -211,6 +213,7 @@ class CreateWishRoute extends AuthenticatedRoute {
         link: link,
         description: description,
         price: price,
+        currency: currency,
       );
 
   @override
@@ -354,18 +357,21 @@ class AddWishRoute extends AuthenticatedRoute {
     this.link,
     this.description,
     this.price,
+    this.currency,
   });
 
   final String? name;
   final String? link;
   final String? description;
   final String? price;
+  final String? currency;
 
   WishPrefillData? get prefill => WishPrefillData.fromRouteParams(
         name: name,
         link: link,
         description: description,
         price: price,
+        currency: currency,
       );
 
   @override

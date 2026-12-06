@@ -99,6 +99,7 @@ class _AddWishScreenState extends ConsumerState<AddWishScreen> {
       link: _prefill?.linkUrl,
       description: _prefill?.description,
       price: _prefill?.price?.toString(),
+      currency: _prefill?.currency,
       $extra: _sharedImagePath,
     ).go(context);
   }
