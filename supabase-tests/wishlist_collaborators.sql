@@ -341,4 +341,22 @@ SELECT pg_temp.expect_count('the pending invitation of a blocked friend is cance
 SELECT pg_temp.expect_count('a member who is no longer a friend stays',
   $q$SELECT count(*) FROM public.wishlist_collaborators WHERE wishlist_id = 950002 AND user_id = '00000000-0000-4000-c100-0000000000e0'$q$, 1);
 
+-- The path the app takes: one of the two deletes the friendship (the policy
+-- only lets a friendship go from pending to accepted, never to blocked)
+RESET ROLE;
+INSERT INTO public.wishlist_collaborators (wishlist_id, user_id, status, invited_by) VALUES
+  (950002, '00000000-0000-4000-c100-000000000101', 'pending', '00000000-0000-4000-c100-0000000000a0'),
+  (950002, '00000000-0000-4000-c100-000000000102', 'pending', '00000000-0000-4000-c100-0000000000a0');
+SELECT pg_temp.act_as('00000000-0000-4000-c100-000000000101');
+SELECT pg_temp.expect_ok('the invitee removes the owner from their friends',
+  $q$DELETE FROM public.friendships WHERE '00000000-0000-4000-c100-0000000000a0' IN (requester_id, receiver_id) AND '00000000-0000-4000-c100-000000000101' IN (requester_id, receiver_id)$q$);
+SELECT pg_temp.act_as('00000000-0000-4000-c100-0000000000a0');
+SELECT pg_temp.expect_ok('the owner removes the other invitee from their friends',
+  $q$DELETE FROM public.friendships WHERE '00000000-0000-4000-c100-0000000000a0' IN (requester_id, receiver_id) AND '00000000-0000-4000-c100-000000000102' IN (requester_id, receiver_id)$q$);
+RESET ROLE;
+SELECT pg_temp.expect_count('the friendship deleted by the invitee cancels the invitation',
+  $q$SELECT count(*) FROM public.wishlist_collaborators WHERE wishlist_id = 950002 AND user_id = '00000000-0000-4000-c100-000000000101'$q$, 0);
+SELECT pg_temp.expect_count('the friendship deleted by the owner cancels the invitation',
+  $q$SELECT count(*) FROM public.wishlist_collaborators WHERE wishlist_id = 950002 AND user_id = '00000000-0000-4000-c100-000000000102'$q$, 0);
+
 ROLLBACK;
