@@ -6,10 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/modules/wishs/view/widgets/consult_wish_info_container.dart';
 import 'package:wishlist/shared/currency/exchange_rates.dart';
+import 'package:wishlist/shared/infra/repositories/receipt_request/receipt_request_repository_provider.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 import 'package:wishlist/shared/infra/user_service.dart';
 import 'package:wishlist/shared/infra/wish_service.dart';
 import 'package:wishlist/shared/infra/wish_taken_by_user_service.dart';
+import 'package:wishlist/shared/models/receipt_request.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/models/wish_taken_by_user/wish_taken_by_user.dart';
 import 'package:wishlist/shared/utils/optional.dart';
@@ -385,6 +387,58 @@ void main() {
       );
 
       expect(find.textContaining('\u2248'), findsNothing);
+    });
+  });
+
+  group('receipt request of a booker', () {
+    Future<void> pumpOwnerInfo(
+      WidgetTester tester, {
+      required List<ReceiptRequest> pending,
+    }) async {
+      final session = FakeAuthSession(userId: 'user-a');
+      addTearDown(session.close);
+      await tester.pumpApp(
+        ConsultWishInfoContainer(
+          wish: fakeWish1,
+          descriptionText: '',
+          ownerReceivedQuantity: 0,
+          isMyWishlist: true,
+        ),
+        overrides: [
+          supabaseClientProvider.overrideWithValue(session.client),
+          pendingReceiptRequestsProvider
+              .overrideWith((ref) => Stream.value(pending)),
+        ],
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('owner can mark the wish received when nobody asks',
+        (tester) async {
+      await pumpOwnerInfo(tester, pending: const []);
+
+      expect(find.text('Marquer comme complété'), findsWidgets);
+    });
+
+    testWidgets('keeps marking it while a booker waits for an answer',
+        (tester) async {
+      await pumpOwnerInfo(
+        tester,
+        pending: [
+          ReceiptRequest(
+            id: 'request-1',
+            bookerId: fakeFriendUserId1,
+            wishId: fakeWish1.id,
+            ownerId: 'user-a',
+            bookerPseudo: 'Bob',
+            ownerPseudo: 'Alice',
+            requestedAt: fakeNow,
+          ),
+        ],
+      );
+
+      // Ticking every booking answers the request (server trigger)
+      expect(find.text('Marquer comme complété'), findsWidgets);
     });
   });
 }

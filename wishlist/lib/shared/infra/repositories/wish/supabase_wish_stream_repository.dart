@@ -197,6 +197,19 @@ class SupabaseWishStreamRepository implements WishStreamRepository {
               reload();
             },
           )
+          // Écouter les demandes de confirmation de réception de
+          // l'utilisateur (envoi, réponse du propriétaire, retrait)
+          .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: 'receipt_requests',
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'booker_id',
+              value: userId,
+            ),
+            callback: (payload) => reload(),
+          )
           // Écouter les changements sur la table wishs
           // (si un wish réservé est modifié/supprimé)
           .onPostgresChanges(

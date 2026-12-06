@@ -54,6 +54,8 @@ INSERT INTO pg_temp.expected_seeds VALUES
    -- Same defaults as the migration 20261031100001 and card_builders.dart.
    '{"days_after": 7, "birthday_keywords": ["anniv", "anniversaire", "birthday", "bday"], "birthday_exclude_keywords": ["mariage", "wedding"]}'),
   ('onboarding', 'computed', 18, '{"optional_steps_hours": 48}'),
+  -- Same values as the migration 20261206173000_receipt_requests.
+  ('receipt_request', 'computed', 16, '{}'),
   ('booked_reminder', 'computed', 20, '{"days_before": 14}'),
   ('booked_wish_removed', 'computed', 25, '{}'),
   ('year_recap', 'computed', 28,
@@ -61,6 +63,7 @@ INSERT INTO pg_temp.expected_seeds VALUES
    '{"month": 0, "start": [12, 26], "end": [1, 15]}'),
   ('friend_birthday', 'computed', 30, '{"reminder_days": [30, 7], "highlight_days": 7}'),
   ('friend_accepted', 'computed', 35, '{"days": 7}'),
+  ('receipt_confirmed', 'computed', 36, '{"days": 7}'),
   ('christmas', 'computed', 40,
    '{"reminder_days": [30, 7], "highlight_days": 7, "keywords": ["noel", "christmas", "xmas"]}'),
   ('stale_wishlist', 'computed', 60, '{"stale_days": 90, "snooze_days": 60}');

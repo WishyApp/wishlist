@@ -11,6 +11,8 @@ import 'package:wishlist/modules/wishlists/view/widgets/wishs_tab.dart';
 import 'package:wishlist/modules/wishlists/view/wishlist_screen_display_provider.dart';
 import 'package:wishlist/modules/wishlists/view/wishlist_screen_notifier.dart';
 import 'package:wishlist/modules/wishs/view/screens/consult_wish_screen.dart';
+import 'package:wishlist/shared/infra/repositories/receipt_request/receipt_request_repository_provider.dart';
+import 'package:wishlist/shared/models/receipt_request.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
@@ -76,6 +78,19 @@ class WishlistScreenBody extends ConsumerWidget {
     required WishlistScreenNotifier notifier,
     Map<int, int>? quantityOverrideMap,
   }) {
+    // Only the owner is asked whether they received a wish. An ISet: select
+    // compares with ==, two Sets are only equal when identical.
+    final receiptRequestWishIds = isMyWishlist
+        ? ref.watch(
+            pendingReceiptRequestsProvider.select(
+              (requests) => <int>{
+                for (final request
+                    in requests.valueOrNull ?? const <ReceiptRequest>[])
+                  request.wishId,
+              }.lock,
+            ),
+          )
+        : const ISetConst<int>({});
     return WishsTab(
       wishlist: wishlist,
       wishsToDisplay: wishs,
@@ -84,6 +99,7 @@ class WishlistScreenBody extends ConsumerWidget {
       isWishsBookedHidden: isWishsBookedHidden,
       isMyWishlist: isMyWishlist,
       quantityOverrideMap: quantityOverrideMap,
+      receiptRequestWishIds: receiptRequestWishIds,
       onTapWish: (
         context,
         wish, {

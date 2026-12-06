@@ -881,5 +881,176 @@
         "type": "String"
       }
     }
-  }
+  },
+  "homeCardReceiptRequestOverline": "Demande de {pseudo}",
+  "@homeCardReceiptRequestOverline": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardReceiptRequestOverlineNoPseudo": "Une question sur un cadeau",
+  "homeCardReceiptRequestTitle": "{pseudo} pense t'avoir offert {wish}. Tu l'as bien reçu ?",
+  "@homeCardReceiptRequestTitle": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      },
+      "wish": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardReceiptRequestTitleNoPseudo": "Quelqu'un pense t'avoir offert {wish}. Tu l'as bien reçu ?",
+  "@homeCardReceiptRequestTitleNoPseudo": {
+    "placeholders": {
+      "wish": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardReceiptConfirmedTitle": "{pseudo} a bien reçu {wish}",
+  "@homeCardReceiptConfirmedTitle": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      },
+      "wish": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardReceiptConfirmedTitleNoPseudo": "{wish} a bien été reçu",
+  "@homeCardReceiptConfirmedTitleNoPseudo": {
+    "placeholders": {
+      "wish": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardReceiptConfirmedBody": "Ton cadeau est arrivé à bon port.",
+  "receiptRequestAnswerReceived": "Oui, reçu",
+  "receiptRequestAnswerNotYet": "Pas encore",
+  "receiptRequestOwnerQuestion": "{pseudo} pense t'avoir offert ce wish. Tu l'as bien reçu ?",
+  "@receiptRequestOwnerQuestion": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptRequestOwnerQuestionNoPseudo": "Quelqu'un pense t'avoir offert ce wish. Tu l'as bien reçu ?",
+  "receiptRequestAnswered": "C'est noté, on prévient {pseudo}",
+  "@receiptRequestAnswered": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptRequestAnsweredNoPseudo": "C'est noté",
+  "receiptRequestNoLongerWaiting": "Cette demande n'attend plus de réponse",
+  "receiptRequestSendButton": "Demander s'il a été reçu",
+  "receiptSheetAskExplanation": "{pseudo} pourra confirmer avoir bien reçu ce cadeau. La demande lui dira qu'il vient de toi : si c'est encore une surprise, attends de l'avoir offert.",
+  "@receiptSheetAskExplanation": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptSheetAskExplanationNoPseudo": "Le propriétaire de la liste pourra confirmer avoir bien reçu ce cadeau. La demande lui dira qu'il vient de toi : si c'est encore une surprise, attends de l'avoir offert.",
+  "receiptRequestSent": "Demande envoyée",
+  "receiptRequestCancelButton": "Annuler la demande",
+  "receiptRequestNotYetStatus": "{pseudo} ne l'a pas encore reçu",
+  "@receiptRequestNotYetStatus": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptRequestNotYetStatusNoPseudo": "Pas encore reçu",
+  "receiptRequestAskAgainOn": "Tu pourras redemander à partir du {date}",
+  "@receiptRequestAskAgainOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptRequestAskAgainButton": "Redemander",
+  "receiptRequestReceivedStatus": "{pseudo} a confirmé l'avoir reçu",
+  "@receiptRequestReceivedStatus": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptRequestReceivedStatusNoPseudo": "Réception confirmée",
+  "receiptRequestAlreadyGiven": "Ce cadeau est déjà marqué comme reçu",
+  "receiptRequestTooSoon": "Tu pourras redemander dans quelques jours",
+  "bookingAlreadyReceived": "Ton cadeau a été reçu, ta réservation ne peut plus changer",
+  "receiptPillOwner": "{pseudo} : tu l'as reçu ?",
+  "@receiptPillOwner": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptPillOwnerGeneric": "Tu l'as reçu ?",
+  "receiptPillPending": "Demande envoyée",
+  "receiptPillNotYet": "Pas encore reçu",
+  "receiptPillReceived": "Reçu par {pseudo}",
+  "@receiptPillReceived": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptPillReceivedNoPseudo": "Reçu",
+  "receiptSheetTitle": "Confirmation de réception",
+  "receiptSheetAskTitle": "Ton cadeau est bien arrivé ?",
+  "receiptSheetAskButton": "Demander une confirmation",
+  "receiptSheetOwnerBody": "On préviendra {pseudo} de ta réponse.",
+  "@receiptSheetOwnerBody": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptSheetOwnerBodyNoPseudo": "On préviendra la personne qui l'a offert de ta réponse.",
+  "receiptSheetRequestedOn": "Demandé le {date}",
+  "@receiptSheetRequestedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptSheetOnDate": "Le {date}",
+  "@receiptSheetOnDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptSheetWaiting": "{pseudo} n'a pas encore répondu",
+  "@receiptSheetWaiting": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptSheetWaitingNoPseudo": "En attente d'une réponse",
+  "bookedWishReceiptPending": "Demande envoyée",
+  "bookedWishReceiptNotYet": "Pas encore reçu",
+  "wishReceiptRequestBadge": "Confirmation de réception demandée"
 }

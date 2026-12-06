@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:wishlist/shared/models/receipt_request.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 
 part 'booked_wish_with_details.freezed.dart';
@@ -22,6 +23,12 @@ class BookedWishWithDetails with _$BookedWishWithDetails {
     /// When the owner last changed the received quantity: the moment the
     /// wish became given, for a given one
     @JsonKey(name: 'received_at') DateTime? receivedAt,
+
+    /// The request of this booking asking the owner to confirm they received
+    /// it, if the current user sent one (set by the repository, not read
+    /// from JSON).
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    ReceiptRequest? receiptRequest,
   }) = _BookedWishWithDetails;
 
   const BookedWishWithDetails._();
@@ -29,15 +36,17 @@ class BookedWishWithDetails with _$BookedWishWithDetails {
   factory BookedWishWithDetails.fromJson(Map<String, dynamic> json) =>
       _$BookedWishWithDetailsFromJson(json);
 
-  /// The owner's receipts cover all the bookings of the wish, this one
-  /// included: the received quantity consumes the bookings first, as in
-  /// [Wish.pendingQuantity]. Received items covering only part of the
-  /// bookings leave them all to give, since nothing tells whose gift was
-  /// received.
+  /// The owner confirmed receiving this booking ([receiptRequest] answered
+  /// "received"), or the owner's receipts cover all the bookings of the wish,
+  /// this one included: the received quantity consumes the bookings first, as
+  /// in [Wish.pendingQuantity]. Received items covering only part of the
+  /// bookings leave them all to give, unless a confirmation tells whose gift
+  /// was received.
   ///
   /// The bookings are the ones the current user reads: on a private wishlist
   /// only their own, so another user's booking cannot keep theirs to give.
   bool get isGiven =>
-      receivedQuantity > 0 &&
-      receivedQuantity >= max(wish.totalBookedQuantity, bookedQuantity);
+      (receiptRequest?.isReceived ?? false) ||
+      (receivedQuantity > 0 &&
+          receivedQuantity >= max(wish.totalBookedQuantity, bookedQuantity));
 }

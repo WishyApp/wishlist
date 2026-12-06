@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:wishlist/l10n/l10n.dart';
+import 'package:wishlist/modules/receipt_requests/receipt_request_pill.dart';
 import 'package:wishlist/modules/wishs/view/widgets/consult_wish_back_button.dart';
 import 'package:wishlist/modules/wishs/view/widgets/consult_wish_image.dart';
 import 'package:wishlist/modules/wishs/view/widgets/consult_wish_info_container.dart';
@@ -197,7 +198,20 @@ class _ConsultWishPage extends ConsumerWidget {
                         width: double.infinity,
                         child: Column(
                           children: [
-                            const ConsultWishBackButton(),
+                            Stack(
+                              alignment: Alignment.centerRight,
+                              children: [
+                                const ConsultWishBackButton(),
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 16),
+                                  child: ReceiptRequestPill(
+                                    wishId: wishData.id,
+                                    isMyWishlist: isMyWishlist,
+                                    enabled: showActions && isOwnershipKnown,
+                                  ),
+                                ),
+                              ],
+                            ),
                             const Gap(16),
                             ConsultWishImage(
                               wish: wishData,

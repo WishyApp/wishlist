@@ -7,6 +7,7 @@ import 'package:wishlist/shared/models/booked_wish_removal.dart';
 import 'package:wishlist/shared/models/booked_wish_with_details/booked_wish_with_details.dart';
 import 'package:wishlist/shared/models/card_state.dart';
 import 'package:wishlist/shared/models/home_card_definition.dart';
+import 'package:wishlist/shared/models/receipt_request.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/models/wishlist_invitation/wishlist_invitation.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
@@ -372,6 +373,80 @@ List<HomeCardCandidate> bookedWishRemovedCards({
         eventAt: removal.removedAt,
       ),
   ];
+}
+
+/// One card per request about the user's wishes waiting for their answer.
+/// A request whose wish could not be read (no name) has no card: the wish
+/// screen cannot open either. The key carries the time the request was sent:
+/// a request sent again after "not yet" is a new card, even if the previous
+/// one was hidden.
+List<HomeCardCandidate> receiptRequestCards({
+  required List<ReceiptRequest> requests,
+  required HomeCardDefinition? definition,
+}) {
+  if (definition == null) {
+    return const [];
+  }
+  return [
+    for (final request in requests)
+      if (request.isPending &&
+          request.wishName != null &&
+          request.wishlistId != null)
+        HomeCardCandidate(
+          type: definition.key,
+          stateKey: cardKey(
+            definition.key,
+            id: '${request.id}-'
+                '${request.requestedAt.millisecondsSinceEpoch ~/ 1000}',
+            year: request.requestedAt.toLocal().year,
+          ),
+          content: ReceiptRequestToAnswer(request),
+          eventAt: request.requestedAt,
+        ),
+  ];
+}
+
+/// The bookings whose owner confirmed receiving them at most `days` days
+/// ago.
+List<HomeCardCandidate> receiptConfirmedCards({
+  required List<BookedWishWithDetails> bookings,
+  required HomeCardDefinition? definition,
+  required DateTime now,
+}) {
+  if (definition == null) {
+    return const [];
+  }
+  final days = definition.intParam('days', 7);
+  final cards = <HomeCardCandidate>[];
+  for (final booking in bookings) {
+    final request = booking.receiptRequest;
+    final answeredAt = request?.answeredAt;
+    if (request == null ||
+        !request.isReceived ||
+        answeredAt == null ||
+        now.difference(answeredAt) > Duration(days: days)) {
+      continue;
+    }
+    final answeredDay = _day(answeredAt);
+    cards.add(
+      HomeCardCandidate(
+        type: definition.key,
+        stateKey: cardKey(
+          definition.key,
+          id: request.id,
+          year: answeredAt.toLocal().year,
+        ),
+        content: ReceiptConfirmed(booking),
+        eventAt: answeredAt,
+        lastDay: DateTime(
+          answeredDay.year,
+          answeredDay.month,
+          answeredDay.day + days,
+        ),
+      ),
+    );
+  }
+  return cards;
 }
 
 /// One card per invitation to a collaborative wishlist waiting for an answer.

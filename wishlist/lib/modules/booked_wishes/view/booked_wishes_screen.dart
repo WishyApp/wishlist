@@ -352,16 +352,28 @@ class _BookedWishesScreenState extends ConsumerState<BookedWishesScreen> {
     );
   }
 
-  /// The wishlist of the wish, or when its owner received it once given
+  /// The wishlist of the wish, where its receipt request stands while it is
+  /// to give, or when its owner received it once given
   String _subtitle(BookedWishWithDetails bookedWish) {
-    final receivedAt = bookedWish.receivedAt;
+    final l10n = context.l10n;
+    final request = bookedWish.receiptRequest;
+    if (!bookedWish.isGiven && request != null) {
+      if (request.isPending) {
+        return l10n.bookedWishReceiptPending;
+      }
+      if (request.isNotReceived) {
+        return l10n.bookedWishReceiptNotYet;
+      }
+    }
+    final receivedAt =
+        bookedWish.receivedAt ?? bookedWish.receiptRequest?.answeredAt;
     if (!bookedWish.isGiven || receivedAt == null) {
       return bookedWish.wishlistName;
     }
     final date = DateFormat.yMMMd(
       Localizations.localeOf(context).toString(),
     ).format(receivedAt.toLocal());
-    return context.l10n.bookedWishReceivedOn(date);
+    return l10n.bookedWishReceivedOn(date);
   }
 
   void _onWishTap(BookedWishWithDetails bookedWish) {

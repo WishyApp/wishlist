@@ -8,6 +8,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wishlist/shared/infra/repositories/wish/supabase_wish_repository.dart';
 import 'package:wishlist/shared/models/booked_wish_with_details/booked_wish_with_details.dart';
+import 'package:wishlist/shared/models/receipt_request.dart';
 
 import '../../../../fixtures/mock_supabase.dart';
 
@@ -116,6 +117,70 @@ void main() {
         request.url.queryParameters['select'],
         contains('user_completed_wishs(user_id,quantity,updated_at)'),
       );
+    });
+
+    test('embeds the receipt request of each booking', () async {
+      final (:request, result: _) = await fetch([]);
+
+      expect(
+        request.url.queryParameters['select'],
+        contains('receipt_requests(*)'),
+      );
+    });
+
+    group('reads the receipt request of the booking', () {
+      const requestRow = {
+        'id': 'request-1',
+        'booker_id': 'me',
+        'wish_id': 7,
+        'owner_id': ownerId,
+        'booker_pseudo': 'Bob',
+        'owner_pseudo': 'Alice',
+        'requested_at': '2026-12-01T09:00:00Z',
+        'answer': 'received',
+        'answered_at': '2026-12-02T09:00:00Z',
+      };
+
+      test('embedded as an object', () async {
+        final (request: _, :result) = await fetch([
+          {
+            ...booking(quantity: 2, receipts: []),
+            'receipt_requests': requestRow,
+          },
+        ]);
+
+        final bookedWish = result.single;
+        expect(bookedWish.receiptRequest?.id, 'request-1');
+        expect(bookedWish.receiptRequest?.answer, ReceiptAnswer.received);
+        // Confirmed by the owner: given, even without a receipt
+        expect(bookedWish.isGiven, isTrue);
+      });
+
+      test('embedded as a list', () async {
+        final (request: _, :result) = await fetch([
+          {
+            ...booking(quantity: 2, receipts: []),
+            'receipt_requests': [requestRow],
+          },
+        ]);
+
+        expect(result.single.receiptRequest?.id, 'request-1');
+      });
+
+      test('none', () async {
+        final (request: _, :result) = await fetch([
+          {
+            ...booking(quantity: 2, receipts: []),
+            'receipt_requests': null,
+          },
+          {
+            ...booking(quantity: 2, receipts: []),
+            'receipt_requests': <Map<String, dynamic>>[],
+          },
+        ]);
+
+        expect(result.map((b) => b.receiptRequest), [null, null]);
+      });
     });
 
     test("reads the owner's receipt only", () async {

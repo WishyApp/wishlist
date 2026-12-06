@@ -1,6 +1,7 @@
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wishlist/shared/models/booked_wish_with_details/booked_wish_with_details.dart';
+import 'package:wishlist/shared/models/receipt_request.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/models/wish_taken_by_user/wish_taken_by_user.dart';
 
@@ -56,6 +57,42 @@ void main() {
           otherBookings: [booking(fakeFriendUserId2, 1)],
         ).isGiven,
         isTrue,
+      );
+    });
+
+    test('a confirmation of this booking makes it given', () {
+      ReceiptRequest request(ReceiptAnswer? answer) => ReceiptRequest(
+            id: 'r1',
+            bookerId: fakeCurrentUserId,
+            wishId: 1,
+            ownerId: fakeFriendUserId1,
+            bookerPseudo: 'Bob',
+            ownerPseudo: 'Alice',
+            requestedAt: DateTime.utc(2026, 12),
+            answer: answer,
+            answeredAt: answer == null ? null : DateTime.utc(2026, 12, 2),
+          );
+      // 1 received of 2 booked: only the confirmation tells whose it was
+      final partlyReceived = bookedWish(
+        receivedQuantity: 1,
+        otherBookings: [booking(fakeFriendUserId2, 1)],
+      );
+
+      expect(
+        partlyReceived
+            .copyWith(receiptRequest: request(ReceiptAnswer.received))
+            .isGiven,
+        isTrue,
+      );
+      expect(
+        partlyReceived.copyWith(receiptRequest: request(null)).isGiven,
+        isFalse,
+      );
+      expect(
+        partlyReceived
+            .copyWith(receiptRequest: request(ReceiptAnswer.notReceived))
+            .isGiven,
+        isFalse,
       );
     });
 

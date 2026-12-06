@@ -5,6 +5,9 @@ enum AppUserMessageKey {
   inputTooLong,
   wishOverbooked,
   wishQuantityBelowBooked,
+  receiptRequestAlreadyGiven,
+  receiptRequestTooSoon,
+  bookingAlreadyReceived,
   wishReceivedByOthers,
   pseudoAlreadyExists,
   newPasswordShouldBeDifferent,
@@ -22,6 +25,12 @@ enum AppUserMessageKey {
         return l10n.wishOverbooked;
       case AppUserMessageKey.wishQuantityBelowBooked:
         return l10n.wishQuantityBelowBooked;
+      case AppUserMessageKey.receiptRequestAlreadyGiven:
+        return l10n.receiptRequestAlreadyGiven;
+      case AppUserMessageKey.receiptRequestTooSoon:
+        return l10n.receiptRequestTooSoon;
+      case AppUserMessageKey.bookingAlreadyReceived:
+        return l10n.bookingAlreadyReceived;
       case AppUserMessageKey.wishReceivedByOthers:
         return l10n.wishReceivedByOthers;
       case AppUserMessageKey.pseudoAlreadyExists:

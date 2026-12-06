@@ -23,6 +23,7 @@ import 'package:wishlist/shared/infra/repositories/card_state/card_state_reposit
 import 'package:wishlist/shared/infra/repositories/friendship/friendship_repository_provider.dart';
 import 'package:wishlist/shared/infra/repositories/home_card/home_card_repository.dart';
 import 'package:wishlist/shared/infra/repositories/home_card/home_card_repository_provider.dart';
+import 'package:wishlist/shared/infra/repositories/receipt_request/receipt_request_repository_provider.dart';
 import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_repository.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_repository_provider.dart';
@@ -37,6 +38,7 @@ import 'package:wishlist/shared/models/booked_wish_with_details/booked_wish_with
 import 'package:wishlist/shared/models/card_state.dart';
 import 'package:wishlist/shared/models/home_card_definition.dart';
 import 'package:wishlist/shared/models/profile.dart';
+import 'package:wishlist/shared/models/receipt_request.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/models/wishlist_invitation/wishlist_invitation.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
@@ -75,6 +77,7 @@ final seeds = [
   def('wishlist_invitation', 12),
   def('after_party', 15, {'days_after': 7}),
   def('onboarding', 18, {'optional_steps_hours': 48}),
+  def('receipt_request', 16),
   def('booked_reminder', 20, {'days_before': 14}),
   def('booked_wish_removed', 25),
   def('friend_birthday', 30, {
@@ -82,6 +85,7 @@ final seeds = [
     'highlight_days': 7,
   }),
   def('friend_accepted', 35, {'days': 7}),
+  def('receipt_confirmed', 36, {'days': 7}),
   def('christmas', 40, {
     'reminder_days': [30, 7],
     'highlight_days': 7,
@@ -151,6 +155,9 @@ void main() {
         cardStateRepositoryProvider.overrideWithValue(cardStates),
         friendshipRepositoryProvider.overrideWithValue(friendships),
         bookedWishRemovalRepositoryProvider.overrideWithValue(removals),
+        pendingReceiptRequestsProvider.overrideWith(
+          (ref) => Stream.value(const []),
+        ),
         ...extra,
       ],
     );
@@ -486,6 +493,70 @@ void main() {
       final cards = await load(myBirthday: null);
 
       expect(cards.single.stateKey, 'onboarding:birthday');
+    });
+  });
+
+  group('receipt requests', () {
+    ReceiptRequest request({ReceiptAnswer? answer}) => ReceiptRequest(
+          id: 'request-1',
+          bookerId: fakeFriendUserId2,
+          wishId: fakeBookedWish1.wish.id,
+          ownerId: fakeCurrentUserId,
+          bookerPseudo: 'Bob',
+          ownerPseudo: 'Alice',
+          requestedAt: now.subtract(const Duration(hours: 2)),
+          answer: answer,
+          answeredAt:
+              answer == null ? null : now.subtract(const Duration(hours: 1)),
+          wishName: 'Casque',
+          wishlistId: 1,
+        );
+
+    test('a request waiting for the owner gives a card', () async {
+      final cards = await load(
+        extra: [
+          pendingReceiptRequestsProvider.overrideWith(
+            (ref) => Stream.value([request()]),
+          ),
+        ],
+      );
+
+      expect(cards.map((c) => c.type), ['receipt_request']);
+      expect(
+        (cards.single.content as ReceiptRequestToAnswer).request.id,
+        'request-1',
+      );
+    });
+
+    test('a confirmed booking gives the booker a card', () async {
+      final cards = await load(
+        extra: [
+          bookedWishesRealtimeProvider.overrideWith(
+            (ref) => Stream.value(
+              [
+                fakeBookedWish1.copyWith(
+                  receiptRequest: request(answer: ReceiptAnswer.received),
+                ),
+              ].toIList(),
+            ),
+          ),
+        ],
+      );
+
+      expect(cards.map((c) => c.type), ['receipt_confirmed']);
+    });
+
+    test('failing requests keep the other cards', () async {
+      final cards = await load(
+        birthdays: {fakeFriendUserId1: tomorrow()},
+        extra: [
+          pendingReceiptRequestsProvider.overrideWith(
+            (ref) => Stream.error(Exception('offline')),
+          ),
+        ],
+      );
+
+      expect(cards.map((c) => c.type), ['friend_birthday']);
     });
   });
 

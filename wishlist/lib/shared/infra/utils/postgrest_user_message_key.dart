@@ -17,6 +17,16 @@ AppUserMessageKey? userMessageKeyForPostgrestException(PostgrestException e) {
   if (e.code == '23514' && e.message.contains('wish_quantity_below_booked')) {
     return AppUserMessageKey.wishQuantityBelowBooked;
   }
+  if (e.code == '23514' &&
+      e.message.contains('receipt_request_already_given')) {
+    return AppUserMessageKey.receiptRequestAlreadyGiven;
+  }
+  if (e.code == '23514' && e.message.contains('receipt_request_too_soon')) {
+    return AppUserMessageKey.receiptRequestTooSoon;
+  }
+  if (e.code == '23514' && e.message.contains('booking_already_received')) {
+    return AppUserMessageKey.bookingAlreadyReceived;
+  }
   // restore_completed_wish: other users received the wish (a former member
   // keeps their row), so it cannot go back to one of the user's wishlists. The
   // app does not read the rows of the others to hide the option.
