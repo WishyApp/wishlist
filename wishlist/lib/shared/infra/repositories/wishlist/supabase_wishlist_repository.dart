@@ -14,23 +14,25 @@ class SupabaseWishlistRepository implements WishlistRepository {
   static const _memberOrderKey = 'member_order';
   static const _columns = Wishlist.selectColumns;
 
-  /// Place of a collaborative wishlist whose order is not readable (the
+  /// Place of a collaborative wishlist without the order of the user (the
   /// wishlists of another user): after their own ones.
   static const _unknownOrder = 1 << 15;
 
-  /// The wishlists [userId] is an accepted collaborator of, with their place
-  /// in the user's list (`wishlist_member_orders`, readable by its user only).
-  /// [publicOnly] keeps the public ones.
+  /// The wishlists [userId] is an accepted collaborator of. [publicOnly]
+  /// keeps the public ones, for the wishlists of another user: they come
+  /// after their own ones. Otherwise they are the current user's, with their
+  /// place in the user's list (`wishlist_member_orders`). The order is not
+  /// asked for another user: the policy returns the row of the reader, whose
+  /// place in their own list means nothing in the other's.
   Future<List<Wishlist>> _getCollaborativeWishlistsOf(
     String userId, {
     bool publicOnly = false,
   }) async {
+    final memberOrder =
+        publicOnly ? '' : ', $_memberOrderKey:$_memberOrdersTableName(order)';
     var query = _client
         .from(_collaboratorsTableName)
-        .select(
-          'wishlist:$_wishlistsTableName!inner($_columns, '
-          '$_memberOrderKey:$_memberOrdersTableName(order))',
-        )
+        .select('wishlist:$_wishlistsTableName!inner($_columns$memberOrder)')
         .eq('user_id', userId)
         .eq('status', 'accepted')
         .isFilter('wishlist.deleted_at', null);
