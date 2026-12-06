@@ -36,5 +36,46 @@ void main() {
       expect(PasswordValidator.isValid('Abcdefgh!!'), isFalse);
       expect(PasswordValidator.isValid('Abcdefgh12'), isFalse);
     });
+
+    test(
+      'symbols are exactly the 32 ASCII punctuation characters, as GoTrue',
+      () {
+        final asciiPunctuation = [
+          for (var c = 0x21; c <= 0x7E; c++)
+            if (!RegExp('[A-Za-z0-9]').hasMatch(String.fromCharCode(c)))
+              String.fromCharCode(c),
+        ];
+        expect(
+          PasswordValidator.symbols.split('').toSet(),
+          asciiPunctuation.toSet(),
+        );
+        expect(PasswordValidator.symbols.length, 32);
+      },
+    );
+
+    test('hasSpecialChar accepts every symbol GoTrue accepts', () {
+      for (final symbol in PasswordValidator.symbols.split('')) {
+        expect(
+          PasswordValidator.hasSpecialChar('Abcdef1$symbol'),
+          isTrue,
+          reason: '"$symbol" should count as a special character',
+        );
+      }
+    });
+
+    test('isValid accepts passwords whose only symbol was refused before', () {
+      expect(PasswordValidator.isValid('Mamie-1945'), isTrue);
+      expect(PasswordValidator.isValid('Jeanne_45'), isTrue);
+      expect(PasswordValidator.isValid('Soleil+12'), isTrue);
+      expect(PasswordValidator.isValid("L'ete2024"), isTrue);
+      expect(PasswordValidator.isValid('Paris/75000'), isTrue);
+    });
+
+    test('hasSpecialChar rejects characters the server does not count', () {
+      expect(PasswordValidator.hasSpecialChar('Abcdef1€'), isFalse);
+      expect(PasswordValidator.hasSpecialChar('Abcdef1§'), isFalse);
+      expect(PasswordValidator.hasSpecialChar('Abcdef1°'), isFalse);
+      expect(PasswordValidator.hasSpecialChar('Abcdéf1 '), isFalse);
+    });
   });
 }
