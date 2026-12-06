@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
@@ -7,6 +9,7 @@ import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/completed_wishes/view/widgets/wishes_completed_snack_bar.dart';
 import 'package:wishlist/modules/wishs/view/widgets/consult_box_shadow.dart';
 import 'package:wishlist/modules/wishs/view/widgets/scrollable_content_with_indicator.dart';
+import 'package:wishlist/shared/infra/booked_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/completed_wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/currency_providers.dart';
@@ -278,7 +281,32 @@ class ConsultWishInfoContainer extends ConsumerWidget {
         areReceiptsKnown && !isWishTakenByMe && hasAvailableQuantity;
     final shouldShowModifyButton =
         areReceiptsKnown && isWishTakenByMe && hasQuantity;
-    final shouldShowCancelButton = isWishTakenByMe;
+    // Once my gift is given, cancelling would lower the booked total and make
+    // the other bookings look given too (the received quantity consumes the
+    // bookings first). Same rule as BookedWishWithDetails.isGiven; not gated
+    // on the receipts so a failed load keeps the button.
+    final myBookedQuantity = wish.takenByUser
+        .where((element) => element.userId == currentUserId)
+        .fold(0, (sum, booking) => sum + booking.quantity);
+    final received = receivedQuantity ?? 0;
+    final isReceivedByOwner = received > 0 &&
+        received >= max(wish.totalBookedQuantity, myBookedQuantity);
+    final isConfirmedReceived = !isMyWishlist &&
+        isWishTakenByMe &&
+        ref.watch(
+          bookedWishesRealtimeProvider.select(
+            (bookings) =>
+                bookings.valueOrNull
+                    ?.where((booking) => booking.wish.id == wish.id)
+                    .firstOrNull
+                    ?.receiptRequest
+                    ?.isReceived ??
+                false,
+          ),
+        );
+    final isMyBookingGiven =
+        isWishTakenByMe && (isReceivedByOwner || isConfirmedReceived);
+    final shouldShowCancelButton = isWishTakenByMe && !isMyBookingGiven;
 
     final price = wish.price;
     final viewerCurrency = ref.watch(viewerCurrencyProvider);
