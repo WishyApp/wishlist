@@ -4,16 +4,21 @@ import 'package:gap/gap.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wishlist/l10n/l10n.dart';
+import 'package:wishlist/shared/currency/currencies.dart';
 import 'package:wishlist/shared/infra/app_info_provider.dart';
 import 'package:wishlist/shared/infra/auth_service.dart';
 import 'package:wishlist/shared/infra/crash_reports_consent.dart';
+import 'package:wishlist/shared/infra/currency_providers.dart';
 import 'package:wishlist/shared/infra/current_user_email_provider.dart';
 import 'package:wishlist/shared/infra/current_user_has_password_provider.dart';
+import 'package:wishlist/shared/infra/current_user_id_provider.dart';
+import 'package:wishlist/shared/infra/repositories/currency/currency_repository_provider.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
 import 'package:wishlist/shared/widgets/app_switch.dart';
+import 'package:wishlist/shared/widgets/currency_picker_sheet.dart';
 import 'package:wishlist/shared/widgets/dialogs/confirm_dialog.dart';
 import 'package:wishlist/shared/widgets/page_layout.dart';
 import 'package:wishlist/shared/widgets/settings_line.dart';
@@ -88,6 +93,34 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _onCurrencyTap(BuildContext context, WidgetRef ref) async {
+    // Everything ref gives is read before the first await: the screen may be
+    // gone when the sheet closes. The write goes to the user who opened it.
+    final current = ref.read(viewerCurrencyProvider);
+    final userId = ref.read(currentUserIdProvider);
+    final repository = ref.read(currencyRepositoryProvider);
+    final container = ProviderScope.containerOf(context, listen: false);
+    if (userId == null) {
+      return;
+    }
+    final picked = await showCurrencyPickerSheet(context, selected: current);
+    // What is saved, read once the sheet is closed (the profile may have
+    // loaded meanwhile), not what is shown: while it loads (or failed to read)
+    // the shown currency is the phone's, and picking it must still save.
+    final saved = container.read(userCurrencyProvider(userId)).valueOrNull;
+    if (picked == null || picked == saved) {
+      return;
+    }
+    try {
+      await repository.setUserCurrency(userId, picked);
+      container.invalidate(userCurrencyProvider(userId));
+    } on Object catch (e, st) {
+      if (context.mounted) {
+        showGenericError(context, error: e, stackTrace: st);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
@@ -95,6 +128,9 @@ class SettingsScreen extends ConsumerWidget {
     final appInfo = ref.watch(appInfoProvider);
     final hasPassword = ref.watch(currentUserHasPasswordProvider);
     final crashReportsEnabled = ref.watch(crashReportsEnabledProvider);
+    // No value while it loads: the line keeps its place, no spinner.
+    final currency = ref.watch(currentUserCurrencyProvider).valueOrNull;
+    final languageCode = Localizations.localeOf(context).languageCode;
 
     void setCrashReports({required bool enabled}) {
       ref.read(crashReportsEnabledProvider.notifier).set(enabled: enabled);
@@ -116,6 +152,13 @@ class SettingsScreen extends ConsumerWidget {
                   title: l10n.settingsSignedInAs,
                   value: currentUserEmail,
                 ),
+              SettingsLine(
+                title: l10n.settingsCurrency,
+                value: currency == null
+                    ? null
+                    : '${currencyName(currency, languageCode)} ($currency)',
+                onTap: () => _onCurrencyTap(context, ref),
+              ),
               if (hasPassword)
                 SettingsLine(
                   title: l10n.settingsScreenPasswordModify,

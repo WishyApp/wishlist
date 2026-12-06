@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:wishlist/shared/currency/currencies.dart';
 
 part 'wish_prefill_data.freezed.dart';
 
@@ -11,6 +12,9 @@ class WishPrefillData with _$WishPrefillData {
     String? linkUrl,
     String? description,
     double? price,
+
+    /// ISO 4217 code, only a supported one (see [isSupportedCurrency]).
+    String? currency,
   }) = _WishPrefillData;
 
   /// Construit à partir des query params d'une URL (deep link, navigation).
@@ -32,6 +36,7 @@ class WishPrefillData with _$WishPrefillData {
       price: priceStr != null && priceStr.isNotEmpty
           ? double.tryParse(priceStr)
           : null,
+      currency: _supportedCurrencyOrNull(params[_queryKeyCurrency]),
     );
   }
 
@@ -79,6 +84,11 @@ class WishPrefillData with _$WishPrefillData {
   static const _queryKeyLink = 'link';
   static const _queryKeyDescription = 'description';
   static const _queryKeyPrice = 'price';
+  static const _queryKeyCurrency = 'currency';
+
+  /// Case sensitive: `usd` is not a code we know.
+  static String? _supportedCurrencyOrNull(String? code) =>
+      code != null && isSupportedCurrency(code) ? code : null;
 
   /// Construit à partir des paramètres de route
   /// (CreateWishRoute, AddWishRoute).
@@ -87,12 +97,14 @@ class WishPrefillData with _$WishPrefillData {
     String? link,
     String? description,
     String? price,
+    String? currency,
   }) {
     final p = WishPrefillData(
       name: name,
       linkUrl: link,
       description: description,
       price: price != null && price.isNotEmpty ? double.tryParse(price) : null,
+      currency: _supportedCurrencyOrNull(currency),
     );
     return p.hasData ? p : null;
   }
@@ -117,10 +129,15 @@ class WishPrefillData with _$WishPrefillData {
     if (price != null) {
       map[_queryKeyPrice] = price.toString();
     }
+    final currency = this.currency;
+    if (currency != null) {
+      map[_queryKeyCurrency] = currency;
+    }
     return map;
   }
 
-  /// True si au moins un champ est renseigné.
+  /// True si au moins un champ est renseigné (la devise seule n'est pas un
+  /// contenu : elle accompagne un prix).
   bool get hasData {
     final name = this.name;
     final linkUrl = this.linkUrl;

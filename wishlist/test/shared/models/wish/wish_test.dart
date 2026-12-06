@@ -4,6 +4,18 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../fixtures/fake_data.dart';
 
 void main() {
+  group('Wish.copyWith currency', () {
+    final wish = fakeWish1.copyWith(currency: 'JPY');
+
+    test('keeps the currency when it is not given', () {
+      expect(wish.copyWith(name: 'x').currency, 'JPY');
+    });
+
+    test('replaces the currency when given', () {
+      expect(wish.copyWith(currency: 'CHF').currency, 'CHF');
+    });
+  });
+
   group('Wish.pendingQuantity / bookableQuantity', () {
     final wish = fakeWish1.copyWith(quantity: 3);
     final bookedOne = wish.copyWith(

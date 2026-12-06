@@ -2,6 +2,8 @@ import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wishlist/modules/wishlists/infra/wishlist_screen_data_realtime_provider.dart';
 import 'package:wishlist/modules/wishlists/view/wishlist_screen_notifier.dart';
+import 'package:wishlist/shared/currency/exchange_rates.dart';
+import 'package:wishlist/shared/infra/currency_providers.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/utils/wish_sort_utils.dart';
@@ -61,6 +63,9 @@ final wishlistScreenDisplayProvider =
     wishlistScreenNotifierProvider(wishlistId).select((s) => s.searchQuery),
   );
   final currentUserId = ref.watch(currentUserIdProvider);
+  final viewerCurrency = ref.watch(viewerCurrencyProvider);
+  final rates =
+      ref.watch(exchangeRatesProvider).valueOrNull ?? ExchangeRates.empty;
 
   final screenData = data.valueOrNull;
   if (screenData == null) {
@@ -76,6 +81,13 @@ final wishlistScreenDisplayProvider =
     adjustedWishs,
     wishSort: wishSort,
     searchQuery: searchQuery,
+    comparablePrice: (wish) => wish.price == null
+        ? null
+        : rates.convert(
+            wish.price!,
+            from: wish.currency,
+            to: viewerCurrency,
+          ),
   );
 
   // Réservations masquées : elles ne comptent pas dans l'attente (quantité -

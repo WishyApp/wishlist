@@ -21,8 +21,14 @@ class PasswordValidator {
     return password.contains(RegExp('[0-9]'));
   }
 
+  /// Symbols the server accepts for `password_requirements =
+  /// "lower_upper_letters_digits_symbols"` (supabase/config.toml): GoTrue's
+  /// set, i.e. every ASCII punctuation character. Anything else (€, §, é,
+  /// space...) doesn't count as a symbol, here or on the server.
+  static const symbols = r'''!@#$%^&*()_+-=[]{};'\:"|<>?,./`~''';
+
   static bool hasSpecialChar(String password) {
-    return password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'));
+    return password.split('').any(symbols.contains);
   }
 
   static bool isValid(String? password) {
