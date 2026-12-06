@@ -3,6 +3,50 @@ import 'package:wishlist/shared/currency/currencies.dart';
 import 'package:wishlist/shared/currency/currency_data.dart';
 
 void main() {
+  group('currencyDecimalDigits', () {
+    test('follows the currency', () {
+      expect(currencyDecimalDigits('EUR'), 2);
+      expect(currencyDecimalDigits('USD'), 2);
+      expect(currencyDecimalDigits('JPY'), 0);
+      expect(currencyDecimalDigits('KRW'), 0);
+      expect(currencyDecimalDigits('KWD'), 3);
+      expect(currencyDecimalDigits('TND'), 3);
+      expect(currencyDecimalDigits('CLP'), 0);
+    });
+
+    test('defaults to 2 for an unknown code', () {
+      expect(currencyDecimalDigits('XYZ'), 2);
+    });
+  });
+
+  group('roundPriceText', () {
+    test('rounds half up and keeps the separator', () {
+      expect(roundPriceText('29,99', 0), '30');
+      expect(roundPriceText('12.5', 0), '13');
+      expect(roundPriceText('12.4', 0), '12');
+      expect(roundPriceText('10', 0), '10');
+      expect(roundPriceText('1,005', 2), '1,01');
+      expect(roundPriceText('1.999', 2), '2.00');
+      expect(roundPriceText('12,3456', 3), '12,346');
+      expect(roundPriceText('12,34', 3), '12,34');
+      expect(roundPriceText('0,5', 0), '1');
+      expect(roundPriceText('', 0), '');
+      expect(roundPriceText('9,995', 2), '10,00');
+      expect(roundPriceText('99.5', 0), '100');
+    });
+
+    test('with 0 digits drops any separator', () {
+      expect(roundPriceText('45,', 0), '45');
+      expect(roundPriceText('45.', 0), '45');
+      expect(roundPriceText(',', 0), '');
+      expect(roundPriceText('.', 0), '');
+      expect(roundPriceText(',5', 0), '1');
+      expect(roundPriceText('.5', 0), '1');
+      expect(roundPriceText('.4', 0), '0');
+      expect(roundPriceText('.5', 2), '.5');
+    });
+  });
+
   group('defaultCurrencyForCountry', () {
     test('maps known countries', () {
       expect(defaultCurrencyForCountry('FR'), 'EUR');
