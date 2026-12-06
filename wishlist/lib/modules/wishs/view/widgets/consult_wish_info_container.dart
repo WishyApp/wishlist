@@ -279,12 +279,11 @@ class ConsultWishInfoContainer extends ConsumerWidget {
     // Logique d'affichage des boutons basée sur la réservation de l'utilisateur
     final shouldShowGiveItButton =
         areReceiptsKnown && !isWishTakenByMe && hasAvailableQuantity;
-    final shouldShowModifyButton =
-        areReceiptsKnown && isWishTakenByMe && hasQuantity;
-    // Once my gift is given, cancelling would lower the booked total and make
-    // the other bookings look given too (the received quantity consumes the
-    // bookings first). Same rule as BookedWishWithDetails.isGiven; not gated
-    // on the receipts so a failed load keeps the button.
+    // Once my gift is given, cancelling or lowering my booking would lower the
+    // booked total and make the other bookings look given too (the received
+    // quantity consumes the bookings first). Same rule as
+    // BookedWishWithDetails.isGiven; not gated on the receipts so a failed
+    // load keeps the cancel button.
     final myBookedQuantity = wish.takenByUser
         .where((element) => element.userId == currentUserId)
         .fold(0, (sum, booking) => sum + booking.quantity);
@@ -306,6 +305,8 @@ class ConsultWishInfoContainer extends ConsumerWidget {
         );
     final isMyBookingGiven =
         isWishTakenByMe && (isReceivedByOwner || isConfirmedReceived);
+    final shouldShowModifyButton =
+        areReceiptsKnown && isWishTakenByMe && hasQuantity && !isMyBookingGiven;
     final shouldShowCancelButton = isWishTakenByMe && !isMyBookingGiven;
 
     final price = wish.price;

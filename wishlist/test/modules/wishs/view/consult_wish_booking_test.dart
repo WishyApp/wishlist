@@ -136,9 +136,11 @@ void main() {
     expect(find.text('x2'), findsOneWidget);
   });
 
-  group('cancel booking', () {
+  group('cancel and modify booking', () {
     String cancelLabel(WidgetTester tester) =>
         tester.element(find.byType(ConsultWishScreen)).l10n.cancelBooking;
+    String modifyLabel(WidgetTester tester) =>
+        tester.element(find.byType(ConsultWishScreen)).l10n.modifyBooking;
 
     Wish bookedByMeAndAlice({required int quantity}) => fakeWish1.copyWith(
           quantity: quantity,
@@ -152,7 +154,7 @@ void main() {
           ].toIList(),
         );
 
-    testWidgets('is offered while the gift is not given', (tester) async {
+    testWidgets('are offered while the gift is not given', (tester) async {
       await pumpFriendView(
         tester,
         wish: bookedByMeAndAlice(quantity: 2),
@@ -160,9 +162,10 @@ void main() {
       );
 
       expect(find.text(cancelLabel(tester)), findsWidgets);
+      expect(find.text(modifyLabel(tester)), findsWidgets);
     });
 
-    testWidgets('is offered while the receipt covers part of the bookings',
+    testWidgets('are offered while the receipt covers part of the bookings',
         (tester) async {
       // 2 booked, 1 received: the received one may be the other booking.
       await pumpFriendView(
@@ -172,9 +175,10 @@ void main() {
       );
 
       expect(find.text(cancelLabel(tester)), findsWidgets);
+      expect(find.text(modifyLabel(tester)), findsWidgets);
     });
 
-    testWidgets('is hidden once the receipt covers every booking',
+    testWidgets('are hidden once the receipt covers every booking',
         (tester) async {
       await pumpFriendView(
         tester,
@@ -183,9 +187,10 @@ void main() {
       );
 
       expect(find.text(cancelLabel(tester)), findsNothing);
+      expect(find.text(modifyLabel(tester)), findsNothing);
     });
 
-    testWidgets('is hidden once the owner confirmed receiving my gift',
+    testWidgets('are hidden once the owner confirmed receiving my gift',
         (tester) async {
       final wish = bookedByMeAndAlice(quantity: 2);
       final booking = BookedWishWithDetails(
@@ -218,6 +223,7 @@ void main() {
       );
 
       expect(find.text(cancelLabel(tester)), findsNothing);
+      expect(find.text(modifyLabel(tester)), findsNothing);
     });
   });
 }
