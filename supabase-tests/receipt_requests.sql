@@ -1,4 +1,4 @@
--- Rules of receipt_requests (20261206100000_receipt_requests).
+-- Rules of receipt_requests (20261206173000_receipt_requests).
 --
 -- A booker asks the owner of a wish to confirm they received it; the owner
 -- answers. Who may send, withdraw, answer and read a request, what an answer

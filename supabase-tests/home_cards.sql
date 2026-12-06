@@ -52,7 +52,7 @@ INSERT INTO pg_temp.expected_seeds VALUES
    -- Same defaults as the migration 20261031100001 and card_builders.dart.
    '{"days_after": 7, "birthday_keywords": ["anniv", "anniversaire", "birthday", "bday"], "birthday_exclude_keywords": ["mariage", "wedding"]}'),
   ('onboarding', 'computed', 18, '{"optional_steps_hours": 48}'),
-  -- Same values as the migration 20261206100000_receipt_requests.
+  -- Same values as the migration 20261206173000_receipt_requests.
   ('receipt_request', 'computed', 16, '{}'),
   ('booked_reminder', 'computed', 20, '{"days_before": 14}'),
   ('booked_wish_removed', 'computed', 25, '{}'),

@@ -45,7 +45,7 @@ class ReceiptRequest {
   }
 
   /// After "not yet", how long the booker waits before asking again. Same
-  /// value as `c_retry_after` in the migration 20261206100000.
+  /// value as `c_retry_after` in the migration 20261206173000.
   static const retryAfter = Duration(days: 3);
 
   static ReceiptAnswer? _answerOf(String? value) {
