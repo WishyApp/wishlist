@@ -75,6 +75,7 @@ class WishFormFields extends StatefulWidget {
     this.initialPriceFromPreview,
     this.currencyFromPreview,
     this.previewLink,
+    this.priceSource,
     this.onPreviewPriceApplied,
     this.onPreviewPriceCleared,
   });
@@ -123,6 +124,12 @@ class WishFormFields extends StatefulWidget {
   /// preview précédente et resté intact est retiré.
   final String? previewLink;
 
+  /// Prix d'origine, avant l'arrondi que l'écran applique au champ selon la
+  /// devise. Sert à juger si le prix de la preview a été retouché : un arrondi
+  /// fait par l'écran ne change que le texte affiché, pas ce prix, et ne
+  /// compte donc pas comme une retouche. Null : le texte du champ.
+  final ValueGetter<String>? priceSource;
+
   /// Appelé (après le frame) quand le prix de la preview a rempli le champ,
   /// avec sa devise.
   final ValueChanged<String>? onPreviewPriceApplied;
@@ -168,9 +175,12 @@ class WishFormFieldsState extends State<WishFormFields> {
   String? _previewText;
   String? _previewPriceCurrency;
 
+  /// Le prix d'origine plutôt que le texte du champ, que l'écran arrondit.
+  String get _currentPriceSource =>
+      (widget.priceSource?.call() ?? widget.priceController.text).trim();
+
   bool get _isPreviewPriceUntouched =>
-      _previewText != null &&
-      widget.priceController.text.trim() == _previewText;
+      _previewText != null && _currentPriceSource == _previewText;
 
   /// Vide le prix de la preview et abandonne sa devise.
   void _discardPreviewPrice() {
@@ -206,9 +216,10 @@ class WishFormFieldsState extends State<WishFormFields> {
     });
   }
 
+  // Ajouté après le listener de l'écran (initState du parent avant le nôtre) :
+  // [WishFormFields.priceSource] est déjà à jour ici.
   void _onPriceChanged() {
-    if (_previewText != null &&
-        widget.priceController.text.trim() != _previewText) {
+    if (_previewText != null && _currentPriceSource != _previewText) {
       _previewText = null;
       _previewPriceCurrency = null;
     }

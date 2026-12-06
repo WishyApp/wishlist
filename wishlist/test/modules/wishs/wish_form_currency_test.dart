@@ -565,9 +565,10 @@ void main() {
       Map<String, Future<LinkPreviewData>> otherPreviews = const {},
       bool edit = false,
       bool settle = true,
+      bool? profileCurrencyLoaded,
     }) async {
       final overrides = [
-        ...currencyOverrides(),
+        ...currencyOverrides(profileCurrencyLoaded: profileCurrencyLoaded),
         linkPreviewDataProvider(url).overrideWith((ref) => preview),
         for (final e in otherPreviews.entries)
           linkPreviewDataProvider(e.key).overrideWith((ref) => e.value),
@@ -881,6 +882,104 @@ void main() {
 
       expect(priceText(tester), '29,99');
       expect(find.text('USD'), findsOneWidget);
+    });
+
+    group('rounded to the preview currency', () {
+      for (final loaded in [true, false]) {
+        final profile = loaded ? 'EUR profile' : 'profile loading';
+
+        testWidgets('a JPY price in an EUR form, $profile', (tester) async {
+          await pumpWithPreview(
+            tester,
+            Future.value(const LinkPreviewData(price: 1234.5, currency: 'JPY')),
+            profileCurrencyLoaded: loaded,
+          );
+          await tester.pumpAndSettle();
+
+          expect(priceText(tester), '1235');
+          expect(find.text('JPY'), findsOneWidget);
+
+          // The rounding is not an edit: picking another currency still drops
+          // the preview price.
+          await pickCurrency(tester, 'JPY', 'USD');
+
+          expect(priceText(tester), isEmpty);
+          await save(tester);
+
+          expect(mutations.created?.price, isNull);
+          expect(mutations.created?.currency, 'USD');
+        });
+      }
+
+      testWidgets('saves the rounded JPY price with its currency', (
+        tester,
+      ) async {
+        await pumpWithPreview(
+          tester,
+          Future.value(const LinkPreviewData(price: 1234.5, currency: 'JPY')),
+          profileCurrencyLoaded: true,
+        );
+        await tester.pumpAndSettle();
+        await save(tester);
+
+        expect(mutations.created?.price, 1235);
+        expect(mutations.created?.currency, 'JPY');
+      });
+
+      testWidgets('a KWD price keeps its three decimals', (tester) async {
+        await pumpWithPreview(
+          tester,
+          Future.value(const LinkPreviewData(price: 1.234, currency: 'KWD')),
+          profileCurrencyLoaded: true,
+        );
+        await tester.pumpAndSettle();
+
+        expect(priceText(tester), '1,234');
+        await save(tester);
+
+        expect(mutations.created?.price, 1.234);
+        expect(mutations.created?.currency, 'KWD');
+      });
+
+      testWidgets('a rounded preview price is replaced on a new link', (
+        tester,
+      ) async {
+        const other = 'https://other.example/item';
+        await pumpWithPreview(
+          tester,
+          Future.value(const LinkPreviewData(price: 1234.5, currency: 'JPY')),
+          profileCurrencyLoaded: true,
+          otherPreviews: {
+            other: Future.value(
+              const LinkPreviewData(price: 12.5, currency: 'GBP'),
+            ),
+          },
+        );
+        await tester.pumpAndSettle();
+        expect(priceText(tester), '1235');
+
+        await changeLink(tester, other);
+
+        expect(priceText(tester), '12,5');
+        expect(find.text('GBP'), findsOneWidget);
+      });
+
+      testWidgets('a price edited after the rounding is kept on a pick', (
+        tester,
+      ) async {
+        await pumpWithPreview(
+          tester,
+          Future.value(const LinkPreviewData(price: 1234.5, currency: 'JPY')),
+          profileCurrencyLoaded: true,
+        );
+        await tester.pumpAndSettle();
+        await tester.enterText(priceField(), '1200');
+        await tester.pumpAndSettle();
+
+        await pickCurrency(tester, 'JPY', 'USD');
+
+        expect(priceText(tester), '1200');
+      });
     });
 
     testWidgets('changes nothing without a price in the preview', (

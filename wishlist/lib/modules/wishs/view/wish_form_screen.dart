@@ -111,6 +111,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   bool _isCurrencyKnown({required bool watch}) =>
       _pickedCurrency != null ||
       widget.wish?.currency != null ||
+      _previewCurrency != null ||
       widget.prefill?.currency != null ||
       (watch
               ? ref.watch(currentUserCurrencyProvider)
@@ -149,6 +150,15 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
 
   void _onCurrencyChanged(String code) {
     setState(() => _pickedCurrency = code);
+    _roundPriceField();
+  }
+
+  /// The preview wrote its price in the field like a paste, so
+  /// [_priceSource] already holds it unrounded: rounding to the preview
+  /// currency only changes the text shown, and [WishFormFields] still sees the
+  /// preview price as untouched.
+  void _onPreviewPriceApplied(String code) {
+    setState(() => _previewCurrency = code);
     _roundPriceField();
   }
 
@@ -671,8 +681,8 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
                             _previewPriceToFill(previewData),
                         currencyFromPreview: previewData?.currency,
                         previewLink: _previewUrl,
-                        onPreviewPriceApplied: (code) =>
-                            setState(() => _previewCurrency = code),
+                        priceSource: () => _priceSource,
+                        onPreviewPriceApplied: _onPreviewPriceApplied,
                         onPreviewPriceCleared: () =>
                             setState(() => _previewCurrency = null),
                       ),
