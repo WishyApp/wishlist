@@ -86,6 +86,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inputTooLong => 'The input is too long.';
 
   @override
+  String get wishReceivedByOthers =>
+      'Other people received this wish too: it stays in your received wishes.';
+
+  @override
   String get wishOverbooked =>
       'This wish has just been booked by someone else. Refresh and try again.';
 
@@ -596,7 +600,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteWishlistSuccess => 'Wishlist successfully deleted!';
 
   @override
+  String get leaveWishlist => 'Leave the wishlist';
+
+  @override
+  String get leaveWishlistConfirmation =>
+      'You will no longer see this wishlist unless you are invited again. The wishes you added stay in it, and you keep the ones you received.';
+
+  @override
+  String get leaveWishlistSuccess => 'You left the wishlist';
+
+  @override
+  String get deleteCollaborativeWishlistWarning =>
+      'It will be deleted for the other members too.';
+
+  @override
+  String get collaborativeWishlistOwnerSettings =>
+      'Visibility and bookings are set by the owner of the wishlist.';
+
+  @override
+  String get receivedOnCollaborativeWishlist =>
+      'Received on a collaborative wishlist';
+
+  @override
+  String get wishlistMembers => 'Members';
+
+  @override
+  String get wishlistOwnerRole => 'Owner';
+
+  @override
+  String get collaborativeWishlistLabel => 'Collaborative wishlist';
+
+  @override
   String get wishlistDeleted => 'This wishlist has been deleted';
+
+  @override
+  String get wishlistNoLongerAvailable =>
+      'This wishlist is no longer available';
 
   @override
   String get wishUnavailable => 'This wish is no longer available';
@@ -1016,8 +1055,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unsavedChangesKeepEditing => 'Keep editing';
 
   @override
-  String get wishlistSettingsOwnerOnly =>
-      'Only the owner of this wishlist can change its settings';
+  String get wishlistSettingsMembersOnly =>
+      'Only the members of this wishlist can change its settings';
 
   @override
   String get homeMyWishlists => 'My wishlists';

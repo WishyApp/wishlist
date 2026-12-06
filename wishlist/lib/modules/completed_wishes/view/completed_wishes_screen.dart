@@ -319,6 +319,16 @@ class _CompletedWishCard extends StatelessWidget {
                     const Gap(2),
                     Row(
                       children: [
+                        // Every member of a collaborative wishlist received it
+                        if (item.isFromCollaborativeWishlist) ...[
+                          Icon(
+                            Icons.people_alt,
+                            size: 14,
+                            color: AppColors.makara,
+                            semanticLabel: l10n.receivedOnCollaborativeWishlist,
+                          ),
+                          const Gap(4),
+                        ],
                         Expanded(
                           child: Text(
                             item.isFromDeletedWishlist

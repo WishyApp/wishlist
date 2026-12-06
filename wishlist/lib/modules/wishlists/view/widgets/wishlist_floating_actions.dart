@@ -22,7 +22,9 @@ class WishlistFloatingActions extends ConsumerWidget {
   final int wishlistId;
   final VoidCallback onAdd;
   final VoidCallback onDelete;
-  final VoidCallback onMove;
+
+  /// Null: the wishes cannot be moved (collaborative wishlist).
+  final VoidCallback? onMove;
   final VoidCallback onComplete;
 
   @override

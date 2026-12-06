@@ -244,6 +244,12 @@ abstract class AppLocalizations {
   /// **'La saisie est trop longue.'**
   String get inputTooLong;
 
+  /// No description provided for @wishReceivedByOthers.
+  ///
+  /// In fr, this message translates to:
+  /// **'D\'autres personnes ont aussi reçu ce wish : il reste dans tes reçus.'**
+  String get wishReceivedByOthers;
+
   /// No description provided for @wishOverbooked.
   ///
   /// In fr, this message translates to:
@@ -1138,11 +1144,71 @@ abstract class AppLocalizations {
   /// **'Wishlist supprimée avec succès !'**
   String get deleteWishlistSuccess;
 
+  /// No description provided for @leaveWishlist.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quitter la wishlist'**
+  String get leaveWishlist;
+
+  /// No description provided for @leaveWishlistConfirmation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu ne verras plus cette wishlist, sauf si on t\'y invite à nouveau. Les wishs que tu as ajoutés y restent, et tu gardes ceux que tu as reçus.'**
+  String get leaveWishlistConfirmation;
+
+  /// No description provided for @leaveWishlistSuccess.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu as quitté la wishlist'**
+  String get leaveWishlistSuccess;
+
+  /// No description provided for @deleteCollaborativeWishlistWarning.
+  ///
+  /// In fr, this message translates to:
+  /// **'Elle sera aussi supprimée pour les autres membres.'**
+  String get deleteCollaborativeWishlistWarning;
+
+  /// No description provided for @collaborativeWishlistOwnerSettings.
+  ///
+  /// In fr, this message translates to:
+  /// **'La visibilité et les réservations sont réglées par le propriétaire de la wishlist.'**
+  String get collaborativeWishlistOwnerSettings;
+
+  /// No description provided for @receivedOnCollaborativeWishlist.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reçu sur une wishlist collaborative'**
+  String get receivedOnCollaborativeWishlist;
+
+  /// No description provided for @wishlistMembers.
+  ///
+  /// In fr, this message translates to:
+  /// **'Membres'**
+  String get wishlistMembers;
+
+  /// No description provided for @wishlistOwnerRole.
+  ///
+  /// In fr, this message translates to:
+  /// **'Propriétaire'**
+  String get wishlistOwnerRole;
+
+  /// No description provided for @collaborativeWishlistLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wishlist collaborative'**
+  String get collaborativeWishlistLabel;
+
   /// No description provided for @wishlistDeleted.
   ///
   /// In fr, this message translates to:
   /// **'Cette wishlist a été supprimée'**
   String get wishlistDeleted;
+
+  /// No description provided for @wishlistNoLongerAvailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette wishlist n\'est plus disponible'**
+  String get wishlistNoLongerAvailable;
 
   /// No description provided for @wishUnavailable.
   ///
@@ -1792,11 +1858,11 @@ abstract class AppLocalizations {
   /// **'Continuer à modifier'**
   String get unsavedChangesKeepEditing;
 
-  /// No description provided for @wishlistSettingsOwnerOnly.
+  /// No description provided for @wishlistSettingsMembersOnly.
   ///
   /// In fr, this message translates to:
-  /// **'Seul le propriétaire de cette wishlist peut modifier ses paramètres'**
-  String get wishlistSettingsOwnerOnly;
+  /// **'Seuls les membres de cette wishlist peuvent modifier ses paramètres'**
+  String get wishlistSettingsMembersOnly;
 
   /// No description provided for @homeMyWishlists.
   ///

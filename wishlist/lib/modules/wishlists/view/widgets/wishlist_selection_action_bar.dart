@@ -21,7 +21,9 @@ class WishlistSelectionActionBar extends StatelessWidget {
   static const double _maxTextScaleFactor = 2;
 
   final VoidCallback onComplete;
-  final VoidCallback onMove;
+
+  /// Null: the wishes cannot be moved (collaborative wishlist).
+  final VoidCallback? onMove;
   final VoidCallback onDelete;
 
   @override
@@ -59,14 +61,16 @@ class WishlistSelectionActionBar extends StatelessWidget {
                 onPressed: onComplete,
               ),
             ),
-            const Gap(_padding),
-            Expanded(
-              child: _ActionBarButton(
-                icon: Icons.drive_file_move,
-                label: l10n.wishlistSelectionMove,
-                onPressed: onMove,
+            if (onMove case final onMove?) ...[
+              const Gap(_padding),
+              Expanded(
+                child: _ActionBarButton(
+                  icon: Icons.drive_file_move,
+                  label: l10n.wishlistSelectionMove,
+                  onPressed: onMove,
+                ),
               ),
-            ),
+            ],
             const Gap(_padding),
             Expanded(
               child: _ActionBarButton(

@@ -10,6 +10,7 @@ import 'package:wishlist/modules/wishlists/infra/wishlist_screen_data_realtime_p
 import 'package:wishlist/modules/wishlists/view/widgets/move_wishes_dialog.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_app_bar.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_floating_actions.dart';
+import 'package:wishlist/modules/wishlists/view/widgets/wishlist_members_sheet.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_screen_body.dart';
 import 'package:wishlist/modules/wishlists/view/wishlist_screen_notifier.dart';
 import 'package:wishlist/shared/infra/completed_wish_mutations_provider.dart';
@@ -170,14 +171,15 @@ class WishlistScreen extends ConsumerWidget {
     }
 
     final wishs = readWishs();
-    // Mes réceptions : celles que l'écran écoute (la wishlist est à moi), lues
-    // après le dialog comme les wishs
-    final currentUserId = ref.read(currentUserIdProvider);
-    final completedWishs = currentUserId == null
+    // Les réceptions du propriétaire : celles que l'écran écoute, lues après
+    // le dialog comme les wishs. Un collaborateur reçoit les mêmes, mais
+    // l'écran n'écoute pas les siennes : elles seraient encore en chargement
+    // et la quantité déjà reçue vaudrait 0.
+    final ownerId =
+        ref.read(watchWishlistByIdProvider(wishlistId)).valueOrNull?.idOwner;
+    final completedWishs = ownerId == null
         ? null
-        : ref
-            .read(completedWishesByUserRealtimeProvider(currentUserId))
-            .valueOrNull;
+        : ref.read(completedWishesByUserRealtimeProvider(ownerId)).valueOrNull;
 
     var completedCount = 0;
     // Chaque wish reçu quitte la liste pendant la boucle : runOnSelection
@@ -235,7 +237,13 @@ class WishlistScreen extends ConsumerWidget {
     return ShareParams(text: '${wishlist.name}\n$shareLink');
   }
 
-  void _onWishlistDeleted(BuildContext context) {
+  /// [wasCollaborator]: the user was a collaborator of the wishlist, which
+  /// they may no longer read because they were removed from it, not because
+  /// it was deleted.
+  void _onWishlistDeleted(
+    BuildContext context, {
+    bool wasCollaborator = false,
+  }) {
     // Quand le propriétaire supprime la wishlist depuis cet écran, le dialog
     // de confirmation est au premier plan et gère lui-même la navigation
     if (!(ModalRoute.of(context)?.isCurrent ?? false)) {
@@ -244,7 +252,9 @@ class WishlistScreen extends ConsumerWidget {
 
     showAppSnackBar(
       context,
-      context.l10n.wishlistDeleted,
+      wasCollaborator
+          ? context.l10n.wishlistNoLongerAvailable
+          : context.l10n.wishlistDeleted,
       type: SnackBarType.error,
     );
 
@@ -271,9 +281,14 @@ class WishlistScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.listen(watchWishlistByIdProvider(wishlistId), (_, next) {
+    ref.listen(watchWishlistByIdProvider(wishlistId), (previous, next) {
       if (next case AsyncData(value: null)) {
-        _onWishlistDeleted(context);
+        final last = previous?.valueOrNull;
+        _onWishlistDeleted(
+          context,
+          wasCollaborator: last != null &&
+              last.collaboratorOf(ref.read(currentUserIdProvider)) != null,
+        );
       }
     });
 
@@ -301,9 +316,12 @@ class WishlistScreen extends ConsumerWidget {
     // so a retry is only visible on the failed sources themselves
     final isRetrying = ref.isRetryingAny(_sourceProviders(ref));
 
+    // Neutre : une liste privée dont l'utilisateur a été retiré disparaît
+    // aussi, sans être supprimée (son propriétaire, lui, l'a supprimée
+    // depuis un autre écran ou un autre appareil)
     if (isWishlistDeleted) {
       return ErrorPageWithBack.unavailable(
-        message: context.l10n.wishlistDeleted,
+        message: context.l10n.wishlistNoLongerAvailable,
       );
     }
 
@@ -314,11 +332,10 @@ class WishlistScreen extends ConsumerWidget {
         // read, not watch: the screen outlives the session for a few frames
         // until the router redirects, and must not turn into a visitor view
         // of one's own wishlist when the id becomes null.
-        final isMyWishlist =
-            wishlist.idOwner == ref.read(currentUserIdProvider);
+        // Members (owner and accepted collaborators) manage the wishes.
+        final isMyWishlist = wishlist.isMember(ref.read(currentUserIdProvider));
         final canShareWishlist =
             wishlist.visibility == WishlistVisibility.public;
-
         return AnimatedTheme(
           data: wishlistTheme,
           child: Builder(
@@ -339,6 +356,11 @@ class WishlistScreen extends ConsumerWidget {
                     wishlistTheme: wishlistTheme,
                     isMyWishlist: isMyWishlist,
                     canShareWishlist: canShareWishlist,
+                    // Members know each other: the button is for the
+                    // readers, who see whom they would give to
+                    onShowMembers: wishlist.isCollaborative && !isMyWishlist
+                        ? () => showWishlistMembersSheet(context, wishlist)
+                        : null,
                     shareParams: () => _wishlistShareParams(wishlist),
                     onShareError: (e) => showGenericError(context, error: e),
                     onSettings: () => WishlistSettingsRoute(
@@ -364,7 +386,11 @@ class WishlistScreen extends ConsumerWidget {
                               wishlistId: wishlist.id,
                             ).push(context),
                             onDelete: () => _deleteSelectedWishs(context, ref),
-                            onMove: () => _moveSelectedWishs(context, ref),
+                            // A wish never enters or leaves a collaborative
+                            // wishlist (pending invitations count)
+                            onMove: wishlist.collaborators.isEmpty
+                                ? () => _moveSelectedWishs(context, ref)
+                                : null,
                             onComplete: () =>
                                 _completeSelectedWishs(context, ref),
                           ),

@@ -5,6 +5,7 @@ import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/completed_wishes/view/widgets/uncomplete_wish_bottom_sheet.dart';
 import 'package:wishlist/shared/infra/completed_wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
+import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/models/completed_wish_with_details/completed_wish_with_details.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
@@ -31,6 +32,7 @@ Future<void> showCompletedWishOptionsBottomSheet(
     expandToFillHeight: false,
     body: _CompletedWishOptions(
       item: item,
+      currentUserId: ref.read(currentUserIdProvider),
       onPicked: (option) => picked = option,
     ),
   );
@@ -122,9 +124,14 @@ Future<void> _modifyCompletedQuantity(
 }
 
 class _CompletedWishOptions extends StatelessWidget {
-  const _CompletedWishOptions({required this.item, required this.onPicked});
+  const _CompletedWishOptions({
+    required this.item,
+    required this.currentUserId,
+    required this.onPicked,
+  });
 
   final CompletedWishWithDetails item;
+  final String? currentUserId;
   final ValueChanged<_CompletedWishOption> onPicked;
 
   @override
@@ -162,11 +169,19 @@ class _CompletedWishOptions extends StatelessWidget {
             title: l10n.modifyCompletedQuantity,
             onTap: () => pick(_CompletedWishOption.modifyQuantity),
           ),
-        AppListTile(
-          icon: Icons.undo,
-          title: l10n.unmarkWishAsCompleted,
-          onTap: () => pick(_CompletedWishOption.uncomplete),
-        ),
+        // A wish of an archived wishlist comes back only to its owner, and
+        // only from a wishlist without collaborators: an archived
+        // collaborative wishlist cannot be moved to one member's wishlist
+        // (any collaborator counts, invitations included, as for the
+        // database). A former member who received it keeps it.
+        if (!item.isFromDeletedWishlist ||
+            (item.ownerId == currentUserId &&
+                !item.isFromWishlistWithCollaborators))
+          AppListTile(
+            icon: Icons.undo,
+            title: l10n.unmarkWishAsCompleted,
+            onTap: () => pick(_CompletedWishOption.uncomplete),
+          ),
         const Gap(16),
       ],
     );

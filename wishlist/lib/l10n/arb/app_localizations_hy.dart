@@ -86,6 +86,10 @@ class AppLocalizationsHy extends AppLocalizations {
   String get inputTooLong => 'Տեքստը չափազանց երկար է։';
 
   @override
+  String get wishReceivedByOthers =>
+      'Այս ցանկությունը ստացել են նաև ուրիշները, այն կմնա քո ստացածների մեջ։';
+
+  @override
   String get wishOverbooked =>
       'Այս ցանկությունը հենց նոր ամրագրեց մեկ ուրիշը։ Թարմացրու էջը և նորից փորձիր։';
 
@@ -589,7 +593,40 @@ class AppLocalizationsHy extends AppLocalizations {
   String get deleteWishlistSuccess => 'Ցուցակը ջնջվեց։';
 
   @override
+  String get leaveWishlist => 'Լքել ցուցակը';
+
+  @override
+  String get leaveWishlistConfirmation =>
+      'Այլևս չես տեսնի այս ցուցակը, եթե քեզ նորից չհրավիրեն։ Քո ավելացրած ցանկությունները կմնան ցուցակում, իսկ ստացածներդ կմնան քեզ մոտ։';
+
+  @override
+  String get leaveWishlistSuccess => 'Լքեցիր ցուցակը';
+
+  @override
+  String get deleteCollaborativeWishlistWarning =>
+      'Այն կջնջվի նաև մյուս անդամների համար։';
+
+  @override
+  String get collaborativeWishlistOwnerSettings =>
+      'Տեսանելիությունը և ամրագրումները կարգավորում է ցուցակի սեփականատերը։';
+
+  @override
+  String get receivedOnCollaborativeWishlist => 'Ստացվել է համատեղ ցուցակում';
+
+  @override
+  String get wishlistMembers => 'Անդամներ';
+
+  @override
+  String get wishlistOwnerRole => 'Սեփականատեր';
+
+  @override
+  String get collaborativeWishlistLabel => 'Համատեղ ցուցակ';
+
+  @override
   String get wishlistDeleted => 'Այս ցուցակը ջնջվել է';
+
+  @override
+  String get wishlistNoLongerAvailable => 'Այս ցուցակն այլևս հասանելի չէ';
 
   @override
   String get wishUnavailable => 'Այս ցանկությունն այլևս հասանելի չէ';
@@ -1007,8 +1044,8 @@ class AppLocalizationsHy extends AppLocalizations {
   String get unsavedChangesKeepEditing => 'Շարունակել խմբագրումը';
 
   @override
-  String get wishlistSettingsOwnerOnly =>
-      'Այս ցուցակի կարգավորումները կարող է փոխել միայն դրա տերը';
+  String get wishlistSettingsMembersOnly =>
+      'Այս ցուցակի կարգավորումները կարող են փոխել միայն նրա անդամները';
 
   @override
   String get homeMyWishlists => 'Իմ ցուցակները';

@@ -5,6 +5,18 @@ import 'package:wishlist/shared/infra/utils/postgrest_user_message_key.dart';
 
 void main() {
   group('userMessageKeyForPostgrestException', () {
+    test('recognizes a wish received by others, which cannot be restored', () {
+      const e = PostgrestException(
+        message: wishReceivedByOthersMessage,
+        code: 'P0001',
+      );
+
+      expect(
+        userMessageKeyForPostgrestException(e),
+        AppUserMessageKey.wishReceivedByOthers,
+      );
+    });
+
     test(
         'should return inputTooLong when code is 23514 and message contains '
         '_max_length', () {

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -10,6 +11,7 @@ import 'package:wishlist/shared/infra/user_service.dart';
 import 'package:wishlist/shared/infra/wish_service.dart';
 import 'package:wishlist/shared/infra/wish_taken_by_user_service.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
+import 'package:wishlist/shared/models/wish_taken_by_user/wish_taken_by_user.dart';
 import 'package:wishlist/shared/utils/optional.dart';
 
 import '../../../fixtures/fake_data.dart';
@@ -55,6 +57,55 @@ void main() {
 
     expect(tester.takeException(), isNull);
     verifyZeroInteractions(wishTakenByUserService);
+  });
+
+  testWidgets(
+      'a member keeps a cancel button for a booking made before joining the '
+      'wishlist', (tester) async {
+    final session = FakeAuthSession(userId: 'user-a');
+    addTearDown(session.close);
+
+    await tester.pumpApp(
+      ConsultWishInfoContainer(
+        wish: fakeWish1.copyWith(
+          takenByUser: [
+            WishTakenByUser(
+              userId: 'user-a',
+              wishId: fakeWish1.id,
+              quantity: 1,
+              createdAt: DateTime(2026, 11, 2),
+              updatedAt: DateTime(2026, 11, 2),
+            ),
+          ].lock,
+        ),
+        descriptionText: '',
+        ownerReceivedQuantity: 0,
+        isMyWishlist: true,
+      ),
+      overrides: [supabaseClientProvider.overrideWithValue(session.client)],
+    );
+    await tester.pump();
+
+    expect(find.text('Annuler ma réservation'), findsWidgets);
+  });
+
+  testWidgets('an invitee of the wishlist is not offered to give the wish',
+      (tester) async {
+    final session = FakeAuthSession(userId: 'user-a');
+    addTearDown(session.close);
+
+    await tester.pumpApp(
+      ConsultWishInfoContainer(
+        wish: fakeWish1,
+        descriptionText: '',
+        ownerReceivedQuantity: 0,
+        canBook: false,
+      ),
+      overrides: [supabaseClientProvider.overrideWithValue(session.client)],
+    );
+    await tester.pump();
+
+    expect(find.text("Je veux l'offrir"), findsNothing);
   });
 
   group('favourite heart', () {
