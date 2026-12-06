@@ -8,7 +8,7 @@
   "passwordRequirementUppercase": "Au moins une majuscule",
   "passwordRequirementLowercase": "Au moins une minuscule",
   "passwordRequirementNumber": "Au moins un chiffre",
-  "passwordRequirementSpecialChar": "Au moins un caractère spécial",
+  "passwordRequirementSpecialChar": "Au moins un caractère spécial (- _ ! ? @, etc.)",
   "passwordSecurityError": "Le mot de passe ne respecte pas tous les critères de sécurité",
   "signIn": "Se connecter",
   "signUp": "S'inscrire",
@@ -154,6 +154,11 @@
   "deleteWishSuccess": "Wish supprimé avec succès !",
   "editButton": "Modifier",
   "wishNameLabel": "Nom",
+  "settingsCurrency": "Devise",
+  "currencyPickerTitle": "Devise",
+  "currencyPickerSearchHint": "Rechercher une devise",
+  "currencyPickerAllCurrencies": "Toutes les devises",
+  "currencyPickerChangeTooltip": "Changer de devise",
   "wishPriceLabel": "Prix",
   "wishQuantityLabel": "Quantité",
   "wishLinkLabel": "Lien",
@@ -786,6 +791,15 @@
     "placeholders": {
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "priceConvertedApprox": "environ {amount}",
+  "@priceConvertedApprox": {
+    "description": "Screen reader label of the converted price shown under a price in another currency",
+    "placeholders": {
+      "amount": {
+        "type": "String"
       }
     }
   }

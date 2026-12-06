@@ -29,6 +29,7 @@ void main() {
     registerFallbackValue(
       const WishCreateRequest(
         name: 'n',
+        currency: 'EUR',
         description: 'd',
         wishlistId: 1,
         updatedBy: 'u',
@@ -284,6 +285,7 @@ void main() {
       await service.createWishWithImage(
         wishCreateRequest: const WishCreateRequest(
           name: 'n',
+          currency: 'EUR',
           description: 'd',
           quantity: 1,
           wishlistId: 1,
@@ -420,6 +422,7 @@ void main() {
           service.createWishWithImage(
             wishCreateRequest: const WishCreateRequest(
               name: 'n',
+              currency: 'EUR',
               description: 'd',
               quantity: 1,
               wishlistId: 1,

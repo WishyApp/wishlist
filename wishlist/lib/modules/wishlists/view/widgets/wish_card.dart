@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_stats_card.dart';
+import 'package:wishlist/shared/infra/currency_providers.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/providers/wishlist_theme_provider.dart';
@@ -259,10 +260,11 @@ class _WishCardContent extends StatelessWidget {
             _WishSubtitleWithPrice(
               subtitle: subtitle!,
               price: price,
+              currency: wish.currency,
               hasPrice: hasPrice,
             )
           else if (hasPrice)
-            _WishPriceOnly(price: price!)
+            _WishPriceOnly(price: price!, currency: wish.currency)
           else if (shouldDisplayAvatars)
             const SizedBox(height: 14),
         ],
@@ -311,19 +313,21 @@ class _WishTitle extends StatelessWidget {
 }
 
 /// Widget affichant le subtitle avec le prix optionnel
-class _WishSubtitleWithPrice extends StatelessWidget {
+class _WishSubtitleWithPrice extends ConsumerWidget {
   const _WishSubtitleWithPrice({
     required this.subtitle,
     required this.price,
+    required this.currency,
     required this.hasPrice,
   });
 
   final String subtitle;
   final double? price;
+  final String currency;
   final bool hasPrice;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final priceValue = price;
 
     return Row(
@@ -344,7 +348,12 @@ class _WishSubtitleWithPrice extends StatelessWidget {
         if (hasPrice && priceValue != null) ...[
           const Gap(8),
           Text(
-            Formatters.currency(priceValue),
+            Formatters.currency(
+              priceValue,
+              currencyCode: currency,
+              viewerCurrencyCode: ref.watch(viewerCurrencyProvider),
+              locale: Localizations.localeOf(context).languageCode,
+            ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppTextStyles.small.copyWith(
@@ -359,21 +368,28 @@ class _WishSubtitleWithPrice extends StatelessWidget {
 }
 
 /// Widget affichant uniquement le prix
-class _WishPriceOnly extends StatelessWidget {
+class _WishPriceOnly extends ConsumerWidget {
   const _WishPriceOnly({
     required this.price,
+    required this.currency,
   });
 
   final double price;
+  final String currency;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: Align(
         alignment: Alignment.centerRight,
         child: Text(
-          Formatters.currency(price),
+          Formatters.currency(
+            price,
+            currencyCode: currency,
+            viewerCurrencyCode: ref.watch(viewerCurrencyProvider),
+            locale: Localizations.localeOf(context).languageCode,
+          ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppTextStyles.small.copyWith(

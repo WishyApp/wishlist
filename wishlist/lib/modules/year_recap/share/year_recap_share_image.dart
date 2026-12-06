@@ -7,6 +7,7 @@ import 'package:wishlist/l10n/arb/app_localizations.dart';
 import 'package:wishlist/modules/year_recap/year_recap_texts.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
 import 'package:wishlist/shared/theme/colors.dart';
+import 'package:wishlist/shared/theme/text_styles.dart';
 
 /// The picture the user shares: "Ton année Wishy" as a story (9:16). It is
 /// laid out at [logicalSize] and captured at a pixel ratio of 3, which gives a
@@ -39,6 +40,7 @@ class YearRecapShareImage extends StatelessWidget {
 
   TextStyle _style(double size, FontWeight weight, Color color) => TextStyle(
         fontFamily: FontFamily.plusJakartaSans,
+        fontFamilyFallback: appFontFamilyFallback,
         fontSize: size,
         fontWeight: weight,
         color: color,

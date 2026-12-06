@@ -283,6 +283,7 @@ extension $CreateWishRouteExtension on CreateWishRoute {
         link: state.uri.queryParameters['link'],
         description: state.uri.queryParameters['description'],
         price: state.uri.queryParameters['price'],
+        currency: state.uri.queryParameters['currency'],
         $extra: state.extra as String?,
       );
 
@@ -293,6 +294,7 @@ extension $CreateWishRouteExtension on CreateWishRoute {
           if (link != null) 'link': link,
           if (description != null) 'description': description,
           if (price != null) 'price': price,
+          if (currency != null) 'currency': currency,
         },
       );
 
@@ -444,6 +446,7 @@ extension $AddWishRouteExtension on AddWishRoute {
         link: state.uri.queryParameters['link'],
         description: state.uri.queryParameters['description'],
         price: state.uri.queryParameters['price'],
+        currency: state.uri.queryParameters['currency'],
       );
 
   String get location => GoRouteData.$location(
@@ -453,6 +456,7 @@ extension $AddWishRouteExtension on AddWishRoute {
           if (link != null) 'link': link,
           if (description != null) 'description': description,
           if (price != null) 'price': price,
+          if (currency != null) 'currency': currency,
         },
       );
 

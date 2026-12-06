@@ -7,6 +7,7 @@ import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
 import 'app_localizations_fr.dart';
+import 'app_localizations_hy.dart';
 
 // ignore_for_file: type=lint
 
@@ -95,7 +96,8 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
-    Locale('fr')
+    Locale('fr'),
+    Locale('hy')
   ];
 
   /// No description provided for @appTitle.
@@ -149,7 +151,7 @@ abstract class AppLocalizations {
   /// No description provided for @passwordRequirementSpecialChar.
   ///
   /// In fr, this message translates to:
-  /// **'Au moins un caractère spécial'**
+  /// **'Au moins un caractère spécial (- _ ! ? @, etc.)'**
   String get passwordRequirementSpecialChar;
 
   /// No description provided for @passwordSecurityError.
@@ -919,6 +921,36 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Nom'**
   String get wishNameLabel;
+
+  /// No description provided for @settingsCurrency.
+  ///
+  /// In fr, this message translates to:
+  /// **'Devise'**
+  String get settingsCurrency;
+
+  /// No description provided for @currencyPickerTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Devise'**
+  String get currencyPickerTitle;
+
+  /// No description provided for @currencyPickerSearchHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rechercher une devise'**
+  String get currencyPickerSearchHint;
+
+  /// No description provided for @currencyPickerAllCurrencies.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes les devises'**
+  String get currencyPickerAllCurrencies;
+
+  /// No description provided for @currencyPickerChangeTooltip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer de devise'**
+  String get currencyPickerChangeTooltip;
 
   /// No description provided for @wishPriceLabel.
   ///
@@ -2335,6 +2367,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{count, plural, =0{0 wish coché le jour J} =1{1 wish coché le jour J} other{{count} wishs cochés le jour J}}'**
   String yearRecapStatOrganise(int count);
+
+  /// Screen reader label of the converted price shown under a price in another currency
+  ///
+  /// In fr, this message translates to:
+  /// **'environ {amount}'**
+  String priceConvertedApprox(String amount);
 }
 
 class _AppLocalizationsDelegate
@@ -2348,7 +2386,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en', 'fr'].contains(locale.languageCode);
+      <String>['en', 'fr', 'hy'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -2361,6 +2399,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsEn();
     case 'fr':
       return AppLocalizationsFr();
+    case 'hy':
+      return AppLocalizationsHy();
   }
 
   throw FlutterError(

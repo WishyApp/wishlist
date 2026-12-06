@@ -110,10 +110,20 @@ BEGIN
   SELECT count(*) INTO n FROM pg_proc p
    WHERE p.pronamespace = 'public'::regnamespace
      AND has_function_privilege('anon', p.oid, 'EXECUTE')
-     AND p.oid NOT IN ('public.get_email_by_pseudo(text)'::regprocedure,
-                       'public.get_app_version_policy(text)'::regprocedure);
+     AND p.oid <> 'public.get_app_version_policy(text)'::regprocedure;
   IF n <> 0 THEN
-    RAISE EXCEPTION 'FAIL anon can execute % public function(s) other than get_email_by_pseudo(text) and get_app_version_policy(text)', n;
+    RAISE EXCEPTION 'FAIL anon can execute % public function(s) other than get_app_version_policy(text)', n;
+  END IF;
+
+  -- Pseudo sign-in goes through the sign-in-with-pseudo Edge Function:
+  -- get_email_by_pseudo is gone, whatever its signature. Only that name is
+  -- checked: a function under another name returning auth.users.email would
+  -- not be caught here.
+  SELECT count(*) INTO n FROM pg_proc p
+   WHERE p.pronamespace = 'public'::regnamespace
+     AND p.proname = 'get_email_by_pseudo';
+  IF n <> 0 THEN
+    RAISE EXCEPTION 'FAIL % get_email_by_pseudo function(s) still exist', n;
   END IF;
 
   SELECT count(*) INTO n FROM pg_default_acl d, aclexplode(d.defaclacl) a
@@ -196,8 +206,6 @@ SELECT pg_temp.expect_denied('anon executes restore_completed_wish',
 SELECT pg_temp.expect_denied('anon executes search_users', $q$SELECT * FROM public.search_users('a')$q$);
 SELECT pg_temp.expect_denied('anon executes is_wishlist_owner', $q$SELECT public.is_wishlist_owner(930001)$q$);
 SELECT pg_temp.expect_denied('anon executes can_book_wish', $q$SELECT public.can_book_wish(940001, 1)$q$);
-SELECT pg_temp.expect_ok('anon resolves a pseudo before sign in',
-  $q$SELECT public.get_email_by_pseudo('anon_test_a')$q$);
 
 SELECT pg_temp.expect_ok('anon reads the app version policy before sign in',
   $q$SELECT * FROM public.get_app_version_policy('ios')$q$);
@@ -220,8 +228,6 @@ SELECT pg_temp.expect_ok('authenticated updates an own wishlist',
 SELECT pg_temp.expect_ok('authenticated executes nb_wishs_by_user',
   $q$SELECT public.nb_wishs_by_user('00000000-0000-4000-c000-00000000000a')$q$);
 SELECT pg_temp.expect_ok('authenticated executes search_users', $q$SELECT * FROM public.search_users('anon')$q$);
-SELECT pg_temp.expect_ok('authenticated executes get_email_by_pseudo',
-  $q$SELECT public.get_email_by_pseudo('anon_test_a')$q$);
 SELECT pg_temp.expect_ok('authenticated executes delete_or_archive_wishlist',
   $q$SELECT public.delete_or_archive_wishlist(930001)$q$);
 SELECT pg_temp.expect_denied('authenticated truncates wishs', $q$TRUNCATE public.wishs$q$);
