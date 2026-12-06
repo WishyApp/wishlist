@@ -40,7 +40,12 @@
 -- owner already ticked by hand may be the same gift, and adding the two would
 -- mark the bookings of other people as given (a received quantity consumes the
 -- bookings first, see 20261018140000_count_received_quantity_in_bookings).
--- completed_at and updated_at move only when the quantity grows.
+-- completed_at and updated_at move only when the quantity grows. On a
+-- collaborative wishlist the owner's row is the reference
+-- (20261204130000_shared_completed_wishes): the raise goes through
+-- complete_wish, which adds the difference to the row of every member and
+-- logs it, as when a member ticks the wish. The members' rows trigger nothing
+-- below: the requests are the owner's.
 --
 -- The answers follow the received quantity afterwards (triggers, section 5):
 --   - the owner unmarks the wish, or lowers its received quantity below what
@@ -206,7 +211,11 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'receipt_request_no_booking' USING ERRCODE = 'check_violation';
   END IF;
-  IF v_owner_id = v_user_id THEN
+  -- A collaborator is a co-beneficiary of the wish (a booking made before
+  -- joining the wishlist): their own wish, as for the owner.
+  IF v_owner_id = v_user_id OR public.is_wishlist_member(
+       (SELECT w.wishlist_id FROM public.wishs w WHERE w.id = p_wish_id)
+     ) THEN
     RAISE EXCEPTION 'receipt_request_own_wish' USING ERRCODE = 'check_violation';
   END IF;
 
@@ -297,6 +306,7 @@ DECLARE
   v_request public.receipt_requests%ROWTYPE;
   v_wish public.wishs%ROWTYPE;
   v_confirmed bigint;
+  v_received bigint;
 BEGIN
   IF v_user_id IS NULL THEN
     RAISE EXCEPTION 'Not authenticated' USING ERRCODE = 'insufficient_privilege';
@@ -346,13 +356,16 @@ BEGIN
     AND r.answer = 'received';
   v_confirmed := LEAST(v_confirmed, v_wish.quantity);
 
-  INSERT INTO public.user_completed_wishs AS c
-    (user_id, wish_id, from_wishlist_id, quantity)
-  VALUES (v_user_id, v_wish.id, v_wish.wishlist_id, v_confirmed)
-  ON CONFLICT (user_id, wish_id) DO UPDATE
-  SET quantity = EXCLUDED.quantity,
-      completed_at = GREATEST(c.completed_at, public.paris_today())
-  WHERE c.quantity < EXCLUDED.quantity;
+  SELECT COALESCE(SUM(c.quantity), 0) INTO v_received
+  FROM public.user_completed_wishs c
+  WHERE c.wish_id = v_wish.id
+    AND c.user_id = v_user_id;
+
+  -- Only raised (rule of the header). complete_wish runs as the caller (the
+  -- owner, a member of the wishlist): today, or a later day already set.
+  IF v_confirmed > v_received THEN
+    PERFORM public.complete_wish(v_wish.id, v_confirmed - v_received);
+  END IF;
 
   RETURN true;
 END $$;

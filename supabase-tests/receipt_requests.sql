@@ -414,7 +414,40 @@ SELECT pg_temp.expect_value('a request on an archived wishlist cannot be answere
   format($q$SELECT public.answer_receipt_request(%L, true)::text$q$, :'a_w8'), 'false');
 RESET ROLE;
 
--- 13. Table settings.
+-- 13. Collaborative wishlist (990003): K is an accepted collaborator of O,
+-- a co-beneficiary. W9 (quantity 1) booked by A; W10 booked by K before
+-- joining.
+INSERT INTO auth.users (id) VALUES ('00000000-0000-4000-e000-0000000000a5');
+INSERT INTO public.profiles (id, pseudo) VALUES ('00000000-0000-4000-e000-0000000000a5', 'rr_k');
+INSERT INTO public.wishlists (id, name, id_owner, color, updated_by, visibility) VALUES
+  (990003, 'Housewarming', '00000000-0000-4000-e000-0000000000a1', '#FFFFFF', '00000000-0000-4000-e000-0000000000a1', 'public');
+INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_by) VALUES
+  (991009, 'W9 toaster', '', 1, 990003, '00000000-0000-4000-e000-0000000000a1'),
+  (991010, 'W10 kettle', '', 1, 990003, '00000000-0000-4000-e000-0000000000a1');
+INSERT INTO public.wish_taken_by_user (wish_id, user_id, quantity) VALUES
+  (991009, '00000000-0000-4000-e000-0000000000a2', 1),
+  (991010, '00000000-0000-4000-e000-0000000000a5', 1);
+INSERT INTO public.wishlist_collaborators (wishlist_id, user_id, status, responded_at, invited_by) VALUES
+  (990003, '00000000-0000-4000-e000-0000000000a5', 'accepted', now(), '00000000-0000-4000-e000-0000000000a1');
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a5');
+SELECT pg_temp.expect_error('a collaborator asks about a wish of their wishlist',
+  $q$SELECT public.request_receipt_confirmation(991010)$q$, 'receipt_request_own_wish');
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a2');
+SELECT public.request_receipt_confirmation(991009) AS a_w9 \gset
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000a1');
+SELECT public.answer_receipt_request(:'a_w9', true) AS answered \gset
+RESET ROLE;
+SELECT pg_temp.expect_value('"received" is received by every member, marked by O',
+  $q$SELECT string_agg(p.pseudo || ':' || c.quantity || ':' || cb.pseudo, ',' ORDER BY p.pseudo)
+     FROM public.user_completed_wishs c
+     JOIN public.profiles p ON p.id = c.user_id
+     JOIN public.profiles cb ON cb.id = c.completed_by
+     WHERE c.wish_id = 991009$q$, 'rr_k:1:rr_owner,rr_owner:1:rr_owner');
+SELECT pg_temp.expect_value('the reception is in the activity of the wishlist',
+  $q$SELECT count(*)::text FROM public.wishlist_activities
+     WHERE wishlist_id = 990003 AND action = 'wish_completed' AND wish_id = 991009$q$, '1');
+
+-- 14. Table settings.
 DO $$
 BEGIN
   IF (SELECT relreplident FROM pg_class
