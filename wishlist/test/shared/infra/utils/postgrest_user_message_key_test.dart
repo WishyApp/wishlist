@@ -81,6 +81,38 @@ void main() {
       );
     });
 
+    test(
+        'should return the receipt request keys when code is 23514 and '
+        'message is theirs', () {
+      expect(
+        userMessageKeyForPostgrestException(
+          const PostgrestException(
+            message: 'receipt_request_already_given',
+            code: '23514',
+          ),
+        ),
+        AppUserMessageKey.receiptRequestAlreadyGiven,
+      );
+      expect(
+        userMessageKeyForPostgrestException(
+          const PostgrestException(
+            message: 'receipt_request_too_soon',
+            code: '23514',
+          ),
+        ),
+        AppUserMessageKey.receiptRequestTooSoon,
+      );
+      expect(
+        userMessageKeyForPostgrestException(
+          const PostgrestException(
+            message: 'receipt_request_no_booking',
+            code: '23514',
+          ),
+        ),
+        isNull,
+      );
+    });
+
     test('should return null when code is null', () {
       const e = PostgrestException(
         message: 'something with _max_length',

@@ -785,5 +785,127 @@
         "type": "String"
       }
     }
-  }
+  },
+  "homeCardReceiptRequestOverline": "From {pseudo}",
+  "@homeCardReceiptRequestOverline": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardReceiptRequestOverlineNoPseudo": "A question about a gift",
+  "homeCardReceiptRequestTitle": "{pseudo} thinks they gave you {wish}. Did you get it?",
+  "@homeCardReceiptRequestTitle": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      },
+      "wish": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardReceiptRequestTitleNoPseudo": "Someone thinks they gave you {wish}. Did you get it?",
+  "@homeCardReceiptRequestTitleNoPseudo": {
+    "placeholders": {
+      "wish": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardReceiptConfirmedTitle": "{pseudo} received {wish}",
+  "@homeCardReceiptConfirmedTitle": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      },
+      "wish": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardReceiptConfirmedTitleNoPseudo": "{wish} was received",
+  "@homeCardReceiptConfirmedTitleNoPseudo": {
+    "placeholders": {
+      "wish": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardReceiptConfirmedBody": "Your gift got there safely.",
+  "receiptRequestAnswerReceived": "Yes, received",
+  "receiptRequestAnswerNotYet": "Not yet",
+  "receiptRequestOwnerQuestion": "{pseudo} thinks they gave you this wish. Did you get it?",
+  "@receiptRequestOwnerQuestion": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptRequestOwnerQuestionNoPseudo": "Someone thinks they gave you this wish. Did you get it?",
+  "receiptRequestAnswered": "Noted, we'll let {pseudo} know",
+  "@receiptRequestAnswered": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptRequestAnsweredNoPseudo": "Noted",
+  "receiptRequestNoLongerWaiting": "This request is no longer waiting for an answer",
+  "receiptRequestSendButton": "Ask if it was received",
+  "receiptRequestSendDialogTitle": "Ask for a confirmation?",
+  "receiptRequestSendDialogExplanation": "{pseudo} will be able to confirm they received this gift. The request tells them it comes from you: if it is still a surprise, wait until you have given it.",
+  "@receiptRequestSendDialogExplanation": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptRequestSendDialogExplanationNoPseudo": "The owner of the list will be able to confirm they received this gift. The request tells them it comes from you: if it is still a surprise, wait until you have given it.",
+  "receiptRequestSent": "Request sent",
+  "receiptRequestPendingStatus": "Confirmation requested on {date}",
+  "@receiptRequestPendingStatus": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptRequestCancelButton": "Withdraw the request",
+  "receiptRequestNotYetStatus": "{pseudo} has not received it yet",
+  "@receiptRequestNotYetStatus": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptRequestNotYetStatusNoPseudo": "Not received yet",
+  "receiptRequestAskAgainOn": "You can ask again from {date}",
+  "@receiptRequestAskAgainOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptRequestAskAgainButton": "Ask again",
+  "receiptRequestReceivedStatus": "{pseudo} confirmed receiving it",
+  "@receiptRequestReceivedStatus": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "receiptRequestReceivedStatusNoPseudo": "Receipt confirmed",
+  "receiptRequestAlreadyGiven": "This gift is already marked as received",
+  "receiptRequestTooSoon": "You can ask again in a few days",
+  "bookedWishReceiptPending": "Confirmation requested",
+  "bookedWishReceiptNotYet": "Not received yet",
+  "wishReceiptRequestBadge": "Receipt confirmation requested"
 }

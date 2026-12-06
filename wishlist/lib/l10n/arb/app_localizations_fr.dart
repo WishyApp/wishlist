@@ -1558,4 +1558,131 @@ class AppLocalizationsFr extends AppLocalizations {
   String priceConvertedApprox(String amount) {
     return 'environ $amount';
   }
+
+  @override
+  String homeCardReceiptRequestOverline(String pseudo) {
+    return 'Demande de $pseudo';
+  }
+
+  @override
+  String get homeCardReceiptRequestOverlineNoPseudo =>
+      'Une question sur un cadeau';
+
+  @override
+  String homeCardReceiptRequestTitle(String pseudo, String wish) {
+    return '$pseudo pense t\'avoir offert $wish. Tu l\'as bien reçu ?';
+  }
+
+  @override
+  String homeCardReceiptRequestTitleNoPseudo(String wish) {
+    return 'Quelqu\'un pense t\'avoir offert $wish. Tu l\'as bien reçu ?';
+  }
+
+  @override
+  String homeCardReceiptConfirmedTitle(String pseudo, String wish) {
+    return '$pseudo a bien reçu $wish';
+  }
+
+  @override
+  String homeCardReceiptConfirmedTitleNoPseudo(String wish) {
+    return '$wish a bien été reçu';
+  }
+
+  @override
+  String get homeCardReceiptConfirmedBody =>
+      'Ton cadeau est arrivé à bon port.';
+
+  @override
+  String get receiptRequestAnswerReceived => 'Oui, reçu';
+
+  @override
+  String get receiptRequestAnswerNotYet => 'Pas encore';
+
+  @override
+  String receiptRequestOwnerQuestion(String pseudo) {
+    return '$pseudo pense t\'avoir offert ce wish. Tu l\'as bien reçu ?';
+  }
+
+  @override
+  String get receiptRequestOwnerQuestionNoPseudo =>
+      'Quelqu\'un pense t\'avoir offert ce wish. Tu l\'as bien reçu ?';
+
+  @override
+  String receiptRequestAnswered(String pseudo) {
+    return 'C\'est noté, on prévient $pseudo';
+  }
+
+  @override
+  String get receiptRequestAnsweredNoPseudo => 'C\'est noté';
+
+  @override
+  String get receiptRequestNoLongerWaiting =>
+      'Cette demande n\'attend plus de réponse';
+
+  @override
+  String get receiptRequestSendButton => 'Demander s\'il a été reçu';
+
+  @override
+  String get receiptRequestSendDialogTitle => 'Demander une confirmation ?';
+
+  @override
+  String receiptRequestSendDialogExplanation(String pseudo) {
+    return '$pseudo pourra confirmer avoir bien reçu ce cadeau. La demande lui dira qu\'il vient de toi : si c\'est encore une surprise, attends de l\'avoir offert.';
+  }
+
+  @override
+  String get receiptRequestSendDialogExplanationNoPseudo =>
+      'Le propriétaire de la liste pourra confirmer avoir bien reçu ce cadeau. La demande lui dira qu\'il vient de toi : si c\'est encore une surprise, attends de l\'avoir offert.';
+
+  @override
+  String get receiptRequestSent => 'Demande envoyée';
+
+  @override
+  String receiptRequestPendingStatus(String date) {
+    return 'Confirmation demandée le $date';
+  }
+
+  @override
+  String get receiptRequestCancelButton => 'Annuler la demande';
+
+  @override
+  String receiptRequestNotYetStatus(String pseudo) {
+    return '$pseudo ne l\'a pas encore reçu';
+  }
+
+  @override
+  String get receiptRequestNotYetStatusNoPseudo => 'Pas encore reçu';
+
+  @override
+  String receiptRequestAskAgainOn(String date) {
+    return 'Tu pourras redemander à partir du $date';
+  }
+
+  @override
+  String get receiptRequestAskAgainButton => 'Redemander';
+
+  @override
+  String receiptRequestReceivedStatus(String pseudo) {
+    return '$pseudo a confirmé l\'avoir reçu';
+  }
+
+  @override
+  String get receiptRequestReceivedStatusNoPseudo => 'Réception confirmée';
+
+  @override
+  String get receiptRequestAlreadyGiven =>
+      'Ce cadeau est déjà marqué comme reçu';
+
+  @override
+  String get receiptRequestTooSoon =>
+      'Tu pourras redemander dans quelques jours';
+
+  @override
+  String get bookedWishReceiptPending => 'Confirmation demandée';
+
+  @override
+  String get bookedWishReceiptNotYet => 'Pas encore reçu';
+
+  @override
+  String get wishReceiptRequestBadge => 'Confirmation de réception demandée';
 }

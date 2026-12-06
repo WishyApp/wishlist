@@ -2371,6 +2371,198 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'environ {amount}'**
   String priceConvertedApprox(String amount);
+
+  /// No description provided for @homeCardReceiptRequestOverline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demande de {pseudo}'**
+  String homeCardReceiptRequestOverline(String pseudo);
+
+  /// No description provided for @homeCardReceiptRequestOverlineNoPseudo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une question sur un cadeau'**
+  String get homeCardReceiptRequestOverlineNoPseudo;
+
+  /// No description provided for @homeCardReceiptRequestTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'{pseudo} pense t\'avoir offert {wish}. Tu l\'as bien reçu ?'**
+  String homeCardReceiptRequestTitle(String pseudo, String wish);
+
+  /// No description provided for @homeCardReceiptRequestTitleNoPseudo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quelqu\'un pense t\'avoir offert {wish}. Tu l\'as bien reçu ?'**
+  String homeCardReceiptRequestTitleNoPseudo(String wish);
+
+  /// No description provided for @homeCardReceiptConfirmedTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'{pseudo} a bien reçu {wish}'**
+  String homeCardReceiptConfirmedTitle(String pseudo, String wish);
+
+  /// No description provided for @homeCardReceiptConfirmedTitleNoPseudo.
+  ///
+  /// In fr, this message translates to:
+  /// **'{wish} a bien été reçu'**
+  String homeCardReceiptConfirmedTitleNoPseudo(String wish);
+
+  /// No description provided for @homeCardReceiptConfirmedBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton cadeau est arrivé à bon port.'**
+  String get homeCardReceiptConfirmedBody;
+
+  /// No description provided for @receiptRequestAnswerReceived.
+  ///
+  /// In fr, this message translates to:
+  /// **'Oui, reçu'**
+  String get receiptRequestAnswerReceived;
+
+  /// No description provided for @receiptRequestAnswerNotYet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore'**
+  String get receiptRequestAnswerNotYet;
+
+  /// No description provided for @receiptRequestOwnerQuestion.
+  ///
+  /// In fr, this message translates to:
+  /// **'{pseudo} pense t\'avoir offert ce wish. Tu l\'as bien reçu ?'**
+  String receiptRequestOwnerQuestion(String pseudo);
+
+  /// No description provided for @receiptRequestOwnerQuestionNoPseudo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quelqu\'un pense t\'avoir offert ce wish. Tu l\'as bien reçu ?'**
+  String get receiptRequestOwnerQuestionNoPseudo;
+
+  /// No description provided for @receiptRequestAnswered.
+  ///
+  /// In fr, this message translates to:
+  /// **'C\'est noté, on prévient {pseudo}'**
+  String receiptRequestAnswered(String pseudo);
+
+  /// No description provided for @receiptRequestAnsweredNoPseudo.
+  ///
+  /// In fr, this message translates to:
+  /// **'C\'est noté'**
+  String get receiptRequestAnsweredNoPseudo;
+
+  /// No description provided for @receiptRequestNoLongerWaiting.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette demande n\'attend plus de réponse'**
+  String get receiptRequestNoLongerWaiting;
+
+  /// No description provided for @receiptRequestSendButton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demander s\'il a été reçu'**
+  String get receiptRequestSendButton;
+
+  /// No description provided for @receiptRequestSendDialogTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demander une confirmation ?'**
+  String get receiptRequestSendDialogTitle;
+
+  /// No description provided for @receiptRequestSendDialogExplanation.
+  ///
+  /// In fr, this message translates to:
+  /// **'{pseudo} pourra confirmer avoir bien reçu ce cadeau. La demande lui dira qu\'il vient de toi : si c\'est encore une surprise, attends de l\'avoir offert.'**
+  String receiptRequestSendDialogExplanation(String pseudo);
+
+  /// No description provided for @receiptRequestSendDialogExplanationNoPseudo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le propriétaire de la liste pourra confirmer avoir bien reçu ce cadeau. La demande lui dira qu\'il vient de toi : si c\'est encore une surprise, attends de l\'avoir offert.'**
+  String get receiptRequestSendDialogExplanationNoPseudo;
+
+  /// No description provided for @receiptRequestSent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demande envoyée'**
+  String get receiptRequestSent;
+
+  /// No description provided for @receiptRequestPendingStatus.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmation demandée le {date}'**
+  String receiptRequestPendingStatus(String date);
+
+  /// No description provided for @receiptRequestCancelButton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler la demande'**
+  String get receiptRequestCancelButton;
+
+  /// No description provided for @receiptRequestNotYetStatus.
+  ///
+  /// In fr, this message translates to:
+  /// **'{pseudo} ne l\'a pas encore reçu'**
+  String receiptRequestNotYetStatus(String pseudo);
+
+  /// No description provided for @receiptRequestNotYetStatusNoPseudo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore reçu'**
+  String get receiptRequestNotYetStatusNoPseudo;
+
+  /// No description provided for @receiptRequestAskAgainOn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu pourras redemander à partir du {date}'**
+  String receiptRequestAskAgainOn(String date);
+
+  /// No description provided for @receiptRequestAskAgainButton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Redemander'**
+  String get receiptRequestAskAgainButton;
+
+  /// No description provided for @receiptRequestReceivedStatus.
+  ///
+  /// In fr, this message translates to:
+  /// **'{pseudo} a confirmé l\'avoir reçu'**
+  String receiptRequestReceivedStatus(String pseudo);
+
+  /// No description provided for @receiptRequestReceivedStatusNoPseudo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réception confirmée'**
+  String get receiptRequestReceivedStatusNoPseudo;
+
+  /// No description provided for @receiptRequestAlreadyGiven.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce cadeau est déjà marqué comme reçu'**
+  String get receiptRequestAlreadyGiven;
+
+  /// No description provided for @receiptRequestTooSoon.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu pourras redemander dans quelques jours'**
+  String get receiptRequestTooSoon;
+
+  /// No description provided for @bookedWishReceiptPending.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmation demandée'**
+  String get bookedWishReceiptPending;
+
+  /// No description provided for @bookedWishReceiptNotYet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore reçu'**
+  String get bookedWishReceiptNotYet;
+
+  /// No description provided for @wishReceiptRequestBadge.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmation de réception demandée'**
+  String get wishReceiptRequestBadge;
 }
 
 class _AppLocalizationsDelegate

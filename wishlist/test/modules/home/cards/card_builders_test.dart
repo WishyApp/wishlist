@@ -7,6 +7,7 @@ import 'package:wishlist/shared/models/booked_wish_removal.dart';
 import 'package:wishlist/shared/models/booked_wish_with_details/booked_wish_with_details.dart';
 import 'package:wishlist/shared/models/card_state.dart';
 import 'package:wishlist/shared/models/home_card_definition.dart';
+import 'package:wishlist/shared/models/receipt_request.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
 
@@ -38,6 +39,32 @@ final afterPartyDef = def('after_party', params: {'days_after': 7});
 final bookedReminderDef = def('booked_reminder', params: {'days_before': 14});
 final removedDef = def('booked_wish_removed');
 final acceptedDef = def('friend_accepted', params: {'days': 7});
+final receiptRequestDef = def('receipt_request');
+final receiptConfirmedDef = def('receipt_confirmed', params: {'days': 7});
+
+ReceiptRequest receiptRequest(
+  String id, {
+  ReceiptAnswer? answer,
+  DateTime? requestedAt,
+  DateTime? answeredAt,
+  String? wishName = 'Lamp',
+  int? wishlistId = 1,
+}) {
+  return ReceiptRequest(
+    id: id,
+    bookerId: 'booker',
+    wishId: 10,
+    ownerId: 'owner',
+    bookerPseudo: 'Bob',
+    ownerPseudo: 'Alice',
+    requestedAt: requestedAt ?? DateTime.utc(2026, 12, 1, 9),
+    answer: answer,
+    answeredAt: answeredAt,
+    wishName: wishName,
+    wishlistId: wishlistId,
+  );
+}
+
 final christmasDef = def(
   'christmas',
   params: {
@@ -869,6 +896,152 @@ void main() {
           removals: [removal(1)],
           definition: null,
           withOpenList: {1},
+        ),
+        isEmpty,
+      );
+    });
+  });
+
+  group('receiptRequestCards', () {
+    test('gives one card per waiting request, keyed by its sending', () {
+      final sentAt = DateTime.utc(2026, 12, 1, 9);
+      final cards = receiptRequestCards(
+        requests: [receiptRequest('r1', requestedAt: sentAt)],
+        definition: receiptRequestDef,
+      );
+
+      expect(cards.single.type, 'receipt_request');
+      expect(
+        cards.single.stateKey,
+        'receipt_request:r1-${sentAt.millisecondsSinceEpoch ~/ 1000}@2026',
+      );
+      expect(
+        (cards.single.content as ReceiptRequestToAnswer).request.id,
+        'r1',
+      );
+      expect(cards.single.eventAt, sentAt);
+      expect(cards.single.dismissable, isTrue);
+    });
+
+    test('a request sent again is a new card', () {
+      final first = receiptRequestCards(
+        requests: [receiptRequest('r1')],
+        definition: receiptRequestDef,
+      ).single;
+      final again = receiptRequestCards(
+        requests: [
+          receiptRequest('r1', requestedAt: DateTime.utc(2026, 12, 5)),
+        ],
+        definition: receiptRequestDef,
+      ).single;
+
+      expect(again.stateKey, isNot(first.stateKey));
+    });
+
+    test('answered requests and unreadable wishes give no card', () {
+      final cards = receiptRequestCards(
+        requests: [
+          receiptRequest(
+            'answered',
+            answer: ReceiptAnswer.notReceived,
+            answeredAt: DateTime.utc(2026, 12, 2),
+          ),
+          receiptRequest('no-wish', wishName: null, wishlistId: null),
+        ],
+        definition: receiptRequestDef,
+      );
+
+      expect(cards, isEmpty);
+    });
+
+    test('a disabled type gives no card', () {
+      expect(
+        receiptRequestCards(
+          requests: [receiptRequest('r1')],
+          definition: null,
+        ),
+        isEmpty,
+      );
+    });
+  });
+
+  group('receiptConfirmedCards', () {
+    final answeredAt = DateTime(2026, 12, 3, 18);
+
+    BookedWishWithDetails withRequest(ReceiptRequest? request) {
+      return fakeBookedWish1.copyWith(receiptRequest: request);
+    }
+
+    List<HomeCardCandidate> build(
+      DateTime at,
+      List<BookedWishWithDetails> bookings,
+    ) {
+      return receiptConfirmedCards(
+        bookings: bookings,
+        definition: receiptConfirmedDef,
+        now: at,
+      );
+    }
+
+    test('a gift confirmed within `days` days gives a card', () {
+      final booking = withRequest(
+        receiptRequest(
+          'r1',
+          answer: ReceiptAnswer.received,
+          answeredAt: answeredAt,
+        ),
+      );
+      final cards = build(DateTime(2026, 12, 5), [booking]);
+
+      expect(cards.single.type, 'receipt_confirmed');
+      expect(cards.single.stateKey, 'receipt_confirmed:r1@2026');
+      expect((cards.single.content as ReceiptConfirmed).booking, booking);
+      expect(cards.single.eventAt, answeredAt);
+      expect(cards.single.lastDay, DateTime(2026, 12, 10));
+    });
+
+    test('nothing after `days` days', () {
+      final booking = withRequest(
+        receiptRequest(
+          'r1',
+          answer: ReceiptAnswer.received,
+          answeredAt: answeredAt,
+        ),
+      );
+
+      expect(build(DateTime(2026, 12, 10, 19), [booking]), isEmpty);
+    });
+
+    test('nothing without a "received" answer', () {
+      final bookings = [
+        withRequest(null),
+        withRequest(receiptRequest('waiting')),
+        withRequest(
+          receiptRequest(
+            'not-yet',
+            answer: ReceiptAnswer.notReceived,
+            answeredAt: answeredAt,
+          ),
+        ),
+      ];
+
+      expect(build(DateTime(2026, 12, 5), bookings), isEmpty);
+    });
+
+    test('a disabled type gives no card', () {
+      final booking = withRequest(
+        receiptRequest(
+          'r1',
+          answer: ReceiptAnswer.received,
+          answeredAt: answeredAt,
+        ),
+      );
+
+      expect(
+        receiptConfirmedCards(
+          bookings: [booking],
+          definition: null,
+          now: DateTime(2026, 12, 5),
         ),
         isEmpty,
       );

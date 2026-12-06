@@ -7,6 +7,7 @@ import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/friends/view/widgets/add_friend_bottom_sheet.dart';
 import 'package:wishlist/modules/home/cards/home_card_actions.dart';
 import 'package:wishlist/modules/home/cards/home_card_candidate.dart';
+import 'package:wishlist/modules/receipt_requests/receipt_request_actions.dart';
 import 'package:wishlist/modules/wishlists/view/default_received_day.dart';
 import 'package:wishlist/modules/wishs/view/screens/consult_wish_screen.dart';
 import 'package:wishlist/shared/infra/clock_provider.dart';
@@ -267,6 +268,52 @@ class HomeCardView extends ConsumerWidget {
               ? () => FriendDetailsRoute(removal.ownerId).push(context)
               : null,
           illustration: Assets.svg.noWishFlashlight,
+        );
+      case ReceiptRequestToAnswer(:final request):
+        final pseudo = request.bookerPseudo;
+        final wishName = request.wishName ?? '';
+        return _CardSpec(
+          overline: pseudo.isEmpty
+              ? l10n.homeCardReceiptRequestOverlineNoPseudo
+              : l10n.homeCardReceiptRequestOverline(pseudo),
+          badge: const _BadgeText('?'),
+          title: pseudo.isEmpty
+              ? l10n.homeCardReceiptRequestTitleNoPseudo(wishName)
+              : l10n.homeCardReceiptRequestTitle(pseudo, wishName),
+          actionLabel: l10n.receiptRequestAnswerReceived,
+          onAction: () =>
+              answerReceiptRequest(context, ref, request, received: true),
+          secondaryLabel: l10n.receiptRequestAnswerNotYet,
+          onSecondary: () =>
+              answerReceiptRequest(context, ref, request, received: false),
+          illustration: Assets.svg.noWishBoxHat,
+        );
+      case ReceiptConfirmed(:final booking):
+        final pseudo = booking.receiptRequest?.ownerPseudo ?? '';
+        final answeredAt = booking.receiptRequest?.answeredAt;
+        final wishName = booking.wish.name;
+        return _CardSpec(
+          overline: answeredAt == null
+              ? booking.wishlistName
+              : formatRelativeDate(
+                  l10n,
+                  answeredAt,
+                  now: ref.watch(clockProvider)(),
+                  locale: locale,
+                ),
+          badge: const _BadgeIcon(Icons.check),
+          title: pseudo.isEmpty
+              ? l10n.homeCardReceiptConfirmedTitleNoPseudo(wishName)
+              : l10n.homeCardReceiptConfirmedTitle(pseudo, wishName),
+          body: l10n.homeCardReceiptConfirmedBody,
+          actionLabel: l10n.homeCardSeeTheWish,
+          onAction: () => ConsultWishRoute(
+            booking.wish.wishlistId,
+            booking.wish.id,
+            wishIds: [booking.wish.id],
+            quantityDisplay: WishQuantityDisplay.myBooked,
+          ).push(context),
+          illustration: Assets.svg.noWishBag,
         );
       case FriendAccepted(:final friend, :final acceptedAt):
         final id = friend.user.id;

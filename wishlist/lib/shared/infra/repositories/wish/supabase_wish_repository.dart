@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_repository.dart';
 import 'package:wishlist/shared/infra/utils/execute_safely.dart';
 import 'package:wishlist/shared/models/booked_wish_with_details/booked_wish_with_details.dart';
+import 'package:wishlist/shared/models/receipt_request.dart';
 import 'package:wishlist/shared/models/wish/create_request/wish_create_request.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 
@@ -22,6 +23,7 @@ class SupabaseWishRepository implements WishRepository {
   static const _wishsTableName = 'wishs';
   static const _wishTakenByUserTableName = 'wish_taken_by_user';
   static const _userCompletedWishsTableName = 'user_completed_wishs';
+  static const _receiptRequestsTableName = 'receipt_requests';
   static const _wishImagesBucket = 'wish-images';
 
   @override
@@ -96,6 +98,7 @@ class SupabaseWishRepository implements WishRepository {
             .from(_wishTakenByUserTableName)
             .select('''
               quantity,
+              $_receiptRequestsTableName(*),
               wishs!inner(
                 *,
                 taken_by_user:$_wishTakenByUserTableName(*),
@@ -132,6 +135,15 @@ class SupabaseWishRepository implements WishRepository {
           // Last change of the received quantity: when the wish became given
           final receivedAt = ownerReceipt?['updated_at'] as String?;
 
+          // One request per booking: PostgREST embeds it as an object
+          // (one-to-one through the booking key), or as a list.
+          final request = switch (item[_receiptRequestsTableName]) {
+            final Map<String, dynamic> row => row,
+            final List<dynamic> rows when rows.isNotEmpty =>
+              rows.first as Map<String, dynamic>,
+            _ => null,
+          };
+
           return BookedWishWithDetails(
             wish: Wish.fromJson(wishData),
             bookedQuantity: item['quantity'] as int,
@@ -141,6 +153,8 @@ class SupabaseWishRepository implements WishRepository {
             ownerAvatarUrl: profileData['avatar_url'] as String?,
             receivedQuantity: ownerReceipt?['quantity'] as int? ?? 0,
             receivedAt: receivedAt == null ? null : DateTime.parse(receivedAt),
+            receiptRequest:
+                request == null ? null : ReceiptRequest.fromRow(request),
           );
         }).toIList();
       },

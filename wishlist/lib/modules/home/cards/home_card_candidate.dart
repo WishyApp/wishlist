@@ -3,6 +3,7 @@ import 'package:wishlist/shared/models/app_user.dart';
 import 'package:wishlist/shared/models/birthday.dart';
 import 'package:wishlist/shared/models/booked_wish_removal.dart';
 import 'package:wishlist/shared/models/booked_wish_with_details/booked_wish_with_details.dart';
+import 'package:wishlist/shared/models/receipt_request.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
 
@@ -75,6 +76,23 @@ final class BookedWishRemoved extends HomeCardContent {
   /// Whether the owner's list can still be opened: the user is still their
   /// friend and the wishlist is open. Otherwise the card only informs.
   final bool canOpenList;
+}
+
+/// Someone who booked one of the user's wishes asks whether it was received.
+final class ReceiptRequestToAnswer extends HomeCardContent {
+  const ReceiptRequestToAnswer(this.request);
+
+  /// Carries the pseudo of the booker (empty when they had none) and the
+  /// name of the wish.
+  final ReceiptRequest request;
+}
+
+/// The owner confirmed receiving the gift the user booked.
+final class ReceiptConfirmed extends HomeCardContent {
+  const ReceiptConfirmed(this.booking);
+
+  /// Its `receiptRequest` is answered "received".
+  final BookedWishWithDetails booking;
 }
 
 final class FriendAccepted extends HomeCardContent {

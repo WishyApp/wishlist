@@ -9,9 +9,12 @@ import 'package:wishlist/modules/home/cards/home_card_candidate.dart';
 import 'package:wishlist/modules/home/view/widgets/cards/home_card_view.dart';
 import 'package:wishlist/shared/infra/repositories/card_state/card_state_repository.dart';
 import 'package:wishlist/shared/infra/repositories/card_state/card_state_repository_provider.dart';
+import 'package:wishlist/shared/infra/repositories/receipt_request/receipt_request_repository.dart';
+import 'package:wishlist/shared/infra/repositories/receipt_request/receipt_request_repository_provider.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_streams_providers.dart';
 import 'package:wishlist/shared/models/birthday.dart';
 import 'package:wishlist/shared/models/booked_wish_removal.dart';
+import 'package:wishlist/shared/models/receipt_request.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 
@@ -21,6 +24,28 @@ import '../../../../../fixtures/fake_year_recap.dart';
 import '../../../../../pump_app.dart';
 
 class MockCardStateRepository extends Mock implements CardStateRepository {}
+
+class MockReceiptRequestRepository extends Mock
+    implements ReceiptRequestRepository {}
+
+ReceiptRequest receiptRequest({
+  String bookerPseudo = 'Bob',
+  ReceiptAnswer? answer,
+}) {
+  return ReceiptRequest(
+    id: 'request-1',
+    bookerId: fakeFriendUserId2,
+    wishId: fakeBookedWish1.wish.id,
+    ownerId: fakeFriendUserId1,
+    bookerPseudo: bookerPseudo,
+    ownerPseudo: 'Alice',
+    requestedAt: fakeNow,
+    answer: answer,
+    answeredAt: answer == null ? null : fakeNow,
+    wishName: 'Casque',
+    wishlistId: 1,
+  );
+}
 
 HomeCardCandidate card(
   HomeCardContent content, {
@@ -382,6 +407,101 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('  '), findsNothing);
+    });
+
+    group('a receipt request', () {
+      late MockReceiptRequestRepository requests;
+      setUp(() {
+        requests = MockReceiptRequestRepository();
+        when(
+          () => requests.answer(any(), received: any(named: 'received')),
+        ).thenAnswer((_) async => true);
+      });
+
+      Future<void> pumpRequest(
+        WidgetTester tester, {
+        String bookerPseudo = 'Bob',
+      }) {
+        return pumpCard(
+          tester,
+          card(
+            ReceiptRequestToAnswer(
+              receiptRequest(bookerPseudo: bookerPseudo),
+            ),
+          ),
+          overrides: [
+            receiptRequestRepositoryProvider.overrideWithValue(requests),
+          ],
+        );
+      }
+
+      testWidgets('asks the owner if they received the wish', (tester) async {
+        await pumpRequest(tester);
+
+        expect(find.text('Demande de Bob'), findsOneWidget);
+        expect(
+          find.text("Bob pense t'avoir offert Casque. Tu l'as bien reçu ?"),
+          findsOneWidget,
+        );
+        expect(find.text('?'), findsOneWidget);
+      });
+
+      testWidgets('"Oui, reçu" answers received', (tester) async {
+        await pumpRequest(tester);
+
+        await tester.tap(find.text('Oui, reçu'));
+        await tester.pumpAndSettle();
+
+        verify(() => requests.answer('request-1', received: true)).called(1);
+      });
+
+      testWidgets('"Pas encore" answers not received', (tester) async {
+        await pumpRequest(tester);
+
+        await tester.tap(find.text('Pas encore'));
+        await tester.pumpAndSettle();
+
+        verify(() => requests.answer('request-1', received: false)).called(1);
+      });
+
+      testWidgets('a booker without pseudo is neutral', (tester) async {
+        await pumpRequest(tester, bookerPseudo: '');
+
+        expect(find.text('Une question sur un cadeau'), findsOneWidget);
+        expect(
+          find.text(
+            "Quelqu'un pense t'avoir offert Casque. Tu l'as bien reçu ?",
+          ),
+          findsOneWidget,
+        );
+      });
+    });
+
+    testWidgets('a confirmed gift tells the booker and opens the wish',
+        (tester) async {
+      await pumpCard(
+        tester,
+        card(
+          ReceiptConfirmed(
+            fakeBookedWish1.copyWith(
+              receiptRequest: receiptRequest(answer: ReceiptAnswer.received),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text("Aujourd'hui"), findsOneWidget);
+      expect(
+        find.text('Alice a bien reçu ${fakeBookedWish1.wish.name}'),
+        findsOneWidget,
+      );
+      expect(find.text('Ton cadeau est arrivé à bon port.'), findsOneWidget);
+      await tapAndExpectPath(
+        tester,
+        'Voir le wish',
+        '/wishlist/${fakeBookedWish1.wish.wishlistId}'
+            '/wish/${fakeBookedWish1.wish.id}',
+      );
     });
 
     testWidgets('an accepted request shows when and opens the wishlists',

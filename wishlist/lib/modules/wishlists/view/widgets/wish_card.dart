@@ -28,6 +28,7 @@ class WishCard extends ConsumerWidget {
     this.isSelected = false,
     this.showAvatars = true,
     this.showReceivedBadge = false,
+    this.showReceiptRequestBadge = false,
   });
 
   static const double _cardPadding = 12;
@@ -49,6 +50,9 @@ class WishCard extends ConsumerWidget {
 
   /// Marks the wish as received by its owner
   final bool showReceivedBadge;
+
+  /// Tells the owner that someone asks whether they received the wish
+  final bool showReceiptRequestBadge;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -109,6 +113,7 @@ class WishCard extends ConsumerWidget {
                     quantityToDisplay: quantityToDisplay,
                     primaryColor: primaryColor,
                     showReceivedBadge: showReceivedBadge,
+                    showReceiptRequestBadge: showReceiptRequestBadge,
                   ),
                   const Gap(16),
                   Expanded(
@@ -174,12 +179,14 @@ class _WishImageWithQuantity extends StatelessWidget {
     required this.quantityToDisplay,
     required this.primaryColor,
     required this.showReceivedBadge,
+    required this.showReceiptRequestBadge,
   });
 
   final String? iconUrl;
   final int quantityToDisplay;
   final Color primaryColor;
   final bool showReceivedBadge;
+  final bool showReceiptRequestBadge;
 
   @override
   Widget build(BuildContext context) {
@@ -202,6 +209,31 @@ class _WishImageWithQuantity extends StatelessWidget {
                 border: Border.all(color: AppColors.background, width: 2),
               ),
               child: const Icon(Icons.check, color: Colors.white, size: 14),
+            ),
+          )
+        else if (showReceiptRequestBadge)
+          Positioned(
+            top: -4,
+            right: -4,
+            child: Tooltip(
+              message: context.l10n.wishReceiptRequestBadge,
+              child: Semantics(
+                label: context.l10n.wishReceiptRequestBadge,
+                child: Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    color: primaryColor,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.background, width: 2),
+                  ),
+                  child: const Icon(
+                    Icons.question_mark,
+                    color: Colors.white,
+                    size: 14,
+                  ),
+                ),
+              ),
             ),
           ),
         if (quantityToDisplay > 1)

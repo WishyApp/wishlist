@@ -42,6 +42,12 @@ mixin _$BookedWishWithDetails {
   @JsonKey(name: 'received_at')
   DateTime? get receivedAt => throw _privateConstructorUsedError;
 
+  /// The request of this booking asking the owner to confirm they received
+  /// it, if the current user sent one (set by the repository, not read
+  /// from JSON).
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  ReceiptRequest? get receiptRequest => throw _privateConstructorUsedError;
+
   /// Serializes this BookedWishWithDetails to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -66,7 +72,9 @@ abstract class $BookedWishWithDetailsCopyWith<$Res> {
       @JsonKey(name: 'owner_id') String ownerId,
       @JsonKey(name: 'owner_avatar_url') String? ownerAvatarUrl,
       @JsonKey(name: 'received_quantity') int receivedQuantity,
-      @JsonKey(name: 'received_at') DateTime? receivedAt});
+      @JsonKey(name: 'received_at') DateTime? receivedAt,
+      @JsonKey(includeFromJson: false, includeToJson: false)
+      ReceiptRequest? receiptRequest});
 }
 
 /// @nodoc
@@ -93,6 +101,7 @@ class _$BookedWishWithDetailsCopyWithImpl<$Res,
     Object? ownerAvatarUrl = freezed,
     Object? receivedQuantity = null,
     Object? receivedAt = freezed,
+    Object? receiptRequest = freezed,
   }) {
     return _then(_value.copyWith(
       wish: null == wish
@@ -127,6 +136,10 @@ class _$BookedWishWithDetailsCopyWithImpl<$Res,
           ? _value.receivedAt
           : receivedAt // ignore: cast_nullable_to_non_nullable
               as DateTime?,
+      receiptRequest: freezed == receiptRequest
+          ? _value.receiptRequest
+          : receiptRequest // ignore: cast_nullable_to_non_nullable
+              as ReceiptRequest?,
     ) as $Val);
   }
 }
@@ -148,7 +161,9 @@ abstract class _$$BookedWishWithDetailsImplCopyWith<$Res>
       @JsonKey(name: 'owner_id') String ownerId,
       @JsonKey(name: 'owner_avatar_url') String? ownerAvatarUrl,
       @JsonKey(name: 'received_quantity') int receivedQuantity,
-      @JsonKey(name: 'received_at') DateTime? receivedAt});
+      @JsonKey(name: 'received_at') DateTime? receivedAt,
+      @JsonKey(includeFromJson: false, includeToJson: false)
+      ReceiptRequest? receiptRequest});
 }
 
 /// @nodoc
@@ -173,6 +188,7 @@ class __$$BookedWishWithDetailsImplCopyWithImpl<$Res>
     Object? ownerAvatarUrl = freezed,
     Object? receivedQuantity = null,
     Object? receivedAt = freezed,
+    Object? receiptRequest = freezed,
   }) {
     return _then(_$BookedWishWithDetailsImpl(
       wish: null == wish
@@ -207,6 +223,10 @@ class __$$BookedWishWithDetailsImplCopyWithImpl<$Res>
           ? _value.receivedAt
           : receivedAt // ignore: cast_nullable_to_non_nullable
               as DateTime?,
+      receiptRequest: freezed == receiptRequest
+          ? _value.receiptRequest
+          : receiptRequest // ignore: cast_nullable_to_non_nullable
+              as ReceiptRequest?,
     ));
   }
 }
@@ -222,7 +242,9 @@ class _$BookedWishWithDetailsImpl extends _BookedWishWithDetails {
       @JsonKey(name: 'owner_id') required this.ownerId,
       @JsonKey(name: 'owner_avatar_url') this.ownerAvatarUrl,
       @JsonKey(name: 'received_quantity') this.receivedQuantity = 0,
-      @JsonKey(name: 'received_at') this.receivedAt})
+      @JsonKey(name: 'received_at') this.receivedAt,
+      @JsonKey(includeFromJson: false, includeToJson: false)
+      this.receiptRequest})
       : super._();
 
   factory _$BookedWishWithDetailsImpl.fromJson(Map<String, dynamic> json) =>
@@ -257,9 +279,16 @@ class _$BookedWishWithDetailsImpl extends _BookedWishWithDetails {
   @JsonKey(name: 'received_at')
   final DateTime? receivedAt;
 
+  /// The request of this booking asking the owner to confirm they received
+  /// it, if the current user sent one (set by the repository, not read
+  /// from JSON).
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final ReceiptRequest? receiptRequest;
+
   @override
   String toString() {
-    return 'BookedWishWithDetails(wish: $wish, bookedQuantity: $bookedQuantity, wishlistName: $wishlistName, ownerPseudo: $ownerPseudo, ownerId: $ownerId, ownerAvatarUrl: $ownerAvatarUrl, receivedQuantity: $receivedQuantity, receivedAt: $receivedAt)';
+    return 'BookedWishWithDetails(wish: $wish, bookedQuantity: $bookedQuantity, wishlistName: $wishlistName, ownerPseudo: $ownerPseudo, ownerId: $ownerId, ownerAvatarUrl: $ownerAvatarUrl, receivedQuantity: $receivedQuantity, receivedAt: $receivedAt, receiptRequest: $receiptRequest)';
   }
 
   @override
@@ -280,7 +309,9 @@ class _$BookedWishWithDetailsImpl extends _BookedWishWithDetails {
             (identical(other.receivedQuantity, receivedQuantity) ||
                 other.receivedQuantity == receivedQuantity) &&
             (identical(other.receivedAt, receivedAt) ||
-                other.receivedAt == receivedAt));
+                other.receivedAt == receivedAt) &&
+            (identical(other.receiptRequest, receiptRequest) ||
+                other.receiptRequest == receiptRequest));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -294,7 +325,8 @@ class _$BookedWishWithDetailsImpl extends _BookedWishWithDetails {
       ownerId,
       ownerAvatarUrl,
       receivedQuantity,
-      receivedAt);
+      receivedAt,
+      receiptRequest);
 
   /// Create a copy of BookedWishWithDetails
   /// with the given fields replaced by the non-null parameter values.
@@ -315,15 +347,16 @@ class _$BookedWishWithDetailsImpl extends _BookedWishWithDetails {
 
 abstract class _BookedWishWithDetails extends BookedWishWithDetails {
   const factory _BookedWishWithDetails(
-          {required final Wish wish,
-          @JsonKey(name: 'booked_quantity') required final int bookedQuantity,
-          @JsonKey(name: 'wishlist_name') required final String wishlistName,
-          @JsonKey(name: 'owner_pseudo') required final String ownerPseudo,
-          @JsonKey(name: 'owner_id') required final String ownerId,
-          @JsonKey(name: 'owner_avatar_url') final String? ownerAvatarUrl,
-          @JsonKey(name: 'received_quantity') final int receivedQuantity,
-          @JsonKey(name: 'received_at') final DateTime? receivedAt}) =
-      _$BookedWishWithDetailsImpl;
+      {required final Wish wish,
+      @JsonKey(name: 'booked_quantity') required final int bookedQuantity,
+      @JsonKey(name: 'wishlist_name') required final String wishlistName,
+      @JsonKey(name: 'owner_pseudo') required final String ownerPseudo,
+      @JsonKey(name: 'owner_id') required final String ownerId,
+      @JsonKey(name: 'owner_avatar_url') final String? ownerAvatarUrl,
+      @JsonKey(name: 'received_quantity') final int receivedQuantity,
+      @JsonKey(name: 'received_at') final DateTime? receivedAt,
+      @JsonKey(includeFromJson: false, includeToJson: false)
+      final ReceiptRequest? receiptRequest}) = _$BookedWishWithDetailsImpl;
   const _BookedWishWithDetails._() : super._();
 
   factory _BookedWishWithDetails.fromJson(Map<String, dynamic> json) =
@@ -357,6 +390,13 @@ abstract class _BookedWishWithDetails extends BookedWishWithDetails {
   @override
   @JsonKey(name: 'received_at')
   DateTime? get receivedAt;
+
+  /// The request of this booking asking the owner to confirm they received
+  /// it, if the current user sent one (set by the repository, not read
+  /// from JSON).
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  ReceiptRequest? get receiptRequest;
 
   /// Create a copy of BookedWishWithDetails
   /// with the given fields replaced by the non-null parameter values.

@@ -13,6 +13,13 @@ AppUserMessageKey? userMessageKeyForPostgrestException(PostgrestException e) {
   if (e.code == '23514' && e.message.contains('wish_quantity_below_booked')) {
     return AppUserMessageKey.wishQuantityBelowBooked;
   }
+  if (e.code == '23514' &&
+      e.message.contains('receipt_request_already_given')) {
+    return AppUserMessageKey.receiptRequestAlreadyGiven;
+  }
+  if (e.code == '23514' && e.message.contains('receipt_request_too_soon')) {
+    return AppUserMessageKey.receiptRequestTooSoon;
+  }
   if (e.code == '23505' && e.message.contains('pseudo')) {
     return AppUserMessageKey.pseudoAlreadyExists;
   }

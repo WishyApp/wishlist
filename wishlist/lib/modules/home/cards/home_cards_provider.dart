@@ -19,6 +19,7 @@ import 'package:wishlist/shared/infra/repositories/card_state/card_state_reposit
 import 'package:wishlist/shared/infra/repositories/card_state/card_state_repository_provider.dart';
 import 'package:wishlist/shared/infra/repositories/friendship/friendship_repository_provider.dart';
 import 'package:wishlist/shared/infra/repositories/home_card/home_card_repository_provider.dart';
+import 'package:wishlist/shared/infra/repositories/receipt_request/receipt_request_repository_provider.dart';
 import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_repository_provider.dart';
 import 'package:wishlist/shared/infra/visible_birthdays_provider.dart';
@@ -28,6 +29,7 @@ import 'package:wishlist/shared/models/birthday.dart';
 import 'package:wishlist/shared/models/booked_wish_removal.dart';
 import 'package:wishlist/shared/models/booked_wish_with_details/booked_wish_with_details.dart';
 import 'package:wishlist/shared/models/home_card_definition.dart';
+import 'package:wishlist/shared/models/receipt_request.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
 
@@ -169,6 +171,7 @@ Future<List<HomeCardCandidate>> _loadCards(Ref ref, DateTime now) async {
                 ownerId: b.ownerId,
                 isGiven: b.isGiven,
                 wishlistName: b.wishlistName,
+                receiptAnsweredAt: b.receiptRequest?.answeredAt,
               ),
           ].toIList(),
         ),
@@ -188,6 +191,20 @@ Future<List<HomeCardCandidate>> _loadCards(Ref ref, DateTime now) async {
       return _valueOf(pendingBookedWishRemovalsProvider, ref) ?? const [];
     },
     const <BookedWishRemoval>[],
+  );
+  // Requests about the user's wishes waiting for their answer. Awaited after
+  // the others: the record `.wait` below already holds 9 futures.
+  final receiptRequestsFuture = _orElse<List<ReceiptRequest>>(
+    'receipt requests',
+    () async {
+      await ref.watch(
+        pendingReceiptRequestsProvider.selectAsync(
+          (list) => [for (final r in list) (r.id, r.requestedAt)].toIList(),
+        ),
+      );
+      return _valueOf(pendingReceiptRequestsProvider, ref) ?? const [];
+    },
+    const <ReceiptRequest>[],
   );
   // The owner's list is only offered while the user is still their friend and
   // the wishlist is open: their public wishlists are fetched for that, a
@@ -305,6 +322,7 @@ Future<List<HomeCardCandidate>> _loadCards(Ref ref, DateTime now) async {
   final sentRequests = friendsData?.pendingFriends.length ?? 0;
   final myBirthday = myBirthdayState.birthday;
   final hasBirthday = !myBirthdayState.known || myBirthday != null;
+  final receiptRequests = await receiptRequestsFuture;
   final lastActivity = await lastActivityFuture;
   final yearRecap = await yearRecapFuture;
 
@@ -324,6 +342,10 @@ Future<List<HomeCardCandidate>> _loadCards(Ref ref, DateTime now) async {
       christmas: definitions['christmas'],
       now: now,
     ),
+    ...receiptRequestCards(
+      requests: receiptRequests,
+      definition: definitions['receipt_request'],
+    ),
     ...bookedReminderCards(
       bookings: bookings,
       birthdays: birthdays,
@@ -339,6 +361,11 @@ Future<List<HomeCardCandidate>> _loadCards(Ref ref, DateTime now) async {
     ...friendAcceptedCards(
       accepted: accepted,
       definition: definitions['friend_accepted'],
+      now: now,
+    ),
+    ...receiptConfirmedCards(
+      bookings: bookings,
+      definition: definitions['receipt_confirmed'],
       now: now,
     ),
     ...christmasCards(
