@@ -369,7 +369,7 @@ void main() {
       expect(find.text('Marquer comme complété'), findsWidgets);
     });
 
-    testWidgets('"Yes, received" stands for marking it while a booker asks',
+    testWidgets('hides marking it while a booker waits for an answer',
         (tester) async {
       await pumpOwnerInfo(
         tester,
@@ -386,7 +386,6 @@ void main() {
         ],
       );
 
-      expect(find.text('Oui, reçu'), findsOneWidget);
       expect(find.text('Marquer comme complété'), findsNothing);
     });
   });

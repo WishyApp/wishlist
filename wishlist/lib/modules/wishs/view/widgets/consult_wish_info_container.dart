@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/completed_wishes/view/widgets/wishes_completed_snack_bar.dart';
-import 'package:wishlist/modules/receipt_requests/receipt_request_sections.dart';
 import 'package:wishlist/modules/wishs/view/widgets/consult_box_shadow.dart';
 import 'package:wishlist/modules/wishs/view/widgets/scrollable_content_with_indicator.dart';
 import 'package:wishlist/shared/infra/completed_wish_mutations_provider.dart';
@@ -259,8 +258,9 @@ class ConsultWishInfoContainer extends ConsumerWidget {
     final receivedQuantity = ownerReceivedQuantity;
     final areReceiptsKnown = receivedQuantity != null;
     final isFullyCompleted = (receivedQuantity ?? 0) >= wish.quantity;
-    // A booker asks whether it arrived: "Yes, received" stands for this
-    // button, and on a small screen both would not fit.
+    // A booker asks whether it arrived: the answer ("Yes, received", from
+    // the pill at the top) stands for this button, and marking it by hand
+    // would leave the request waiting.
     final hasPendingReceiptRequest = isMyWishlist &&
         ref.watch(
           pendingReceiptRequestsProvider.select(
@@ -470,20 +470,6 @@ class ConsultWishInfoContainer extends ConsumerWidget {
               ),
               if (showActions) ...[
                 const Gap(spacing * 3),
-                // Outside the spaced column: they take no room when empty
-                // Ask the owner whether they received it, or follow the
-                // request already sent
-                if (!isMyWishlist && isWishTakenByMe)
-                  BookerReceiptRequestSection(
-                    wishId: wish.id,
-                    bottomSpacing: spacing,
-                  ),
-                // Requests of the bookers waiting for the owner's answer
-                if (isMyWishlist)
-                  OwnerReceiptRequestsSection(
-                    wishId: wish.id,
-                    bottomSpacing: spacing,
-                  ),
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   spacing: spacing,

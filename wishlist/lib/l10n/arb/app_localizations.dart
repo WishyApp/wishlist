@@ -2462,35 +2462,23 @@ abstract class AppLocalizations {
   /// **'Demander s\'il a été reçu'**
   String get receiptRequestSendButton;
 
-  /// No description provided for @receiptRequestSendDialogTitle.
-  ///
-  /// In fr, this message translates to:
-  /// **'Demander une confirmation ?'**
-  String get receiptRequestSendDialogTitle;
-
-  /// No description provided for @receiptRequestSendDialogExplanation.
+  /// No description provided for @receiptSheetAskExplanation.
   ///
   /// In fr, this message translates to:
   /// **'{pseudo} pourra confirmer avoir bien reçu ce cadeau. La demande lui dira qu\'il vient de toi : si c\'est encore une surprise, attends de l\'avoir offert.'**
-  String receiptRequestSendDialogExplanation(String pseudo);
+  String receiptSheetAskExplanation(String pseudo);
 
-  /// No description provided for @receiptRequestSendDialogExplanationNoPseudo.
+  /// No description provided for @receiptSheetAskExplanationNoPseudo.
   ///
   /// In fr, this message translates to:
   /// **'Le propriétaire de la liste pourra confirmer avoir bien reçu ce cadeau. La demande lui dira qu\'il vient de toi : si c\'est encore une surprise, attends de l\'avoir offert.'**
-  String get receiptRequestSendDialogExplanationNoPseudo;
+  String get receiptSheetAskExplanationNoPseudo;
 
   /// No description provided for @receiptRequestSent.
   ///
   /// In fr, this message translates to:
   /// **'Demande envoyée'**
   String get receiptRequestSent;
-
-  /// No description provided for @receiptRequestPendingStatus.
-  ///
-  /// In fr, this message translates to:
-  /// **'Confirmation demandée le {date}'**
-  String receiptRequestPendingStatus(String date);
 
   /// No description provided for @receiptRequestCancelButton.
   ///
@@ -2545,6 +2533,96 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Tu pourras redemander dans quelques jours'**
   String get receiptRequestTooSoon;
+
+  /// No description provided for @receiptPillOwner.
+  ///
+  /// In fr, this message translates to:
+  /// **'{pseudo} : tu l\'as reçu ?'**
+  String receiptPillOwner(String pseudo);
+
+  /// No description provided for @receiptPillOwnerGeneric.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu l\'as reçu ?'**
+  String get receiptPillOwnerGeneric;
+
+  /// No description provided for @receiptPillPending.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demande envoyée'**
+  String get receiptPillPending;
+
+  /// No description provided for @receiptPillNotYet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore reçu'**
+  String get receiptPillNotYet;
+
+  /// No description provided for @receiptPillReceived.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reçu par {pseudo}'**
+  String receiptPillReceived(String pseudo);
+
+  /// No description provided for @receiptPillReceivedNoPseudo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reçu'**
+  String get receiptPillReceivedNoPseudo;
+
+  /// No description provided for @receiptSheetTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmation de réception'**
+  String get receiptSheetTitle;
+
+  /// No description provided for @receiptSheetAskTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton cadeau est bien arrivé ?'**
+  String get receiptSheetAskTitle;
+
+  /// No description provided for @receiptSheetAskButton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demander une confirmation'**
+  String get receiptSheetAskButton;
+
+  /// No description provided for @receiptSheetOwnerBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'On préviendra {pseudo} de ta réponse.'**
+  String receiptSheetOwnerBody(String pseudo);
+
+  /// No description provided for @receiptSheetOwnerBodyNoPseudo.
+  ///
+  /// In fr, this message translates to:
+  /// **'On préviendra la personne qui l\'a offert de ta réponse.'**
+  String get receiptSheetOwnerBodyNoPseudo;
+
+  /// No description provided for @receiptSheetRequestedOn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demandé le {date}'**
+  String receiptSheetRequestedOn(String date);
+
+  /// No description provided for @receiptSheetOnDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le {date}'**
+  String receiptSheetOnDate(String date);
+
+  /// No description provided for @receiptSheetWaiting.
+  ///
+  /// In fr, this message translates to:
+  /// **'{pseudo} n\'a pas encore répondu'**
+  String receiptSheetWaiting(String pseudo);
+
+  /// No description provided for @receiptSheetWaitingNoPseudo.
+  ///
+  /// In fr, this message translates to:
+  /// **'En attente d\'une réponse'**
+  String get receiptSheetWaitingNoPseudo;
 
   /// No description provided for @bookedWishReceiptPending.
   ///

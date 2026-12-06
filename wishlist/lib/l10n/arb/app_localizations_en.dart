@@ -1582,24 +1582,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get receiptRequestSendButton => 'Ask if it was received';
 
   @override
-  String get receiptRequestSendDialogTitle => 'Ask for a confirmation?';
-
-  @override
-  String receiptRequestSendDialogExplanation(String pseudo) {
+  String receiptSheetAskExplanation(String pseudo) {
     return '$pseudo will be able to confirm they received this gift. The request tells them it comes from you: if it is still a surprise, wait until you have given it.';
   }
 
   @override
-  String get receiptRequestSendDialogExplanationNoPseudo =>
+  String get receiptSheetAskExplanationNoPseudo =>
       'The owner of the list will be able to confirm they received this gift. The request tells them it comes from you: if it is still a surprise, wait until you have given it.';
 
   @override
   String get receiptRequestSent => 'Request sent';
-
-  @override
-  String receiptRequestPendingStatus(String date) {
-    return 'Confirmation requested on $date';
-  }
 
   @override
   String get receiptRequestCancelButton => 'Withdraw the request';
@@ -1634,6 +1626,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get receiptRequestTooSoon => 'You can ask again in a few days';
+
+  @override
+  String receiptPillOwner(String pseudo) {
+    return '$pseudo: did you get it?';
+  }
+
+  @override
+  String get receiptPillOwnerGeneric => 'Did you get it?';
+
+  @override
+  String get receiptPillPending => 'Request sent';
+
+  @override
+  String get receiptPillNotYet => 'Not received yet';
+
+  @override
+  String receiptPillReceived(String pseudo) {
+    return 'Received by $pseudo';
+  }
+
+  @override
+  String get receiptPillReceivedNoPseudo => 'Received';
+
+  @override
+  String get receiptSheetTitle => 'Receipt confirmation';
+
+  @override
+  String get receiptSheetAskTitle => 'Did your gift arrive?';
+
+  @override
+  String get receiptSheetAskButton => 'Ask for a confirmation';
+
+  @override
+  String receiptSheetOwnerBody(String pseudo) {
+    return 'We\'ll let $pseudo know your answer.';
+  }
+
+  @override
+  String get receiptSheetOwnerBodyNoPseudo =>
+      'We\'ll let the giver know your answer.';
+
+  @override
+  String receiptSheetRequestedOn(String date) {
+    return 'Requested on $date';
+  }
+
+  @override
+  String receiptSheetOnDate(String date) {
+    return 'On $date';
+  }
+
+  @override
+  String receiptSheetWaiting(String pseudo) {
+    return '$pseudo hasn\'t answered yet';
+  }
+
+  @override
+  String get receiptSheetWaitingNoPseudo => 'Waiting for an answer';
 
   @override
   String get bookedWishReceiptPending => 'Request sent';
