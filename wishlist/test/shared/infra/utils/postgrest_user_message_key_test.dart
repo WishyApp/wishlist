@@ -5,6 +5,18 @@ import 'package:wishlist/shared/infra/utils/postgrest_user_message_key.dart';
 
 void main() {
   group('userMessageKeyForPostgrestException', () {
+    test('recognizes a wish received by others, which cannot be restored', () {
+      const e = PostgrestException(
+        message: wishReceivedByOthersMessage,
+        code: 'P0001',
+      );
+
+      expect(
+        userMessageKeyForPostgrestException(e),
+        AppUserMessageKey.wishReceivedByOthers,
+      );
+    });
+
     test(
         'should return inputTooLong when code is 23514 and message contains '
         '_max_length', () {
@@ -128,6 +140,57 @@ void main() {
       );
 
       expect(userMessageKeyForPostgrestException(e), isNull);
+    });
+  });
+  group('collaboration errors', () {
+    test('an invitation not found is no longer valid', () {
+      const e = PostgrestException(
+        message: 'Invitation not found',
+        code: 'P0001',
+      );
+
+      expect(
+        userMessageKeyForPostgrestException(e),
+        AppUserMessageKey.invitationNoLongerValid,
+      );
+      expect(
+        isInvitationNoLongerValid(
+          AppException(
+            statusCode: 400,
+            userMessageKey: userMessageKeyForPostgrestException(e),
+            cause: e,
+          ),
+        ),
+        isTrue,
+      );
+    });
+
+    test('another raised error is not recognized', () {
+      const e = PostgrestException(
+        message: 'p_accept must be true or false',
+        code: 'P0001',
+      );
+
+      expect(userMessageKeyForPostgrestException(e), isNull);
+    });
+
+    test('a collaborator not found is already gone, wrapped or not', () {
+      const e = PostgrestException(
+        message: 'Collaborator not found or wishlist not owned by current user',
+        code: 'P0001',
+      );
+
+      expect(isCollaboratorAlreadyGone(e), isTrue);
+      expect(
+        isCollaboratorAlreadyGone(AppException(statusCode: 400, cause: e)),
+        isTrue,
+      );
+      expect(
+        isCollaboratorAlreadyGone(
+          const PostgrestException(message: 'denied', code: '42501'),
+        ),
+        isFalse,
+      );
     });
   });
 }

@@ -12,6 +12,7 @@ import 'package:animated_reorderable_list/animated_reorderable_list.dart';
 // ignore: implementation_imports
 import 'package:animated_reorderable_list/src/builder/motion_list_impl.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
@@ -37,6 +38,10 @@ class SliverWishlistsGrid extends ConsumerStatefulWidget {
 class _SliverWishlistsGridState extends ConsumerState<SliverWishlistsGrid> {
   List<Wishlist>? _optimisticWishlists;
 
+  /// The order is saved and the stream reloaded: [_optimisticWishlists] holds
+  /// the reloaded wishlists until the stream brings them to the widget.
+  bool _isReloaded = false;
+
   List<Wishlist> get _displayedWishlists =>
       _optimisticWishlists ?? widget.wishlists;
 
@@ -46,11 +51,29 @@ class _SliverWishlistsGridState extends ConsumerState<SliverWishlistsGrid> {
 
     // With an optimistic order, check whether the stream data matches it
     if (_optimisticWishlists != null) {
-      if (_isOrderMatching(widget.wishlists, _optimisticWishlists!)) {
-        // The stream caught up with the optimistic order: drop it
-        _optimisticWishlists = null;
+      // Reloaded after the save: what the stream sends now is as recent
+      if (_isReloaded ||
+          _isOrderMatching(widget.wishlists, _optimisticWishlists!) ||
+          !_haveSameIds(widget.wishlists, _optimisticWishlists!)) {
+        // The stream caught up with the optimistic order, or a wishlist came
+        // or went: the stream knows better (it reloaded, so it has the saved
+        // order). A reorder of collaborative wishlists only sends no event,
+        // so waiting for the same order would keep a deleted wishlist, or
+        // hide a new one.
+        _releaseOptimisticOrder();
       }
     }
+  }
+
+  void _releaseOptimisticOrder() {
+    _optimisticWishlists = null;
+    _isReloaded = false;
+  }
+
+  bool _haveSameIds(List<Wishlist> list1, List<Wishlist> list2) {
+    final ids = {for (final wishlist in list1) wishlist.id};
+    return list1.length == list2.length &&
+        list2.every((wishlist) => ids.contains(wishlist.id));
   }
 
   bool _isOrderMatching(List<Wishlist> list1, List<Wishlist> list2) {
@@ -73,12 +96,17 @@ class _SliverWishlistsGridState extends ConsumerState<SliverWishlistsGrid> {
     final wishlist = reorderedWishlists.removeAt(oldIndex);
     reorderedWishlists.insert(newIndex, wishlist);
 
-    setState(() => _optimisticWishlists = reorderedWishlists);
+    setState(() {
+      _optimisticWishlists = reorderedWishlists;
+      _isReloaded = false;
+    });
 
     final service = ref.read(wishlistServiceProvider);
     final errorMessage = context.l10n.genericError;
+    final IList<Wishlist>? reloaded;
     try {
-      await service.updateWishlistsOrder(reorderedWishlists.toIList());
+      reloaded =
+          await service.updateWishlistsOrder(reorderedWishlists.toIList());
     } catch (_) {
       if (!mounted) {
         return;
@@ -86,10 +114,32 @@ class _SliverWishlistsGridState extends ConsumerState<SliverWishlistsGrid> {
       // The order was not saved: back to the one of the stream, unless a newer
       // reorder has taken over in the meantime
       if (identical(_optimisticWishlists, reorderedWishlists)) {
-        setState(() => _optimisticWishlists = null);
+        setState(_releaseOptimisticOrder);
       }
       showAppSnackBar(context, errorMessage, type: SnackBarType.error);
+      return;
     }
+    // Without the reloaded wishlists, the optimistic order stays until the
+    // stream matches it, or a wishlist comes or goes. A newer reorder handles
+    // its own save.
+    if (!mounted ||
+        reloaded == null ||
+        !identical(_optimisticWishlists, reorderedWishlists)) {
+      return;
+    }
+    // The saved order with the wishlists as they are now (another device may
+    // have reordered or renamed them meanwhile): shown until the stream brings
+    // them, then the stream alone. A reorder of collaborative wishlists only
+    // sends no event, and the stream may have reloaded the same wishlists
+    // in their former order before the save.
+    setState(() {
+      if (listEquals(widget.wishlists, reloaded!.unlock)) {
+        _releaseOptimisticOrder();
+      } else {
+        _optimisticWishlists = reloaded.toList();
+        _isReloaded = true;
+      }
+    });
   }
 
   Widget _buildProxyDecorator(

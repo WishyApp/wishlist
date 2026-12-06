@@ -1,7 +1,6 @@
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/repositories/user_completed_wish/user_completed_wish_repository.dart';
 import 'package:wishlist/shared/infra/utils/execute_safely.dart';
 import 'package:wishlist/shared/models/completed_wish_with_details/completed_wish_with_details.dart';
@@ -19,25 +18,6 @@ class SupabaseUserCompletedWishRepository
   /// completed_at is a date column: a day, without time or time zone.
   static final _dateFormat = DateFormat('yyyy-MM-dd');
 
-  /// Updates the completed wish [wishId] of [userId]. An UPDATE that matches
-  /// no row is not an error for PostgREST: a row gone meanwhile (uncompleted
-  /// on another device) throws, rather than passing for a success.
-  Future<void> _updateRow({
-    required String userId,
-    required int wishId,
-    required Map<String, Object> values,
-  }) async {
-    final updated = await _client
-        .from(_tableName)
-        .update(values)
-        .eq('user_id', userId)
-        .eq('wish_id', wishId)
-        .select('wish_id');
-    if (updated.isEmpty) {
-      throw AppException(statusCode: 404, message: 'Completed wish not found');
-    }
-  }
-
   @override
   Future<void> markAsCompleted({
     required String userId,
@@ -47,39 +27,17 @@ class SupabaseUserCompletedWishRepository
     required DateTime completedAt,
   }) async {
     return executeSafely(
-      () async {
-        final existing = await _client
-            .from(_tableName)
-            .select('quantity, completed_at')
-            .eq('user_id', userId)
-            .eq('wish_id', wishId)
-            .maybeSingle();
-
-        if (existing != null) {
-          final newQuantity = (existing['quantity'] as num).toInt() + quantity;
-          final existingCompletedAt =
-              DateTime.parse(existing['completed_at'] as String);
-          final newCompletedAt = completedAt.isAfter(existingCompletedAt)
-              ? completedAt
-              : existingCompletedAt;
-          await _updateRow(
-            userId: userId,
-            wishId: wishId,
-            values: {
-              'quantity': newQuantity,
-              'completed_at': _dateFormat.format(newCompletedAt),
-            },
-          );
-        } else {
-          await _client.from(_tableName).insert({
-            'user_id': userId,
-            'wish_id': wishId,
-            'from_wishlist_id': fromWishlistId,
-            'quantity': quantity,
-            'completed_at': _dateFormat.format(completedAt),
-          });
-        }
-      },
+      // One row per member of the wishlist (the user alone for a wishlist
+      // without collaborators): created, or its quantity increased and its
+      // day moved to the later one.
+      () => _client.rpc<void>(
+        'complete_wish',
+        params: {
+          'p_wish_id': wishId,
+          'p_quantity': quantity,
+          'p_completed_at': _dateFormat.format(completedAt),
+        },
+      ),
       errorMessage: 'Failed to mark wish as completed',
     );
   }
@@ -91,13 +49,12 @@ class SupabaseUserCompletedWishRepository
     required int newQuantity,
   }) async {
     return executeSafely(
-      () async {
-        await _updateRow(
-          userId: userId,
-          wishId: wishId,
-          values: {'quantity': newQuantity},
-        );
-      },
+      // Every member's row: there is one gift. The function throws when the
+      // user has no row any more (uncompleted on another device).
+      () => _client.rpc<void>(
+        'update_completed_wish',
+        params: {'p_wish_id': wishId, 'p_quantity': newQuantity},
+      ),
       errorMessage: 'Failed to update completed wish quantity',
     );
   }
@@ -109,13 +66,13 @@ class SupabaseUserCompletedWishRepository
     required DateTime completedAt,
   }) async {
     return executeSafely(
-      () async {
-        await _updateRow(
-          userId: userId,
-          wishId: wishId,
-          values: {'completed_at': _dateFormat.format(completedAt)},
-        );
-      },
+      () => _client.rpc<void>(
+        'update_completed_wish',
+        params: {
+          'p_wish_id': wishId,
+          'p_completed_at': _dateFormat.format(completedAt),
+        },
+      ),
       errorMessage: 'Failed to update completion date',
     );
   }
@@ -126,13 +83,11 @@ class SupabaseUserCompletedWishRepository
     required int wishId,
   }) async {
     return executeSafely(
-      () async {
-        await _client
-            .from(_tableName)
-            .delete()
-            .eq('user_id', userId)
-            .eq('wish_id', wishId);
-      },
+      // Every member's row: the wish is in its wishlist again for all
+      () => _client.rpc<void>(
+        'uncomplete_wish',
+        params: {'p_wish_id': wishId},
+      ),
       errorMessage: 'Failed to unmark wish as completed',
     );
   }
@@ -167,6 +122,7 @@ class SupabaseUserCompletedWishRepository
             .select('''
                completed_at,
                quantity,
+               completed_by,
                wishs!inner(
                  *,
                  wishlist:wishlists!inner(
@@ -176,7 +132,9 @@ class SupabaseUserCompletedWishRepository
                    profiles!inner(
                      pseudo,
                      avatar_url
-                   )
+                   ),
+                   collaborators:wishlist_collaborators(status),
+                   has_accepted_collaborators
                  ),
                  taken_by_user:$_wishTakenByUserTableName(*)
                )
@@ -205,6 +163,17 @@ class SupabaseUserCompletedWishRepository
             // A day ('2026-10-29'): parsed as local midnight
             completedAt: DateTime.parse(item['completed_at'] as String),
             quantity: (item['quantity'] as num).toInt(),
+            completedBy: item['completed_by'] as String?,
+            // Computed by the database: a former member no longer reads
+            // the collaborators of the wishlist, but still sees that their
+            // received wish comes from a collaborative one
+            isFromCollaborativeWishlist:
+                wishlistData['has_accepted_collaborators'] as bool? ?? false,
+            // The owner's own wishlist: its collaborators, pending ones
+            // included, are readable
+            isFromWishlistWithCollaborators:
+                (wishlistData['collaborators'] as List<dynamic>? ?? const [])
+                    .isNotEmpty,
           );
         }).toIList();
       },

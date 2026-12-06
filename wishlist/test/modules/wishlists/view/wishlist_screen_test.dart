@@ -23,15 +23,18 @@ import 'package:wishlist/modules/wishlists/view/wishlist_screen_display_provider
 import 'package:wishlist/modules/wishlists/view/wishlist_screen_notifier.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
+import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/user_completed_wish/user_completed_wish_repository.dart';
 import 'package:wishlist/shared/infra/repositories/user_completed_wish/user_completed_wish_repository_provider.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_streams_providers.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 import 'package:wishlist/shared/models/completed_wish_with_details/completed_wish_with_details.dart';
+import 'package:wishlist/shared/models/profile.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/models/wish_taken_by_user/wish_taken_by_user.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
+import 'package:wishlist/shared/models/wishlist_collaborator/wishlist_collaborator.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/page_layout_empty/page_layout_empty_content.dart';
 import 'package:wishlist/shared/theme/colors.dart';
@@ -443,6 +446,68 @@ void main() {
 
     expect(find.text(friendWish.name), findsNothing);
     expect(find.text(fakeWish2.name), findsOneWidget);
+  });
+
+  group('members of a collaborative wishlist', () {
+    final l10n = AppLocalizationsFr();
+
+    Wishlist collaborative(String owner, String collaborator) =>
+        Wishlist.fromJson({
+          ...fakeWishlist1
+              .copyWith(visibility: WishlistVisibility.public)
+              .toJson(),
+          'id_owner': owner,
+          'collaborators': [
+            {
+              ...WishlistCollaborator(
+                id: 'row-1',
+                wishlistId: fakeWishlist1.id,
+                userId: collaborator,
+                status: WishlistInvitationStatus.accepted,
+                createdAt: fakeCreatedAt,
+              ).toJson(),
+              'profile': const Profile(id: 'julie', pseudo: 'Julie').toJson(),
+            },
+          ],
+        });
+
+    Future<void> pumpWishlist(WidgetTester tester, Wishlist wishlist) async {
+      await tester.pumpRouterApp(
+        WishlistRoute(wishlistId: wishlist.id).location,
+        overrides: [
+          ...wishlistScreenOverrides(
+            wishlistId: wishlist.id,
+            wishlist: wishlist,
+            wishes: [fakeWish1.copyWith(wishlistId: wishlist.id)],
+            currentUserId: fakeCurrentUserId,
+          ),
+          watchProfileByIdProvider.overrideWith(
+            (ref, id) => Stream.value(Profile(id: id, pseudo: 'Alice')),
+          ),
+        ],
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+    }
+
+    testWidgets('are listed to a reader from the bar', (tester) async {
+      await pumpWishlist(tester, collaborative(fakeFriendUserId1, 'julie'));
+
+      await tester.tap(find.bySemanticsLabel(l10n.wishlistMembers));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Alice'), findsOneWidget);
+      expect(find.text(l10n.wishlistOwnerRole), findsOneWidget);
+      expect(find.text('Julie'), findsOneWidget);
+    });
+
+    testWidgets('are not offered to a member, who knows them', (tester) async {
+      await pumpWishlist(
+        tester,
+        collaborative(fakeFriendUserId1, fakeCurrentUserId),
+      );
+
+      expect(find.bySemanticsLabel(l10n.wishlistMembers), findsNothing);
+    });
   });
 
   testWidgets('displays the remaining quantity for a partially completed wish',

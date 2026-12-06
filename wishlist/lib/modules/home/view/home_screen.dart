@@ -12,6 +12,7 @@ import 'package:wishlist/modules/home/view/widgets/home_refresh_on_return.dart';
 import 'package:wishlist/modules/home/view/widgets/home_wishlists_error.dart';
 import 'package:wishlist/shared/infra/received_wishes_summary_provider.dart';
 import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_providers.dart';
 import 'package:wishlist/shared/infra/wishlists_realtime_provider.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
@@ -46,6 +47,8 @@ class HomeScreen extends ConsumerWidget {
         // Read again even if the summary did not change
         ..invalidate(yearRecapFactsProvider)
         ..invalidate(wishlistsLastActivityProvider)
+        // An invitation to a wishlist archived since sends no event
+        ..invalidate(pendingWishlistInvitationsProvider)
         // Not awaited: the pile keeps its cards while it reloads
         ..invalidate(homeCardsProvider);
 

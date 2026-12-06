@@ -86,8 +86,8 @@ void main() {
   testWidgets('$HomeScreen keeps a newer order when an older save fails',
       (tester) async {
     final (service, _) = await _pumpHomeWithTenWishlists(tester);
-    final firstSave = Completer<void>();
-    final secondSave = Completer<void>();
+    final firstSave = Completer<IList<Wishlist>?>();
+    final secondSave = Completer<IList<Wishlist>?>();
     final saves = [firstSave, secondSave];
     var calls = 0;
     when(() => service.updateWishlistsOrder(any()))

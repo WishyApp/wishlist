@@ -14,6 +14,8 @@ import 'package:wishlist/shared/infra/completed_wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/currency_providers.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
+import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_streams_providers.dart';
 import 'package:wishlist/shared/infra/wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/wish_taken_by_user_service.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
@@ -38,9 +40,15 @@ class ConsultWishInfoContainer extends ConsumerWidget {
     this.isMyWishlist = false,
     this.showActions = true,
     this.receivedOn,
+    this.canBook = true,
   });
 
   final Wish wish;
+
+  /// False for a user invited to the wishlist, not a member yet: the database
+  /// refuses their bookings (a co-beneficiary to be), so "give it" and
+  /// "modify" are not offered. Cancelling a booking they hold still is.
+  final bool canBook;
   final String descriptionText;
   final bool isMyWishlist;
   final bool showActions;
@@ -176,13 +184,16 @@ class ConsultWishInfoContainer extends ConsumerWidget {
 
     // Relue après le dialog : le wish a pu être complété ailleurs pendant
     // qu'il était ouvert, et la quantité ne doit pas dépasser celle du wish.
-    // Les réceptions du propriétaire (moi) : celles que l'écran écoute
-    final currentUserId = ref.read(currentUserIdProvider);
-    final receipts = currentUserId == null
+    // Les réceptions du propriétaire de la wishlist : celles que l'écran
+    // écoute. Un collaborateur reçoit les mêmes, mais l'écran n'écoute pas
+    // les siennes : lues ici, elles seraient encore en chargement.
+    final ownerId = ref
+        .read(watchWishlistByIdProvider(wish.wishlistId))
+        .valueOrNull
+        ?.idOwner;
+    final receipts = ownerId == null
         ? null
-        : ref
-            .read(completedWishesByUserRealtimeProvider(currentUserId))
-            .valueOrNull;
+        : ref.read(completedWishesByUserRealtimeProvider(ownerId)).valueOrNull;
     final alreadyCompletedQuantity = receipts == null
         ? completedQuantity
         : receipts.where((c) => c.wish.id == wish.id).firstOrNull?.quantity ??
@@ -263,8 +274,12 @@ class ConsultWishInfoContainer extends ConsumerWidget {
     // Ticking every booking by hand answers the waiting receipt requests, on
     // wishlists showing the bookings (trigger
     // sync_receipt_requests_with_received).
-    final canMarkAsCompleted =
-        isMyWishlist && areReceiptsKnown && !isFullyCompleted;
+    // A member holding a booking (made before joining the wishlist) gives
+    // the wish: they cancel the booking there, they do not receive it
+    final canMarkAsCompleted = isMyWishlist &&
+        areReceiptsKnown &&
+        !isFullyCompleted &&
+        !isWishTakenByMe;
 
     // Read-only screens (received wishes, friend details) pass
     // showActions: false, so the heart stays a plain indicator there.
@@ -279,7 +294,7 @@ class ConsultWishInfoContainer extends ConsumerWidget {
 
     // Logique d'affichage des boutons basée sur la réservation de l'utilisateur
     final shouldShowGiveItButton =
-        areReceiptsKnown && !isWishTakenByMe && hasAvailableQuantity;
+        canBook && areReceiptsKnown && !isWishTakenByMe && hasAvailableQuantity;
     // Once my gift is given, cancelling or lowering my booking would lower the
     // booked total and make the other bookings look given too (the received
     // quantity consumes the bookings first). Same rule as
@@ -292,8 +307,7 @@ class ConsultWishInfoContainer extends ConsumerWidget {
     final received = receivedQuantity ?? 0;
     final isReceivedByOwner = received > 0 &&
         received >= max(wish.totalBookedQuantity, myBookedQuantity);
-    final isConfirmedReceived = !isMyWishlist &&
-        isWishTakenByMe &&
+    final isConfirmedReceived = isWishTakenByMe &&
         ref.watch(
           bookedWishesRealtimeProvider.select(
             (bookings) =>
@@ -307,8 +321,11 @@ class ConsultWishInfoContainer extends ConsumerWidget {
         );
     final isMyBookingGiven =
         isWishTakenByMe && (isReceivedByOwner || isConfirmedReceived);
-    final shouldShowModifyButton =
-        areReceiptsKnown && isWishTakenByMe && hasQuantity && !isMyBookingGiven;
+    final shouldShowModifyButton = canBook &&
+        areReceiptsKnown &&
+        isWishTakenByMe &&
+        hasQuantity &&
+        !isMyBookingGiven;
     final shouldShowCancelButton = isWishTakenByMe && !isMyBookingGiven;
 
     final price = wish.price;
@@ -425,6 +442,7 @@ class ConsultWishInfoContainer extends ConsumerWidget {
                     ),
                 ],
               ),
+              _WishAddedBy(wish: wish),
               const Gap(4),
               if (price != null) ...[
                 SizedBox(
@@ -494,7 +512,9 @@ class ConsultWishInfoContainer extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   spacing: spacing,
                   children: [
-                    if (!isMyWishlist && shouldShowCancelButton)
+                    // A member may hold a booking made before joining the
+                    // wishlist: this is the only place to release it
+                    if (shouldShowCancelButton)
                       SecondaryButton(
                         style: BaseButtonStyle.medium,
                         onPressed: () => _onCancelGiveItTap(context, ref),
@@ -568,6 +588,43 @@ class _FavouriteHeart extends StatelessWidget {
           visualDensity: VisualDensity.standard,
         );
       },
+    );
+  }
+}
+
+/// "Added by Julie" on a wish of a collaborative wishlist, when another member
+/// added it. Nothing otherwise, nor while the wishlist or the author's profile
+/// loads.
+class _WishAddedBy extends ConsumerWidget {
+  const _WishAddedBy({required this.wish});
+
+  final Wish wish;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final authorId = wish.createdBy;
+    final wishlist =
+        ref.watch(watchWishlistByIdProvider(wish.wishlistId)).valueOrNull;
+    if (authorId == null ||
+        wishlist == null ||
+        !wishlist.isCollaborative ||
+        authorId == ref.watch(currentUserIdProvider)) {
+      return const SizedBox.shrink();
+    }
+
+    final pseudo = authorId == wishlist.idOwner
+        ? ref.watch(watchProfileByIdProvider(authorId)).valueOrNull?.pseudo
+        : wishlist.collaboratorOf(authorId)?.profile?.pseudo;
+    if (pseudo == null) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Text(
+        context.l10n.wishAddedBy(pseudo),
+        style: AppTextStyles.smaller.copyWith(color: AppColors.makara),
+      ),
     );
   }
 }

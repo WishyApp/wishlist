@@ -6,6 +6,8 @@ import 'package:wishlist/shared/infra/repositories/wish/wish_repository.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_repository_provider.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_repository.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_repository_provider.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_stream_repository_provider.dart';
+import 'package:wishlist/shared/infra/user_service.dart';
 import 'package:wishlist/shared/infra/utils/update_entity.dart';
 import 'package:wishlist/shared/models/wishlist/create_request/wishlist_create_request.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
@@ -36,26 +38,39 @@ class WishlistService {
     return _wishlistRepository.findWishlistById(wishlistId);
   }
 
+  /// Updates the wishlist. A collaborator only sends what they may change
+  /// (name, color, icon): the other columns are the owner's, and a stale
+  /// value of them would be refused.
   Future<Wishlist> updateWishlist(Wishlist wishlist) async {
+    final userId = ref.read(userServiceProvider).getCurrentUserId();
     final wishlistUpdated = await updateEntity(
       wishlist,
       ref,
-      _wishlistRepository.updateWishlist,
+      wishlist.isOwnedBy(userId)
+          ? _wishlistRepository.updateWishlist
+          : _wishlistRepository.updateWishlistDetails,
     );
 
     return wishlistUpdated;
   }
 
-  Future<void> updateWishlistsOrder(IList<Wishlist> wishlists) async {
-    for (final wishlist in wishlists) {
-      final wishlistUpdated =
-          wishlist.copyWith(order: wishlists.indexOf(wishlist));
-      await updateEntity(
-        wishlistUpdated,
-        ref,
-        _wishlistRepository.updateWishlist,
-      );
-    }
+  /// Saves the order of the user's wishlists, owned or collaborative, as
+  /// [wishlists] lists them.
+  ///
+  /// Then reloads the user's wishlists stream, and returns its wishlists
+  /// loaded after the save: a reorder of collaborative wishlists only sends
+  /// no realtime event. `null` when nobody watches that stream, or when it
+  /// could not be reloaded.
+  Future<IList<Wishlist>?> updateWishlistsOrder(
+    IList<Wishlist> wishlists,
+  ) async {
+    await _wishlistRepository.reorderWishlists(
+      [for (final wishlist in wishlists) wishlist.id],
+    );
+    final userId = ref.read(userServiceProvider).getCurrentUserId();
+    return ref
+        .read(wishlistStreamRepositoryProvider)
+        .reloadWishlistsByUser(userId);
   }
 
   Future<int> getNextWishlistOrderByUser(String userId) async {
@@ -63,7 +78,7 @@ class WishlistService {
     if (wishlists.isEmpty) {
       return 0;
     }
-    return wishlists.map((wishlist) => wishlist.order).reduce(max) + 1;
+    return wishlists.map((wishlist) => wishlist.displayOrder).reduce(max) + 1;
   }
 
   Future<void> deleteWishlist(int wishlistId) async {

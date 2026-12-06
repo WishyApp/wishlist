@@ -11,9 +11,14 @@ import 'package:wishlist/l10n/arb/app_localizations_fr.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_settings_app_bar.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_settings_card.dart';
 import 'package:wishlist/modules/wishlists/view/wishlist_settings_screen.dart';
+import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_streams_providers.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_providers.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_repository.dart';
 import 'package:wishlist/shared/infra/wishlist_service.dart';
+import 'package:wishlist/shared/models/profile.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
+import 'package:wishlist/shared/models/wishlist_collaborator/wishlist_collaborator.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
 import 'package:wishlist/shared/widgets/app_switch.dart';
@@ -25,6 +30,9 @@ import '../../../pump_app.dart';
 class _MockWishlistService extends Mock implements WishlistService {}
 
 class _FakeWishlist extends Fake implements Wishlist {}
+
+class _MockWishlistCollaboratorRepository extends Mock
+    implements WishlistCollaboratorRepository {}
 
 const _homeText = 'home';
 const _wishlistText = 'wishlist';
@@ -67,6 +75,13 @@ void main() {
 
   List<Override> overrides({Stream<Wishlist?>? wishlists}) => [
         supabaseClientOverride(userId: fakeCurrentUserId),
+        // The members section: the owner's profile and the friends to invite
+        watchProfileByIdProvider.overrideWith(
+          (ref, userId) => Stream.value(
+            Profile(id: userId, pseudo: 'Romain'),
+          ),
+        ),
+        emptyFriendshipsRealtimeOverride(),
         watchWishlistByIdProvider(wishlist.id).overrideWith(
           (ref) => wishlists ?? Stream.value(wishlist),
         ),
@@ -95,7 +110,10 @@ void main() {
   // also laid out invisible, to keep the height of the button while loading
   Finder saveButton() => find.byType(PrimaryButton);
 
-  Finder deleteButton() => find.byType(SecondaryButton);
+  // "Invite friends" is a SecondaryButton too
+  // (its text is found twice, see saveButton)
+  Finder deleteButton() =>
+      find.widgetWithText(SecondaryButton, l10n.deleteWishlist).first;
 
   /// The switch of the setting titled [title]
   Finder switchOf(String title) => find.descendant(
@@ -108,6 +126,9 @@ void main() {
 
   Future<void> toggle(WidgetTester tester, String title) async {
     await tester.ensureVisible(switchOf(title));
+    // The members section makes the page scroll: let it settle where it
+    // scrolled
+    await tester.pumpAndSettle();
     await tester.tap(switchOf(title));
     await tester.pump();
   }
@@ -340,7 +361,7 @@ void main() {
     );
     expect(find.text(l10n.wishlistPrivateDescription), findsOneWidget);
   });
-  testWidgets('is only open to the owner of the wishlist', (tester) async {
+  testWidgets('is only open to the members of the wishlist', (tester) async {
     // A public wishlist of another user, reached by a deep link
     final othersWishlist = Wishlist(
       id: wishlist.id,
@@ -360,8 +381,112 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text(l10n.wishlistSettingsOwnerOnly), findsOneWidget);
+    expect(find.text(l10n.wishlistSettingsMembersOnly), findsOneWidget);
     expect(find.byType(AppSwitch), findsNothing);
+  });
+
+  group('for a collaborator', () {
+    // A wishlist of another user that the current user collaborates on
+    final sharedWishlist = Wishlist(
+      id: wishlist.id,
+      createdAt: wishlist.createdAt,
+      name: wishlist.name,
+      idOwner: fakePendingUserId,
+      color: wishlist.color,
+      order: 0,
+      updatedBy: fakePendingUserId,
+      updatedAt: wishlist.updatedAt,
+      collaborators: [
+        WishlistCollaborator(
+          id: 'row-1',
+          wishlistId: wishlist.id,
+          userId: fakeCurrentUserId,
+          status: WishlistInvitationStatus.accepted,
+          createdAt: wishlist.createdAt,
+        ),
+      ],
+    );
+
+    Future<void> pumpShared(WidgetTester tester) async {
+      await tester.pumpRouterApp(
+        '/wishlist/${wishlist.id}/settings',
+        routes: _routes(wishlist.id),
+        overrides: overrides(wishlists: Stream.value(sharedWishlist)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets(
+        'shows the name and the color only: visibility and bookings are the '
+        "owner's", (tester) async {
+      await pumpShared(tester);
+
+      expect(nameField(), findsOneWidget);
+      expect(find.byType(AppSwitch), findsNothing);
+      expect(
+        find.text(l10n.collaborativeWishlistOwnerSettings),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('offers to leave the wishlist instead of deleting it',
+        (tester) async {
+      await pumpShared(tester);
+
+      expect(find.text(l10n.leaveWishlist), findsWidgets);
+      expect(find.text(l10n.deleteWishlist), findsNothing);
+    });
+
+    testWidgets(
+        'leaves a public wishlist and goes home, even when the wishlist '
+        'comes back without them first', (tester) async {
+      final publicWishlist =
+          sharedWishlist.copyWith(visibility: WishlistVisibility.public);
+      final wishlists = StreamController<Wishlist?>();
+      addTearDown(wishlists.close);
+      final collaborators = _MockWishlistCollaboratorRepository();
+      // Still readable once left: the stream sends it without the member
+      // before the call returns
+      final left = Completer<void>();
+      when(() => collaborators.leaveWishlist(any())).thenAnswer((_) {
+        wishlists.add(
+          Wishlist.fromJson({
+            ...publicWishlist.toJson(),
+            'collaborators': <Object>[],
+          }),
+        );
+        return left.future;
+      });
+      await tester.pumpRouterApp(
+        '/wishlist/${wishlist.id}/settings',
+        routes: _routes(wishlist.id),
+        overrides: [
+          ...overrides(wishlists: wishlists.stream),
+          wishlistCollaboratorRepositoryProvider
+              .overrideWithValue(collaborators),
+        ],
+      );
+      wishlists.add(publicWishlist);
+      await tester.pumpAndSettle();
+
+      final leaveButton =
+          find.widgetWithText(SecondaryButton, l10n.leaveWishlist).first;
+      await tester.ensureVisible(leaveButton);
+      await tester.pumpAndSettle();
+      await tester.tap(leaveButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.leaveWishlist).last);
+      await tester.pump();
+      await tester.pump();
+      left.complete();
+      await tester.pumpAndSettle();
+
+      verify(() => collaborators.leaveWishlist(wishlist.id)).called(1);
+      expect(find.text(_homeText), findsOneWidget);
+      expect(find.text(l10n.wishlistSettingsMembersOnly), findsNothing);
+
+      await dismissSnackBar(tester);
+    });
   });
 
   testWidgets('freezes the page while saving, so that no edit is lost',

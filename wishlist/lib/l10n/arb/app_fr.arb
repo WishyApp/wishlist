@@ -8,7 +8,7 @@
   "passwordRequirementUppercase": "Au moins une majuscule",
   "passwordRequirementLowercase": "Au moins une minuscule",
   "passwordRequirementNumber": "Au moins un chiffre",
-  "passwordRequirementSpecialChar": "Au moins un caractère spécial",
+  "passwordRequirementSpecialChar": "Au moins un caractère spécial (- _ ! ? @, etc.)",
   "passwordSecurityError": "Le mot de passe ne respecte pas tous les critères de sécurité",
   "signIn": "Se connecter",
   "signUp": "S'inscrire",
@@ -24,6 +24,7 @@
   "emailNotConfirmed": "Votre email n'est pas encore confirmé. Ouvrez le lien reçu par email, puis reconnectez-vous.",
   "genericError": "Une erreur est survenue, veuillez réessayer.",
   "inputTooLong": "La saisie est trop longue.",
+  "wishReceivedByOthers": "D'autres personnes ont aussi reçu ce wish : il reste dans tes reçus.",
   "wishOverbooked": "Ce wish vient d'être réservé par quelqu'un d'autre. Actualise et réessaie.",
   "wishQuantityBelowBooked": "Impossible de baisser la quantité : une partie de ce wish est déjà réservée.",
   "networkError": "Problème de connexion. Vérifie ton réseau puis réessaie.",
@@ -190,7 +191,85 @@
   "deleteWishlistConfirmation": "Es-tu sûr de vouloir supprimer cette wishlist ?",
   "deleteWishlistWishesWarning": "Les wishs non complétés seront supprimés. Les wishs complétés resteront dans ton historique.",
   "deleteWishlistSuccess": "Wishlist supprimée avec succès !",
+  "leaveWishlist": "Quitter la wishlist",
+  "leaveWishlistConfirmation": "Tu ne feras plus partie de cette wishlist, sauf si on t'y invite à nouveau. Les wishs que tu as ajoutés y restent, et tu gardes ceux que tu as reçus.",
+  "leaveWishlistSuccess": "Tu as quitté la wishlist",
+  "deleteCollaborativeWishlistWarning": "Elle sera aussi supprimée pour les autres membres.",
+  "collaborativeWishlistOwnerSettings": "La visibilité et les réservations sont réglées par le propriétaire de la wishlist.",
+  "receivedOnCollaborativeWishlist": "Reçu sur une wishlist collaborative",
+  "wishlistMembers": "Membres",
+  "cancelInvitationConfirmation": "{pseudo} ne recevra plus cette invitation.",
+  "@cancelInvitationConfirmation": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "wishlistPrivateCollaborativeDescription": "Seuls ses membres la voient. Le partage par lien est désactivé.",
+  "seeBookedWishesAllMembersNote": "Ce réglage vaut pour tous les membres.",
+  "sharedWishlistCreated": "Wishlist créée, invitation envoyée à {pseudo}",
+  "@sharedWishlistCreated": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedWishlistInviteFailed": "Wishlist créée, mais l'invitation n'est pas partie. Tu peux inviter depuis ses paramètres.",
+  "friendsLoadError": "Impossible de charger tes amis.",
+  "wishlistOwnerRole": "Propriétaire",
+  "invitationPending": "Invitation envoyée",
+  "inviteFriends": "Inviter des amis",
+  "inviteButton": "Inviter",
+  "noFriendToInvite": "Tous tes amis sont déjà membres ou invités.",
+  "inviteFriendsSuccess": "Invitations envoyées",
+  "removeMember": "Retirer de la wishlist",
+  "removeMemberConfirmation": "{pseudo} ne verra plus cette wishlist. Les wishs ajoutés par {pseudo} y restent.",
+  "@removeMemberConfirmation": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelInvitation": "Annuler l'invitation",
+  "homeCardInvitationOverline": "Wishlist collaborative",
+  "wishlistInvitationMessage": "{ownerPseudo} t'invite à rejoindre la wishlist « {wishlistName} »",
+  "@wishlistInvitationMessage": {
+    "placeholders": {
+      "ownerPseudo": {
+        "type": "String"
+      },
+      "wishlistName": {
+        "type": "String"
+      }
+    }
+  },
+  "acceptInvitation": "Rejoindre",
+  "declineInvitation": "Refuser",
+  "invitationNoLongerValid": "Cette invitation n'est plus valable",
+  "invitationAccepted": "Tu as rejoint la wishlist",
+  "createSharedWishlist": "Créer une wishlist collaborative",
+  "createSharedWishlistTitle": "Wishlist collaborative avec {pseudo}",
+  "@createSharedWishlistTitle": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "wishAddedBy": "Ajouté par {pseudo}",
+  "@wishAddedBy": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "collaborativeWishlistLabel": "Wishlist collaborative",
   "wishlistDeleted": "Cette wishlist a été supprimée",
+  "wishlistNoLongerAvailable": "Cette wishlist n'est plus disponible",
   "wishUnavailable": "Ce wish n'est plus disponible",
   "sortWishs": "Trier les wishs",
   "sortByFavorite": "Par favoris",
@@ -404,7 +483,7 @@
   "unsavedChangesMessage": "Tes modifications seront perdues.",
   "unsavedChangesLeave": "Quitter sans enregistrer",
   "unsavedChangesKeepEditing": "Continuer à modifier",
-  "wishlistSettingsOwnerOnly": "Seul le propriétaire de cette wishlist peut modifier ses paramètres",
+  "wishlistSettingsMembersOnly": "Seuls les membres de cette wishlist peuvent modifier ses paramètres",
   "homeMyWishlists": "Mes wishlists",
   "homeNoWishlist": "Pas encore de wishlist",
   "homeReceivedWishes": "{count, plural, =1 {1 wish reçu} other {{count} wishs reçus}}",

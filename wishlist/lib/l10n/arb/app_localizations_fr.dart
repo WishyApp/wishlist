@@ -33,7 +33,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get passwordRequirementNumber => 'Au moins un chiffre';
 
   @override
-  String get passwordRequirementSpecialChar => 'Au moins un caractère spécial';
+  String get passwordRequirementSpecialChar =>
+      'Au moins un caractère spécial (- _ ! ? @, etc.)';
 
   @override
   String get passwordSecurityError =>
@@ -83,6 +84,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get inputTooLong => 'La saisie est trop longue.';
+
+  @override
+  String get wishReceivedByOthers =>
+      'D\'autres personnes ont aussi reçu ce wish : il reste dans tes reçus.';
 
   @override
   String get wishOverbooked =>
@@ -596,7 +601,126 @@ class AppLocalizationsFr extends AppLocalizations {
   String get deleteWishlistSuccess => 'Wishlist supprimée avec succès !';
 
   @override
+  String get leaveWishlist => 'Quitter la wishlist';
+
+  @override
+  String get leaveWishlistConfirmation =>
+      'Tu ne feras plus partie de cette wishlist, sauf si on t\'y invite à nouveau. Les wishs que tu as ajoutés y restent, et tu gardes ceux que tu as reçus.';
+
+  @override
+  String get leaveWishlistSuccess => 'Tu as quitté la wishlist';
+
+  @override
+  String get deleteCollaborativeWishlistWarning =>
+      'Elle sera aussi supprimée pour les autres membres.';
+
+  @override
+  String get collaborativeWishlistOwnerSettings =>
+      'La visibilité et les réservations sont réglées par le propriétaire de la wishlist.';
+
+  @override
+  String get receivedOnCollaborativeWishlist =>
+      'Reçu sur une wishlist collaborative';
+
+  @override
+  String get wishlistMembers => 'Membres';
+
+  @override
+  String cancelInvitationConfirmation(String pseudo) {
+    return '$pseudo ne recevra plus cette invitation.';
+  }
+
+  @override
+  String get wishlistPrivateCollaborativeDescription =>
+      'Seuls ses membres la voient. Le partage par lien est désactivé.';
+
+  @override
+  String get seeBookedWishesAllMembersNote =>
+      'Ce réglage vaut pour tous les membres.';
+
+  @override
+  String sharedWishlistCreated(String pseudo) {
+    return 'Wishlist créée, invitation envoyée à $pseudo';
+  }
+
+  @override
+  String get sharedWishlistInviteFailed =>
+      'Wishlist créée, mais l\'invitation n\'est pas partie. Tu peux inviter depuis ses paramètres.';
+
+  @override
+  String get friendsLoadError => 'Impossible de charger tes amis.';
+
+  @override
+  String get wishlistOwnerRole => 'Propriétaire';
+
+  @override
+  String get invitationPending => 'Invitation envoyée';
+
+  @override
+  String get inviteFriends => 'Inviter des amis';
+
+  @override
+  String get inviteButton => 'Inviter';
+
+  @override
+  String get noFriendToInvite => 'Tous tes amis sont déjà membres ou invités.';
+
+  @override
+  String get inviteFriendsSuccess => 'Invitations envoyées';
+
+  @override
+  String get removeMember => 'Retirer de la wishlist';
+
+  @override
+  String removeMemberConfirmation(String pseudo) {
+    return '$pseudo ne verra plus cette wishlist. Les wishs ajoutés par $pseudo y restent.';
+  }
+
+  @override
+  String get cancelInvitation => 'Annuler l\'invitation';
+
+  @override
+  String get homeCardInvitationOverline => 'Wishlist collaborative';
+
+  @override
+  String wishlistInvitationMessage(String ownerPseudo, String wishlistName) {
+    return '$ownerPseudo t\'invite à rejoindre la wishlist « $wishlistName »';
+  }
+
+  @override
+  String get acceptInvitation => 'Rejoindre';
+
+  @override
+  String get declineInvitation => 'Refuser';
+
+  @override
+  String get invitationNoLongerValid => 'Cette invitation n\'est plus valable';
+
+  @override
+  String get invitationAccepted => 'Tu as rejoint la wishlist';
+
+  @override
+  String get createSharedWishlist => 'Créer une wishlist collaborative';
+
+  @override
+  String createSharedWishlistTitle(String pseudo) {
+    return 'Wishlist collaborative avec $pseudo';
+  }
+
+  @override
+  String wishAddedBy(String pseudo) {
+    return 'Ajouté par $pseudo';
+  }
+
+  @override
+  String get collaborativeWishlistLabel => 'Wishlist collaborative';
+
+  @override
   String get wishlistDeleted => 'Cette wishlist a été supprimée';
+
+  @override
+  String get wishlistNoLongerAvailable =>
+      'Cette wishlist n\'est plus disponible';
 
   @override
   String get wishUnavailable => 'Ce wish n\'est plus disponible';
@@ -1036,8 +1160,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get unsavedChangesKeepEditing => 'Continuer à modifier';
 
   @override
-  String get wishlistSettingsOwnerOnly =>
-      'Seul le propriétaire de cette wishlist peut modifier ses paramètres';
+  String get wishlistSettingsMembersOnly =>
+      'Seuls les membres de cette wishlist peuvent modifier ses paramètres';
 
   @override
   String get homeMyWishlists => 'Mes wishlists';

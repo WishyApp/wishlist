@@ -136,6 +136,9 @@ class KeyedRealtimeStreams {
   /// Numéro du dernier chargement émis par clé, voir [_load].
   final Map<String, int> _emittedGenerations = {};
 
+  /// Le chargement passé à [watch], par clé, pour [reload].
+  final Map<String, Future<bool> Function()> _loaders = {};
+
   /// Retourne le flux de [key], le crée au premier appel.
   ///
   /// À la création, [load] est lancé puis [channelBuilder] construit le channel
@@ -176,11 +179,32 @@ class KeyedRealtimeStreams {
 
     Future<void> reload([Future<T> Function()? override]) =>
         _load(key, controller, override ?? load, skipEqual);
+    _loaders[key] = () => _load(key, controller, load, skipEqual);
     reload();
 
     _subscribe(key, controller, channelBuilder(reload), channelBuilder, reload);
 
     return controller.stream;
+  }
+
+  /// Recharge tout de suite le flux de [key], comme un événement Realtime, et
+  /// retourne sa valeur une fois chargée : celle de ce chargement, ou d'un
+  /// plus récent déjà émis. Pour une écriture qu'aucun événement ne signale.
+  ///
+  /// `null` si personne n'écoute [key], ou si le chargement a échoué (le flux
+  /// garde alors sa dernière valeur, peut-être d'avant l'écriture).
+  Future<T?> reload<T>(String key) async {
+    // ignore: close_sinks - fermé dans _cleanup
+    final controller = _controllers[key] as BehaviorSubject<T>?;
+    final load = _loaders[key];
+    if (controller == null || load == null) {
+      return null;
+    }
+    final loaded = await load();
+    if (!loaded || controller.isClosed || !controller.hasValue) {
+      return null;
+    }
+    return controller.value;
   }
 
   /// Abonne [channel], enregistré pour [key], et réagit à son statut (voir la
@@ -353,7 +377,10 @@ class KeyedRealtimeStreams {
   /// rechargement plus récent n'est en cours : sinon elle remplacerait la
   /// dernière bonne valeur pour les abonnés suivants, ou un résultat à venir.
   /// [shouldEmitErrorAfterValue] peut la faire émettre quand même.
-  Future<void> _load<T>(
+  ///
+  /// Retourne `true` si le chargement a réussi : sa valeur, ou une plus
+  /// récente, est celle du flux.
+  Future<bool> _load<T>(
     String key,
     BehaviorSubject<T> controller,
     Future<T> Function() load,
@@ -363,23 +390,27 @@ class KeyedRealtimeStreams {
     // avancer la génération partagée, il rendrait périmé le chargement du
     // nouveau controller de la même clé.
     if (controller.isClosed) {
-      return;
+      return false;
     }
     final generation = _loadGenerations[key] = (_loadGenerations[key] ?? 0) + 1;
 
     try {
       final value = await load();
-      if (controller.isClosed ||
-          generation <= (_emittedGenerations[key] ?? 0)) {
-        return;
+      if (controller.isClosed) {
+        return false;
+      }
+      // Un plus récent a déjà été émis : il vaut celui-ci
+      if (generation <= (_emittedGenerations[key] ?? 0)) {
+        return true;
       }
       _emittedGenerations[key] = generation;
       if (!skipEqual || !controller.hasValue || controller.value != value) {
         controller.add(value);
       }
+      return true;
     } catch (e, st) {
       if (controller.isClosed || _loadGenerations[key] != generation) {
-        return;
+        return false;
       }
       final emitAfterValue = shouldEmitErrorAfterValue?.call(e) ?? false;
       if (controller.hasValue && !emitAfterValue) {
@@ -396,6 +427,7 @@ class KeyedRealtimeStreams {
         }
         controller.addError(e, st);
       }
+      return false;
     }
   }
 
@@ -409,6 +441,7 @@ class KeyedRealtimeStreams {
     // chargement ne peut écrire dans la génération d'un futur controller.
     _loadGenerations.remove(key);
     _emittedGenerations.remove(key);
+    _loaders.remove(key);
     _cancelRetry(key);
     _healthyTimers.remove(key)?.cancel();
     _retryAttempts.remove(key);
@@ -463,6 +496,7 @@ class KeyedRealtimeStreams {
         if (!_controllers.containsKey(key)) {
           _loadGenerations.remove(key);
           _emittedGenerations.remove(key);
+          _loaders.remove(key);
         }
       }
     }

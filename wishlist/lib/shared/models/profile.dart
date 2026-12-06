@@ -1,5 +1,8 @@
+import 'package:flutter/foundation.dart';
+
+@immutable
 class Profile {
-  Profile({
+  const Profile({
     required this.id,
     required this.pseudo,
     this.avatarUrl,
@@ -16,6 +19,18 @@ class Profile {
   final String id;
   final String pseudo;
   final String? avatarUrl;
+
+  // Value equality: a reloaded wishlist with the same collaborators compares
+  // equal, and does not rebuild what watches it.
+  @override
+  bool operator ==(Object other) =>
+      other is Profile &&
+      other.id == id &&
+      other.pseudo == pseudo &&
+      other.avatarUrl == avatarUrl;
+
+  @override
+  int get hashCode => Object.hash(id, pseudo, avatarUrl);
 
   Map<String, dynamic> toJson() {
     return {

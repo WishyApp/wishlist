@@ -39,6 +39,22 @@ mixin _$CompletedWishWithDetails {
   @JsonKey(name: 'quantity')
   int get quantity => throw _privateConstructorUsedError;
 
+  /// Who marked the wish as received: the user, or another member of a
+  /// collaborative wishlist. Null once that account is deleted.
+  @JsonKey(name: 'completed_by')
+  String? get completedBy => throw _privateConstructorUsedError;
+
+  /// The wish comes from a collaborative wishlist (an accepted
+  /// collaborator): every member received it.
+  @JsonKey(name: 'from_collaborative_wishlist')
+  bool get isFromCollaborativeWishlist => throw _privateConstructorUsedError;
+
+  /// Its wishlist has collaborators, invitations included: the database
+  /// refuses to restore it to another wishlist.
+  @JsonKey(name: 'from_wishlist_with_collaborators')
+  bool get isFromWishlistWithCollaborators =>
+      throw _privateConstructorUsedError;
+
   /// Serializes this CompletedWishWithDetails to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 
@@ -63,7 +79,12 @@ abstract class $CompletedWishWithDetailsCopyWith<$Res> {
       @JsonKey(name: 'owner_id') String ownerId,
       @JsonKey(name: 'owner_avatar_url') String? ownerAvatarUrl,
       @JsonKey(name: 'completed_at') DateTime completedAt,
-      @JsonKey(name: 'quantity') int quantity});
+      @JsonKey(name: 'quantity') int quantity,
+      @JsonKey(name: 'completed_by') String? completedBy,
+      @JsonKey(name: 'from_collaborative_wishlist')
+      bool isFromCollaborativeWishlist,
+      @JsonKey(name: 'from_wishlist_with_collaborators')
+      bool isFromWishlistWithCollaborators});
 }
 
 /// @nodoc
@@ -90,6 +111,9 @@ class _$CompletedWishWithDetailsCopyWithImpl<$Res,
     Object? ownerAvatarUrl = freezed,
     Object? completedAt = null,
     Object? quantity = null,
+    Object? completedBy = freezed,
+    Object? isFromCollaborativeWishlist = null,
+    Object? isFromWishlistWithCollaborators = null,
   }) {
     return _then(_value.copyWith(
       wish: null == wish
@@ -124,6 +148,18 @@ class _$CompletedWishWithDetailsCopyWithImpl<$Res,
           ? _value.quantity
           : quantity // ignore: cast_nullable_to_non_nullable
               as int,
+      completedBy: freezed == completedBy
+          ? _value.completedBy
+          : completedBy // ignore: cast_nullable_to_non_nullable
+              as String?,
+      isFromCollaborativeWishlist: null == isFromCollaborativeWishlist
+          ? _value.isFromCollaborativeWishlist
+          : isFromCollaborativeWishlist // ignore: cast_nullable_to_non_nullable
+              as bool,
+      isFromWishlistWithCollaborators: null == isFromWishlistWithCollaborators
+          ? _value.isFromWishlistWithCollaborators
+          : isFromWishlistWithCollaborators // ignore: cast_nullable_to_non_nullable
+              as bool,
     ) as $Val);
   }
 }
@@ -145,7 +181,12 @@ abstract class _$$CompletedWishWithDetailsImplCopyWith<$Res>
       @JsonKey(name: 'owner_id') String ownerId,
       @JsonKey(name: 'owner_avatar_url') String? ownerAvatarUrl,
       @JsonKey(name: 'completed_at') DateTime completedAt,
-      @JsonKey(name: 'quantity') int quantity});
+      @JsonKey(name: 'quantity') int quantity,
+      @JsonKey(name: 'completed_by') String? completedBy,
+      @JsonKey(name: 'from_collaborative_wishlist')
+      bool isFromCollaborativeWishlist,
+      @JsonKey(name: 'from_wishlist_with_collaborators')
+      bool isFromWishlistWithCollaborators});
 }
 
 /// @nodoc
@@ -171,6 +212,9 @@ class __$$CompletedWishWithDetailsImplCopyWithImpl<$Res>
     Object? ownerAvatarUrl = freezed,
     Object? completedAt = null,
     Object? quantity = null,
+    Object? completedBy = freezed,
+    Object? isFromCollaborativeWishlist = null,
+    Object? isFromWishlistWithCollaborators = null,
   }) {
     return _then(_$CompletedWishWithDetailsImpl(
       wish: null == wish
@@ -205,6 +249,18 @@ class __$$CompletedWishWithDetailsImplCopyWithImpl<$Res>
           ? _value.quantity
           : quantity // ignore: cast_nullable_to_non_nullable
               as int,
+      completedBy: freezed == completedBy
+          ? _value.completedBy
+          : completedBy // ignore: cast_nullable_to_non_nullable
+              as String?,
+      isFromCollaborativeWishlist: null == isFromCollaborativeWishlist
+          ? _value.isFromCollaborativeWishlist
+          : isFromCollaborativeWishlist // ignore: cast_nullable_to_non_nullable
+              as bool,
+      isFromWishlistWithCollaborators: null == isFromWishlistWithCollaborators
+          ? _value.isFromWishlistWithCollaborators
+          : isFromWishlistWithCollaborators // ignore: cast_nullable_to_non_nullable
+              as bool,
     ));
   }
 }
@@ -220,7 +276,12 @@ class _$CompletedWishWithDetailsImpl extends _CompletedWishWithDetails {
       @JsonKey(name: 'owner_id') required this.ownerId,
       @JsonKey(name: 'owner_avatar_url') this.ownerAvatarUrl,
       @JsonKey(name: 'completed_at') required this.completedAt,
-      @JsonKey(name: 'quantity') required this.quantity})
+      @JsonKey(name: 'quantity') required this.quantity,
+      @JsonKey(name: 'completed_by') this.completedBy,
+      @JsonKey(name: 'from_collaborative_wishlist')
+      this.isFromCollaborativeWishlist = false,
+      @JsonKey(name: 'from_wishlist_with_collaborators')
+      this.isFromWishlistWithCollaborators = false})
       : super._();
 
   factory _$CompletedWishWithDetailsImpl.fromJson(Map<String, dynamic> json) =>
@@ -252,9 +313,27 @@ class _$CompletedWishWithDetailsImpl extends _CompletedWishWithDetails {
   @JsonKey(name: 'quantity')
   final int quantity;
 
+  /// Who marked the wish as received: the user, or another member of a
+  /// collaborative wishlist. Null once that account is deleted.
+  @override
+  @JsonKey(name: 'completed_by')
+  final String? completedBy;
+
+  /// The wish comes from a collaborative wishlist (an accepted
+  /// collaborator): every member received it.
+  @override
+  @JsonKey(name: 'from_collaborative_wishlist')
+  final bool isFromCollaborativeWishlist;
+
+  /// Its wishlist has collaborators, invitations included: the database
+  /// refuses to restore it to another wishlist.
+  @override
+  @JsonKey(name: 'from_wishlist_with_collaborators')
+  final bool isFromWishlistWithCollaborators;
+
   @override
   String toString() {
-    return 'CompletedWishWithDetails(wish: $wish, fromWishlistId: $fromWishlistId, fromWishlistName: $fromWishlistName, ownerPseudo: $ownerPseudo, ownerId: $ownerId, ownerAvatarUrl: $ownerAvatarUrl, completedAt: $completedAt, quantity: $quantity)';
+    return 'CompletedWishWithDetails(wish: $wish, fromWishlistId: $fromWishlistId, fromWishlistName: $fromWishlistName, ownerPseudo: $ownerPseudo, ownerId: $ownerId, ownerAvatarUrl: $ownerAvatarUrl, completedAt: $completedAt, quantity: $quantity, completedBy: $completedBy, isFromCollaborativeWishlist: $isFromCollaborativeWishlist, isFromWishlistWithCollaborators: $isFromWishlistWithCollaborators)';
   }
 
   @override
@@ -275,7 +354,17 @@ class _$CompletedWishWithDetailsImpl extends _CompletedWishWithDetails {
             (identical(other.completedAt, completedAt) ||
                 other.completedAt == completedAt) &&
             (identical(other.quantity, quantity) ||
-                other.quantity == quantity));
+                other.quantity == quantity) &&
+            (identical(other.completedBy, completedBy) ||
+                other.completedBy == completedBy) &&
+            (identical(other.isFromCollaborativeWishlist,
+                    isFromCollaborativeWishlist) ||
+                other.isFromCollaborativeWishlist ==
+                    isFromCollaborativeWishlist) &&
+            (identical(other.isFromWishlistWithCollaborators,
+                    isFromWishlistWithCollaborators) ||
+                other.isFromWishlistWithCollaborators ==
+                    isFromWishlistWithCollaborators));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -289,7 +378,10 @@ class _$CompletedWishWithDetailsImpl extends _CompletedWishWithDetails {
       ownerId,
       ownerAvatarUrl,
       completedAt,
-      quantity);
+      quantity,
+      completedBy,
+      isFromCollaborativeWishlist,
+      isFromWishlistWithCollaborators);
 
   /// Create a copy of CompletedWishWithDetails
   /// with the given fields replaced by the non-null parameter values.
@@ -318,7 +410,12 @@ abstract class _CompletedWishWithDetails extends CompletedWishWithDetails {
           @JsonKey(name: 'owner_id') required final String ownerId,
           @JsonKey(name: 'owner_avatar_url') final String? ownerAvatarUrl,
           @JsonKey(name: 'completed_at') required final DateTime completedAt,
-          @JsonKey(name: 'quantity') required final int quantity}) =
+          @JsonKey(name: 'quantity') required final int quantity,
+          @JsonKey(name: 'completed_by') final String? completedBy,
+          @JsonKey(name: 'from_collaborative_wishlist')
+          final bool isFromCollaborativeWishlist,
+          @JsonKey(name: 'from_wishlist_with_collaborators')
+          final bool isFromWishlistWithCollaborators}) =
       _$CompletedWishWithDetailsImpl;
   const _CompletedWishWithDetails._() : super._();
 
@@ -350,6 +447,24 @@ abstract class _CompletedWishWithDetails extends CompletedWishWithDetails {
   @override
   @JsonKey(name: 'quantity')
   int get quantity;
+
+  /// Who marked the wish as received: the user, or another member of a
+  /// collaborative wishlist. Null once that account is deleted.
+  @override
+  @JsonKey(name: 'completed_by')
+  String? get completedBy;
+
+  /// The wish comes from a collaborative wishlist (an accepted
+  /// collaborator): every member received it.
+  @override
+  @JsonKey(name: 'from_collaborative_wishlist')
+  bool get isFromCollaborativeWishlist;
+
+  /// Its wishlist has collaborators, invitations included: the database
+  /// refuses to restore it to another wishlist.
+  @override
+  @JsonKey(name: 'from_wishlist_with_collaborators')
+  bool get isFromWishlistWithCollaborators;
 
   /// Create a copy of CompletedWishWithDetails
   /// with the given fields replaced by the non-null parameter values.

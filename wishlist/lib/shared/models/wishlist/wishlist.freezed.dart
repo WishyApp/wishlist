@@ -47,6 +47,18 @@ mixin _$Wishlist {
   @JsonKey(name: 'updated_at')
   DateTime get updatedAt => throw _privateConstructorUsedError;
 
+  /// Collaborators the current user can read: every row (pending included)
+  /// for a member, the accepted ones for another reader. Read only.
+  @JsonKey(name: 'collaborators', includeToJson: false)
+  List<WishlistCollaborator> get collaborators =>
+      throw _privateConstructorUsedError;
+
+  /// Place of the wishlist among the wishlists of the user whose list is
+  /// shown, when they are a collaborator of it: [order] is the owner's.
+  /// Set by the repository, never sent.
+  @JsonKey(name: 'viewer_order', includeToJson: false)
+  int? get viewerOrder => throw _privateConstructorUsedError;
+
   /// Serializes this Wishlist to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
 }
@@ -68,8 +80,13 @@ class _$WishlistImpl extends _Wishlist {
       @JsonKey(name: 'visibility') this.visibility = WishlistVisibility.private,
       @JsonKey(name: 'order') required this.order,
       @JsonKey(name: 'updated_by') required this.updatedBy,
-      @JsonKey(name: 'updated_at') required this.updatedAt})
-      : super._();
+      @JsonKey(name: 'updated_at') required this.updatedAt,
+      @JsonKey(name: 'collaborators', includeToJson: false)
+      final List<WishlistCollaborator> collaborators =
+          const <WishlistCollaborator>[],
+      @JsonKey(name: 'viewer_order', includeToJson: false) this.viewerOrder})
+      : _collaborators = collaborators,
+        super._();
 
   factory _$WishlistImpl.fromJson(Map<String, dynamic> json) =>
       _$$WishlistImplFromJson(json);
@@ -114,9 +131,30 @@ class _$WishlistImpl extends _Wishlist {
   @JsonKey(name: 'updated_at')
   final DateTime updatedAt;
 
+  /// Collaborators the current user can read: every row (pending included)
+  /// for a member, the accepted ones for another reader. Read only.
+  final List<WishlistCollaborator> _collaborators;
+
+  /// Collaborators the current user can read: every row (pending included)
+  /// for a member, the accepted ones for another reader. Read only.
+  @override
+  @JsonKey(name: 'collaborators', includeToJson: false)
+  List<WishlistCollaborator> get collaborators {
+    if (_collaborators is EqualUnmodifiableListView) return _collaborators;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_collaborators);
+  }
+
+  /// Place of the wishlist among the wishlists of the user whose list is
+  /// shown, when they are a collaborator of it: [order] is the owner's.
+  /// Set by the repository, never sent.
+  @override
+  @JsonKey(name: 'viewer_order', includeToJson: false)
+  final int? viewerOrder;
+
   @override
   String toString() {
-    return 'Wishlist(id: $id, createdAt: $createdAt, name: $name, idOwner: $idOwner, color: $color, iconUrl: $iconUrl, isClosed: $isClosed, endDate: $endDate, canOwnerSeeTakenWish: $canOwnerSeeTakenWish, visibility: $visibility, order: $order, updatedBy: $updatedBy, updatedAt: $updatedAt)';
+    return 'Wishlist(id: $id, createdAt: $createdAt, name: $name, idOwner: $idOwner, color: $color, iconUrl: $iconUrl, isClosed: $isClosed, endDate: $endDate, canOwnerSeeTakenWish: $canOwnerSeeTakenWish, visibility: $visibility, order: $order, updatedBy: $updatedBy, updatedAt: $updatedAt, collaborators: $collaborators, viewerOrder: $viewerOrder)';
   }
 
   @override
@@ -142,7 +180,11 @@ class _$WishlistImpl extends _Wishlist {
             (identical(other.updatedBy, updatedBy) ||
                 other.updatedBy == updatedBy) &&
             (identical(other.updatedAt, updatedAt) ||
-                other.updatedAt == updatedAt));
+                other.updatedAt == updatedAt) &&
+            const DeepCollectionEquality()
+                .equals(other._collaborators, _collaborators) &&
+            (identical(other.viewerOrder, viewerOrder) ||
+                other.viewerOrder == viewerOrder));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -161,7 +203,9 @@ class _$WishlistImpl extends _Wishlist {
       visibility,
       order,
       updatedBy,
-      updatedAt);
+      updatedAt,
+      const DeepCollectionEquality().hash(_collaborators),
+      viewerOrder);
 
   @override
   Map<String, dynamic> toJson() {
@@ -173,21 +217,24 @@ class _$WishlistImpl extends _Wishlist {
 
 abstract class _Wishlist extends Wishlist {
   const factory _Wishlist(
-          {@JsonKey(name: 'id') required final int id,
-          @JsonKey(name: 'created_at') required final DateTime createdAt,
-          @JsonKey(name: 'name') required final String name,
-          @JsonKey(name: 'id_owner') required final String idOwner,
-          @JsonKey(name: 'color') required final String color,
-          @JsonKey(name: 'icon_url') final String? iconUrl,
-          @JsonKey(name: 'is_closed') final bool isClosed,
-          @JsonKey(name: 'end_date') final DateTime? endDate,
-          @JsonKey(name: 'can_owner_see_taken_wish')
-          final bool canOwnerSeeTakenWish,
-          @JsonKey(name: 'visibility') final WishlistVisibility visibility,
-          @JsonKey(name: 'order') required final int order,
-          @JsonKey(name: 'updated_by') required final String updatedBy,
-          @JsonKey(name: 'updated_at') required final DateTime updatedAt}) =
-      _$WishlistImpl;
+      {@JsonKey(name: 'id') required final int id,
+      @JsonKey(name: 'created_at') required final DateTime createdAt,
+      @JsonKey(name: 'name') required final String name,
+      @JsonKey(name: 'id_owner') required final String idOwner,
+      @JsonKey(name: 'color') required final String color,
+      @JsonKey(name: 'icon_url') final String? iconUrl,
+      @JsonKey(name: 'is_closed') final bool isClosed,
+      @JsonKey(name: 'end_date') final DateTime? endDate,
+      @JsonKey(name: 'can_owner_see_taken_wish')
+      final bool canOwnerSeeTakenWish,
+      @JsonKey(name: 'visibility') final WishlistVisibility visibility,
+      @JsonKey(name: 'order') required final int order,
+      @JsonKey(name: 'updated_by') required final String updatedBy,
+      @JsonKey(name: 'updated_at') required final DateTime updatedAt,
+      @JsonKey(name: 'collaborators', includeToJson: false)
+      final List<WishlistCollaborator> collaborators,
+      @JsonKey(name: 'viewer_order', includeToJson: false)
+      final int? viewerOrder}) = _$WishlistImpl;
   const _Wishlist._() : super._();
 
   factory _Wishlist.fromJson(Map<String, dynamic> json) =
@@ -232,4 +279,17 @@ abstract class _Wishlist extends Wishlist {
   @override
   @JsonKey(name: 'updated_at')
   DateTime get updatedAt;
+
+  /// Collaborators the current user can read: every row (pending included)
+  /// for a member, the accepted ones for another reader. Read only.
+  @override
+  @JsonKey(name: 'collaborators', includeToJson: false)
+  List<WishlistCollaborator> get collaborators;
+
+  /// Place of the wishlist among the wishlists of the user whose list is
+  /// shown, when they are a collaborator of it: [order] is the owner's.
+  /// Set by the repository, never sent.
+  @override
+  @JsonKey(name: 'viewer_order', includeToJson: false)
+  int? get viewerOrder;
 }

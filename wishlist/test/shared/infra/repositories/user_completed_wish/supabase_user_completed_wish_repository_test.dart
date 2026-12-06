@@ -6,17 +6,15 @@ import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/repositories/user_completed_wish/supabase_user_completed_wish_repository.dart';
+import 'package:wishlist/shared/models/completed_wish_with_details/completed_wish_with_details.dart';
 import 'package:wishlist/shared/models/received_wishes_summary/received_wishes_summary.dart';
 
 void main() {
-  /// A client whose fake PostgREST answers a GET with [existing] (the rows of
-  /// the lookup), an UPDATE with [updated] (the rows it matched) and an
-  /// INSERT with an empty body, recording the requests.
-  ({SupabaseClient client, List<http.Request> requests}) fakeClient({
-    List<Map<String, dynamic>> existing = const [],
-    List<Map<String, dynamic>> updated = const [
-      {'wish_id': 7},
-    ],
+  /// A client whose fake PostgREST answers every function call with an empty
+  /// body, or with [error] (a PostgREST error body, status 400), recording the
+  /// requests.
+  ({SupabaseClient client, List<http.Request> requests}) fakeRpcClient({
+    Map<String, dynamic>? error,
   }) {
     final requests = <http.Request>[];
     final client = SupabaseClient(
@@ -24,127 +22,100 @@ void main() {
       'anon-key',
       httpClient: MockClient((req) async {
         requests.add(req);
-        return switch (req.method) {
-          'GET' => http.Response(
-              jsonEncode(existing),
-              200,
-              headers: {'content-type': 'application/json'},
-              request: req,
-            ),
-          'PATCH' => http.Response(
-              jsonEncode(updated),
-              200,
-              headers: {'content-type': 'application/json'},
-              request: req,
-            ),
-          _ => http.Response('', 201, request: req),
-        };
+        return error == null
+            ? http.Response('', 204, request: req)
+            : http.Response(
+                jsonEncode(error),
+                400,
+                headers: {'content-type': 'application/json'},
+                request: req,
+              );
       }),
     );
     addTearDown(client.dispose);
     return (client: client, requests: requests);
   }
 
-  group('SupabaseUserCompletedWishRepository.markAsCompleted', () {
-    Future<List<http.Request>> markAsCompleted({
-      required List<Map<String, dynamic>> existing,
-      required DateTime completedAt,
-    }) async {
-      final fake = fakeClient(existing: existing);
-      await SupabaseUserCompletedWishRepository(fake.client).markAsCompleted(
-        userId: 'me',
-        wishId: 7,
-        fromWishlistId: 3,
-        quantity: 2,
-        completedAt: completedAt,
-      );
-      return fake.requests;
-    }
+  /// [request] calls the database function [function] with [params].
+  void expectRpc(
+    http.Request request,
+    String function,
+    Map<String, Object> params,
+  ) {
+    expect(request.method, 'POST');
+    expect(request.url.pathSegments.last, function);
+    expect(jsonDecode(request.body), params);
+  }
 
-    test('inserts the day the wish was received', () async {
-      final requests = await markAsCompleted(
-        existing: [],
-        completedAt: DateTime(2026, 3, 5),
-      );
+  // Writes go through database functions, which apply them to every member of
+  // a collaborative wishlist (the user alone otherwise).
+  test(
+      'SupabaseUserCompletedWishRepository.markAsCompleted calls complete_wish '
+      'with the quantity and the day', () async {
+    final fake = fakeRpcClient();
+    await SupabaseUserCompletedWishRepository(fake.client).markAsCompleted(
+      userId: 'me',
+      wishId: 7,
+      fromWishlistId: 3,
+      quantity: 2,
+      completedAt: DateTime(2026, 3, 5),
+    );
 
-      final insert = requests.last;
-      expect(insert.method, 'POST');
-      expect(jsonDecode(insert.body), {
-        'user_id': 'me',
-        'wish_id': 7,
-        'from_wishlist_id': 3,
-        'quantity': 2,
-        'completed_at': '2026-03-05',
-      });
-    });
-
-    test('adds the quantity and keeps a more recent day', () async {
-      final requests = await markAsCompleted(
-        existing: [
-          {'quantity': 1, 'completed_at': '2026-03-01'},
-        ],
-        completedAt: DateTime(2026, 3, 5),
-      );
-
-      final update = requests.last;
-      expect(update.method, 'PATCH');
-      expect(
-        jsonDecode(update.body),
-        {'quantity': 3, 'completed_at': '2026-03-05'},
-      );
-    });
-
-    test('keeps the day already saved when it is more recent', () async {
-      final requests = await markAsCompleted(
-        existing: [
-          {'quantity': 1, 'completed_at': '2026-03-10'},
-        ],
-        completedAt: DateTime(2026, 3, 5),
-      );
-
-      expect(
-        jsonDecode(requests.last.body),
-        {'quantity': 3, 'completed_at': '2026-03-10'},
-      );
+    expectRpc(fake.requests.single, 'complete_wish', {
+      'p_wish_id': 7,
+      'p_quantity': 2,
+      'p_completed_at': '2026-03-05',
     });
   });
 
-  test('SupabaseUserCompletedWishRepository.updateCompletionDate sets the day',
-      () async {
-    final fake = fakeClient();
+  test(
+      'SupabaseUserCompletedWishRepository.updateCompletionDate calls '
+      'update_completed_wish with the day', () async {
+    final fake = fakeRpcClient();
     await SupabaseUserCompletedWishRepository(fake.client).updateCompletionDate(
       userId: 'me',
       wishId: 7,
       completedAt: DateTime(2025, 12, 24),
     );
 
-    final update = fake.requests.single;
-    expect(update.method, 'PATCH');
-    expect(update.url.queryParameters['user_id'], 'eq.me');
-    expect(update.url.queryParameters['wish_id'], 'eq.7');
-    expect(jsonDecode(update.body), {'completed_at': '2025-12-24'});
+    expectRpc(fake.requests.single, 'update_completed_wish', {
+      'p_wish_id': 7,
+      'p_completed_at': '2025-12-24',
+    });
   });
 
   test(
-      'SupabaseUserCompletedWishRepository.updateCompletionDate fails on a '
-      'completed wish that is gone', () async {
-    final fake = fakeClient(updated: []);
+      'SupabaseUserCompletedWishRepository.updateCompletedWishQuantity calls '
+      'update_completed_wish with the quantity', () async {
+    final fake = fakeRpcClient();
+    await SupabaseUserCompletedWishRepository(fake.client)
+        .updateCompletedWishQuantity(userId: 'me', wishId: 7, newQuantity: 2);
 
-    await expectLater(
-      SupabaseUserCompletedWishRepository(fake.client).updateCompletionDate(
-        userId: 'me',
-        wishId: 7,
-        completedAt: DateTime(2025, 12, 24),
-      ),
-      throwsA(isA<AppException>()),
-    );
-    expect(fake.requests.single.url.queryParameters['select'], 'wish_id');
+    expectRpc(fake.requests.single, 'update_completed_wish', {
+      'p_wish_id': 7,
+      'p_quantity': 2,
+    });
+  });
+
+  test(
+      'SupabaseUserCompletedWishRepository.unmarkAsCompleted calls '
+      'uncomplete_wish', () async {
+    final fake = fakeRpcClient();
+    await SupabaseUserCompletedWishRepository(fake.client)
+        .unmarkAsCompleted(userId: 'me', wishId: 7);
+
+    expectRpc(fake.requests.single, 'uncomplete_wish', {'p_wish_id': 7});
   });
 
   test(
       'SupabaseUserCompletedWishRepository.updateCompletedWishQuantity fails '
       'on a completed wish that is gone', () async {
-    final fake = fakeClient(updated: []);
+    final fake = fakeRpcClient(
+      error: {
+        'code': 'P0001',
+        'message': 'Completed wish not found for current user',
+      },
+    );
 
     await expectLater(
       SupabaseUserCompletedWishRepository(fake.client)
@@ -154,7 +125,13 @@ void main() {
   });
 
   group('SupabaseUserCompletedWishRepository.getCompletedWishesByUser', () {
-    test('reads the day of completion, the last completed first', () async {
+    /// The received wishes PostgREST sends back: one, from a wishlist with
+    /// the [collaborators] embedded and the computed
+    /// [hasAcceptedCollaborators].
+    Future<(CompletedWishWithDetails, http.Request)> completedWish({
+      List<Map<String, dynamic>> collaborators = const [],
+      bool hasAcceptedCollaborators = false,
+    }) async {
       final requests = <http.Request>[];
       final client = SupabaseClient(
         'https://example.supabase.co',
@@ -166,6 +143,7 @@ void main() {
               {
                 'completed_at': '2026-03-05',
                 'quantity': 1,
+                'completed_by': 'julie',
                 'wishs': {
                   'id': 7,
                   'created_at': '2026-01-01T10:00:00Z',
@@ -179,8 +157,10 @@ void main() {
                   'wishlist': {
                     'name': 'Noël',
                     'deleted_at': null,
-                    'id_owner': 'me',
+                    'id_owner': 'alice',
                     'profiles': {'pseudo': 'Alice', 'avatar_url': null},
+                    'collaborators': collaborators,
+                    'has_accepted_collaborators': hasAcceptedCollaborators,
                   },
                 },
               },
@@ -195,12 +175,50 @@ void main() {
 
       final result = await SupabaseUserCompletedWishRepository(client)
           .getCompletedWishesByUser('me');
+      return (result.single, requests.single);
+    }
 
-      expect(result.single.completedAt, DateTime(2026, 3, 5));
+    test('reads the day of completion, the last completed first', () async {
+      final (wish, request) = await completedWish(
+        collaborators: [
+          {'status': 'pending'},
+          {'status': 'accepted'},
+        ],
+        hasAcceptedCollaborators: true,
+      );
+
+      expect(wish.completedAt, DateTime(2026, 3, 5));
+      expect(wish.completedBy, 'julie');
+      expect(wish.isFromCollaborativeWishlist, isTrue);
+      expect(wish.isFromWishlistWithCollaborators, isTrue);
       expect(
-        requests.single.url.queryParameters['order'],
+        request.url.queryParameters['order'],
         'completed_at.desc.nullslast,created_at.desc.nullslast',
       );
+      expect(
+        request.url.queryParameters['select'],
+        contains('has_accepted_collaborators'),
+      );
+    });
+
+    // A former member no longer reads the collaborators of the wishlist: the
+    // database tells that it still has accepted ones.
+    test("keeps a former member's received wish collaborative", () async {
+      final (wish, _) = await completedWish(hasAcceptedCollaborators: true);
+
+      expect(wish.isFromCollaborativeWishlist, isTrue);
+      expect(wish.isFromWishlistWithCollaborators, isFalse);
+    });
+
+    test('is not collaborative with pending collaborators only', () async {
+      final (wish, _) = await completedWish(
+        collaborators: [
+          {'status': 'pending'},
+        ],
+      );
+
+      expect(wish.isFromCollaborativeWishlist, isFalse);
+      expect(wish.isFromWishlistWithCollaborators, isTrue);
     });
   });
 

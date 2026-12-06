@@ -438,7 +438,8 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
         quantity: quantity,
         description: description,
         wishlistId: widget.wishlistId,
-        updatedBy: wishlist.idOwner,
+        // The current user, owner or collaborator (the database checks it)
+        updatedBy: ref.read(currentUserIdProvider) ?? wishlist.idOwner,
         currency: currency,
         linkUrl: link,
         isFavourite: _isFavourite,

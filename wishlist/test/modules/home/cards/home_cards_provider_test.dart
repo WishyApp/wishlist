@@ -27,6 +27,7 @@ import 'package:wishlist/shared/infra/repositories/receipt_request/receipt_reque
 import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_repository.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_repository_provider.dart';
+import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_providers.dart';
 import 'package:wishlist/shared/infra/repositories/year_recap/year_recap_repository_provider.dart';
 import 'package:wishlist/shared/infra/visible_birthdays_provider.dart';
 import 'package:wishlist/shared/infra/wishlists_realtime_provider.dart';
@@ -39,6 +40,7 @@ import 'package:wishlist/shared/models/home_card_definition.dart';
 import 'package:wishlist/shared/models/profile.dart';
 import 'package:wishlist/shared/models/receipt_request.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
+import 'package:wishlist/shared/models/wishlist_invitation/wishlist_invitation.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
 
 import '../../../fixtures/fake_data.dart';
@@ -72,6 +74,7 @@ HomeCardDefinition def(
 final seeds = [
   def('home_stack', 0, {'max_cards': 3, 'later_days': 1}),
   def('friend_birthday_today', 10),
+  def('wishlist_invitation', 12),
   def('after_party', 15, {'days_after': 7}),
   def('onboarding', 18, {'optional_steps_hours': 48}),
   def('receipt_request', 16),
@@ -557,6 +560,45 @@ void main() {
     });
   });
 
+  group('wishlist invitations', () {
+    final invitation = WishlistInvitation(
+      id: 'row-1',
+      wishlistId: 3,
+      wishlistName: 'Crémaillère',
+      wishlistColor: '#FFAA00',
+      ownerId: 'romain',
+      ownerPseudo: 'Romain',
+      createdAt: DateTime(2026, 10, 27),
+    );
+
+    test('come first after a birthday today, and cannot be hidden', () async {
+      final cards = await load(
+        birthdays: {fakeFriendUserId1: tomorrow()},
+        extra: [
+          pendingWishlistInvitationsProvider
+              .overrideWith((ref) => Stream.value([invitation].lock)),
+        ],
+      );
+
+      expect(cards.first.type, 'wishlist_invitation');
+      expect(cards.first.dismissable, isFalse);
+      expect(cards.map((c) => c.type), contains('friend_birthday'));
+    });
+
+    test('a failing source keeps the other cards', () async {
+      final cards = await load(
+        birthdays: {fakeFriendUserId1: tomorrow()},
+        extra: [
+          pendingWishlistInvitationsProvider.overrideWith(
+            (ref) => Stream.error(Exception('offline')),
+          ),
+        ],
+      );
+
+      expect(cards.map((c) => c.type), ['friend_birthday']);
+    });
+  });
+
   group('a failing source keeps the other cards', () {
     test('booked wish removals', () async {
       final cards = await load(
@@ -665,7 +707,7 @@ void main() {
             birthday: const Birthday(month: 1, day: 1),
           ),
           watchCurrentUserProfileOverride(
-            profile: Profile(
+            profile: const Profile(
               id: fakeCurrentUserId,
               pseudo: 'MonPseudo',
               avatarUrl: 'https://example.com/me.png',
@@ -1198,7 +1240,7 @@ void main() {
             birthday: const Birthday(month: 1, day: 1),
           ),
           watchCurrentUserProfileOverride(
-            profile: Profile(
+            profile: const Profile(
               id: fakeCurrentUserId,
               pseudo: 'MonPseudo',
               avatarUrl: 'https://example.com/me.png',
@@ -1319,7 +1361,7 @@ void main() {
             birthday: const Birthday(month: 1, day: 1),
           ),
           watchCurrentUserProfileOverride(
-            profile: Profile(
+            profile: const Profile(
               id: fakeCurrentUserId,
               pseudo: 'MonPseudo',
               avatarUrl: 'https://example.com/me.png',
@@ -1394,7 +1436,7 @@ void main() {
         ),
         currentUserBirthdayOverride(),
         watchCurrentUserProfileOverride(
-          profile: Profile(
+          profile: const Profile(
             id: fakeCurrentUserId,
             pseudo: 'MonPseudo',
             avatarUrl: 'https://example.com/me.png',
@@ -1428,7 +1470,7 @@ void main() {
         ),
         currentUserBirthdayOverride(),
         watchCurrentUserProfileOverride(
-          profile: Profile(
+          profile: const Profile(
             id: fakeCurrentUserId,
             pseudo: 'MonPseudo',
             avatarUrl: 'https://example.com/me.png',

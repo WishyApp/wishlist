@@ -11,9 +11,12 @@ import 'package:wishlist/modules/wishs/view/screens/consult_wish_screen.dart';
 import 'package:wishlist/shared/infra/clock_provider.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/friend_details_realtime_provider.dart';
+import 'package:wishlist/shared/infra/friendship_status_provider.dart';
 import 'package:wishlist/shared/infra/visible_birthdays_provider.dart';
+import 'package:wishlist/shared/models/app_user.dart';
 import 'package:wishlist/shared/models/completed_wish_with_details/completed_wish_with_details.dart';
 import 'package:wishlist/shared/models/friend_details/friend_details.dart';
+import 'package:wishlist/shared/models/friendship/friendship.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/page_layout_error/page_layout_error.dart';
 import 'package:wishlist/shared/theme/colors.dart';
@@ -23,6 +26,7 @@ import 'package:wishlist/shared/utils/app_user_utils.dart';
 import 'package:wishlist/shared/utils/relative_date_utils.dart';
 import 'package:wishlist/shared/utils/retry_providers_extension.dart';
 import 'package:wishlist/shared/widgets/avatar/app_avatar.dart';
+import 'package:wishlist/shared/widgets/dialogs/create_dialog.dart';
 import 'package:wishlist/shared/widgets/wishlists_grid.dart';
 
 class FriendDetailsScreen extends ConsumerWidget {
@@ -148,6 +152,131 @@ class _FriendDetailsScreen extends StatelessWidget {
   }
 }
 
+/// Creates a wishlist shared with the friend: they are invited right away.
+/// Only for an accepted friend, the only users one can invite.
+///
+/// A small wishlist still to create, right of the profile: the shape of a
+/// wishlist card, with a dashed outline. Inside, as a completed wish without
+/// image on the same screen: the shared wishlists icon in place of the gift,
+/// and a "+" in place of the check (an icon alone looked like adding the
+/// friend).
+class _CreateSharedWishlistTile extends ConsumerWidget {
+  const _CreateSharedWishlistTile({required this.friend});
+  final AppUser friend;
+
+  static const _size = 72.0;
+
+  /// The proportions of a wishlist card: 36 for about 146 wide
+  static const _radius = _size / 4;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final status = ref.watch(friendshipStatusProvider(friend.user.id));
+    if (status.valueOrNull != FriendshipStatus.accepted) {
+      return const SizedBox.shrink();
+    }
+
+    void create() => showCreateDialog(context, ref, inviteFriend: friend);
+
+    return Padding(
+      padding: const EdgeInsets.only(left: 12),
+      // No room for a label: it is only for screen readers. Its own node (not
+      // merged with the friend's name and stats), and its own tap: the label
+      // replaces the semantics of the InkWell, its tap included
+      child: Semantics(
+        container: true,
+        button: true,
+        label: context.l10n.createSharedWishlist,
+        onTap: create,
+        excludeSemantics: true,
+        child: Material(
+          color: AppColors.gainsboro,
+          borderRadius: BorderRadius.circular(_radius),
+          child: InkWell(
+            onTap: create,
+            borderRadius: BorderRadius.circular(_radius),
+            child: CustomPaint(
+              foregroundPainter: _DashedBorderPainter(
+                color: AppColors.makara.withValues(alpha: 0.5),
+                radius: _radius,
+              ),
+              child: SizedBox.square(
+                dimension: _size,
+                child: Stack(
+                  children: [
+                    Center(
+                      child: Icon(
+                        Icons.people_alt,
+                        size: _size / 2,
+                        color: AppColors.makara.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    // As the check of a completed wish
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 2),
+                        ),
+                        child: const Icon(
+                          Icons.add,
+                          color: Colors.white,
+                          size: 14,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A dashed rounded outline, inside the bounds.
+class _DashedBorderPainter extends CustomPainter {
+  const _DashedBorderPainter({required this.color, required this.radius});
+
+  final Color color;
+  final double radius;
+
+  static const _dash = 5.0;
+  static const _gap = 4.0;
+  static const _strokeWidth = 1.5;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = _strokeWidth;
+    final rect = (Offset.zero & size).deflate(_strokeWidth / 2);
+    final outline = Path()
+      ..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));
+
+    for (final metric in outline.computeMetrics()) {
+      for (var start = 0.0; start < metric.length; start += _dash + _gap) {
+        canvas.drawPath(
+          metric.extractPath(start, min(start + _dash, metric.length)),
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorderPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.radius != radius;
+}
+
 class _FriendStatsSection extends ConsumerWidget {
   const _FriendStatsSection({required this.friendDetails});
   final FriendDetails friendDetails;
@@ -189,6 +318,7 @@ class _FriendStatsSection extends ConsumerWidget {
             ],
           ),
         ),
+        _CreateSharedWishlistTile(friend: friendDetails.appUser),
       ],
     );
   }

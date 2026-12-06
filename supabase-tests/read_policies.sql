@@ -234,13 +234,15 @@ SELECT pg_temp.expect_count('wishlist updated with RETURNING, turned private',
      SELECT count(*) FROM r$q$, 1);
 SELECT pg_temp.expect_count('wish created with RETURNING',
   $q$WITH r AS (
-       INSERT INTO public.wishs (id, name, description, wishlist_id, updated_by)
-       VALUES (950101, 'A new wish', '', 940101, '00000000-0000-4000-c000-00000000000a')
+       INSERT INTO public.wishs (name, description, wishlist_id, updated_by)
+       VALUES ('A new wish', '', 940101, '00000000-0000-4000-c000-00000000000a')
        RETURNING *)
      SELECT count(*) FROM r$q$, 1);
 SELECT pg_temp.expect_count('wish updated with RETURNING',
   $q$WITH r AS (
-       UPDATE public.wishs SET name = 'A renamed wish' WHERE id = 950101
+       -- By name: the database picks the id of a wish the app creates
+       -- (20261204110000)
+       UPDATE public.wishs SET name = 'A renamed wish' WHERE wishlist_id = 940101 AND name = 'A new wish'
        RETURNING *)
      SELECT count(*) FROM r$q$, 1);
 SELECT pg_temp.expect_count('profile updated with RETURNING',

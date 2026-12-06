@@ -10,6 +10,9 @@
 class FontFamily {
   FontFamily._();
 
+  /// Font family: NotoSansArmenian
+  static const String notoSansArmenian = 'NotoSansArmenian';
+
   /// Font family: PlusJakartaSans
   static const String plusJakartaSans = 'PlusJakartaSans';
 }

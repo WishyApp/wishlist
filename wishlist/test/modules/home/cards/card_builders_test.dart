@@ -9,6 +9,7 @@ import 'package:wishlist/shared/models/card_state.dart';
 import 'package:wishlist/shared/models/home_card_definition.dart';
 import 'package:wishlist/shared/models/receipt_request.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
+import 'package:wishlist/shared/models/wishlist_invitation/wishlist_invitation.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
 
 import '../../../fixtures/fake_data.dart';
@@ -958,6 +959,51 @@ void main() {
       expect(
         receiptRequestCards(
           requests: [receiptRequest('r1')],
+          definition: null,
+        ),
+        isEmpty,
+      );
+    });
+  });
+
+  group('wishlistInvitationCards', () {
+    WishlistInvitation invitation(int wishlistId) => WishlistInvitation(
+          id: 'row-$wishlistId',
+          wishlistId: wishlistId,
+          wishlistName: 'Crémaillère',
+          wishlistColor: '#FFAA00',
+          ownerId: 'romain',
+          ownerPseudo: 'Romain',
+          createdAt: DateTime.utc(2026, 11, wishlistId),
+        );
+
+    test(
+        'gives one card per invitation, keyed by the wishlist, that cannot be '
+        'hidden', () {
+      final cards = wishlistInvitationCards(
+        invitations: [invitation(3), invitation(5)],
+        definition: def('wishlist_invitation'),
+      );
+
+      expect(cards.map((c) => c.stateKey), [
+        'wishlist_invitation:3',
+        'wishlist_invitation:5',
+      ]);
+      expect(cards.first.type, 'wishlist_invitation');
+      expect(cards.every((c) => !c.dismissable), isTrue);
+      expect(cards.first.eventAt, DateTime.utc(2026, 11, 3));
+      expect(
+        (cards.first.content as WishlistInvitationReceived)
+            .invitation
+            .wishlistId,
+        3,
+      );
+    });
+
+    test('a disabled type gives no card', () {
+      expect(
+        wishlistInvitationCards(
+          invitations: [invitation(3)],
           definition: null,
         ),
         isEmpty,

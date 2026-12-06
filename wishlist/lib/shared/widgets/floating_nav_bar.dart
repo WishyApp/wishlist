@@ -39,6 +39,9 @@ class FloatingNavBar extends ConsumerWidget {
       child: TabBar(
         controller: tabController,
         onTap: (index) => onTabChanged(FloatingNavBarTab.values[index]),
+        // The default 16 dp label padding needs 68 dp per tab: on a 360 dp
+        // screen the icons get squeezed and drift off the indicator.
+        labelPadding: EdgeInsets.zero,
         tabs: [
           const _TabIcon(icon: Icons.home),
           _TabIcon(icon: Icons.group, showBadge: hasPendingRequests),

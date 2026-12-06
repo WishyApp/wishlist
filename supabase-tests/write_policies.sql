@@ -87,9 +87,10 @@ SELECT pg_temp.expect_rows('wish of another user updated',
 SELECT pg_temp.expect_denied('own wish moved to a wishlist of another user',
   $q$UPDATE public.wishs SET wishlist_id = 900003 WHERE id = 910001$q$);
 SELECT pg_temp.expect_rows('wish added to own wishlist',
-  $q$INSERT INTO public.wishs (id, name, description, wishlist_id, updated_by) VALUES (910002, 'new', '', 900001, '00000000-0000-4000-a000-00000000000a')$q$, 1);
+  $q$INSERT INTO public.wishs (name, description, wishlist_id, updated_by) VALUES ('new', '', 900001, '00000000-0000-4000-a000-00000000000a')$q$, 1);
 SELECT pg_temp.expect_rows('own wish moved between own wishlists',
-  $q$UPDATE public.wishs SET wishlist_id = 900002 WHERE id = 910002$q$, 1);
+  -- By name: the database picks the id of a wish the app creates (20261204110000)
+  $q$UPDATE public.wishs SET wishlist_id = 900002 WHERE wishlist_id = 900001 AND name = 'new'$q$, 1);
 
 -- wish_taken_by_user
 SELECT pg_temp.expect_denied('booking in the name of another user',

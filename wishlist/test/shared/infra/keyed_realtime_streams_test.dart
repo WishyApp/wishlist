@@ -214,6 +214,73 @@ void main() {
     });
   });
 
+  group('reload', () {
+    test('loads again and returns the value, emitted to the listeners',
+        () async {
+      var loads = 0;
+      final received = <int>[];
+      final sub = watch('k', () async => ++loads).listen(received.add);
+      await pumpEventQueue();
+
+      expect(await streams.reload<int>('k'), 2);
+      await pumpEventQueue();
+      expect(received, [1, 2]);
+      await sub.cancel();
+    });
+
+    test('returns a newer value already emitted', () async {
+      late Reload<int> reload;
+      final loads = [Completer<int>(), Completer<int>(), Completer<int>()];
+      var call = 0;
+      final sub = watch<int>(
+        'k',
+        () => loads[call++].future,
+        onReload: (r) => reload = r,
+      ).listen((_) {});
+      loads[0].complete(1);
+      await pumpEventQueue();
+
+      final reloaded = streams.reload<int>('k');
+      unawaited(reload());
+      loads[2].complete(3);
+      await pumpEventQueue();
+      loads[1].complete(2);
+
+      expect(await reloaded, 3);
+      await sub.cancel();
+    });
+
+    test('returns null when the load fails, the stream keeps its value',
+        () async {
+      var fail = false;
+      final received = <int>[];
+      final sub = watch<int>('k', () async {
+        if (fail) {
+          throw Exception('offline');
+        }
+        return 1;
+      }).listen(received.add);
+      await pumpEventQueue();
+
+      fail = true;
+      expect(await streams.reload<int>('k'), isNull);
+      await pumpEventQueue();
+      expect(received, [1]);
+      await sub.cancel();
+    });
+
+    test('returns null when nobody watches the key', () async {
+      expect(await streams.reload<int>('k'), isNull);
+
+      final sub = watch('k', () async => 1).listen((_) {});
+      await pumpEventQueue();
+      await sub.cancel();
+      await pumpEventQueue();
+
+      expect(await streams.reload<int>('k'), isNull);
+    });
+  });
+
   group('error policy', () {
     test('an error before the first value is emitted', () async {
       final errors = <Object>[];

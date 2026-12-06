@@ -25,6 +25,12 @@ _$WishlistImpl _$$WishlistImplFromJson(Map<String, dynamic> json) =>
       order: (json['order'] as num).toInt(),
       updatedBy: json['updated_by'] as String,
       updatedAt: DateTime.parse(json['updated_at'] as String),
+      collaborators: (json['collaborators'] as List<dynamic>?)
+              ?.map((e) =>
+                  WishlistCollaborator.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const <WishlistCollaborator>[],
+      viewerOrder: (json['viewer_order'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$$WishlistImplToJson(_$WishlistImpl instance) =>

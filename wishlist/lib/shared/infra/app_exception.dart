@@ -8,11 +8,13 @@ enum AppUserMessageKey {
   receiptRequestAlreadyGiven,
   receiptRequestTooSoon,
   bookingAlreadyReceived,
+  wishReceivedByOthers,
   pseudoAlreadyExists,
   newPasswordShouldBeDifferent,
   oldPasswordIncorrect,
   passwordTooWeak,
-  reauthenticationNeeded;
+  reauthenticationNeeded,
+  invitationNoLongerValid;
 
   /// Message localisé pour cette clé.
   String toLocalizedString(AppLocalizations l10n) {
@@ -29,6 +31,8 @@ enum AppUserMessageKey {
         return l10n.receiptRequestTooSoon;
       case AppUserMessageKey.bookingAlreadyReceived:
         return l10n.bookingAlreadyReceived;
+      case AppUserMessageKey.wishReceivedByOthers:
+        return l10n.wishReceivedByOthers;
       case AppUserMessageKey.pseudoAlreadyExists:
         return l10n.pseudoAlreadyExists;
       case AppUserMessageKey.newPasswordShouldBeDifferent:
@@ -39,6 +43,8 @@ enum AppUserMessageKey {
         return l10n.passwordTooWeak;
       case AppUserMessageKey.reauthenticationNeeded:
         return l10n.reauthenticationNeeded;
+      case AppUserMessageKey.invitationNoLongerValid:
+        return l10n.invitationNoLongerValid;
     }
   }
 }
