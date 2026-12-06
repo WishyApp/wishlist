@@ -1139,7 +1139,7 @@ abstract class AppLocalizations {
   /// No description provided for @receivedOnCollaborativeWishlist.
   ///
   /// In fr, this message translates to:
-  /// **'Reçu sur une wishlist commune'**
+  /// **'Reçu sur une wishlist collaborative'**
   String get receivedOnCollaborativeWishlist;
 
   /// No description provided for @wishlistMembers.
@@ -1157,7 +1157,7 @@ abstract class AppLocalizations {
   /// No description provided for @collaborativeWishlistLabel.
   ///
   /// In fr, this message translates to:
-  /// **'Wishlist commune'**
+  /// **'Wishlist collaborative'**
   String get collaborativeWishlistLabel;
 
   /// No description provided for @wishlistDeleted.

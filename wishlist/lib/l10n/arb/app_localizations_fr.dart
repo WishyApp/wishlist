@@ -599,7 +599,8 @@ class AppLocalizationsFr extends AppLocalizations {
       'La visibilité et les réservations sont réglées par le propriétaire de la wishlist.';
 
   @override
-  String get receivedOnCollaborativeWishlist => 'Reçu sur une wishlist commune';
+  String get receivedOnCollaborativeWishlist =>
+      'Reçu sur une wishlist collaborative';
 
   @override
   String get wishlistMembers => 'Membres';
@@ -608,7 +609,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get wishlistOwnerRole => 'Propriétaire';
 
   @override
-  String get collaborativeWishlistLabel => 'Wishlist commune';
+  String get collaborativeWishlistLabel => 'Wishlist collaborative';
 
   @override
   String get wishlistDeleted => 'Cette wishlist a été supprimée';

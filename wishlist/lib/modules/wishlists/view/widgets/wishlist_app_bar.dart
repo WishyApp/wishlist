@@ -56,8 +56,12 @@ class WishlistAppBar extends StatelessWidget implements PreferredSizeWidget {
           actions: [
             if (onShowMembers != null)
               IconButton(
-                icon: const Icon(Icons.people_alt, size: 28),
-                tooltip: context.l10n.wishlistMembers,
+                // No tooltip: the label is only for screen readers
+                icon: Icon(
+                  Icons.people_alt,
+                  size: 28,
+                  semanticLabel: context.l10n.wishlistMembers,
+                ),
                 onPressed: onShowMembers,
               ),
             if (canShareWishlist)
