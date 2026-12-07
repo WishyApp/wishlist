@@ -88,8 +88,11 @@ class _CurrencyPickerSheetState extends ConsumerState<CurrencyPickerSheet> {
               _query = value;
               _results = null;
             }),
+            style: AppTextStyles.medium.copyWith(color: AppColors.darkGrey),
+            cursorColor: Theme.of(context).primaryColor,
             decoration: InputDecoration(
               hintText: l10n.currencyPickerSearchHint,
+              hintStyle: AppTextStyles.medium.copyWith(color: AppColors.makara),
               prefixIcon: const Icon(Icons.search, color: AppColors.makara),
               filled: true,
               fillColor: AppColors.gainsboro,
