@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "581924542057",
+    "project_id": "stellar-vista-431308-t4",
+    "storage_bucket": "stellar-vista-431308-t4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:581924542057:android:48602f5096d4d03e3174f8",
+        "android_client_info": {
+          "package_name": "com.raphtang.wishy"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "581924542057-cmo38utub9g3fkco7uc1hq67oomhkg04.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBb0FM76BzlNoDqSlTmAS_RdAuQsocCjkU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "581924542057-cmo38utub9g3fkco7uc1hq67oomhkg04.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "581924542057-mri9147jm9hnospuvi6aeqerqv04min6.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.raphtang.wishy"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
