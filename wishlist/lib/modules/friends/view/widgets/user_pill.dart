@@ -22,14 +22,18 @@ class UserPill extends ConsumerWidget {
   final bool isRequest;
 
   Future<void> _onAccept(BuildContext context, WidgetRef ref) async {
+    // The accepted request leaves the list, and this pill with it: keep what
+    // the notifications offer needs, from the navigator
+    final container = ProviderScope.containerOf(context, listen: false);
+    final navigatorContext = Navigator.of(context).context;
     try {
       await ref
           .read(friendshipMutationsProvider.notifier)
           .acceptFriendship(appUser.user.id);
-      if (context.mounted) {
-        await maybeAskPushPermission(
-          context,
-          ref,
+      if (navigatorContext.mounted) {
+        await maybeAskPushPermissionWith(
+          navigatorContext,
+          container,
           PushAskReason.friendRequestAccepted,
         );
       }

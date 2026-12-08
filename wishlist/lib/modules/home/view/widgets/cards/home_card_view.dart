@@ -690,6 +690,7 @@ Future<void> _respondToInvitation(
   final container = ProviderScope.containerOf(context, listen: false);
   // The navigator outlives the card, for the notifications offer
   final navigatorContext = Navigator.of(context).context;
+  var joined = false;
   try {
     await container
         .read(wishlistCollaboratorRepositoryProvider)
@@ -704,13 +705,7 @@ Future<void> _respondToInvitation(
         type: SnackBarType.success,
       );
     }
-    if (accept && navigatorContext.mounted) {
-      await maybeAskPushPermissionWith(
-        navigatorContext,
-        container,
-        PushAskReason.invitationAccepted,
-      );
-    }
+    joined = accept;
   } catch (e) {
     // Not answered: it can be tried again, unless it is no longer valid
     if (!isInvitationNoLongerValid(e)) {
@@ -721,5 +716,14 @@ Future<void> _respondToInvitation(
     }
   } finally {
     container.invalidate(pendingWishlistInvitationsProvider);
+  }
+  // After the invalidation: the answered card goes away without waiting for
+  // the sheet or the system popup to be closed
+  if (joined && navigatorContext.mounted) {
+    await maybeAskPushPermissionWith(
+      navigatorContext,
+      container,
+      PushAskReason.invitationAccepted,
+    );
   }
 }
