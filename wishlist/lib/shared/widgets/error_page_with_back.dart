@@ -58,10 +58,7 @@ class ErrorPageWithBack extends StatelessWidget {
         backgroundColor: AppColors.background,
         leading: onBack == null
             ? AppBackButton.implied(context)
-            : IconButton(
-                icon: const Icon(Icons.arrow_back),
-                onPressed: onBack,
-              ),
+            : AppBackButton(onPressed: onBack),
       ),
       body: body,
     );

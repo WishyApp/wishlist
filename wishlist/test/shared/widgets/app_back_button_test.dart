@@ -27,6 +27,11 @@ void main() {
     await tester.pumpPushedScreen(const _Screen());
 
     final label = backLabel(tester);
+    final data =
+        tester.getSemantics(find.byType(BackButton)).getSemanticsData();
+    // Announced once: the hidden tooltip must not add "Back" a second time.
+    expect(data.label, label);
+    expect(data.tooltip, isEmpty);
     expect(
       tester.getSemantics(find.byType(BackButton)),
       isSemantics(label: label, isButton: true),
@@ -53,8 +58,21 @@ void main() {
     expect(find.text('open'), findsOneWidget);
   });
 
-  testWidgets('is absent when there is no route to go back to',
-      (tester) async {
+  testWidgets('runs onPressed instead of popping when given', (tester) async {
+    var pressed = 0;
+    await tester.pumpApp(
+      Scaffold(
+        appBar: AppBar(leading: AppBackButton(onPressed: () => pressed++)),
+      ),
+    );
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    expect(pressed, 1);
+  });
+
+  testWidgets('is absent when there is no route to go back to', (tester) async {
     await tester.pumpApp(const _Screen());
 
     expect(find.byType(BackButton), findsNothing);
