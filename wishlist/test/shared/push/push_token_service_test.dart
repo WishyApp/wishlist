@@ -196,6 +196,36 @@ void main() {
     expect(calls, contains('deleteToken'));
   });
 
+  test('a token minted during unregister is not registered', () async {
+    build();
+    await service.start();
+    await pumpEventQueue();
+    registerParams.clear();
+    when(() => messaging.deleteToken()).thenAnswer((_) async {
+      calls.add('deleteToken');
+      // Android mints a new token right after the deletion.
+      tokenRefresh.add('token-2');
+    });
+
+    await service.unregister();
+    await pumpEventQueue();
+
+    expect(registerParams, isEmpty);
+  });
+
+  test('registers again after the next sign-in', () async {
+    build();
+    await service.start();
+    await pumpEventQueue();
+    await service.unregister();
+    registerParams.clear();
+
+    session.signIn('user-b');
+    await pumpEventQueue();
+
+    expect(registerParams, hasLength(1));
+  });
+
   test('unregister gives up when the network hangs', () async {
     build();
     when(() => messaging.getToken())

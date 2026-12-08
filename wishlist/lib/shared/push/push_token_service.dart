@@ -35,6 +35,11 @@ class PushTokenService with WidgetsBindingObserver {
   StreamSubscription<String>? _tokenSubscription;
   bool _started = false;
 
+  /// True from the start of [unregister] until the next sign-in. The phone is
+  /// about to be signed out: a token minted meanwhile (Android makes a new one
+  /// after deleteToken) must not be registered to the leaving account.
+  bool _unregistering = false;
+
   Future<void> start() async {
     if (_started) {
       return;
@@ -45,6 +50,9 @@ class PushTokenService with WidgetsBindingObserver {
     _authSubscription = _client.auth.onAuthStateChange.listen(
       (state) {
         // registerIfAllowed checks the session itself.
+        if (state.event == AuthChangeEvent.signedIn) {
+          _unregistering = false;
+        }
         if (state.event == AuthChangeEvent.signedIn ||
             state.event == AuthChangeEvent.initialSession) {
           unawaited(registerIfAllowed());
@@ -71,7 +79,7 @@ class PushTokenService with WidgetsBindingObserver {
 
   Future<void> registerIfAllowed() async {
     try {
-      if (_client.auth.currentSession == null) {
+      if (_unregistering || _client.auth.currentSession == null) {
         return;
       }
       final settings = await _messaging.getNotificationSettings();
@@ -104,6 +112,7 @@ class PushTokenService with WidgetsBindingObserver {
   /// inherit the notifications of this one. Never blocks the sign-out for
   /// more than the timeout, and never throws.
   Future<void> unregister() async {
+    _unregistering = true;
     try {
       await _unregister().timeout(_unregisterTimeout);
     } catch (e) {
@@ -136,13 +145,18 @@ class PushTokenService with WidgetsBindingObserver {
   }
 }
 
-final pushTokenServiceProvider = Provider<PushTokenService>((ref) {
-  final service = PushTokenService(
+/// The app's service: system language and current platform.
+PushTokenService createPushTokenService(SupabaseClient client) {
+  return PushTokenService(
     FirebaseMessaging.instance,
-    ref.watch(supabaseClientProvider),
+    client,
     locale: () => resolvePushLocale(PlatformDispatcher.instance.locales),
     platform: Platform.isIOS ? 'ios' : 'android',
   );
+}
+
+final pushTokenServiceProvider = Provider<PushTokenService>((ref) {
+  final service = createPushTokenService(ref.watch(supabaseClientProvider));
   ref.onDispose(service.dispose);
   return service;
 });
