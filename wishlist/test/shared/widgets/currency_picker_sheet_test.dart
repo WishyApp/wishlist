@@ -78,6 +78,38 @@ void main() {
     expect(find.byKey(const ValueKey('currency-shortcut-USD')), findsNothing);
   });
 
+  testWidgets(
+      'keeps the rounded search field on focus, ringed in the '
+      "context's primary color", (tester) async {
+    const wishlistColor = Color(0xFF2A9D8F);
+    await tester.pumpApp(
+      Builder(
+        builder: (context) => Theme(
+          data: Theme.of(context).copyWith(primaryColor: wishlistColor),
+          child: Builder(
+            builder: (context) => TextButton(
+              onPressed: () =>
+                  showCurrencyPickerSheet(context, selected: 'EUR'),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    final decoration =
+        tester.widget<TextField>(find.byType(TextField)).decoration!;
+    final focused = decoration.focusedBorder! as OutlineInputBorder;
+    expect(focused.borderRadius, BorderRadius.circular(16));
+    expect(focused.borderSide.color, wishlistColor);
+    final enabled = decoration.enabledBorder! as OutlineInputBorder;
+    expect(enabled.borderRadius, BorderRadius.circular(16));
+    expect(enabled.borderSide, BorderSide.none);
+  });
+
   testWidgets('returns the tapped currency and remembers it', (tester) async {
     String? result;
     await openSheet(tester, (code) => result = code);
