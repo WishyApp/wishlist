@@ -16,6 +16,7 @@ import 'package:wishlist/app/config/environment_provider.dart';
 import 'package:wishlist/app/config/environment_service.dart';
 import 'package:wishlist/app/dev/store_screenshot_mode.dart';
 import 'package:wishlist/app/navigation/router.dart';
+import 'package:wishlist/shared/infra/app_language.dart';
 import 'package:wishlist/shared/infra/crash_reports_consent.dart';
 import 'package:wishlist/shared/infra/deep_link_navigator.dart';
 import 'package:wishlist/shared/infra/sentry_user_sync.dart';
@@ -35,6 +36,7 @@ void main() async {
   final config = await Config.load(environment: environment);
 
   final crashReportsConsent = await CrashReportsConsent.load();
+  final appLanguage = await AppLanguageStore.load();
 
   final sentryDsn = config.sentryDsn;
   // Local debug runs never report, even with the dev DSN. A user who turned
@@ -73,6 +75,7 @@ void main() async {
           configProvider.overrideWithValue(config),
           environmentProvider.overrideWithValue(environment),
           crashReportsConsentProvider.overrideWithValue(crashReportsConsent),
+          initialAppLanguageProvider.overrideWithValue(appLanguage),
         ],
         child: const MyApp(),
       ),

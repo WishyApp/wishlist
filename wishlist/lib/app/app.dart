@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wishlist/app/dev/store_screenshot_mode.dart';
 import 'package:wishlist/app/navigation/router.dart';
 import 'package:wishlist/app/version_gate/app_version_gate.dart';
 import 'package:wishlist/l10n/l10n.dart';
+import 'package:wishlist/shared/infra/app_language.dart';
 import 'package:wishlist/shared/infra/share_intent_handler.dart';
 import 'package:wishlist/shared/theme/theme.dart';
 
 /// The Widget that configures your application.
-class MyApp extends StatelessWidget {
+class MyApp extends ConsumerWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       // ignore: avoid_redundant_argument_values
       debugShowCheckedModeBanner: !StoreScreenshotMode.enabled,
@@ -33,6 +35,8 @@ class MyApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      // Null follows the phone, else the language picked in the settings
+      locale: ref.watch(appLocaleProvider),
       supportedLocales: const [
         Locale('fr'),
         Locale('en'),

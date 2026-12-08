@@ -1,12 +1,15 @@
 import 'package:adaptive_test/adaptive_test.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wishlist/modules/settings/view/settings_screen.dart';
+import 'package:wishlist/shared/infra/app_language.dart';
 import 'package:wishlist/shared/infra/crash_reports_consent.dart';
 import 'package:wishlist/shared/models/birthday.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/widgets/app_switch.dart';
 import 'package:wishlist/shared/widgets/avatar/editable_avatar.dart';
+import 'package:wishlist/shared/widgets/language_picker_sheet.dart';
 import 'package:wishlist/shared/widgets/settings_line.dart';
 
 import '../../../fixtures/fake_providers.dart';
@@ -243,6 +246,7 @@ void main() {
       await tester.pumpAndSettle();
       for (final title in titles) {
         await tester.ensureVisible(find.text(title));
+        await tester.pumpAndSettle();
         await tester.tap(find.text(title));
       }
     }
@@ -271,6 +275,115 @@ void main() {
         Uri.parse('https://wishy-app.fr/terms'),
         Uri.parse('https://wishy-app.fr/privacy'),
       ]);
+    });
+  });
+
+  group('language', () {
+    Finder languageLine() => find.ancestor(
+          of: find.text('Langue'),
+          matching: find.byType(SettingsLine),
+        );
+
+    ProviderContainer containerOf(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(SettingsScreen)));
+
+    testWidgets('follows the phone by default', (tester) async {
+      await tester.pumpRouterApp(
+        SettingsRoute().location,
+        overrides: settingsScreenOverrides(),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: languageLine(),
+          matching: find.text('Langue du téléphone'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('shows the picked language in its own name', (tester) async {
+      await tester.pumpRouterApp(
+        SettingsRoute().location,
+        overrides: [
+          ...settingsScreenOverrides(),
+          initialAppLanguageProvider.overrideWithValue('hy'),
+        ],
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(of: languageLine(), matching: find.text('Հայերեն')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('offers the phone language and every app language',
+        (tester) async {
+      await tester.pumpRouterApp(
+        SettingsRoute().location,
+        overrides: settingsScreenOverrides(),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(languageLine());
+      await tester.pumpAndSettle();
+
+      final sheet = find.byType(LanguagePickerSheet);
+      for (final option in [
+        'Langue du téléphone',
+        'Français',
+        'English',
+        'Հայերեն',
+      ]) {
+        expect(
+          find.descendant(of: sheet, matching: find.text(option)),
+          findsOneWidget,
+        );
+      }
+    });
+
+    testWidgets('applies and saves the picked language', (tester) async {
+      await tester.pumpRouterApp(
+        SettingsRoute().location,
+        overrides: settingsScreenOverrides(),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(languageLine());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LanguagePickerSheet), findsNothing);
+      expect(containerOf(tester).read(appLanguageProvider), 'en');
+      expect(await AppLanguageStore.load(), 'en');
+    });
+
+    testWidgets('goes back to the phone language', (tester) async {
+      await tester.pumpRouterApp(
+        SettingsRoute().location,
+        overrides: [
+          ...settingsScreenOverrides(),
+          initialAppLanguageProvider.overrideWithValue('en'),
+        ],
+      );
+      await tester.pumpAndSettle();
+      await AppLanguageStore.save('en');
+
+      await tester.tap(languageLine());
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(LanguagePickerSheet),
+          matching: find.text('Langue du téléphone'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(containerOf(tester).read(appLanguageProvider), isNull);
+      expect(await AppLanguageStore.load(), isNull);
     });
   });
 }
