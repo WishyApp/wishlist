@@ -17,9 +17,11 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: !StoreScreenshotMode.enabled,
       restorationScopeId: 'app',
       onGenerateTitle: (context) => 'Wishy',
-      // animated_reorderable_list is still built on package:flutter/material:
-      // the bridge gives it the legacy Theme and Localizations it looks up.
-      // TODO: remove once the package supports material_ui.
+      // Several dependencies are still built on package:flutter/material
+      // (animated_reorderable_list, implicitly_animated_list, like_button,
+      // pattern_box, cached_network_image, sentry_flutter, supabase_flutter):
+      // the bridge gives them the legacy Theme and Localizations they look up.
+      // TODO: remove once all of them support material_ui.
       // ignore: deprecated_member_use
       builder: (context, child) => MaterialUiCompatibilityBridge(
         child: ShareIntentHandler(

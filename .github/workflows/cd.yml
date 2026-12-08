@@ -164,8 +164,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # Pinned: ubuntu-latest moved its default JDK to 25, which Gradle 8.11
-      # cannot read ("Unsupported class file major version 69").
+      # Pinned: JDK 17 is the version AGP 9 and Flutter 3.50 support; the
+      # default JDK of ubuntu-latest (25) broke Gradle builds before.
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -360,7 +360,7 @@ jobs:
       - name: Install CocoaPods
         run: |
           cd ios
-          pod install --repo-update
+          pod install
 
       - name: Build iOS
         run: flutter build ipa --release --export-options-plist=ios/ExportOptions.plist --dart-define=APP_ENV=prod
