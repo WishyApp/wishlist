@@ -688,6 +688,42 @@ void main() {
 
       verify(() => auth.signOut()).called(1);
     });
+
+    test('unregisters the push token before signing out', () async {
+      when(() => user.appMetadata).thenReturn({
+        'providers': ['email'],
+      });
+      final order = <String>[];
+      when(() => auth.signOut()).thenAnswer((_) async {
+        order.add('signOut');
+      });
+      final withPush = AuthService(
+        auth: auth,
+        socialSignIn: socialSignIn,
+        googleSignInConfig: config,
+        unregisterPushToken: () async => order.add('unregister'),
+      );
+
+      await withPush.signOut(_FakeContext(), _FakeRef());
+
+      expect(order, ['unregister', 'signOut']);
+    });
+
+    test('still signs out when the push unregister fails', () async {
+      when(() => user.appMetadata).thenReturn({
+        'providers': ['email'],
+      });
+      final withPush = AuthService(
+        auth: auth,
+        socialSignIn: socialSignIn,
+        googleSignInConfig: config,
+        unregisterPushToken: () async => throw Exception('boom'),
+      );
+
+      await withPush.signOut(_FakeContext(), _FakeRef());
+
+      verify(() => auth.signOut()).called(1);
+    });
   });
 }
 

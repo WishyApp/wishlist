@@ -1,0 +1,148 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:ui';
+
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:wishlist/shared/infra/supabase_client_provider.dart';
+import 'package:wishlist/shared/push/push_locale.dart';
+
+/// Keeps the server's copy of this device's FCM token up to date.
+///
+/// It never asks for the notification permission: it only registers once the
+/// user has already granted it.
+class PushTokenService with WidgetsBindingObserver {
+  PushTokenService(
+    this._messaging,
+    this._client, {
+    required String Function() locale,
+    required String platform,
+    Duration unregisterTimeout = const Duration(seconds: 5),
+  })  : _locale = locale,
+        _platform = platform,
+        _unregisterTimeout = unregisterTimeout;
+
+  final FirebaseMessaging _messaging;
+  final SupabaseClient _client;
+  final String Function() _locale;
+  final String _platform;
+  final Duration _unregisterTimeout;
+
+  StreamSubscription<AuthState>? _authSubscription;
+  StreamSubscription<String>? _tokenSubscription;
+  bool _started = false;
+
+  Future<void> start() async {
+    if (_started) {
+      return;
+    }
+    _started = true;
+    // gotrue also pushes refresh failures into this stream: not ours to
+    // handle, and without onError they would reach the zone handler.
+    _authSubscription = _client.auth.onAuthStateChange.listen(
+      (state) {
+        // registerIfAllowed checks the session itself.
+        if (state.event == AuthChangeEvent.signedIn ||
+            state.event == AuthChangeEvent.initialSession) {
+          unawaited(registerIfAllowed());
+        }
+      },
+      onError: (Object error) =>
+          debugPrint('Ignored auth stream error in the push token: $error'),
+    );
+    // The FCM token API: the replacement (FID) is no FCM v1 send target.
+    // ignore: deprecated_member_use
+    _tokenSubscription = _messaging.onTokenRefresh.listen(
+      (token) => unawaited(registerIfAllowed()),
+      onError: (Object error) =>
+          debugPrint('Ignored token refresh error: $error'),
+    );
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    // The server texts follow the language: tell it about the change.
+    unawaited(registerIfAllowed());
+  }
+
+  Future<void> registerIfAllowed() async {
+    try {
+      if (_client.auth.currentSession == null) {
+        return;
+      }
+      final settings = await _messaging.getNotificationSettings();
+      final status = settings.authorizationStatus;
+      if (status != AuthorizationStatus.authorized &&
+          status != AuthorizationStatus.provisional) {
+        return;
+      }
+      // ignore: deprecated_member_use
+      final token = await _messaging.getToken();
+      if (token == null) {
+        return;
+      }
+      await _client.rpc(
+        'register_device_token',
+        params: {
+          'p_token': token,
+          'p_platform': _platform,
+          'p_locale': _locale(),
+        },
+      );
+    } catch (e) {
+      // Push is a bonus: a failure here (offline, APNs token not ready yet)
+      // is retried on the next token refresh, sign-in or launch.
+      debugPrint('Could not register the push token: $e');
+    }
+  }
+
+  /// Called before signing out, so the next account on this phone does not
+  /// inherit the notifications of this one. Never blocks the sign-out for
+  /// more than the timeout, and never throws.
+  Future<void> unregister() async {
+    try {
+      await _unregister().timeout(_unregisterTimeout);
+    } catch (e) {
+      debugPrint('Could not unregister the push token: $e');
+    }
+  }
+
+  Future<void> _unregister() async {
+    // ignore: deprecated_member_use
+    final token = await _messaging.getToken();
+    if (token != null) {
+      try {
+        await _client
+            .rpc('unregister_device_token', params: {'p_token': token});
+      } catch (e) {
+        debugPrint('Could not unregister the push token on the server: $e');
+      }
+    }
+    // Even if the server call failed, a new local token makes the old one
+    // useless.
+    // ignore: deprecated_member_use
+    await _messaging.deleteToken();
+  }
+
+  Future<void> dispose() async {
+    WidgetsBinding.instance.removeObserver(this);
+    await _authSubscription?.cancel();
+    await _tokenSubscription?.cancel();
+    _started = false;
+  }
+}
+
+final pushTokenServiceProvider = Provider<PushTokenService>((ref) {
+  final service = PushTokenService(
+    FirebaseMessaging.instance,
+    ref.watch(supabaseClientProvider),
+    locale: () => resolvePushLocale(PlatformDispatcher.instance.locales),
+    platform: Platform.isIOS ? 'ios' : 'android',
+  );
+  ref.onDispose(service.dispose);
+  return service;
+});

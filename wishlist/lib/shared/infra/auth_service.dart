@@ -17,6 +17,7 @@ import 'package:wishlist/shared/infra/user_auth_providers_extension.dart';
 import 'package:wishlist/shared/infra/utils/auth_user_message_key.dart';
 import 'package:wishlist/shared/infra/utils/network_error.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
+import 'package:wishlist/shared/push/push_token_service.dart';
 
 class AuthService {
   AuthService({
@@ -24,10 +25,15 @@ class AuthService {
     FunctionsClient? functions,
     SocialSignInClient? socialSignIn,
     GoogleSignInConfig? googleSignInConfig,
-  })  : _authOverride = auth,
+    Future<void> Function()? unregisterPushToken,
+  })  : _unregisterPushToken = unregisterPushToken,
+        _authOverride = auth,
         _functionsOverride = functions,
         _socialSignIn = socialSignIn ?? SocialSignInClient(),
         _googleSignInConfig = googleSignInConfig;
+
+  /// Stops this phone's push notifications for the account about to leave.
+  final Future<void> Function()? _unregisterPushToken;
 
   final GoTrueClient? _authOverride;
   final FunctionsClient? _functionsOverride;
@@ -43,9 +49,21 @@ class AuthService {
   Future<void> signOut(BuildContext context, WidgetRef ref) async {
     // Read before the sign-out, which clears the current user.
     final hasGoogleSignIn = _auth.currentUser?.hasGoogleSignIn ?? false;
+    // While the session is still valid: the server call needs it. Account B
+    // signing in on this phone must not leave A's notifications flowing here.
+    await _unregisterPush();
     await _auth.signOut();
     if (hasGoogleSignIn) {
       await _signOutOfGoogle();
+    }
+  }
+
+  Future<void> _unregisterPush() async {
+    try {
+      await _unregisterPushToken?.call();
+    } catch (e) {
+      // Signing out matters more than cleaning the token.
+      debugPrint('Could not unregister the push token: $e');
     }
   }
 
@@ -345,6 +363,7 @@ class AuthService {
 final authServiceProvider = Provider(
   (ref) => AuthService(
     googleSignInConfig: ref.watch(googleSignInConfigProvider),
+    unregisterPushToken: () => ref.read(pushTokenServiceProvider).unregister(),
   ),
 );
 

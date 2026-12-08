@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:app_links/app_links.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -21,6 +23,8 @@ import 'package:wishlist/firebase_options.dart';
 import 'package:wishlist/shared/infra/crash_reports_consent.dart';
 import 'package:wishlist/shared/infra/deep_link_navigator.dart';
 import 'package:wishlist/shared/infra/sentry_user_sync.dart';
+import 'package:wishlist/shared/push/push_locale.dart';
+import 'package:wishlist/shared/push/push_token_service.dart';
 import 'package:wishlist/shared/utils/sentry_scrub.dart';
 
 void main() async {
@@ -54,6 +58,17 @@ void main() async {
       publishableKey: config.supabaseConfig.anonKey,
     );
 
+    // Lives as long as the app, so it is never disposed. Registers the token
+    // only once the notification permission is granted. Shared with the
+    // providers so that sign-out unregisters this very instance.
+    final pushTokenService = PushTokenService(
+      FirebaseMessaging.instance,
+      Supabase.instance.client,
+      locale: () => resolvePushLocale(PlatformDispatcher.instance.locales),
+      platform: Platform.isIOS ? 'ios' : 'android',
+    );
+    unawaited(pushTokenService.start());
+
     if (isSentryEnabled) {
       // Lives as long as the app, so it is never disposed.
       SentryUserSync(
@@ -79,6 +94,7 @@ void main() async {
           configProvider.overrideWithValue(config),
           environmentProvider.overrideWithValue(environment),
           crashReportsConsentProvider.overrideWithValue(crashReportsConsent),
+          pushTokenServiceProvider.overrideWithValue(pushTokenService),
         ],
         child: const MyApp(),
       ),
