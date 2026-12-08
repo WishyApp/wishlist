@@ -4,6 +4,7 @@ import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/booked_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/repositories/receipt_request/receipt_request_repository_provider.dart';
 import 'package:wishlist/shared/models/receipt_request.dart';
+import 'package:wishlist/shared/push/push_permission.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
 
 /// Asks the owner of [wishId] to confirm they received the current user's
@@ -13,6 +14,7 @@ Future<void> sendReceiptRequest(
   BuildContext context,
   WidgetRef ref, {
   required int wishId,
+  String? ownerPseudo,
 }) async {
   final l10n = context.l10n;
   final repository = ref.read(receiptRequestRepositoryProvider);
@@ -30,6 +32,12 @@ Future<void> sendReceiptRequest(
       context,
       l10n.receiptRequestSent,
       type: SnackBarType.success,
+    );
+    await maybeAskPushPermission(
+      context,
+      ref,
+      PushAskReason.receiptRequested,
+      pseudo: ownerPseudo,
     );
   } catch (e, stackTrace) {
     if (context.mounted) {

@@ -20,6 +20,7 @@ import 'package:wishlist/shared/infra/wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/wish_taken_by_user_service.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
+import 'package:wishlist/shared/push/push_permission.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
@@ -154,6 +155,7 @@ class ConsultWishInfoContainer extends ConsumerWidget {
           context.l10n.wishReservedSuccess,
           type: SnackBarType.success,
         );
+        await maybeAskPushPermission(context, ref, PushAskReason.wishBooked);
       }
     } catch (e, stackTrace) {
       if (context.mounted) {

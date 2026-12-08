@@ -18,6 +18,7 @@ import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/models/wishlist_invitation/wishlist_invitation.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
+import 'package:wishlist/shared/push/push_permission.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
@@ -687,6 +688,8 @@ Future<void> _respondToInvitation(
   // Taken before the call: the card may leave the tree meanwhile (the
   // invitations change in real time), and its ref with it
   final container = ProviderScope.containerOf(context, listen: false);
+  // The navigator outlives the card, for the notifications offer
+  final navigatorContext = Navigator.of(context).context;
   try {
     await container
         .read(wishlistCollaboratorRepositoryProvider)
@@ -699,6 +702,13 @@ Future<void> _respondToInvitation(
         context,
         l10n.invitationAccepted,
         type: SnackBarType.success,
+      );
+    }
+    if (accept && navigatorContext.mounted) {
+      await maybeAskPushPermissionWith(
+        navigatorContext,
+        container,
+        PushAskReason.invitationAccepted,
       );
     }
   } catch (e) {

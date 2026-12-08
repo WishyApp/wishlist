@@ -2925,6 +2925,78 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Rappels pour ne pas oublier un cadeau'**
   String get pushChannelRemindersDescription;
+
+  /// No description provided for @pushAskTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Être prévenu ?'**
+  String get pushAskTitle;
+
+  /// No description provided for @pushAskFriendRequestSent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wishy te préviendra quand {pseudo} répondra à ta demande.'**
+  String pushAskFriendRequestSent(String pseudo);
+
+  /// No description provided for @pushAskFriendRequestSentNoPseudo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wishy te préviendra quand ta demande sera acceptée.'**
+  String get pushAskFriendRequestSentNoPseudo;
+
+  /// No description provided for @pushAskFriendRequestAccepted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wishy te préviendra quand tes amis ajouteront des envies ou fêteront leur anniversaire.'**
+  String get pushAskFriendRequestAccepted;
+
+  /// No description provided for @pushAskWishBooked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wishy te préviendra si l\'un de tes cadeaux demande ton attention, par exemple une confirmation de réception.'**
+  String get pushAskWishBooked;
+
+  /// No description provided for @pushAskCollaboratorInvited.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wishy te préviendra quand {pseudo} répondra à ton invitation.'**
+  String pushAskCollaboratorInvited(String pseudo);
+
+  /// No description provided for @pushAskCollaboratorInvitedNoPseudo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wishy te préviendra quand tes amis répondront à ton invitation.'**
+  String get pushAskCollaboratorInvitedNoPseudo;
+
+  /// No description provided for @pushAskInvitationAccepted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wishy te préviendra quand quelqu\'un ajoute un souhait à cette liste.'**
+  String get pushAskInvitationAccepted;
+
+  /// No description provided for @pushAskReceiptRequested.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wishy te préviendra quand {pseudo} répondra.'**
+  String pushAskReceiptRequested(String pseudo);
+
+  /// No description provided for @pushAskReceiptRequestedNoPseudo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wishy te préviendra quand le propriétaire de la liste répondra.'**
+  String get pushAskReceiptRequestedNoPseudo;
+
+  /// No description provided for @pushAskActivate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activer'**
+  String get pushAskActivate;
+
+  /// No description provided for @pushAskLater.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus tard'**
+  String get pushAskLater;
 }
 
 class _AppLocalizationsDelegate

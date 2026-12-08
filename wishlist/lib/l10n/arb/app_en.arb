@@ -1047,5 +1047,17 @@
   "pushChannelReceiptRequestsName": "Receipt confirmations",
   "pushChannelReceiptRequestsDescription": "Requests to confirm you received a gift",
   "pushChannelRemindersName": "Reminders",
-  "pushChannelRemindersDescription": "Reminders so you don't forget a gift"
+  "pushChannelRemindersDescription": "Reminders so you don't forget a gift",
+  "pushAskTitle": "Want a heads-up?",
+  "pushAskFriendRequestSent": "Wishy will let you know when {pseudo} answers your request.",
+  "pushAskFriendRequestSentNoPseudo": "Wishy will let you know when your request is accepted.",
+  "pushAskFriendRequestAccepted": "Wishy will let you know when your friends add wishes or have a birthday.",
+  "pushAskWishBooked": "Wishy will let you know if one of your gifts needs your attention, for example a request to confirm receipt.",
+  "pushAskCollaboratorInvited": "Wishy will let you know when {pseudo} answers your invitation.",
+  "pushAskCollaboratorInvitedNoPseudo": "Wishy will let you know when your friends answer your invitation.",
+  "pushAskInvitationAccepted": "Wishy will let you know when someone adds a wish to this list.",
+  "pushAskReceiptRequested": "Wishy will let you know when {pseudo} answers.",
+  "pushAskReceiptRequestedNoPseudo": "Wishy will let you know when the list owner answers.",
+  "pushAskActivate": "Turn on",
+  "pushAskLater": "Later"
 }

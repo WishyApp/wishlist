@@ -1863,4 +1863,52 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pushChannelRemindersDescription =>
       'Reminders so you don\'t forget a gift';
+
+  @override
+  String get pushAskTitle => 'Want a heads-up?';
+
+  @override
+  String pushAskFriendRequestSent(String pseudo) {
+    return 'Wishy will let you know when $pseudo answers your request.';
+  }
+
+  @override
+  String get pushAskFriendRequestSentNoPseudo =>
+      'Wishy will let you know when your request is accepted.';
+
+  @override
+  String get pushAskFriendRequestAccepted =>
+      'Wishy will let you know when your friends add wishes or have a birthday.';
+
+  @override
+  String get pushAskWishBooked =>
+      'Wishy will let you know if one of your gifts needs your attention, for example a request to confirm receipt.';
+
+  @override
+  String pushAskCollaboratorInvited(String pseudo) {
+    return 'Wishy will let you know when $pseudo answers your invitation.';
+  }
+
+  @override
+  String get pushAskCollaboratorInvitedNoPseudo =>
+      'Wishy will let you know when your friends answer your invitation.';
+
+  @override
+  String get pushAskInvitationAccepted =>
+      'Wishy will let you know when someone adds a wish to this list.';
+
+  @override
+  String pushAskReceiptRequested(String pseudo) {
+    return 'Wishy will let you know when $pseudo answers.';
+  }
+
+  @override
+  String get pushAskReceiptRequestedNoPseudo =>
+      'Wishy will let you know when the list owner answers.';
+
+  @override
+  String get pushAskActivate => 'Turn on';
+
+  @override
+  String get pushAskLater => 'Later';
 }

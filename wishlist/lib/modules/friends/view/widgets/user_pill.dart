@@ -6,6 +6,7 @@ import 'package:wishlist/modules/friends/view/widgets/ask_friendship_button.dart
 import 'package:wishlist/modules/friends/view/widgets/base_avatar_pill.dart';
 import 'package:wishlist/shared/infra/friendship_mutations_provider.dart';
 import 'package:wishlist/shared/models/app_user.dart';
+import 'package:wishlist/shared/push/push_permission.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
@@ -25,6 +26,13 @@ class UserPill extends ConsumerWidget {
       await ref
           .read(friendshipMutationsProvider.notifier)
           .acceptFriendship(appUser.user.id);
+      if (context.mounted) {
+        await maybeAskPushPermission(
+          context,
+          ref,
+          PushAskReason.friendRequestAccepted,
+        );
+      }
     } catch (e) {
       if (context.mounted) {
         showGenericError(context, error: e);

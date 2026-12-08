@@ -471,5 +471,17 @@
   "pushChannelReceiptRequestsName": "Ստացման հաստատումներ",
   "pushChannelReceiptRequestsDescription": "Նվերի ստացումը հաստատելու հարցումներ",
   "pushChannelRemindersName": "Հիշեցումներ",
-  "pushChannelRemindersDescription": "Հիշեցումներ, որ նվերը չմոռանաս"
+  "pushChannelRemindersDescription": "Հիշեցումներ, որ նվերը չմոռանաս",
+  "pushAskTitle": "Ուզո՞ւմ ես իմանալ",
+  "pushAskFriendRequestSent": "Wishy-ն կզգուշացնի քեզ, երբ {pseudo}-ը պատասխանի քո հարցմանը։",
+  "pushAskFriendRequestSentNoPseudo": "Wishy-ն կզգուշացնի քեզ, երբ քո հարցումը ընդունվի։",
+  "pushAskFriendRequestAccepted": "Wishy-ն կզգուշացնի քեզ, երբ ընկերներդ նոր ցանկություններ ավելացնեն կամ ծննդյան օր ունենան։",
+  "pushAskWishBooked": "Wishy-ն կզգուշացնի քեզ, երբ քո նվերների հետ կապված ինչ-որ բան քո ուշադրությանը կարիք ունենա, օրինակ ստացման հաստատման հարցում։",
+  "pushAskCollaboratorInvited": "Wishy-ն կզգուշացնի քեզ, երբ {pseudo}-ը պատասխանի քո հրավերին։",
+  "pushAskCollaboratorInvitedNoPseudo": "Wishy-ն կզգուշացնի քեզ, երբ ընկերներդ պատասխանեն քո հրավերին։",
+  "pushAskInvitationAccepted": "Wishy-ն կզգուշացնի քեզ, երբ որևէ մեկը ցանկություն ավելացնի այս ցանկում։",
+  "pushAskReceiptRequested": "Wishy-ն կզգուշացնի քեզ, երբ {pseudo}-ը պատասխանի։",
+  "pushAskReceiptRequestedNoPseudo": "Wishy-ն կզգուշացնի քեզ, երբ ցանկի տերը պատասխանի։",
+  "pushAskActivate": "Միացնել",
+  "pushAskLater": "Ավելի ուշ"
 }

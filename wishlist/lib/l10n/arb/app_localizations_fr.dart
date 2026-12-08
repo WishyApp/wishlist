@@ -1904,4 +1904,52 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get pushChannelRemindersDescription =>
       'Rappels pour ne pas oublier un cadeau';
+
+  @override
+  String get pushAskTitle => 'Être prévenu ?';
+
+  @override
+  String pushAskFriendRequestSent(String pseudo) {
+    return 'Wishy te préviendra quand $pseudo répondra à ta demande.';
+  }
+
+  @override
+  String get pushAskFriendRequestSentNoPseudo =>
+      'Wishy te préviendra quand ta demande sera acceptée.';
+
+  @override
+  String get pushAskFriendRequestAccepted =>
+      'Wishy te préviendra quand tes amis ajouteront des envies ou fêteront leur anniversaire.';
+
+  @override
+  String get pushAskWishBooked =>
+      'Wishy te préviendra si l\'un de tes cadeaux demande ton attention, par exemple une confirmation de réception.';
+
+  @override
+  String pushAskCollaboratorInvited(String pseudo) {
+    return 'Wishy te préviendra quand $pseudo répondra à ton invitation.';
+  }
+
+  @override
+  String get pushAskCollaboratorInvitedNoPseudo =>
+      'Wishy te préviendra quand tes amis répondront à ton invitation.';
+
+  @override
+  String get pushAskInvitationAccepted =>
+      'Wishy te préviendra quand quelqu\'un ajoute un souhait à cette liste.';
+
+  @override
+  String pushAskReceiptRequested(String pseudo) {
+    return 'Wishy te préviendra quand $pseudo répondra.';
+  }
+
+  @override
+  String get pushAskReceiptRequestedNoPseudo =>
+      'Wishy te préviendra quand le propriétaire de la liste répondra.';
+
+  @override
+  String get pushAskActivate => 'Activer';
+
+  @override
+  String get pushAskLater => 'Plus tard';
 }

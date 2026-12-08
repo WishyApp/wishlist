@@ -1836,4 +1836,52 @@ class AppLocalizationsHy extends AppLocalizations {
   @override
   String get pushChannelRemindersDescription =>
       'Հիշեցումներ, որ նվերը չմոռանաս';
+
+  @override
+  String get pushAskTitle => 'Ուզո՞ւմ ես իմանալ';
+
+  @override
+  String pushAskFriendRequestSent(String pseudo) {
+    return 'Wishy-ն կզգուշացնի քեզ, երբ $pseudo-ը պատասխանի քո հարցմանը։';
+  }
+
+  @override
+  String get pushAskFriendRequestSentNoPseudo =>
+      'Wishy-ն կզգուշացնի քեզ, երբ քո հարցումը ընդունվի։';
+
+  @override
+  String get pushAskFriendRequestAccepted =>
+      'Wishy-ն կզգուշացնի քեզ, երբ ընկերներդ նոր ցանկություններ ավելացնեն կամ ծննդյան օր ունենան։';
+
+  @override
+  String get pushAskWishBooked =>
+      'Wishy-ն կզգուշացնի քեզ, երբ քո նվերների հետ կապված ինչ-որ բան քո ուշադրությանը կարիք ունենա, օրինակ ստացման հաստատման հարցում։';
+
+  @override
+  String pushAskCollaboratorInvited(String pseudo) {
+    return 'Wishy-ն կզգուշացնի քեզ, երբ $pseudo-ը պատասխանի քո հրավերին։';
+  }
+
+  @override
+  String get pushAskCollaboratorInvitedNoPseudo =>
+      'Wishy-ն կզգուշացնի քեզ, երբ ընկերներդ պատասխանեն քո հրավերին։';
+
+  @override
+  String get pushAskInvitationAccepted =>
+      'Wishy-ն կզգուշացնի քեզ, երբ որևէ մեկը ցանկություն ավելացնի այս ցանկում։';
+
+  @override
+  String pushAskReceiptRequested(String pseudo) {
+    return 'Wishy-ն կզգուշացնի քեզ, երբ $pseudo-ը պատասխանի։';
+  }
+
+  @override
+  String get pushAskReceiptRequestedNoPseudo =>
+      'Wishy-ն կզգուշացնի քեզ, երբ ցանկի տերը պատասխանի։';
+
+  @override
+  String get pushAskActivate => 'Միացնել';
+
+  @override
+  String get pushAskLater => 'Ավելի ուշ';
 }

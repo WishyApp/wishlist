@@ -188,8 +188,12 @@ class _ReceiptRequestSheetState extends ConsumerState<_ReceiptRequestSheet> {
         style: BaseButtonStyle.medium,
         text: l10n.receiptSheetAskButton,
         onPressed: () => _run(
-          (context, ref) =>
-              sendReceiptRequest(context, ref, wishId: widget.wishId),
+          (context, ref) => sendReceiptRequest(
+            context,
+            ref,
+            wishId: widget.wishId,
+            ownerPseudo: ownerPseudo,
+          ),
         ),
         isStretched: true,
       ),
@@ -245,8 +249,12 @@ class _ReceiptRequestSheetState extends ConsumerState<_ReceiptRequestSheet> {
             style: BaseButtonStyle.medium,
             text: l10n.receiptRequestAskAgainButton,
             onPressed: () => _run(
-              (context, ref) =>
-                  sendReceiptRequest(context, ref, wishId: request.wishId),
+              (context, ref) => sendReceiptRequest(
+                context,
+                ref,
+                wishId: request.wishId,
+                ownerPseudo: pseudo,
+              ),
             ),
             isStretched: true,
           );

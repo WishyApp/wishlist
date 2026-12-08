@@ -7,6 +7,7 @@ import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/completed_wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/wish_taken_by_user_service.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
+import 'package:wishlist/shared/push/push_permission.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
@@ -294,6 +295,9 @@ Future<void> _handleQuantitySelectionConfirm(
       l10n.wishReservedSuccess,
       type: SnackBarType.success,
     );
+    if (!isModifying) {
+      await maybeAskPushPermission(context, ref, PushAskReason.wishBooked);
+    }
   }
 }
 
