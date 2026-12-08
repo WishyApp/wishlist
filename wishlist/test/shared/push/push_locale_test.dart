@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wishlist/l10n/arb/app_localizations.dart';
 import 'package:wishlist/shared/push/push_locale.dart';
 
 void main() {
@@ -12,13 +11,12 @@ void main() {
     expect(resolvePushLocale([const Locale('hy', 'AM')]), 'hy');
   });
 
-  test('an unsupported language resolves like MaterialApp', () {
-    const german = [Locale('de', 'DE')];
-    expect(
-      resolvePushLocale(german),
-      basicLocaleListResolution(german, AppLocalizations.supportedLocales)
-          .languageCode,
-    );
+  test('an English system gives en', () {
+    expect(resolvePushLocale([const Locale('en', 'GB')]), 'en');
+  });
+
+  test('an unsupported language falls back to French, like the app', () {
+    expect(resolvePushLocale([const Locale('de', 'DE')]), 'fr');
   });
 
   test('the first supported language of the list wins', () {

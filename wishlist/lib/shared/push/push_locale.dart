@@ -1,13 +1,14 @@
 import 'package:flutter/widgets.dart';
-import 'package:wishlist/l10n/arb/app_localizations.dart';
+import 'package:wishlist/l10n/l10n.dart';
 
 /// The language the app UI uses for [systemLocales], and so the one the
 /// notification texts must use.
 ///
-/// Same rule as `MaterialApp`, which follows the system with no override.
+/// Same rule and same list as `MaterialApp`, which follows the system with no
+/// override: an unsupported system language falls back to French.
 String resolvePushLocale(List<Locale> systemLocales) {
   return basicLocaleListResolution(
     systemLocales,
-    AppLocalizations.supportedLocales,
+    appSupportedLocales,
   ).languageCode;
 }

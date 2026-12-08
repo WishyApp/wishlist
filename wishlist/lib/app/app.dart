@@ -33,11 +33,7 @@ class MyApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      supportedLocales: const [
-        Locale('fr'),
-        Locale('en'),
-        Locale('hy'),
-      ],
+      supportedLocales: appSupportedLocales,
       routerConfig: router,
       theme: theme,
     );
