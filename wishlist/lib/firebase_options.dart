@@ -63,8 +63,10 @@ class DefaultFirebaseOptions {
     messagingSenderId: '581924542057',
     projectId: 'stellar-vista-431308-t4',
     storageBucket: 'stellar-vista-431308-t4.firebasestorage.app',
-    androidClientId: '581924542057-1b48846u7b7a1acghchhqeepsevd2b9m.apps.googleusercontent.com',
-    iosClientId: '581924542057-mri9147jm9hnospuvi6aeqerqv04min6.apps.googleusercontent.com',
+    androidClientId:
+        '581924542057-1b48846u7b7a1acghchhqeepsevd2b9m.apps.googleusercontent.com',
+    iosClientId:
+        '581924542057-mri9147jm9hnospuvi6aeqerqv04min6.apps.googleusercontent.com',
     iosBundleId: 'com.raphtang.wishy',
   );
 }
