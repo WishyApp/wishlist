@@ -1,3 +1,4 @@
+<fr-FR>
 Nouveau dans Wishy 1.2 :
 • Wishlists collaboratives : invite tes amis à remplir une liste avec toi
 • Demande au destinataire s'il a bien reçu ton cadeau
@@ -6,3 +7,14 @@ Nouveau dans Wishy 1.2 :
 • Les mises à jour s'installent directement depuis l'app
 • Wishy existe en arménien
 • Les mots de passe acceptent tous les caractères spéciaux
+</fr-FR>
+<en-GB>
+New in Wishy 1.2:
+• Collaborative wishlists: invite friends to fill a list with you
+• Ask the recipient whether your gift arrived
+• Each wish has its own currency, with the price converted into yours
+• Price and currency are filled in from a product link
+• Updates install straight from the app
+• Wishy is now available in Armenian
+• Passwords accept every special character
+</en-GB>
