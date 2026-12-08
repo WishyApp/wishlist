@@ -1,0 +1,301 @@
+-- Rules of the notifications outbox, friends and bookings
+-- (20261208100001_notifications).
+--
+-- Triggers on friendships, wishlist_activities and booked_wish_removals queue
+-- one row per recipient. A booking never queues anything for the owner or the
+-- members of the wishlist. Clients have no access to the table. The purge
+-- keeps recent and unsent rows.
+--
+-- Runs after all migrations, as postgres, in a transaction rolled back at the
+-- end. Any unexpected result raises an error.
+
+BEGIN;
+
+-- Functions created by postgres have no EXECUTE for PUBLIC by default
+-- (20261012110000_restrict_anon_privileges): the helpers below are called
+-- after switching role. Rolled back with the rest.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
+
+-- Runs statement, expects it to fail with the message (key) expected.
+CREATE FUNCTION pg_temp.expect_error(label text, statement text, expected text)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE statement;
+  RAISE EXCEPTION 'FAIL %: allowed, expected %', label, expected;
+EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM LIKE 'FAIL %' THEN
+    RAISE;
+  END IF;
+  IF SQLERRM <> expected THEN
+    RAISE EXCEPTION 'FAIL %: error "%", expected %', label, SQLERRM, expected;
+  END IF;
+  RAISE NOTICE 'ok   % (%)', label, expected;
+END $$;
+
+CREATE FUNCTION pg_temp.expect_denied(label text, statement text)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE statement;
+  RAISE EXCEPTION 'FAIL %: allowed, expected a denial', label;
+EXCEPTION WHEN insufficient_privilege THEN
+  RAISE NOTICE 'ok   % (denied)', label;
+END $$;
+
+-- Expects the value of a SELECT returning one value, with the current role.
+CREATE FUNCTION pg_temp.expect_value(label text, statement text, expected text)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  v text;
+BEGIN
+  EXECUTE statement INTO v;
+  IF v IS DISTINCT FROM expected THEN
+    RAISE EXCEPTION 'FAIL %: %, expected %', label, coalesce(v, 'NULL'), coalesce(expected, 'NULL');
+  END IF;
+  RAISE NOTICE 'ok   % (%)', label, coalesce(v, 'NULL');
+END $$;
+
+CREATE FUNCTION pg_temp.act_as(user_id uuid)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM set_config('role', 'authenticated', true);
+  PERFORM set_config('request.jwt.claim.sub', user_id::text, true);
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub', user_id, 'role', 'authenticated')::text, true);
+END $$;
+
+CREATE FUNCTION pg_temp.act_as_anon()
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM set_config('role', 'anon', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
+END $$;
+
+-- Runs statement, expects it to fail with the SQLSTATE given.
+CREATE FUNCTION pg_temp.expect_state(label text, statement text, expected text)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE statement;
+  RAISE EXCEPTION 'FAIL %: allowed, expected %', label, expected;
+EXCEPTION WHEN OTHERS THEN
+  IF SQLERRM LIKE 'FAIL %' THEN
+    RAISE;
+  END IF;
+  IF SQLSTATE <> expected THEN
+    RAISE EXCEPTION 'FAIL %: state % (%), expected %', label, SQLSTATE, SQLERRM, expected;
+  END IF;
+  RAISE NOTICE 'ok   % (%)', label, expected;
+END $$;
+
+-- Expects the number of rows returned by a SELECT count(*) statement.
+CREATE FUNCTION pg_temp.expect_count(label text, statement text, expected int)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  n int;
+BEGIN
+  EXECUTE statement INTO n;
+  IF n <> expected THEN
+    RAISE EXCEPTION 'FAIL %: % row(s), expected %', label, n, expected;
+  END IF;
+  RAISE NOTICE 'ok   % (% row(s))', label, n;
+END $$;
+
+-- Fixtures. A and B are friends-to-be. B owns a public wishlist shared with E
+-- (collaborator); C and D book wishes of B. C is also a collaborator.
+INSERT INTO auth.users (id) VALUES
+  ('00000000-0000-4000-e100-0000000000a1'),
+  ('00000000-0000-4000-e100-0000000000b1'),
+  ('00000000-0000-4000-e100-0000000000c1'),
+  ('00000000-0000-4000-e100-0000000000d1'),
+  ('00000000-0000-4000-e100-0000000000e1');
+INSERT INTO public.profiles (id, pseudo) VALUES
+  ('00000000-0000-4000-e100-0000000000a1', 'nt_a'),
+  ('00000000-0000-4000-e100-0000000000b1', 'nt_b'),
+  ('00000000-0000-4000-e100-0000000000c1', 'nt_c'),
+  ('00000000-0000-4000-e100-0000000000d1', 'nt_d'),
+  ('00000000-0000-4000-e100-0000000000e1', 'nt_e');
+
+-- 1. friend_request on pending insert.
+INSERT INTO public.friendships (id, requester_id, receiver_id, status) VALUES
+  (990001, '00000000-0000-4000-e100-0000000000a1', '00000000-0000-4000-e100-0000000000b1', 'pending');
+SELECT pg_temp.expect_count('friend_request on pending insert: one row for B',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id = '00000000-0000-4000-e100-0000000000b1' AND type = 'friend_request'
+       AND data ->> 'actor_pseudo' = 'nt_a'
+       AND data ->> 'actor_id' = '00000000-0000-4000-e100-0000000000a1'
+       AND dedupe_key = '00000000-0000-4000-e100-0000000000a1:' || public.paris_today()::text
+       AND status = 'pending'$q$, 1);
+SELECT pg_temp.expect_count('friend_request: nothing for A',
+  $q$SELECT count(*) FROM public.notifications WHERE recipient_id = '00000000-0000-4000-e100-0000000000a1'$q$, 0);
+
+-- 2. Not repeated the same day.
+DELETE FROM public.friendships WHERE id = 990001;
+INSERT INTO public.friendships (id, requester_id, receiver_id, status) VALUES
+  (990002, '00000000-0000-4000-e100-0000000000a1', '00000000-0000-4000-e100-0000000000b1', 'pending');
+SELECT pg_temp.expect_count('friend_request not repeated the same day',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id = '00000000-0000-4000-e100-0000000000b1' AND type = 'friend_request'$q$, 1);
+
+-- 3. friend_accepted on pending -> accepted; rejected creates nothing.
+UPDATE public.friendships SET status = 'accepted' WHERE id = 990002;
+SELECT pg_temp.expect_count('friend_accepted: one row for the requester A, keyed by the friendship',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id = '00000000-0000-4000-e100-0000000000a1' AND type = 'friend_accepted'
+       AND dedupe_key = '990002'
+       AND data ->> 'actor_pseudo' = 'nt_b'
+       AND data ->> 'actor_id' = '00000000-0000-4000-e100-0000000000b1'$q$, 1);
+INSERT INTO public.friendships (id, requester_id, receiver_id, status) VALUES
+  (990003, '00000000-0000-4000-e100-0000000000d1', '00000000-0000-4000-e100-0000000000e1', 'pending');
+UPDATE public.friendships SET status = 'rejected' WHERE id = 990003;
+SELECT pg_temp.expect_count('friend_accepted: a rejection creates nothing',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id = '00000000-0000-4000-e100-0000000000d1'$q$, 0);
+-- Friends for the collaboration below (accepted on insert: no notification).
+INSERT INTO public.friendships (requester_id, receiver_id, status) VALUES
+  ('00000000-0000-4000-e100-0000000000b1', '00000000-0000-4000-e100-0000000000c1', 'accepted'),
+  ('00000000-0000-4000-e100-0000000000b1', '00000000-0000-4000-e100-0000000000e1', 'accepted'),
+  ('00000000-0000-4000-e100-0000000000b1', '00000000-0000-4000-e100-0000000000d1', 'accepted');
+SELECT pg_temp.expect_count('an accepted insert creates nothing',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id = '00000000-0000-4000-e100-0000000000c1'
+        OR (recipient_id = '00000000-0000-4000-e100-0000000000e1' AND type <> 'friend_request')$q$, 0);
+
+-- 4. booked_wish_updated.
+INSERT INTO public.wishlists (id, name, id_owner, color, updated_by, visibility) VALUES
+  (990100, 'Birthday', '00000000-0000-4000-e100-0000000000b1', '#FFFFFF', '00000000-0000-4000-e100-0000000000b1', 'public');
+INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_by) VALUES
+  (991001, 'Lamp', '', 2, 990100, '00000000-0000-4000-e100-0000000000b1');
+SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000b1');
+SELECT public.invite_collaborators(990100, ARRAY['00000000-0000-4000-e100-0000000000e1'::uuid]);
+RESET ROLE;
+SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000e1');
+SELECT public.respond_to_invitation(990100, true);
+RESET ROLE;
+
+-- C (not a member yet) and D book the lamp; E is a member and books nothing.
+SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000c1');
+INSERT INTO public.wish_taken_by_user (wish_id, user_id, quantity) VALUES
+  (991001, '00000000-0000-4000-e100-0000000000c1', 1);
+RESET ROLE;
+SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000d1');
+INSERT INTO public.wish_taken_by_user (wish_id, user_id, quantity) VALUES
+  (991001, '00000000-0000-4000-e100-0000000000d1', 1);
+RESET ROLE;
+
+-- 7 (here, before any edit). A booking never notifies the owner nor the members.
+SELECT pg_temp.expect_count('a booking never notifies the owner nor members',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id IN ('00000000-0000-4000-e100-0000000000b1', '00000000-0000-4000-e100-0000000000e1')
+       AND type NOT IN ('friend_request', 'friend_accepted')$q$, 0);
+SELECT pg_temp.expect_count('a booking notifies nobody',
+  $q$SELECT count(*) FROM public.notifications WHERE type NOT IN ('friend_request', 'friend_accepted')$q$, 0);
+
+-- C then joins the wishlist as a collaborator (a member cannot book, so the
+-- booking comes first).
+SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000b1');
+SELECT public.invite_collaborators(990100, ARRAY['00000000-0000-4000-e100-0000000000c1'::uuid]);
+RESET ROLE;
+SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000c1');
+SELECT public.respond_to_invitation(990100, true);
+RESET ROLE;
+
+-- Non-content field: nothing.
+SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000b1');
+UPDATE public.wishs SET is_favourite = true, updated_by = '00000000-0000-4000-e100-0000000000b1' WHERE id = 991001;
+RESET ROLE;
+SELECT pg_temp.expect_count('booked_wish_updated ignores non-content fields',
+  $q$SELECT count(*) FROM public.notifications WHERE type = 'booked_wish_updated'$q$, 0);
+
+-- Content field: one row for C and one for D.
+SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000b1');
+UPDATE public.wishs SET price = 25, updated_by = '00000000-0000-4000-e100-0000000000b1' WHERE id = 991001;
+RESET ROLE;
+SELECT pg_temp.expect_count('booked_wish_updated for the bookers: C and D',
+  $q$SELECT count(*) FROM public.notifications n
+     WHERE n.type = 'booked_wish_updated'
+       AND n.recipient_id IN ('00000000-0000-4000-e100-0000000000c1', '00000000-0000-4000-e100-0000000000d1')
+       AND n.activity_id IS NOT NULL
+       AND n.dedupe_key = n.activity_id::text
+       AND n.data = jsonb_build_object('actor_pseudo', 'nt_b', 'wish_id', 991001,
+                                       'wishlist_id', 990100, 'wish_name', 'Lamp')$q$, 2);
+SELECT pg_temp.expect_count('booked_wish_updated: exactly two rows',
+  $q$SELECT count(*) FROM public.notifications WHERE type = 'booked_wish_updated'$q$, 2);
+
+-- A collaborator who booked and edits the wish is not notified of their own edit.
+SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000c1');
+UPDATE public.wishs SET name = 'Red lamp', updated_by = '00000000-0000-4000-e100-0000000000c1' WHERE id = 991001;
+RESET ROLE;
+SELECT pg_temp.expect_count('booked_wish_updated: nothing for the actor C',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'booked_wish_updated' AND recipient_id = '00000000-0000-4000-e100-0000000000c1'$q$, 1);
+SELECT pg_temp.expect_count('booked_wish_updated: D notified of the edit by C, with the new name',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'booked_wish_updated' AND recipient_id = '00000000-0000-4000-e100-0000000000d1'
+       AND data ->> 'actor_pseudo' = 'nt_c' AND data ->> 'wish_name' = 'Red lamp'$q$, 1);
+
+-- 5. booked_wish_removed from booked_wish_removals insert (owner deletes the wish).
+SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000b1');
+DELETE FROM public.wishs WHERE id = 991001;
+RESET ROLE;
+SELECT pg_temp.expect_count('booked_wish_removed: one row per booker, keyed by the removal',
+  $q$SELECT count(*) FROM public.notifications n
+     JOIN public.booked_wish_removals r ON r.id::text = n.dedupe_key AND r.booker_id = n.recipient_id
+     WHERE n.type = 'booked_wish_removed'
+       AND n.data = jsonb_build_object('owner_pseudo', 'nt_b', 'wish_name', 'Red lamp', 'wishlist_name', 'Birthday')$q$, 2);
+SELECT pg_temp.expect_count('booked_wish_removed: nothing for the owner nor E',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'booked_wish_removed'
+       AND recipient_id IN ('00000000-0000-4000-e100-0000000000b1', '00000000-0000-4000-e100-0000000000e1')$q$, 0);
+
+-- 6. No client access.
+SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000c1');
+SELECT pg_temp.expect_denied('authenticated cannot SELECT notifications',
+  $q$SELECT count(*) FROM public.notifications$q$);
+SELECT pg_temp.expect_denied('authenticated cannot INSERT into notifications',
+  $q$INSERT INTO public.notifications (recipient_id, type, data, dedupe_key)
+     VALUES ('00000000-0000-4000-e100-0000000000c1', 'friend_request', '{}', 'x')$q$);
+SELECT pg_temp.expect_denied('authenticated cannot UPDATE notifications',
+  $q$UPDATE public.notifications SET status = 'sent'$q$);
+SELECT pg_temp.expect_denied('authenticated cannot DELETE from notifications',
+  $q$DELETE FROM public.notifications$q$);
+SELECT pg_temp.expect_denied('authenticated cannot call enqueue_notification',
+  $q$SELECT public.enqueue_notification('00000000-0000-4000-e100-0000000000c1', 'friend_request', 'x', '{}')$q$);
+SELECT pg_temp.expect_denied('authenticated cannot call purge_sent_notifications',
+  $q$SELECT public.purge_sent_notifications()$q$);
+RESET ROLE;
+SELECT pg_temp.act_as_anon();
+SELECT pg_temp.expect_denied('anon cannot SELECT notifications',
+  $q$SELECT count(*) FROM public.notifications$q$);
+RESET ROLE;
+
+-- enqueue_notification: NULL recipient is a no-op, a repeat is ignored.
+SELECT public.enqueue_notification(NULL, 'friend_request', 'k', '{}');
+SELECT public.enqueue_notification('00000000-0000-4000-e100-0000000000e1', 'christmas_reminder', 'k', '{}');
+SELECT public.enqueue_notification('00000000-0000-4000-e100-0000000000e1', 'christmas_reminder', 'k', '{"again": true}');
+SELECT pg_temp.expect_count('enqueue_notification: NULL ignored, duplicate ignored',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'christmas_reminder' AND dedupe_key = 'k' AND data = '{}'::jsonb$q$, 1);
+
+-- 8. Account deletion removes the queue of the person.
+DELETE FROM public.profiles WHERE id = '00000000-0000-4000-e100-0000000000e1';
+SELECT pg_temp.expect_count('account deletion removes its notifications',
+  $q$SELECT count(*) FROM public.notifications WHERE recipient_id = '00000000-0000-4000-e100-0000000000e1'$q$, 0);
+
+-- 9. Purge.
+DELETE FROM public.notifications;
+INSERT INTO public.notifications (recipient_id, type, data, dedupe_key, status, created_at) VALUES
+  ('00000000-0000-4000-e100-0000000000a1', 'christmas_reminder', '{}', 'p1', 'sent',    now() - interval '91 days'),
+  ('00000000-0000-4000-e100-0000000000a1', 'christmas_reminder', '{}', 'p2', 'skipped', now() - interval '91 days'),
+  ('00000000-0000-4000-e100-0000000000a1', 'christmas_reminder', '{}', 'p3', 'sent',    now() - interval '10 days'),
+  ('00000000-0000-4000-e100-0000000000a1', 'christmas_reminder', '{}', 'p4', 'pending', now() - interval '91 days'),
+  ('00000000-0000-4000-e100-0000000000a1', 'christmas_reminder', '{}', 'p5', 'failed',  now() - interval '91 days');
+SELECT pg_temp.expect_value('purge deletes the sent and skipped rows older than 90 days',
+  $q$SELECT public.purge_sent_notifications()::text$q$, '2');
+SELECT pg_temp.expect_value('purge keeps recent sent rows and unsent rows',
+  $q$SELECT string_agg(dedupe_key, ',' ORDER BY dedupe_key) FROM public.notifications$q$, 'p3,p4,p5');
+SELECT pg_temp.expect_value('a second purge deletes nothing',
+  $q$SELECT public.purge_sent_notifications()::text$q$, '0');
+SELECT pg_temp.expect_value('purge job is scheduled',
+  $q$SELECT schedule FROM cron.job WHERE jobname = 'purge-sent-notifications'$q$, '37 3 * * *');
+
+ROLLBACK;
