@@ -14,8 +14,8 @@ const sample: Record<string, unknown> = {
   friend_pseudo: "Tom",
   owner_pseudo: "Sam",
   booker_pseudo: "Ana",
-  wish_id: "w1",
-  wishlist_id: "l1",
+  wish_id: 7,
+  wishlist_id: 12,
   wish_name: "Lego",
   wishlist_name: "Noël",
   count: 1,
@@ -107,15 +107,32 @@ Deno.test("routeFor", () => {
     friend_request: "/?tab=1",
     friend_accepted: "/friend/a1",
     friend_birthday: "/friend/f1",
-    booked_wish_updated: "/wishlist/l1/wish/w1",
-    receipt_requested: "/wishlist/l1/wish/w1",
-    receipt_confirmed: "/wishlist/l1/wish/w1",
+    booked_wish_updated: "/wishlist/12/wish/7",
+    receipt_requested: "/wishlist/12/wish/7",
+    receipt_confirmed: "/wishlist/12/wish/7",
     booked_wish_removed: "/?tab=2",
     collab_invited: "/",
     own_birthday_reminder: "/",
     christmas_reminder: "/",
-    collab_invitation_accepted: "/wishlist/l1",
-    collab_wishes_added: "/wishlist/l1",
+    collab_invitation_accepted: "/wishlist/12",
+    collab_wishes_added: "/wishlist/12",
   };
   for (const type of notificationTypes) assertEquals(routeFor(type, sample), expected[type], type);
+});
+
+Deno.test("routeFor accepts string ids too", () => {
+  assertEquals(
+    routeFor("booked_wish_updated", { wishlist_id: "12", wish_id: "7" }),
+    "/wishlist/12/wish/7",
+  );
+});
+
+Deno.test("routeFor falls back to the parent route when an id is missing", () => {
+  assertEquals(routeFor("receipt_requested", { wishlist_id: 12 }), "/wishlist/12");
+  assertEquals(routeFor("receipt_requested", { wishlist_id: 12, wish_id: "" }), "/wishlist/12");
+  assertEquals(routeFor("receipt_confirmed", { wish_id: 7 }), "/");
+  assertEquals(routeFor("collab_wishes_added", {}), "/");
+  assertEquals(routeFor("collab_invitation_accepted", { wishlist_id: null }), "/");
+  assertEquals(routeFor("friend_accepted", {}), "/");
+  assertEquals(routeFor("friend_birthday", { friend_id: "" }), "/");
 });

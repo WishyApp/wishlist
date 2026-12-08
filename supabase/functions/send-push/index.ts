@@ -85,8 +85,14 @@ Deno.serve(async (req)=>{
     }
 
     for (const row of batch) {
-      const outcome = await sendRow(supabaseAdmin, account, accessToken, row);
-      counts[outcome] += 1;
+      try {
+        const outcome = await sendRow(supabaseAdmin, account, accessToken, row);
+        counts[outcome] += 1;
+      } catch (error) {
+        // The row stays 'sending': claim_notifications takes it back after 5 minutes.
+        console.error('Row failed:', row.type, error instanceof Error ? error.name : 'unknown');
+        counts.failed += 1;
+      }
     }
   }
 
@@ -108,11 +114,12 @@ async function sendRow(
   }
   const route = routeFor(type, row.data);
   const channelId = channelFor(type);
+  const tokens = row.tokens ?? [];
   const delivered: string[] = [];
   const errors: string[] = [];
   let unregistered = 0;
 
-  for (const device of row.tokens) {
+  for (const device of tokens) {
     const { title, body } = renderNotification(type, row.data, device.locale);
     const result = await sendPush(account, accessToken, {
       token: device.token,
@@ -139,7 +146,7 @@ async function sendRow(
     }
   }
 
-  if (delivered.length === 0 && errors.length === 0 && unregistered === row.tokens.length) {
+  if (delivered.length === 0 && errors.length === 0 && unregistered === tokens.length) {
     const { error } = await supabaseAdmin.rpc('skip_notification', { p_id: row.id });
     if (error) console.error('Error skipping a notification:', error.message);
     return 'skipped';

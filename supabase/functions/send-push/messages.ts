@@ -33,6 +33,14 @@ function str(data: Data, key: string): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+/** An id of data: a string (uuid) or a JSON number (bigint); '' when absent or anything else. */
+function id(data: Data, key: string): string {
+  const value = data[key];
+  if (typeof value === 'string') return value.trim();
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return '';
+}
+
 interface Words {
   someone: string;
   aWish: string;
@@ -189,7 +197,7 @@ const hy: Templates = {
         return { title: 'Հրավերն ընդունվեց', body: `${v.actor}-ը միացավ ${q(v.wishlist)} ցուցակին` };
       case 'collab_wishes_added':
         return {
-          title: 'Նոր ցանկություն',
+          title: v.count > 1 ? 'Նոր ցանկություններ' : 'Նոր ցանկություն',
           body: `${v.actor}-ը ${v.wishlist} ցուցակում ավելացրեց ${
             v.count > 1 ? `${v.count} ցանկություն` : v.wish
           }`,
@@ -270,27 +278,37 @@ export function channelFor(type: NotificationType): Channel {
   }
 }
 
-/** The go_router location opened when the notification is tapped. */
+/**
+ * The go_router location opened when the notification is tapped. A missing id
+ * falls back to the parent screen, never to a broken path.
+ */
 export function routeFor(type: NotificationType, data: Data): string {
+  const wishlistId = id(data, 'wishlist_id');
+  const wishId = id(data, 'wish_id');
   switch (type) {
     case 'friend_request':
       return '/?tab=1';
     case 'friend_accepted':
-      return `/friend/${str(data, 'actor_id')}`;
+      return friendRoute(id(data, 'actor_id'));
     case 'friend_birthday':
-      return `/friend/${str(data, 'friend_id')}`;
+      return friendRoute(id(data, 'friend_id'));
     case 'booked_wish_updated':
     case 'receipt_requested':
     case 'receipt_confirmed':
-      return `/wishlist/${str(data, 'wishlist_id')}/wish/${str(data, 'wish_id')}`;
+      if (!wishlistId) return '/';
+      return wishId ? `/wishlist/${wishlistId}/wish/${wishId}` : `/wishlist/${wishlistId}`;
     case 'booked_wish_removed':
       return '/?tab=2';
     case 'collab_invitation_accepted':
     case 'collab_wishes_added':
-      return `/wishlist/${str(data, 'wishlist_id')}`;
+      return wishlistId ? `/wishlist/${wishlistId}` : '/';
     case 'collab_invited':
     case 'own_birthday_reminder':
     case 'christmas_reminder':
       return '/';
   }
+}
+
+function friendRoute(friendId: string): string {
+  return friendId ? `/friend/${friendId}` : '/';
 }
