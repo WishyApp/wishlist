@@ -2,21 +2,38 @@
 -- role) calls to take the rows of notifications and report on them, and what
 -- calls send-push.
 --
--- Claim. claim_notifications takes a batch of claimable rows: pending and due
--- (send_after <= now()), failed with fewer than 3 attempts, or sending for more
--- than 5 minutes (a send-push run that died). It marks them sending with
--- claimed_at = now() in one statement, the rows locked with FOR UPDATE SKIP
--- LOCKED: the call of the insert trigger and the one of the cron, running at
--- the same time, never take the same row. FCM is called after the claim,
--- outside any transaction.
+-- Claim. claim_notifications takes a batch of claimable rows:
+--   * pending and due (send_after <= now());
+--   * failed with fewer than 3 attempts, once its backoff is over: 5 ^ attempts
+--     minutes after its last claim (5 minutes after the first failure, 25
+--     after the second);
+--   * sending for more than 5 minutes (a send-push run that died). Taking it
+--     back counts as an attempt: a row that kills every run it is in stops
+--     after 3. One that reached 3 attempts becomes failed instead.
+-- It marks them sending with claimed_at = now() in one statement, the rows
+-- locked with FOR UPDATE SKIP LOCKED: the call of the insert trigger and the
+-- one of the cron, running at the same time, never take the same row. FCM is
+-- called after the claim, outside any transaction.
+--
+-- claimed_at is the ticket of the claim: finish_notification,
+-- skip_notification and release_notifications only act on a row still
+-- sending with the claimed_at send-push got. A run that lost its row (taken
+-- back after 5 minutes by another run) can no longer change it.
 --
 -- In the same statement, the claim marks skipped, and does not return:
+--   * a row more than 24 hours late (send_after): after an outage, a backlog
+--     of stale pushes is worse than none;
+--   * a friend_birthday row whose birthday (data.birthday) is already past;
 --   * a row with no device left: no device_tokens row of the recipient whose
 --     token is absent from delivered_tokens;
 --   * a collab_wishes_added row whose recipient is no longer the owner or an
---     accepted member of the wishlist, or whose wishlist is archived or gone.
---     A member removed during the 10 minutes of grouping must not get the
---     names of the wishes of a list they no longer read.
+--     accepted member of the wishlist, or whose wishlist is archived or gone,
+--     or whose wishlist_id is not a number. A member removed during the 10
+--     minutes of grouping must not get the names of the wishes of a list they
+--     no longer read.
+--
+-- Release. send-push stops after 50 seconds: the rows it claimed and did not
+-- process go back to pending with release_notifications, for the next run.
 --
 -- Devices. tokens lists the devices of the recipient not in delivered_tokens.
 -- finish_notification adds the tokens that got the push to delivered_tokens:
@@ -36,12 +53,28 @@
 CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions;
 CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;
 
+-- Earlier signatures of this unmerged migration (the return types changed).
+DROP FUNCTION IF EXISTS public.claim_notifications(integer);
+DROP FUNCTION IF EXISTS public.finish_notification(uuid, text[], text);
+DROP FUNCTION IF EXISTS public.skip_notification(uuid);
+
 -- 1. Claim. The claimable predicate is written twice, here and in
 -- has_claimable_notifications below: keep them the same. (A shared SQL
 -- function would not be inlined, because of SET search_path, and would cost
--- the index on (status, send_after).)
-CREATE OR REPLACE FUNCTION public.claim_notifications(p_limit integer DEFAULT 100)
-RETURNS TABLE (id uuid, type public.notification_type, data jsonb, tokens jsonb)
+-- the index on (status, send_after).) The rows to skip or fail are claimable
+-- too: the claim is what marks them.
+--
+-- The casts of data are guarded (a CASE, whose order is guaranteed, unlike
+-- the one of OR): a malformed value skips its row instead of failing the
+-- whole claim.
+CREATE OR REPLACE FUNCTION public.claim_notifications(p_limit integer DEFAULT 25)
+RETURNS TABLE (
+  id uuid,
+  type public.notification_type,
+  data jsonb,
+  tokens jsonb,
+  claimed_at timestamptz
+)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
@@ -51,32 +84,48 @@ BEGIN
   WITH claimed AS (
     UPDATE public.notifications n
     SET status = CASE
-          WHEN NOT EXISTS (
+          WHEN n.status = 'sending' AND n.attempts >= 3
+          THEN 'failed'::public.notification_status
+          WHEN n.send_after < now() - interval '24 hours'
+            OR (n.type = 'friend_birthday'
+                AND CASE WHEN pg_input_is_valid(n.data ->> 'birthday', 'date')
+                         THEN (n.data ->> 'birthday')::date
+                    END < public.paris_today())
+            OR NOT EXISTS (
                  SELECT 1 FROM public.device_tokens d
                  WHERE d.user_id = n.recipient_id
                    AND d.token <> ALL (n.delivered_tokens)
                )
             OR (n.type = 'collab_wishes_added' AND NOT EXISTS (
                  SELECT 1 FROM public.wishlists wl
-                 WHERE wl.id = (n.data ->> 'wishlist_id')::bigint
+                 WHERE wl.id = CASE WHEN (n.data ->> 'wishlist_id') ~ '^\d{1,18}$'
+                                    THEN (n.data ->> 'wishlist_id')::bigint
+                               END
                    AND wl.deleted_at IS NULL
                    AND n.recipient_id IN (SELECT public.wishlist_member_ids(wl.id))
                ))
           THEN 'skipped'::public.notification_status
           ELSE 'sending'::public.notification_status
         END,
+        -- Taking back a lost run's row is an attempt.
+        attempts = n.attempts + CASE WHEN n.status = 'sending' AND n.attempts < 3 THEN 1 ELSE 0 END,
+        last_error = CASE
+          WHEN n.status = 'sending' AND n.attempts >= 3 THEN 'claim expired'
+          ELSE n.last_error
+        END,
         claimed_at = now()
     WHERE n.id IN (
       SELECT c.id
       FROM public.notifications c
       WHERE (c.status = 'pending' AND c.send_after <= now())
-         OR (c.status = 'failed' AND c.attempts < 3)
+         OR (c.status = 'failed' AND c.attempts < 3
+             AND c.claimed_at < now() - interval '1 minute' * power(5, c.attempts))
          OR (c.status = 'sending' AND c.claimed_at < now() - interval '5 minutes')
       ORDER BY c.send_after
       LIMIT p_limit
       FOR UPDATE SKIP LOCKED
     )
-    RETURNING n.id, n.type, n.data, n.status, n.recipient_id, n.delivered_tokens
+    RETURNING n.id, n.type, n.data, n.status, n.recipient_id, n.delivered_tokens, n.claimed_at
   )
   SELECT
     cl.id,
@@ -90,16 +139,23 @@ BEGIN
       FROM public.device_tokens d
       WHERE d.user_id = cl.recipient_id
         AND d.token <> ALL (cl.delivered_tokens)
-    )
+    ),
+    cl.claimed_at
   FROM claimed cl
   WHERE cl.status = 'sending';
 END $$;
 
 -- 2. End of a send. p_delivered: the tokens that got the push this time.
 -- No error: sent. An error: failed, retried by a later claim while attempts
--- stays under 3.
-CREATE OR REPLACE FUNCTION public.finish_notification(p_id uuid, p_delivered text[], p_error text)
-RETURNS void
+-- stays under 3. Only for the claim p_claimed_at, if the row is still
+-- sending: returns false when another run took the row back meanwhile.
+CREATE OR REPLACE FUNCTION public.finish_notification(
+  p_id uuid,
+  p_claimed_at timestamptz,
+  p_delivered text[],
+  p_error text
+)
+RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
@@ -115,12 +171,16 @@ BEGIN
       sent_at = CASE WHEN p_error IS NULL THEN now() ELSE n.sent_at END,
       attempts = n.attempts + CASE WHEN p_error IS NULL THEN 0 ELSE 1 END,
       last_error = COALESCE(p_error, n.last_error)
-  WHERE n.id = p_id;
+  WHERE n.id = p_id
+    AND n.status = 'sending'
+    AND n.claimed_at = p_claimed_at;
+  RETURN FOUND;
 END $$;
 
--- Every device left refused the token (UNREGISTERED): nothing to retry.
-CREATE OR REPLACE FUNCTION public.skip_notification(p_id uuid)
-RETURNS void
+-- Every device left refused the token (UNREGISTERED): nothing to retry. Same
+-- condition on the claim as finish_notification.
+CREATE OR REPLACE FUNCTION public.skip_notification(p_id uuid, p_claimed_at timestamptz)
+RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
@@ -128,15 +188,42 @@ AS $$
 BEGIN
   UPDATE public.notifications n
   SET status = 'skipped'
-  WHERE n.id = p_id;
+  WHERE n.id = p_id
+    AND n.status = 'sending'
+    AND n.claimed_at = p_claimed_at;
+  RETURN FOUND;
+END $$;
+
+-- Rows claimed by a run that ran out of time before sending them: back to
+-- pending, for the next run, without counting an attempt. Returns the number
+-- of rows released.
+CREATE OR REPLACE FUNCTION public.release_notifications(p_ids uuid[], p_claimed_at timestamptz)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_released integer;
+BEGIN
+  UPDATE public.notifications n
+  SET status = 'pending',
+      claimed_at = NULL
+  WHERE n.id = ANY (p_ids)
+    AND n.status = 'sending'
+    AND n.claimed_at = p_claimed_at;
+  GET DIAGNOSTICS v_released = ROW_COUNT;
+  RETURN v_released;
 END $$;
 
 REVOKE ALL ON FUNCTION public.claim_notifications(integer) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.finish_notification(uuid, text[], text) FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.skip_notification(uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.finish_notification(uuid, timestamptz, text[], text) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.skip_notification(uuid, timestamptz) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.release_notifications(uuid[], timestamptz) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.claim_notifications(integer) TO service_role;
-GRANT EXECUTE ON FUNCTION public.finish_notification(uuid, text[], text) TO service_role;
-GRANT EXECUTE ON FUNCTION public.skip_notification(uuid) TO service_role;
+GRANT EXECUTE ON FUNCTION public.finish_notification(uuid, timestamptz, text[], text) TO service_role;
+GRANT EXECUTE ON FUNCTION public.skip_notification(uuid, timestamptz) TO service_role;
+GRANT EXECUTE ON FUNCTION public.release_notifications(uuid[], timestamptz) TO service_role;
 
 -- send-push deletes the tokens FCM refuses. Bypassing RLS does not exempt a
 -- role from GRANTs: make the rights it needs explicit rather than rely on the
@@ -151,12 +238,15 @@ LANGUAGE sql
 STABLE
 SET search_path = ''
 AS $$
-  -- Same predicate as claim_notifications.
+  -- Same predicate as claim_notifications: true also for the rows the claim
+  -- would only skip or fail (more than 24 hours late, past birthday, stale
+  -- sending at 3 attempts), so that a run marks them.
   SELECT EXISTS (
     SELECT 1
     FROM public.notifications c
     WHERE (c.status = 'pending' AND c.send_after <= now())
-       OR (c.status = 'failed' AND c.attempts < 3)
+       OR (c.status = 'failed' AND c.attempts < 3
+           AND c.claimed_at < now() - interval '1 minute' * power(5, c.attempts))
        OR (c.status = 'sending' AND c.claimed_at < now() - interval '5 minutes')
   );
 $$;
@@ -191,6 +281,9 @@ REVOKE ALL ON FUNCTION public.call_send_push() FROM PUBLIC, anon, authenticated,
 -- transaction: a job that queues row by row (a statement per recipient) would
 -- otherwise call send-push as many times, and pg_net only sends after the
 -- commit anyway. The flag is set only when a call was queued.
+--
+-- Never fails the insert: the row is in the outbox, the cron sends it within a
+-- minute if this call could not be queued (a broken secret, pg_net down).
 CREATE OR REPLACE FUNCTION public.notify_send_push()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -200,9 +293,13 @@ AS $$
 BEGIN
   IF current_setting('wishy.send_push_called', true) IS DISTINCT FROM 'on'
      AND EXISTS (SELECT 1 FROM new_rows r WHERE r.send_after <= now()) THEN
-    IF public.call_send_push() IS NOT NULL THEN
-      PERFORM set_config('wishy.send_push_called', 'on', true);
-    END IF;
+    BEGIN
+      IF public.call_send_push() IS NOT NULL THEN
+        PERFORM set_config('wishy.send_push_called', 'on', true);
+      END IF;
+    EXCEPTION WHEN OTHERS THEN
+      RAISE WARNING 'notify_send_push: send-push not called (%): the cron will', SQLSTATE;
+    END;
   END IF;
   RETURN NULL;
 END $$;

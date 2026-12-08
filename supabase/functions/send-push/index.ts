@@ -1,13 +1,7 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.119.0';
 import { isAuthorized } from '../refresh-exchange-rates/rates.ts';
-import { fetchAccessToken, sendPush, type ServiceAccount } from './fcm.ts';
-import {
-  channelFor,
-  notificationTypes,
-  type NotificationType,
-  renderNotification,
-  routeFor,
-} from './messages.ts';
+import { dispatch, type ClaimedNotification, type Store } from './dispatch.ts';
+import { getAccessToken, sendPush, type ServiceAccount } from './fcm.ts';
 
 console.info('Send push function started');
 
@@ -17,26 +11,8 @@ const json = (body: unknown, status: number) =>
     headers: { 'Content-Type': 'application/json' }
   });
 
-// One run stays far below the Edge Function limit: no new batch after this.
-const maxClaimMillis = 50_000;
-const batchSize = 100;
-
-interface ClaimedToken {
-  token: string;
-  platform: string;
-  locale: string;
-}
-
-interface ClaimedNotification {
-  id: string;
-  type: NotificationType;
-  data: Record<string, unknown>;
-  tokens: ClaimedToken[];
-}
-
 // Called by the insert trigger and by pg_cron (see 20261208120000_send_push_dispatch.sql),
 // with the x-cron-secret header. verify_jwt is off: that secret is the only gate.
-// Neither a whole token nor the text of a notification is ever logged.
 Deno.serve(async (req)=>{
   if (req.method !== 'POST') {
     return json({ error: 'Method not allowed' }, 405);
@@ -58,114 +34,35 @@ Deno.serve(async (req)=>{
     }
   });
 
-  const startedAt = Date.now();
-  const counts = { claimed: 0, sent: 0, failed: 0, skipped: 0 };
-  let accessToken: string | undefined;
-
-  while (Date.now() - startedAt < maxClaimMillis) {
-    const { data: rows, error: claimError } = await supabaseAdmin.rpc('claim_notifications', {
-      p_limit: batchSize
-    });
-    if (claimError) {
-      console.error('Error claiming notifications:', claimError.message);
-      return json({ error: 'Could not claim notifications', ...counts }, 500);
-    }
-    const batch = (rows ?? []) as ClaimedNotification[];
-    if (batch.length === 0) break;
-    counts.claimed += batch.length;
-
-    if (accessToken === undefined) {
-      try {
-        accessToken = await fetchAccessToken(account);
-      } catch (_error) {
-        // The claimed rows stay 'sending': claim_notifications takes them back after 5 minutes.
-        console.error('Google access token request failed');
-        return json({ error: 'Could not get a Google access token', ...counts }, 502);
-      }
-    }
-
-    for (const row of batch) {
-      try {
-        const outcome = await sendRow(supabaseAdmin, account, accessToken, row);
-        counts[outcome] += 1;
-      } catch (error) {
-        // The row stays 'sending': claim_notifications takes it back after 5 minutes.
-        console.error('Row failed:', row.type, error instanceof Error ? error.name : 'unknown');
-        counts.failed += 1;
-      }
-    }
-  }
-
-  console.info('Push run done:', JSON.stringify(counts));
-  return json(counts, 200);
+  const { status, body } = await dispatch({
+    store: supabaseStore(supabaseAdmin),
+    account,
+    getAccessToken: (serviceAccount) => getAccessToken(serviceAccount),
+    sendPush: (serviceAccount, accessToken, message) => sendPush(serviceAccount, accessToken, message)
+  });
+  return json(body, status);
 });
 
-async function sendRow(
-  // deno-lint-ignore no-explicit-any
-  supabaseAdmin: any,
-  account: ServiceAccount,
-  accessToken: string,
-  row: ClaimedNotification
-): Promise<'sent' | 'failed' | 'skipped'> {
-  const type = row.type;
-  if (!notificationTypes.includes(type)) {
-    // A type this version does not know (deployed after the database): report, retry later.
-    return await finish(supabaseAdmin, row.id, [], `unknown type ${String(type)}`);
-  }
-  const route = routeFor(type, row.data);
-  const channelId = channelFor(type);
-  const tokens = row.tokens ?? [];
-  const delivered: string[] = [];
-  const errors: string[] = [];
-  let unregistered = 0;
-
-  for (const device of tokens) {
-    const { title, body } = renderNotification(type, row.data, device.locale);
-    const result = await sendPush(account, accessToken, {
-      token: device.token,
-      title,
-      body,
-      type,
-      route,
-      channelId
-    }).catch((error: unknown) => ({
-        ok: false as const,
-        status: 0,
-        unregistered: false,
-        error: error instanceof Error ? error.message : 'network error'
-      }));
-    if (result.ok) {
-      delivered.push(device.token);
-    } else if (result.unregistered) {
-      unregistered += 1;
-      const { error } = await supabaseAdmin.from('device_tokens').delete().eq('token', device.token);
-      if (error) console.error('Error deleting a dead token:', error.message);
-    } else {
-      // Status only: the FCM error body may echo the token.
-      errors.push(`${device.platform} ${result.status}`);
+function supabaseStore(supabaseAdmin: SupabaseClient): Store {
+  const rpc = async <T>(fn: string, args: Record<string, unknown>): Promise<T> => {
+    const { data, error } = await supabaseAdmin.rpc(fn, args);
+    if (error) throw new Error(error.message);
+    return data as T;
+  };
+  return {
+    claim: async (limit) => (await rpc<ClaimedNotification[] | null>('claim_notifications', { p_limit: limit })) ?? [],
+    finish: (id, claimedAt, delivered, error) =>
+      rpc<boolean>('finish_notification', {
+        p_id: id,
+        p_claimed_at: claimedAt,
+        p_delivered: delivered,
+        p_error: error
+      }),
+    skip: (id, claimedAt) => rpc<boolean>('skip_notification', { p_id: id, p_claimed_at: claimedAt }),
+    release: (ids, claimedAt) => rpc<number>('release_notifications', { p_ids: ids, p_claimed_at: claimedAt }),
+    deleteToken: async (token) => {
+      const { error } = await supabaseAdmin.from('device_tokens').delete().eq('token', token);
+      if (error) throw new Error(error.message);
     }
-  }
-
-  if (delivered.length === 0 && errors.length === 0 && unregistered === tokens.length) {
-    const { error } = await supabaseAdmin.rpc('skip_notification', { p_id: row.id });
-    if (error) console.error('Error skipping a notification:', error.message);
-    return 'skipped';
-  }
-  return await finish(supabaseAdmin, row.id, delivered, errors.length > 0 ? errors.join('; ') : null);
-}
-
-async function finish(
-  // deno-lint-ignore no-explicit-any
-  supabaseAdmin: any,
-  id: string,
-  delivered: string[],
-  errorText: string | null
-): Promise<'sent' | 'failed'> {
-  const { error } = await supabaseAdmin.rpc('finish_notification', {
-    p_id: id,
-    p_delivered: delivered,
-    p_error: errorText
-  });
-  if (error) console.error('Error finishing a notification:', error.message);
-  return errorText === null ? 'sent' : 'failed';
+  };
 }

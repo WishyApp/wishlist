@@ -20,6 +20,14 @@ export interface PushMessage {
 const scope = "https://www.googleapis.com/auth/firebase.messaging";
 const tokenUrl = "https://oauth2.googleapis.com/token";
 
+/** A Google or FCM call that hangs must not eat the whole run. */
+const requestTimeoutMillis = 10_000;
+
+/** A cached access token is renewed this long before it expires. */
+const tokenRefreshMarginMillis = 60_000;
+
+type Fetch = typeof fetch;
+
 function base64UrlEncode(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -67,20 +75,59 @@ export async function createAssertion(
   return `${signingInput}.${base64UrlEncode(new Uint8Array(signature))}`;
 }
 
-export async function fetchAccessToken(account: ServiceAccount): Promise<string> {
-  const response = await fetch(tokenUrl, {
+export interface AccessToken {
+  token: string;
+  /** Epoch milliseconds. */
+  expiresAt: number;
+}
+
+export async function fetchAccessToken(
+  account: ServiceAccount,
+  fetchFn: Fetch = fetch,
+  now: () => number = Date.now,
+): Promise<AccessToken> {
+  const response = await fetchFn(tokenUrl, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-      assertion: await createAssertion(account),
+      assertion: await createAssertion(account, Math.floor(now() / 1000)),
     }),
+    signal: AbortSignal.timeout(requestTimeoutMillis),
   });
   if (!response.ok) {
     throw new Error(`Google token exchange failed: ${response.status} ${await response.text()}`);
   }
-  const { access_token: accessToken } = await response.json();
-  return accessToken;
+  const { access_token: token, expires_in: expiresIn } = await response.json();
+  const lifetimeSeconds = typeof expiresIn === "number" && expiresIn > 0 ? expiresIn : 3600;
+  return { token, expiresAt: now() + lifetimeSeconds * 1000 };
+}
+
+// Kept by a warm isolate between requests: one token exchange per hour, not
+// one per run.
+let cachedToken: { clientEmail: string; token: AccessToken } | undefined;
+
+/** An access token for account, from the cache while it has more than a minute left. */
+export async function getAccessToken(
+  account: ServiceAccount,
+  fetchFn: Fetch = fetch,
+  now: () => number = Date.now,
+): Promise<string> {
+  if (
+    cachedToken !== undefined &&
+    cachedToken.clientEmail === account.client_email &&
+    now() < cachedToken.token.expiresAt - tokenRefreshMarginMillis
+  ) {
+    return cachedToken.token.token;
+  }
+  const token = await fetchAccessToken(account, fetchFn, now);
+  cachedToken = { clientEmail: account.client_email, token };
+  return token.token;
+}
+
+/** For the tests. */
+export function clearAccessTokenCache(): void {
+  cachedToken = undefined;
 }
 
 /** The FCM v1 request body: a visible notification plus type and route as data. */
@@ -101,12 +148,34 @@ export type SendResult =
   // unregistered: the token is dead (app uninstalled, token rotated) and must be deleted.
   | { ok: false; status: number; unregistered: boolean; error: string };
 
+/**
+ * Whether an FCM error means the token will never work again: delete it.
+ * 404 / UNREGISTERED (app uninstalled, token rotated), 400 INVALID_ARGUMENT
+ * about the registration token itself (not about another field of the
+ * message), 403 SENDER_ID_MISMATCH (token of another Firebase project).
+ */
+export function isDeadToken(status: number, body: string): boolean {
+  if (status === 404 || body.includes("UNREGISTERED")) return true;
+  if (status === 403) return body.includes("SENDER_ID_MISMATCH");
+  if (status === 400 && body.includes("INVALID_ARGUMENT")) {
+    let message = body;
+    try {
+      message = String(JSON.parse(body)?.error?.message ?? "");
+    } catch (_error) {
+      // Not JSON: look at the raw body.
+    }
+    return /registration token/i.test(message) || body.includes('"message.token"');
+  }
+  return false;
+}
+
 export async function sendPush(
   account: ServiceAccount,
   accessToken: string,
   message: PushMessage,
+  fetchFn: Fetch = fetch,
 ): Promise<SendResult> {
-  const response = await fetch(
+  const response = await fetchFn(
     `https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`,
     {
       method: "POST",
@@ -115,6 +184,7 @@ export async function sendPush(
         "Content-Type": "application/json",
       },
       body: JSON.stringify(fcmRequestBody(message)),
+      signal: AbortSignal.timeout(requestTimeoutMillis),
     },
   );
   if (response.ok) {
@@ -125,7 +195,7 @@ export async function sendPush(
   return {
     ok: false,
     status: response.status,
-    unregistered: response.status === 404 || error.includes("UNREGISTERED"),
+    unregistered: isDeadToken(response.status, error),
     error,
   };
 }

@@ -1,7 +1,7 @@
 -- Dispatch of the push notifications (20261208120000): the claim of the rows
 -- by send-push (claim_notifications), the end of a send (finish_notification,
--- skip_notification), the call of send-push by the insert trigger and the
--- per-minute cron, and the rights of the service role.
+-- skip_notification, release_notifications), the call of send-push by the
+-- insert trigger and the per-minute cron, and the rights of the service role.
 --
 -- Runs after all migrations, as postgres, in a transaction rolled back at the
 -- end. Any unexpected result raises an error. The Vault secrets are created
@@ -60,7 +60,7 @@ BEGIN
 END $$;
 
 -- What send-push got from claim_notifications, filled as service_role.
-CREATE TEMP TABLE claimed (id uuid, type public.notification_type, data jsonb, tokens jsonb);
+CREATE TEMP TABLE claimed (id uuid, type public.notification_type, data jsonb, tokens jsonb, claimed_at timestamptz);
 GRANT ALL ON claimed TO PUBLIC;
 
 -- Fixtures.
@@ -100,6 +100,9 @@ INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, status, 
   ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'future', '{}', 'pending', now() + interval '5 minutes', NULL, 0),
   ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'sending-recent', '{}', 'sending', now() - interval '1 hour', now() - interval '4 minutes', 0),
   ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'failed-3', '{}', 'failed', now() - interval '1 hour', now() - interval '1 hour', 3),
+  -- Backoff: 5 minutes after a first failure, 25 after a second.
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'failed-1-backoff', '{}', 'failed', now() - interval '1 hour', now() - interval '4 minutes', 1),
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'failed-2-backoff', '{}', 'failed', now() - interval '1 hour', now() - interval '24 minutes', 2),
   ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'sent', '{}', 'sent', now() - interval '1 hour', now() - interval '1 hour', 0),
   ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'skipped', '{}', 'skipped', now() - interval '1 hour', now() - interval '1 hour', 0);
 
@@ -127,7 +130,22 @@ INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, status, 
   ('00000000-0000-4000-e700-0000000000e1', 'collab_wishes_added', 'collab-archived',
    '{"wishlist_id": 992701, "actor_id": "00000000-0000-4000-e700-0000000000a1"}', 'pending', now() - interval '1 minute', NULL, 0, '{}'),
   ('00000000-0000-4000-e700-0000000000e1', 'collab_wishes_added', 'collab-deleted',
-   '{"wishlist_id": 992799, "actor_id": "00000000-0000-4000-e700-0000000000a1"}', 'pending', now() - interval '1 minute', NULL, 0, '{}');
+   '{"wishlist_id": 992799, "actor_id": "00000000-0000-4000-e700-0000000000a1"}', 'pending', now() - interval '1 minute', NULL, 0, '{}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'collab_wishes_added', 'collab-malformed',
+   '{"wishlist_id": "abc", "actor_id": "00000000-0000-4000-e700-0000000000c1"}', 'pending', now() - interval '1 minute', NULL, 0, '{}'),
+  -- A run that died with the row at 3 attempts: the row fails for good.
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'sending-stale-cap', '{}', 'sending', now() - interval '1 hour', now() - interval '6 minutes', 3, '{}'),
+  -- More than 24 hours late (an outage): skipped, never sent.
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'late-pending', '{}', 'pending', now() - interval '25 hours', NULL, 0, '{}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'late-failed', '{}', 'failed', now() - interval '25 hours', now() - interval '1 hour', 1, '{}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'late-23h', '{}', 'pending', now() - interval '23 hours', NULL, 0, '{}'),
+  -- friend_birthday: skipped once the birthday is past.
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_birthday', 'birthday-past',
+   jsonb_build_object('friend_id', '00000000-0000-4000-e700-0000000000c1', 'friend_pseudo', 'nd_c',
+                      'birthday', public.paris_today() - 1), 'pending', now() - interval '1 minute', NULL, 0, '{}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_birthday', 'birthday-soon',
+   jsonb_build_object('friend_id', '00000000-0000-4000-e700-0000000000c1', 'friend_pseudo', 'nd_c',
+                      'birthday', public.paris_today() + 7), 'pending', now() - interval '1 minute', NULL, 0, '{}');
 
 SELECT pg_temp.expect_value('claimable rows: the cron predicate is true',
   $q$SELECT public.has_claimable_notifications()::text$q$, 'true');
@@ -137,9 +155,11 @@ SELECT pg_temp.act_as('00000000-0000-4000-e700-0000000000a1');
 SELECT pg_temp.expect_denied('claim_notifications not executable by authenticated',
   $q$SELECT * FROM public.claim_notifications()$q$);
 SELECT pg_temp.expect_denied('finish_notification not executable by authenticated',
-  $q$SELECT public.finish_notification(gen_random_uuid(), '{}', NULL)$q$);
+  $q$SELECT public.finish_notification(gen_random_uuid(), now(), '{}', NULL)$q$);
 SELECT pg_temp.expect_denied('skip_notification not executable by authenticated',
-  $q$SELECT public.skip_notification(gen_random_uuid())$q$);
+  $q$SELECT public.skip_notification(gen_random_uuid(), now())$q$);
+SELECT pg_temp.expect_denied('release_notifications not executable by authenticated',
+  $q$SELECT public.release_notifications(ARRAY[gen_random_uuid()], now())$q$);
 SELECT pg_temp.expect_denied('has_claimable_notifications not executable by authenticated',
   $q$SELECT public.has_claimable_notifications()$q$);
 SELECT pg_temp.expect_denied('call_send_push not executable by authenticated',
@@ -164,10 +184,29 @@ RESET ROLE;
 SELECT pg_temp.expect_value('claims the due, stale, retryable rows and the members'' collab rows',
   $q$SELECT string_agg(n.dedupe_key, ',' ORDER BY n.dedupe_key)
      FROM claimed c JOIN public.notifications n ON n.id = c.id$q$,
-  'collab-member,collab-owner,due,failed-2,partly-delivered,sending-stale');
-SELECT pg_temp.expect_count('claimed rows are sending, claimed now',
+  'birthday-soon,collab-member,collab-owner,due,failed-2,late-23h,partly-delivered,sending-stale');
+SELECT pg_temp.expect_count('claimed rows are sending, claimed now, and claimed_at is returned',
   $q$SELECT count(*) FROM claimed c JOIN public.notifications n ON n.id = c.id
-     WHERE n.status = 'sending' AND n.claimed_at = now()$q$, 6);
+     WHERE n.status = 'sending' AND n.claimed_at = now() AND c.claimed_at = now()$q$, 8);
+SELECT pg_temp.expect_value('taking back a stale sending row counts an attempt',
+  $q$SELECT attempts::text FROM public.notifications WHERE dedupe_key = 'sending-stale'$q$, '1');
+SELECT pg_temp.expect_count('a stale sending row at 3 attempts fails for good, not returned',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE dedupe_key = 'sending-stale-cap' AND status = 'failed' AND attempts = 3
+       AND last_error = 'claim expired'
+       AND id NOT IN (SELECT id FROM claimed)$q$, 1);
+SELECT pg_temp.expect_value('not claimed: failed rows still in their backoff',
+  $q$SELECT string_agg(dedupe_key || ' ' || status::text, ',' ORDER BY dedupe_key) FROM public.notifications
+     WHERE dedupe_key IN ('failed-1-backoff', 'failed-2-backoff') AND claimed_at < now()$q$,
+  'failed-1-backoff failed,failed-2-backoff failed');
+SELECT pg_temp.expect_value('rows more than 24 hours late are skipped, pending or failed',
+  $q$SELECT string_agg(dedupe_key || ' ' || status::text, ',' ORDER BY dedupe_key) FROM public.notifications
+     WHERE dedupe_key IN ('late-pending', 'late-failed')$q$,
+  'late-failed skipped,late-pending skipped');
+SELECT pg_temp.expect_value('friend_birthday skipped once the birthday is past',
+  $q$SELECT status::text FROM public.notifications WHERE dedupe_key = 'birthday-past'$q$, 'skipped');
+SELECT pg_temp.expect_value('collab_wishes_added with a malformed wishlist_id is skipped, the claim goes on',
+  $q$SELECT status::text FROM public.notifications WHERE dedupe_key = 'collab-malformed'$q$, 'skipped');
 SELECT pg_temp.expect_count('not claimed: a row due in 5 minutes stays pending',
   $q$SELECT count(*) FROM public.notifications
      WHERE dedupe_key = 'future' AND status = 'pending' AND claimed_at IS NULL$q$, 1);
@@ -213,16 +252,17 @@ RESET ROLE;
 
 -- 5. End of a send.
 SET LOCAL ROLE service_role;
-SELECT public.finish_notification(id, ARRAY['nd-a-1', 'nd-a-2'], NULL)
-  FROM public.notifications WHERE dedupe_key = 'due';
-SELECT public.finish_notification(id, ARRAY['nd-a-2'], NULL)
-  FROM public.notifications WHERE dedupe_key = 'partly-delivered';
-SELECT public.finish_notification(id, ARRAY['nd-a-1'], 'fcm 500')
-  FROM public.notifications WHERE dedupe_key = 'sending-stale';
-SELECT public.finish_notification(id, ARRAY[]::text[], 'fcm 503')
-  FROM public.notifications WHERE dedupe_key = 'failed-2';
-SELECT public.skip_notification(id)
-  FROM public.notifications WHERE dedupe_key = 'collab-owner';
+SELECT pg_temp.expect_value('finish_notification reports the update',
+  $q$SELECT string_agg(public.finish_notification(c.id, c.claimed_at, ARRAY['nd-a-1', 'nd-a-2'], NULL)::text, ',')
+     FROM claimed c JOIN public.notifications n ON n.id = c.id WHERE n.dedupe_key = 'due'$q$, 'true');
+SELECT public.finish_notification(c.id, c.claimed_at, ARRAY['nd-a-2'], NULL)
+  FROM claimed c JOIN public.notifications n ON n.id = c.id WHERE n.dedupe_key = 'partly-delivered';
+SELECT public.finish_notification(c.id, c.claimed_at, ARRAY['nd-a-1'], 'fcm 500')
+  FROM claimed c JOIN public.notifications n ON n.id = c.id WHERE n.dedupe_key = 'sending-stale';
+SELECT public.finish_notification(c.id, c.claimed_at, ARRAY[]::text[], 'fcm 503')
+  FROM claimed c JOIN public.notifications n ON n.id = c.id WHERE n.dedupe_key = 'failed-2';
+SELECT public.skip_notification(c.id, c.claimed_at)
+  FROM claimed c JOIN public.notifications n ON n.id = c.id WHERE n.dedupe_key = 'collab-owner';
 RESET ROLE;
 
 SELECT pg_temp.expect_count('finish sent: status, sent_at, delivered_tokens',
@@ -236,23 +276,81 @@ SELECT pg_temp.expect_count('finish sent: delivered_tokens add up',
 SELECT pg_temp.expect_count('finish failed: status, attempts + 1, last_error, delivered_tokens',
   $q$SELECT count(*) FROM public.notifications
      WHERE dedupe_key = 'sending-stale' AND status = 'failed' AND sent_at IS NULL
-       AND attempts = 1 AND last_error = 'fcm 500' AND delivered_tokens = '{nd-a-1}'$q$, 1);
+       AND attempts = 2 AND last_error = 'fcm 500' AND delivered_tokens = '{nd-a-1}'$q$, 1);
 SELECT pg_temp.expect_count('finish failed on the third attempt',
   $q$SELECT count(*) FROM public.notifications
      WHERE dedupe_key = 'failed-2' AND status = 'failed' AND attempts = 3 AND last_error = 'fcm 503'$q$, 1);
 SELECT pg_temp.expect_value('skip_notification',
   $q$SELECT status::text FROM public.notifications WHERE dedupe_key = 'collab-owner'$q$, 'skipped');
 
--- The retry goes to the device that did not get it only; the third failure is
--- not retried.
+-- The retry waits for the backoff (25 minutes after a second attempt), then
+-- goes to the device that did not get it only; the third failure is not
+-- retried.
+UPDATE public.notifications SET claimed_at = now() - interval '24 minutes'
+  WHERE dedupe_key IN ('sending-stale', 'failed-2');
 SET LOCAL ROLE service_role;
 TRUNCATE claimed;
+INSERT INTO claimed SELECT * FROM public.claim_notifications();
+RESET ROLE;
+SELECT pg_temp.expect_count('no retry before the backoff is over',
+  $q$SELECT count(*) FROM claimed$q$, 0);
+UPDATE public.notifications SET claimed_at = now() - interval '26 minutes'
+  WHERE dedupe_key IN ('sending-stale', 'failed-2');
+SET LOCAL ROLE service_role;
 INSERT INTO claimed SELECT * FROM public.claim_notifications();
 RESET ROLE;
 SELECT pg_temp.expect_value('retries failed rows under 3 attempts, to the devices left',
   $q$SELECT string_agg(n.dedupe_key || ' ' || c.tokens::text, ',')
      FROM claimed c JOIN public.notifications n ON n.id = c.id$q$,
   'sending-stale [{"token": "nd-a-2", "locale": "en", "platform": "ios"}]');
+
+-- A run that lost its row: another run took it back after 5 minutes. The late
+-- finish and skip of the first run change nothing.
+UPDATE public.notifications SET claimed_at = now() - interval '6 minutes'
+  WHERE dedupe_key = 'birthday-soon';
+CREATE TEMP TABLE old_ticket AS
+  SELECT id, claimed_at FROM public.notifications WHERE dedupe_key = 'birthday-soon';
+GRANT ALL ON old_ticket TO PUBLIC;
+SET LOCAL ROLE service_role;
+TRUNCATE claimed;
+INSERT INTO claimed SELECT * FROM public.claim_notifications();
+SELECT pg_temp.expect_value('late finish after a take-back is a no-op',
+  $q$SELECT public.finish_notification(o.id, o.claimed_at, ARRAY['nd-a-1'], NULL)::text FROM old_ticket o$q$,
+  'false');
+SELECT pg_temp.expect_value('late skip after a take-back is a no-op',
+  $q$SELECT public.skip_notification(o.id, o.claimed_at)::text FROM old_ticket o$q$, 'false');
+RESET ROLE;
+SELECT pg_temp.expect_count('the row stays with the run that took it back',
+  $q$SELECT count(*) FROM public.notifications n JOIN claimed c ON c.id = n.id
+     WHERE n.dedupe_key = 'birthday-soon' AND n.status = 'sending' AND n.claimed_at = now()
+       AND n.delivered_tokens = '{}' AND n.attempts = 1$q$, 1);
+SET LOCAL ROLE service_role;
+SELECT pg_temp.expect_value('the current run finishes it',
+  $q$SELECT public.finish_notification(c.id, c.claimed_at, ARRAY['nd-a-1', 'nd-a-2'], NULL)::text
+     FROM claimed c$q$, 'true');
+RESET ROLE;
+
+-- Release: a run out of time gives back the rows it did not process.
+INSERT INTO public.notifications (recipient_id, type, dedupe_key, data) VALUES
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'release-1', '{}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'release-2', '{}');
+SET LOCAL ROLE service_role;
+TRUNCATE claimed;
+INSERT INTO claimed SELECT * FROM public.claim_notifications();
+SELECT pg_temp.expect_value('release with another claim ticket releases nothing',
+  $q$SELECT public.release_notifications(array_agg(c.id), now() - interval '1 minute')::text FROM claimed c$q$, '0');
+SELECT pg_temp.expect_value('release_notifications gives the rows back',
+  $q$SELECT public.release_notifications(array_agg(c.id), min(c.claimed_at))::text FROM claimed c$q$, '2');
+RESET ROLE;
+SELECT pg_temp.expect_count('released rows are pending again, attempts unchanged',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE dedupe_key IN ('release-1', 'release-2') AND status = 'pending'
+       AND claimed_at IS NULL AND attempts = 0$q$, 2);
+SET LOCAL ROLE service_role;
+SELECT pg_temp.expect_count('released rows are claimed by the next run',
+  $q$SELECT count(*) FROM public.claim_notifications()$q$, 2);
+RESET ROLE;
+UPDATE public.notifications SET status = 'sent' WHERE dedupe_key IN ('release-1', 'release-2');
 
 -- 6. Rights of the service role on device_tokens (send-push deletes the
 -- tokens FCM refuses).
@@ -267,6 +365,26 @@ RESET ROLE;
 -- 7. The calls of send-push, with the Vault secrets of a project.
 SELECT vault.create_secret('https://nd-project.example', 'project_url');
 SELECT vault.create_secret('nd-push-secret', 'push_secret');
+
+-- A call that fails (here a broken call_send_push, restored after) never
+-- fails the insert: the cron sends the row.
+CREATE TEMP TABLE saved_call AS
+  SELECT pg_get_functiondef('public.call_send_push()'::regprocedure) AS def;
+CREATE OR REPLACE FUNCTION public.call_send_push()
+RETURNS bigint LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  RAISE EXCEPTION 'broken call';
+END $$;
+INSERT INTO public.notifications (recipient_id, type, dedupe_key, data) VALUES
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'trigger-broken', '{}');
+SELECT pg_temp.expect_count('insert trigger: a failing call does not fail the insert',
+  $q$SELECT count(*) FROM public.notifications WHERE dedupe_key = 'trigger-broken' AND status = 'pending'$q$, 1);
+SELECT pg_temp.expect_count('insert trigger: a failing call queues nothing',
+  $q$SELECT count(*) FROM net.http_request_queue$q$, 0);
+DO $$
+BEGIN
+  EXECUTE (SELECT def FROM saved_call);
+END $$;
 
 INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, send_after) VALUES
   ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'trigger-later', '{}', now() + interval '10 minutes');
