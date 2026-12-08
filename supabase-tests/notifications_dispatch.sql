@@ -1,0 +1,314 @@
+-- Dispatch of the push notifications (20261208120000): the claim of the rows
+-- by send-push (claim_notifications), the end of a send (finish_notification,
+-- skip_notification), the call of send-push by the insert trigger and the
+-- per-minute cron, and the rights of the service role.
+--
+-- Runs after all migrations, as postgres, in a transaction rolled back at the
+-- end. Any unexpected result raises an error. The Vault secrets are created
+-- in the transaction only (section 7): before that, nothing calls send-push,
+-- as in CI and on a fresh local database.
+
+BEGIN;
+
+-- Functions created by postgres have no EXECUTE for PUBLIC by default
+-- (20261012110000_restrict_anon_privileges): the helpers below are called
+-- after switching role. Rolled back with the rest.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
+
+CREATE FUNCTION pg_temp.expect_denied(label text, statement text)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  EXECUTE statement;
+  RAISE EXCEPTION 'FAIL %: allowed, expected a denial', label;
+EXCEPTION WHEN insufficient_privilege THEN
+  RAISE NOTICE 'ok   % (denied)', label;
+END $$;
+
+-- Expects the value of a SELECT returning one value, with the current role.
+CREATE FUNCTION pg_temp.expect_value(label text, statement text, expected text)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  v text;
+BEGIN
+  EXECUTE statement INTO v;
+  IF v IS DISTINCT FROM expected THEN
+    RAISE EXCEPTION 'FAIL %: %, expected %', label, coalesce(v, 'NULL'), coalesce(expected, 'NULL');
+  END IF;
+  RAISE NOTICE 'ok   % (%)', label, coalesce(v, 'NULL');
+END $$;
+
+-- Expects the number of rows returned by a SELECT count(*) statement.
+CREATE FUNCTION pg_temp.expect_count(label text, statement text, expected int)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  n int;
+BEGIN
+  EXECUTE statement INTO n;
+  IF n <> expected THEN
+    RAISE EXCEPTION 'FAIL %: % row(s), expected %', label, n, expected;
+  END IF;
+  RAISE NOTICE 'ok   % (% row(s))', label, n;
+END $$;
+
+CREATE FUNCTION pg_temp.act_as(user_id uuid)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM set_config('role', 'authenticated', true);
+  PERFORM set_config('request.jwt.claim.sub', user_id::text, true);
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub', user_id, 'role', 'authenticated')::text, true);
+END $$;
+
+-- What send-push got from claim_notifications, filled as service_role.
+CREATE TEMP TABLE claimed (id uuid, type public.notification_type, data jsonb, tokens jsonb);
+GRANT ALL ON claimed TO PUBLIC;
+
+-- Fixtures.
+--   A: two devices, recipient of most rows, owner of the list 992700
+--   B: no device
+--   C: accepted collaborator of 992700
+--   D: left 992700 (accepted, then removed)
+--   E: owner of 992701, archived
+INSERT INTO auth.users (id) VALUES
+  ('00000000-0000-4000-e700-0000000000a1'), ('00000000-0000-4000-e700-0000000000b1'),
+  ('00000000-0000-4000-e700-0000000000c1'), ('00000000-0000-4000-e700-0000000000d1'),
+  ('00000000-0000-4000-e700-0000000000e1');
+INSERT INTO public.profiles (id, pseudo) VALUES
+  ('00000000-0000-4000-e700-0000000000a1', 'nd_a'), ('00000000-0000-4000-e700-0000000000b1', 'nd_b'),
+  ('00000000-0000-4000-e700-0000000000c1', 'nd_c'), ('00000000-0000-4000-e700-0000000000d1', 'nd_d'),
+  ('00000000-0000-4000-e700-0000000000e1', 'nd_e');
+INSERT INTO public.device_tokens (token, user_id, platform, locale) VALUES
+  ('nd-a-1', '00000000-0000-4000-e700-0000000000a1', 'android', 'fr'),
+  ('nd-a-2', '00000000-0000-4000-e700-0000000000a1', 'ios', 'en'),
+  ('nd-c-1', '00000000-0000-4000-e700-0000000000c1', 'android', 'hy'),
+  ('nd-d-1', '00000000-0000-4000-e700-0000000000d1', 'android', 'fr'),
+  ('nd-e-1', '00000000-0000-4000-e700-0000000000e1', 'ios', 'fr');
+INSERT INTO public.wishlists (id, name, id_owner, color, updated_by, visibility) VALUES
+  (992700, 'Shared', '00000000-0000-4000-e700-0000000000a1', '#FFFFFF', '00000000-0000-4000-e700-0000000000a1', 'public'),
+  (992701, 'Archived', '00000000-0000-4000-e700-0000000000e1', '#FFFFFF', '00000000-0000-4000-e700-0000000000e1', 'public');
+INSERT INTO public.wishlist_collaborators (wishlist_id, user_id, status, responded_at) VALUES
+  (992700, '00000000-0000-4000-e700-0000000000c1', 'accepted', now()),
+  (992700, '00000000-0000-4000-e700-0000000000d1', 'accepted', now());
+DELETE FROM public.wishlist_collaborators
+  WHERE wishlist_id = 992700 AND user_id = '00000000-0000-4000-e700-0000000000d1';
+UPDATE public.wishlists SET deleted_at = now() WHERE id = 992701;
+-- Only the rows of this file below.
+DELETE FROM public.notifications;
+
+-- 1. Rows that are not claimable.
+INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, status, send_after, claimed_at, attempts) VALUES
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'future', '{}', 'pending', now() + interval '5 minutes', NULL, 0),
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'sending-recent', '{}', 'sending', now() - interval '1 hour', now() - interval '4 minutes', 0),
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'failed-3', '{}', 'failed', now() - interval '1 hour', now() - interval '1 hour', 3),
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'sent', '{}', 'sent', now() - interval '1 hour', now() - interval '1 hour', 0),
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'skipped', '{}', 'skipped', now() - interval '1 hour', now() - interval '1 hour', 0);
+
+SELECT pg_temp.expect_value('nothing claimable: the cron predicate is false',
+  $q$SELECT public.has_claimable_notifications()::text$q$, 'false');
+
+-- Without Vault secrets, a due insert calls nothing.
+SELECT pg_temp.expect_count('no secret: the insert trigger calls nothing',
+  $q$SELECT count(*) FROM net.http_request_queue$q$, 0);
+
+-- 2. Claimable rows, and rows the claim skips.
+INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, status, send_after, claimed_at, attempts, delivered_tokens) VALUES
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'due', '{}', 'pending', now() - interval '1 minute', NULL, 0, '{}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'sending-stale', '{}', 'sending', now() - interval '1 hour', now() - interval '6 minutes', 0, '{}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'failed-2', '{}', 'failed', now() - interval '1 hour', now() - interval '1 hour', 2, '{}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'partly-delivered', '{}', 'failed', now() - interval '1 hour', now() - interval '1 hour', 1, '{nd-a-1}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'all-delivered', '{}', 'failed', now() - interval '1 hour', now() - interval '1 hour', 1, '{nd-a-1,nd-a-2}'),
+  ('00000000-0000-4000-e700-0000000000b1', 'friend_request', 'no-device', '{}', 'pending', now(), NULL, 0, '{}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'collab_wishes_added', 'collab-owner',
+   '{"wishlist_id": 992700, "actor_id": "00000000-0000-4000-e700-0000000000c1"}', 'pending', now() - interval '1 minute', NULL, 0, '{}'),
+  ('00000000-0000-4000-e700-0000000000c1', 'collab_wishes_added', 'collab-member',
+   '{"wishlist_id": 992700, "actor_id": "00000000-0000-4000-e700-0000000000a1"}', 'pending', now() - interval '1 minute', NULL, 0, '{}'),
+  ('00000000-0000-4000-e700-0000000000d1', 'collab_wishes_added', 'collab-left',
+   '{"wishlist_id": 992700, "actor_id": "00000000-0000-4000-e700-0000000000a1"}', 'pending', now() - interval '1 minute', NULL, 0, '{}'),
+  ('00000000-0000-4000-e700-0000000000e1', 'collab_wishes_added', 'collab-archived',
+   '{"wishlist_id": 992701, "actor_id": "00000000-0000-4000-e700-0000000000a1"}', 'pending', now() - interval '1 minute', NULL, 0, '{}'),
+  ('00000000-0000-4000-e700-0000000000e1', 'collab_wishes_added', 'collab-deleted',
+   '{"wishlist_id": 992799, "actor_id": "00000000-0000-4000-e700-0000000000a1"}', 'pending', now() - interval '1 minute', NULL, 0, '{}');
+
+SELECT pg_temp.expect_value('claimable rows: the cron predicate is true',
+  $q$SELECT public.has_claimable_notifications()::text$q$, 'true');
+
+-- 3. Rights.
+SELECT pg_temp.act_as('00000000-0000-4000-e700-0000000000a1');
+SELECT pg_temp.expect_denied('claim_notifications not executable by authenticated',
+  $q$SELECT * FROM public.claim_notifications()$q$);
+SELECT pg_temp.expect_denied('finish_notification not executable by authenticated',
+  $q$SELECT public.finish_notification(gen_random_uuid(), '{}', NULL)$q$);
+SELECT pg_temp.expect_denied('skip_notification not executable by authenticated',
+  $q$SELECT public.skip_notification(gen_random_uuid())$q$);
+SELECT pg_temp.expect_denied('has_claimable_notifications not executable by authenticated',
+  $q$SELECT public.has_claimable_notifications()$q$);
+SELECT pg_temp.expect_denied('call_send_push not executable by authenticated',
+  $q$SELECT public.call_send_push()$q$);
+RESET ROLE;
+SET LOCAL ROLE anon;
+SELECT pg_temp.expect_denied('claim_notifications not executable by anon',
+  $q$SELECT * FROM public.claim_notifications()$q$);
+RESET ROLE;
+SET LOCAL ROLE service_role;
+SELECT pg_temp.expect_denied('call_send_push not executable by service_role',
+  $q$SELECT public.call_send_push()$q$);
+SELECT pg_temp.expect_denied('has_claimable_notifications not executable by service_role',
+  $q$SELECT public.has_claimable_notifications()$q$);
+RESET ROLE;
+
+-- 4. The claim, as send-push does it.
+SET LOCAL ROLE service_role;
+INSERT INTO claimed SELECT * FROM public.claim_notifications();
+RESET ROLE;
+
+SELECT pg_temp.expect_value('claims the due, stale, retryable rows and the members'' collab rows',
+  $q$SELECT string_agg(n.dedupe_key, ',' ORDER BY n.dedupe_key)
+     FROM claimed c JOIN public.notifications n ON n.id = c.id$q$,
+  'collab-member,collab-owner,due,failed-2,partly-delivered,sending-stale');
+SELECT pg_temp.expect_count('claimed rows are sending, claimed now',
+  $q$SELECT count(*) FROM claimed c JOIN public.notifications n ON n.id = c.id
+     WHERE n.status = 'sending' AND n.claimed_at = now()$q$, 6);
+SELECT pg_temp.expect_count('not claimed: a row due in 5 minutes stays pending',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE dedupe_key = 'future' AND status = 'pending' AND claimed_at IS NULL$q$, 1);
+SELECT pg_temp.expect_count('not claimed: a row sending for less than 5 minutes',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE dedupe_key = 'sending-recent' AND claimed_at = now() - interval '4 minutes'$q$, 1);
+SELECT pg_temp.expect_count('not claimed: a failed row with 3 attempts',
+  $q$SELECT count(*) FROM public.notifications WHERE dedupe_key = 'failed-3' AND status = 'failed'$q$, 1);
+SELECT pg_temp.expect_count('not claimed: sent and skipped rows stay as they are',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE (dedupe_key = 'sent' AND status = 'sent') OR (dedupe_key = 'skipped' AND status = 'skipped')$q$, 2);
+
+SELECT pg_temp.expect_value('type and data are returned',
+  $q$SELECT c.type::text || ' ' || (c.data ->> 'wishlist_id')
+     FROM claimed c JOIN public.notifications n ON n.id = c.id WHERE n.dedupe_key = 'collab-owner'$q$,
+  'collab_wishes_added 992700');
+SELECT pg_temp.expect_value('tokens: every device of the recipient',
+  $q$SELECT c.tokens::text FROM claimed c JOIN public.notifications n ON n.id = c.id WHERE n.dedupe_key = 'due'$q$,
+  '[{"token": "nd-a-1", "locale": "fr", "platform": "android"}, {"token": "nd-a-2", "locale": "en", "platform": "ios"}]');
+SELECT pg_temp.expect_value('tokens exclude delivered_tokens',
+  $q$SELECT c.tokens::text FROM claimed c JOIN public.notifications n ON n.id = c.id WHERE n.dedupe_key = 'partly-delivered'$q$,
+  '[{"token": "nd-a-2", "locale": "en", "platform": "ios"}]');
+
+SELECT pg_temp.expect_value('row without token is skipped',
+  $q$SELECT status::text FROM public.notifications WHERE dedupe_key = 'no-device'$q$, 'skipped');
+SELECT pg_temp.expect_value('row whose tokens all got it already is skipped',
+  $q$SELECT status::text FROM public.notifications WHERE dedupe_key = 'all-delivered'$q$, 'skipped');
+SELECT pg_temp.expect_value('collab_wishes_added skipped when the recipient left the list',
+  $q$SELECT status::text FROM public.notifications WHERE dedupe_key = 'collab-left'$q$, 'skipped');
+SELECT pg_temp.expect_value('collab_wishes_added skipped when the list is archived',
+  $q$SELECT status::text FROM public.notifications WHERE dedupe_key = 'collab-archived'$q$, 'skipped');
+SELECT pg_temp.expect_value('collab_wishes_added skipped when the list no longer exists',
+  $q$SELECT status::text FROM public.notifications WHERE dedupe_key = 'collab-deleted'$q$, 'skipped');
+
+SELECT pg_temp.expect_value('everything claimable was claimed: the cron predicate is false',
+  $q$SELECT public.has_claimable_notifications()::text$q$, 'false');
+
+-- A second claim takes nothing: the rows are sending since now.
+SET LOCAL ROLE service_role;
+SELECT pg_temp.expect_count('does not claim a row already sending',
+  $q$SELECT count(*) FROM public.claim_notifications()$q$, 0);
+RESET ROLE;
+
+-- 5. End of a send.
+SET LOCAL ROLE service_role;
+SELECT public.finish_notification(id, ARRAY['nd-a-1', 'nd-a-2'], NULL)
+  FROM public.notifications WHERE dedupe_key = 'due';
+SELECT public.finish_notification(id, ARRAY['nd-a-2'], NULL)
+  FROM public.notifications WHERE dedupe_key = 'partly-delivered';
+SELECT public.finish_notification(id, ARRAY['nd-a-1'], 'fcm 500')
+  FROM public.notifications WHERE dedupe_key = 'sending-stale';
+SELECT public.finish_notification(id, ARRAY[]::text[], 'fcm 503')
+  FROM public.notifications WHERE dedupe_key = 'failed-2';
+SELECT public.skip_notification(id)
+  FROM public.notifications WHERE dedupe_key = 'collab-owner';
+RESET ROLE;
+
+SELECT pg_temp.expect_count('finish sent: status, sent_at, delivered_tokens',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE dedupe_key = 'due' AND status = 'sent' AND sent_at = now()
+       AND delivered_tokens = '{nd-a-1,nd-a-2}' AND attempts = 0 AND last_error IS NULL$q$, 1);
+SELECT pg_temp.expect_count('finish sent: delivered_tokens add up',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE dedupe_key = 'partly-delivered' AND status = 'sent'
+       AND delivered_tokens = '{nd-a-1,nd-a-2}' AND attempts = 1$q$, 1);
+SELECT pg_temp.expect_count('finish failed: status, attempts + 1, last_error, delivered_tokens',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE dedupe_key = 'sending-stale' AND status = 'failed' AND sent_at IS NULL
+       AND attempts = 1 AND last_error = 'fcm 500' AND delivered_tokens = '{nd-a-1}'$q$, 1);
+SELECT pg_temp.expect_count('finish failed on the third attempt',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE dedupe_key = 'failed-2' AND status = 'failed' AND attempts = 3 AND last_error = 'fcm 503'$q$, 1);
+SELECT pg_temp.expect_value('skip_notification',
+  $q$SELECT status::text FROM public.notifications WHERE dedupe_key = 'collab-owner'$q$, 'skipped');
+
+-- The retry goes to the device that did not get it only; the third failure is
+-- not retried.
+SET LOCAL ROLE service_role;
+TRUNCATE claimed;
+INSERT INTO claimed SELECT * FROM public.claim_notifications();
+RESET ROLE;
+SELECT pg_temp.expect_value('retries failed rows under 3 attempts, to the devices left',
+  $q$SELECT string_agg(n.dedupe_key || ' ' || c.tokens::text, ',')
+     FROM claimed c JOIN public.notifications n ON n.id = c.id$q$,
+  'sending-stale [{"token": "nd-a-2", "locale": "en", "platform": "ios"}]');
+
+-- 6. Rights of the service role on device_tokens (send-push deletes the
+-- tokens FCM refuses).
+SET LOCAL ROLE service_role;
+SELECT pg_temp.expect_count('service_role reads device_tokens',
+  $q$SELECT count(*) FROM public.device_tokens WHERE token LIKE 'nd-%'$q$, 5);
+DELETE FROM public.device_tokens WHERE token = 'nd-e-1';
+SELECT pg_temp.expect_count('service_role deletes from device_tokens',
+  $q$SELECT count(*) FROM public.device_tokens WHERE token = 'nd-e-1'$q$, 0);
+RESET ROLE;
+
+-- 7. The calls of send-push, with the Vault secrets of a project.
+SELECT vault.create_secret('https://nd-project.example', 'project_url');
+SELECT vault.create_secret('nd-push-secret', 'push_secret');
+
+INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, send_after) VALUES
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'trigger-later', '{}', now() + interval '10 minutes');
+SELECT pg_temp.expect_count('insert trigger: a row for later calls nothing',
+  $q$SELECT count(*) FROM net.http_request_queue$q$, 0);
+
+INSERT INTO public.notifications (recipient_id, type, dedupe_key, data) VALUES
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'trigger-1', '{}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'trigger-2', '{}');
+SELECT pg_temp.expect_count('insert trigger: one call to send-push per statement, with the secret',
+  $q$SELECT count(*) FROM net.http_request_queue
+     WHERE method = 'POST' AND url = 'https://nd-project.example/functions/v1/send-push'
+       AND headers ->> 'x-cron-secret' = 'nd-push-secret'$q$, 1);
+
+INSERT INTO public.notifications (recipient_id, type, dedupe_key, data) VALUES
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'trigger-3', '{}');
+SELECT pg_temp.expect_count('insert trigger: one call per transaction (sent after the commit)',
+  $q$SELECT count(*) FROM net.http_request_queue$q$, 1);
+
+-- The cron runs its command in its own transaction: run it here, the rows
+-- above are claimable.
+DO $$
+BEGIN
+  EXECUTE (SELECT command FROM cron.job WHERE jobname = 'send-push');
+END $$;
+SELECT pg_temp.expect_count('cron: calls send-push when a row is claimable',
+  $q$SELECT count(*) FROM net.http_request_queue
+     WHERE url = 'https://nd-project.example/functions/v1/send-push'
+       AND headers ->> 'x-cron-secret' = 'nd-push-secret'$q$, 2);
+
+UPDATE public.notifications SET status = 'sent' WHERE status IN ('pending', 'failed', 'sending');
+DO $$
+BEGIN
+  EXECUTE (SELECT command FROM cron.job WHERE jobname = 'send-push');
+END $$;
+SELECT pg_temp.expect_count('cron: calls nothing when no row is claimable',
+  $q$SELECT count(*) FROM net.http_request_queue$q$, 2);
+
+-- 8. Jobs.
+SELECT pg_temp.expect_count('cron jobs exist',
+  $q$SELECT count(*) FROM cron.job
+     WHERE (jobname = 'send-push' AND schedule = '* * * * *')
+        OR jobname IN ('daily-notifications', 'purge-sent-notifications')$q$, 3);
+
+ROLLBACK;
