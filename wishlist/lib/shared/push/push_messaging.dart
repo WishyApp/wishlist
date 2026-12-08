@@ -1,0 +1,109 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:ui';
+
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:wishlist/l10n/arb/app_localizations.dart';
+import 'package:wishlist/shared/push/push_channels.dart';
+import 'package:wishlist/shared/push/push_locale.dart';
+import 'package:wishlist/shared/push/push_route.dart';
+
+/// Android channels, display of notifications received while the app is open,
+/// and routing of notification taps.
+///
+/// Like the deep link navigator, it only hands a location to `navigate`
+/// (`router.go`): the router redirect decides what a signed-out user sees.
+class PushMessaging {
+  const PushMessaging._();
+
+  static const _androidIcon = 'ic_notification';
+
+  /// Safe to call once, before `runApp`. Errors are logged, never thrown: a
+  /// push problem must not stop the app from starting.
+  static Future<void> start({
+    required void Function(String location) navigate,
+  }) async {
+    try {
+      await _start(navigate);
+    } catch (error) {
+      debugPrint('Could not start push messaging: $error');
+    }
+  }
+
+  static Future<void> _start(void Function(String location) navigate) async {
+    void open(Object? rawRoute) {
+      final route = safePushRoute(rawRoute);
+      if (route != null) {
+        navigate(route);
+      }
+    }
+
+    final messaging = FirebaseMessaging.instance;
+
+    // Tap on a notification the system showed (app in background or closed).
+    FirebaseMessaging.onMessageOpenedApp.listen(
+      (message) => open(message.data['route']),
+    );
+
+    if (Platform.isIOS) {
+      await messaging.setForegroundNotificationPresentationOptions(
+        alert: true,
+        sound: true,
+      );
+    }
+
+    if (Platform.isAndroid) {
+      final plugin = FlutterLocalNotificationsPlugin();
+      await plugin.initialize(
+        settings: const InitializationSettings(
+          android: AndroidInitializationSettings(_androidIcon),
+        ),
+        // Tap on a notification shown by us while the app was open.
+        onDidReceiveNotificationResponse: (response) => open(response.payload),
+      );
+
+      final android = plugin.resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>();
+      final l10n = lookupAppLocalizations(
+        Locale(resolvePushLocale(PlatformDispatcher.instance.locales)),
+      );
+      for (final channel in pushChannels(l10n)) {
+        await android?.createNotificationChannel(channel);
+      }
+
+      // Android does not display FCM notifications while the app is open.
+      FirebaseMessaging.onMessage.listen((message) {
+        final notification = message.notification;
+        if (notification == null) {
+          return;
+        }
+        final channelId = notification.android?.channelId;
+        unawaited(
+          plugin.show(
+            id: message.messageId.hashCode,
+            title: notification.title,
+            body: notification.body,
+            notificationDetails: NotificationDetails(
+              android: AndroidNotificationDetails(
+                channelId ?? 'friends',
+                channelId ?? 'friends',
+                icon: _androidIcon,
+                importance: Importance.high,
+                priority: Priority.high,
+              ),
+            ),
+            payload: safePushRoute(message.data['route']),
+          ),
+        );
+      });
+    }
+
+    // Tap that launched the app from the closed state.
+    final initial = await messaging.getInitialMessage();
+    if (initial != null) {
+      open(initial.data['route']);
+    }
+  }
+}

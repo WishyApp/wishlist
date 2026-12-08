@@ -1794,4 +1794,46 @@ class AppLocalizationsHy extends AppLocalizations {
 
   @override
   String get wishReceiptRequestBadge => 'Խնդրվել է ստացման հաստատում';
+
+  @override
+  String get pushChannelFriendsName => 'Ընկերներ';
+
+  @override
+  String get pushChannelFriendsDescription =>
+      'Ընկերության հարցումներ և նոր ընկերներ';
+
+  @override
+  String get pushChannelFriendBirthdaysName => 'Ծննդյան օրեր';
+
+  @override
+  String get pushChannelFriendBirthdaysDescription =>
+      'Ընկերներիդ ծննդյան օրերը';
+
+  @override
+  String get pushChannelBookingsName => 'Ամրագրումներ';
+
+  @override
+  String get pushChannelBookingsDescription =>
+      'Քո ցանկություններին վերաբերող ամրագրումներ';
+
+  @override
+  String get pushChannelSharedListsName => 'Համատեղ ցուցակներ';
+
+  @override
+  String get pushChannelSharedListsDescription =>
+      'Հրավերներ և ավելացումներ համատեղ ցուցակներում';
+
+  @override
+  String get pushChannelReceiptRequestsName => 'Ստացման հաստատումներ';
+
+  @override
+  String get pushChannelReceiptRequestsDescription =>
+      'Նվերի ստացումը հաստատելու հարցումներ';
+
+  @override
+  String get pushChannelRemindersName => 'Հիշեցումներ';
+
+  @override
+  String get pushChannelRemindersDescription =>
+      'Հիշեցումներ, որ նվերը չմոռանաս';
 }

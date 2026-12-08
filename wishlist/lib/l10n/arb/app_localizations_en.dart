@@ -1822,4 +1822,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wishReceiptRequestBadge => 'Receipt confirmation requested';
+
+  @override
+  String get pushChannelFriendsName => 'Friends';
+
+  @override
+  String get pushChannelFriendsDescription => 'Friend requests and new friends';
+
+  @override
+  String get pushChannelFriendBirthdaysName => 'Birthdays';
+
+  @override
+  String get pushChannelFriendBirthdaysDescription =>
+      'Your friends\' birthdays';
+
+  @override
+  String get pushChannelBookingsName => 'Bookings';
+
+  @override
+  String get pushChannelBookingsDescription =>
+      'Bookings related to your wishes';
+
+  @override
+  String get pushChannelSharedListsName => 'Shared lists';
+
+  @override
+  String get pushChannelSharedListsDescription =>
+      'Invitations and additions in shared lists';
+
+  @override
+  String get pushChannelReceiptRequestsName => 'Receipt confirmations';
+
+  @override
+  String get pushChannelReceiptRequestsDescription =>
+      'Requests to confirm you received a gift';
+
+  @override
+  String get pushChannelRemindersName => 'Reminders';
+
+  @override
+  String get pushChannelRemindersDescription =>
+      'Reminders so you don\'t forget a gift';
 }

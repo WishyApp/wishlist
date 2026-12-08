@@ -1052,5 +1052,17 @@
   "receiptSheetWaitingNoPseudo": "En attente d'une réponse",
   "bookedWishReceiptPending": "Demande envoyée",
   "bookedWishReceiptNotYet": "Pas encore reçu",
-  "wishReceiptRequestBadge": "Confirmation de réception demandée"
+  "wishReceiptRequestBadge": "Confirmation de réception demandée",
+  "pushChannelFriendsName": "Amis",
+  "pushChannelFriendsDescription": "Demandes d'amis et nouveaux amis",
+  "pushChannelFriendBirthdaysName": "Anniversaires",
+  "pushChannelFriendBirthdaysDescription": "Les anniversaires de tes amis",
+  "pushChannelBookingsName": "Réservations",
+  "pushChannelBookingsDescription": "Réservations liées à tes wishs",
+  "pushChannelSharedListsName": "Listes partagées",
+  "pushChannelSharedListsDescription": "Invitations et ajouts dans les listes partagées",
+  "pushChannelReceiptRequestsName": "Confirmations de réception",
+  "pushChannelReceiptRequestsDescription": "Demandes de confirmation de réception d'un cadeau",
+  "pushChannelRemindersName": "Rappels",
+  "pushChannelRemindersDescription": "Rappels pour ne pas oublier un cadeau"
 }

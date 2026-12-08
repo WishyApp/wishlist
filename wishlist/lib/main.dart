@@ -21,6 +21,7 @@ import 'package:wishlist/firebase_options.dart';
 import 'package:wishlist/shared/infra/crash_reports_consent.dart';
 import 'package:wishlist/shared/infra/deep_link_navigator.dart';
 import 'package:wishlist/shared/infra/sentry_user_sync.dart';
+import 'package:wishlist/shared/push/push_messaging.dart';
 import 'package:wishlist/shared/push/push_token_service.dart';
 import 'package:wishlist/shared/utils/sentry_scrub.dart';
 
@@ -60,6 +61,9 @@ void main() async {
     // providers so that sign-out unregisters this very instance.
     final pushTokenService = createPushTokenService(Supabase.instance.client);
     unawaited(pushTokenService.start());
+
+    // Same navigation entry point as the deep links above.
+    unawaited(PushMessaging.start(navigate: router.go));
 
     if (isSentryEnabled) {
       // Lives as long as the app, so it is never disposed.
