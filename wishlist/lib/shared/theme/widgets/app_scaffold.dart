@@ -1,8 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/shared/theme/spacing.dart';
 
 /// InheritedWidget pour exposer le padding du contenu aux écrans enfants

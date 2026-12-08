@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'user_completed_wish.dart';
@@ -9,6 +9,7 @@ part of 'user_completed_wish.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -40,29 +41,36 @@ mixin _$UserCompletedWish {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as UserCompletedWish;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is UserCompletedWish &&
-            (identical(other.userId, userId) || other.userId == userId) &&
-            (identical(other.wishId, wishId) || other.wishId == wishId) &&
-            (identical(other.fromWishlistId, fromWishlistId) ||
-                other.fromWishlistId == fromWishlistId) &&
-            (identical(other.createdAt, createdAt) ||
-                other.createdAt == createdAt) &&
-            (identical(other.quantity, quantity) ||
-                other.quantity == quantity) &&
-            (identical(other.updatedAt, updatedAt) ||
-                other.updatedAt == updatedAt));
+            (identical(other.userId, _this.userId) ||
+                other.userId == _this.userId) &&
+            (identical(other.wishId, _this.wishId) ||
+                other.wishId == _this.wishId) &&
+            (identical(other.fromWishlistId, _this.fromWishlistId) ||
+                other.fromWishlistId == _this.fromWishlistId) &&
+            (identical(other.createdAt, _this.createdAt) ||
+                other.createdAt == _this.createdAt) &&
+            (identical(other.quantity, _this.quantity) ||
+                other.quantity == _this.quantity) &&
+            (identical(other.updatedAt, _this.updatedAt) ||
+                other.updatedAt == _this.updatedAt));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, userId, wishId, fromWishlistId,
-      createdAt, quantity, updatedAt);
+  int get hashCode {
+    final _this = this as UserCompletedWish;
+    return Object.hash(runtimeType, _this.userId, _this.wishId,
+        _this.fromWishlistId, _this.createdAt, _this.quantity, _this.updatedAt);
+  }
 
   @override
   String toString() {
-    return 'UserCompletedWish(userId: $userId, wishId: $wishId, fromWishlistId: $fromWishlistId, createdAt: $createdAt, quantity: $quantity, updatedAt: $updatedAt)';
+    final _this = this as UserCompletedWish;
+    return 'UserCompletedWish(userId: ${_this.userId}, wishId: ${_this.wishId}, fromWishlistId: ${_this.fromWishlistId}, createdAt: ${_this.createdAt}, quantity: ${_this.quantity}, updatedAt: ${_this.updatedAt})';
   }
 }
 
@@ -101,7 +109,7 @@ class _$UserCompletedWishCopyWithImpl<$Res>
     Object? quantity = null,
     Object? updatedAt = null,
   }) {
-    return _then(_self.copyWith(
+    return _then(UserCompletedWish(
       userId: null == userId
           ? _self.userId
           : userId // ignore: cast_nullable_to_non_nullable
@@ -378,8 +386,10 @@ class _UserCompletedWish extends UserCompletedWish {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, userId, wishId, fromWishlistId,
-      createdAt, quantity, updatedAt);
+  int get hashCode {
+    return Object.hash(runtimeType, userId, wishId, fromWishlistId, createdAt,
+        quantity, updatedAt);
+  }
 
   @override
   String toString() {

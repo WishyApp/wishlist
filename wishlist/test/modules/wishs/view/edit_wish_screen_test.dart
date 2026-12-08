@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:adaptive_test/adaptive_test.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wishlist/l10n/arb/app_localizations_fr.dart';
 import 'package:wishlist/modules/wishs/view/screens/edit_wish_screen.dart';

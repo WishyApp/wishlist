@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'share_intent_payload.dart';
@@ -9,6 +9,7 @@ part of 'share_intent_payload.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -27,20 +28,26 @@ mixin _$ShareIntentPayload {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as ShareIntentPayload;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is ShareIntentPayload &&
-            (identical(other.prefill, prefill) || other.prefill == prefill) &&
-            (identical(other.imagePath, imagePath) ||
-                other.imagePath == imagePath));
+            (identical(other.prefill, _this.prefill) ||
+                other.prefill == _this.prefill) &&
+            (identical(other.imagePath, _this.imagePath) ||
+                other.imagePath == _this.imagePath));
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, prefill, imagePath);
+  int get hashCode {
+    final _this = this as ShareIntentPayload;
+    return Object.hash(runtimeType, _this.prefill, _this.imagePath);
+  }
 
   @override
   String toString() {
-    return 'ShareIntentPayload(prefill: $prefill, imagePath: $imagePath)';
+    final _this = this as ShareIntentPayload;
+    return 'ShareIntentPayload(prefill: ${_this.prefill}, imagePath: ${_this.imagePath})';
   }
 }
 
@@ -71,7 +78,7 @@ class _$ShareIntentPayloadCopyWithImpl<$Res>
     Object? prefill = freezed,
     Object? imagePath = freezed,
   }) {
-    return _then(_self.copyWith(
+    return _then(ShareIntentPayload(
       prefill: freezed == prefill
           ? _self.prefill
           : prefill // ignore: cast_nullable_to_non_nullable
@@ -284,7 +291,9 @@ class _ShareIntentPayload implements ShareIntentPayload {
   }
 
   @override
-  int get hashCode => Object.hash(runtimeType, prefill, imagePath);
+  int get hashCode {
+    return Object.hash(runtimeType, prefill, imagePath);
+  }
 
   @override
   String toString() {

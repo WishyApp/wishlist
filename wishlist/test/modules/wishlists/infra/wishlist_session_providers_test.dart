@@ -1,7 +1,7 @@
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/modules/wishlists/infra/wishlist_screen_data_realtime_provider.dart';
 import 'package:wishlist/shared/infra/no_retry.dart';
@@ -71,8 +71,11 @@ void main() {
     subscription.close();
     await pumpEventQueue();
 
-    expect(container.exists(wishlistScreenDataRealtimeProvider(1)), isFalse);
-    expect(container.exists(watchWishlistByIdProvider(1)), isFalse);
+    expect(
+      container.read(wishlistScreenDataRealtimeProvider(1).exists),
+      isFalse,
+    );
+    expect(container.read(watchWishlistByIdProvider(1).exists), isFalse);
   });
 
   test('wishlistThemeProvider releases its stream when unused', () async {
@@ -83,8 +86,8 @@ void main() {
     subscription.close();
     await pumpEventQueue();
 
-    expect(container.exists(wishlistThemeProvider(1)), isFalse);
-    expect(container.exists(watchWishlistByIdProvider(1)), isFalse);
+    expect(container.read(wishlistThemeProvider(1).exists), isFalse);
+    expect(container.read(watchWishlistByIdProvider(1).exists), isFalse);
   });
 
   test('wishlistThemeCacheProvider is reset when the user changes', () async {

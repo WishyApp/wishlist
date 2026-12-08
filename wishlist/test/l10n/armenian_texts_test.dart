@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/arb/app_localizations.dart';
 
 Map<String, dynamic> _arb(String locale) =>

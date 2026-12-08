@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'wishlist_collaborator.dart';
@@ -9,6 +9,7 @@ part of 'wishlist_collaborator.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -42,28 +43,36 @@ mixin _$WishlistCollaborator {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as WishlistCollaborator;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is WishlistCollaborator &&
-            (identical(other.id, id) || other.id == id) &&
-            (identical(other.wishlistId, wishlistId) ||
-                other.wishlistId == wishlistId) &&
-            (identical(other.userId, userId) || other.userId == userId) &&
-            (identical(other.role, role) || other.role == role) &&
-            (identical(other.status, status) || other.status == status) &&
-            (identical(other.createdAt, createdAt) ||
-                other.createdAt == createdAt) &&
-            (identical(other.profile, profile) || other.profile == profile));
+            (identical(other.id, _this.id) || other.id == _this.id) &&
+            (identical(other.wishlistId, _this.wishlistId) ||
+                other.wishlistId == _this.wishlistId) &&
+            (identical(other.userId, _this.userId) ||
+                other.userId == _this.userId) &&
+            (identical(other.role, _this.role) || other.role == _this.role) &&
+            (identical(other.status, _this.status) ||
+                other.status == _this.status) &&
+            (identical(other.createdAt, _this.createdAt) ||
+                other.createdAt == _this.createdAt) &&
+            (identical(other.profile, _this.profile) ||
+                other.profile == _this.profile));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
-      runtimeType, id, wishlistId, userId, role, status, createdAt, profile);
+  int get hashCode {
+    final _this = this as WishlistCollaborator;
+    return Object.hash(runtimeType, _this.id, _this.wishlistId, _this.userId,
+        _this.role, _this.status, _this.createdAt, _this.profile);
+  }
 
   @override
   String toString() {
-    return 'WishlistCollaborator(id: $id, wishlistId: $wishlistId, userId: $userId, role: $role, status: $status, createdAt: $createdAt, profile: $profile)';
+    final _this = this as WishlistCollaborator;
+    return 'WishlistCollaborator(id: ${_this.id}, wishlistId: ${_this.wishlistId}, userId: ${_this.userId}, role: ${_this.role}, status: ${_this.status}, createdAt: ${_this.createdAt}, profile: ${_this.profile})';
   }
 }
 
@@ -104,7 +113,7 @@ class _$WishlistCollaboratorCopyWithImpl<$Res>
     Object? createdAt = null,
     Object? profile = freezed,
   }) {
-    return _then(_self.copyWith(
+    return _then(WishlistCollaborator(
       id: null == id
           ? _self.id
           : id // ignore: cast_nullable_to_non_nullable
@@ -392,8 +401,10 @@ class _WishlistCollaborator extends WishlistCollaborator {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
-      runtimeType, id, wishlistId, userId, role, status, createdAt, profile);
+  int get hashCode {
+    return Object.hash(
+        runtimeType, id, wishlistId, userId, role, status, createdAt, profile);
+  }
 
   @override
   String toString() {

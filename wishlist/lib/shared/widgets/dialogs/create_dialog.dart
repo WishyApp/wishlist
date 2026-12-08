@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/non_null_extensions/go_true_client_non_null_getter_user_extension.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
@@ -73,14 +73,17 @@ Future<void> showCreateDialog(
     content: _CreateDialogContent(nameController: nameController),
     confirmButtonLabel: l10n.createButton,
     onConfirm: () async {
+      // Before reading the notifier: nothing listens to this autoDispose
+      // provider, which would be disposed while this await is pending
+      final order = await ref
+          .read(wishlistServiceProvider)
+          .getNextWishlistOrderByUser(userId);
       final created = await ref.read(wishlistMutationsProvider.notifier).create(
         WishlistCreateRequest(
           name: nameController.text,
           idOwner: userId,
           color: AppColors.getHexValue(AppColors.getRandomColor()),
-          order: await ref
-              .read(wishlistServiceProvider)
-              .getNextWishlistOrderByUser(userId),
+          order: order,
           updatedBy: userId,
         ),
         inviteUserIds: [

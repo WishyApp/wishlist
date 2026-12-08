@@ -98,13 +98,13 @@ abstract class _$ShareIntentPayloadNotifier
   ShareIntentPayload build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<ShareIntentPayload, ShareIntentPayload>;
     final element = ref.element as $ClassProviderElement<
         AnyNotifier<ShareIntentPayload, ShareIntentPayload>,
         ShareIntentPayload,
         Object?,
         Object?>;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }

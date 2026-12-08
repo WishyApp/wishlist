@@ -1,10 +1,9 @@
 import 'package:adaptive_test/adaptive_test.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/navigation/app_route_observer.dart';
@@ -34,9 +33,7 @@ extension EnhancedWidgetTester on WidgetTester {
 
   List<LocalizationsDelegate<Object?>> get _localizationsDelegates => [
         AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   Locale get _defaultTestLocale => const Locale('fr', 'FR');
@@ -60,10 +57,13 @@ extension EnhancedWidgetTester on WidgetTester {
           supportedLocales: AppLocalizations.supportedLocales,
           theme: theme,
           builder: (context, child) {
-            return Scaffold(
-              body: Material(
-                color: Colors.transparent,
-                child: child,
+            // ignore: deprecated_member_use
+            return MaterialUiCompatibilityBridge(
+              child: Scaffold(
+                body: Material(
+                  color: Colors.transparent,
+                  child: child,
+                ),
               ),
             );
           },
@@ -130,7 +130,10 @@ extension EnhancedWidgetTester on WidgetTester {
       child: _addReusableWrapper(
         MaterialApp.router(
           routerConfig: router,
-          builder: builder,
+          // ignore: deprecated_member_use
+          builder: (context, child) => MaterialUiCompatibilityBridge(
+            child: builder?.call(context, child) ?? child!,
+          ),
           locale: _defaultTestLocale,
           localizationsDelegates: _localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,

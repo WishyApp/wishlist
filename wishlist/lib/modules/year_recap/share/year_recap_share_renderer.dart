@@ -3,9 +3,9 @@ import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/gen/assets.gen.dart';
 import 'package:wishlist/l10n/arb/app_localizations.dart';
 import 'package:wishlist/modules/year_recap/share/year_recap_share_image.dart';
@@ -24,7 +24,8 @@ Future<Uint8List> renderYearRecapShareImage({
   required YearRecapData recap,
   required AppLocalizations l10n,
   String? illustrationUrl,
-  @visibleForTesting ImageProvider Function(String url) illustrationProvider =
+  @visibleForTesting
+  ImageProvider Function(String url) illustrationProvider =
       CachedNetworkImageProvider.new,
 }) async {
   // In parallel: neither waits for the other. The logo is in the image cache

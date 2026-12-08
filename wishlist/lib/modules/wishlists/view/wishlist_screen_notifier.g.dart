@@ -93,14 +93,14 @@ abstract class _$WishlistScreenNotifier extends $Notifier<WishlistScreenState> {
   );
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<WishlistScreenState, WishlistScreenState>;
     final element = ref.element as $ClassProviderElement<
         AnyNotifier<WishlistScreenState, WishlistScreenState>,
         WishlistScreenState,
         Object?,
         Object?>;
-    element.handleCreate(
+    return element.handleCreate(
         ref,
         () => build(
               _$args,

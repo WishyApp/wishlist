@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'wishlist.dart';
@@ -9,6 +9,7 @@ part of 'wishlist.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -57,57 +58,68 @@ mixin _$Wishlist {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as Wishlist;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is Wishlist &&
-            (identical(other.id, id) || other.id == id) &&
-            (identical(other.createdAt, createdAt) ||
-                other.createdAt == createdAt) &&
-            (identical(other.name, name) || other.name == name) &&
-            (identical(other.idOwner, idOwner) || other.idOwner == idOwner) &&
-            (identical(other.color, color) || other.color == color) &&
-            (identical(other.iconUrl, iconUrl) || other.iconUrl == iconUrl) &&
-            (identical(other.isClosed, isClosed) ||
-                other.isClosed == isClosed) &&
-            (identical(other.endDate, endDate) || other.endDate == endDate) &&
-            (identical(other.canOwnerSeeTakenWish, canOwnerSeeTakenWish) ||
-                other.canOwnerSeeTakenWish == canOwnerSeeTakenWish) &&
-            (identical(other.visibility, visibility) ||
-                other.visibility == visibility) &&
-            (identical(other.order, order) || other.order == order) &&
-            (identical(other.updatedBy, updatedBy) ||
-                other.updatedBy == updatedBy) &&
-            (identical(other.updatedAt, updatedAt) ||
-                other.updatedAt == updatedAt) &&
+            (identical(other.id, _this.id) || other.id == _this.id) &&
+            (identical(other.createdAt, _this.createdAt) ||
+                other.createdAt == _this.createdAt) &&
+            (identical(other.name, _this.name) || other.name == _this.name) &&
+            (identical(other.idOwner, _this.idOwner) ||
+                other.idOwner == _this.idOwner) &&
+            (identical(other.color, _this.color) ||
+                other.color == _this.color) &&
+            (identical(other.iconUrl, _this.iconUrl) ||
+                other.iconUrl == _this.iconUrl) &&
+            (identical(other.isClosed, _this.isClosed) ||
+                other.isClosed == _this.isClosed) &&
+            (identical(other.endDate, _this.endDate) ||
+                other.endDate == _this.endDate) &&
+            (identical(
+                    other.canOwnerSeeTakenWish, _this.canOwnerSeeTakenWish) ||
+                other.canOwnerSeeTakenWish == _this.canOwnerSeeTakenWish) &&
+            (identical(other.visibility, _this.visibility) ||
+                other.visibility == _this.visibility) &&
+            (identical(other.order, _this.order) ||
+                other.order == _this.order) &&
+            (identical(other.updatedBy, _this.updatedBy) ||
+                other.updatedBy == _this.updatedBy) &&
+            (identical(other.updatedAt, _this.updatedAt) ||
+                other.updatedAt == _this.updatedAt) &&
             const DeepCollectionEquality()
-                .equals(other.collaborators, collaborators) &&
-            (identical(other.viewerOrder, viewerOrder) ||
-                other.viewerOrder == viewerOrder));
+                .equals(other.collaborators, _this.collaborators) &&
+            (identical(other.viewerOrder, _this.viewerOrder) ||
+                other.viewerOrder == _this.viewerOrder));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      id,
-      createdAt,
-      name,
-      idOwner,
-      color,
-      iconUrl,
-      isClosed,
-      endDate,
-      canOwnerSeeTakenWish,
-      visibility,
-      order,
-      updatedBy,
-      updatedAt,
-      const DeepCollectionEquality().hash(collaborators),
-      viewerOrder);
+  int get hashCode {
+    final _this = this as Wishlist;
+    return Object.hash(
+        runtimeType,
+        _this.id,
+        _this.createdAt,
+        _this.name,
+        _this.idOwner,
+        _this.color,
+        _this.iconUrl,
+        _this.isClosed,
+        _this.endDate,
+        _this.canOwnerSeeTakenWish,
+        _this.visibility,
+        _this.order,
+        _this.updatedBy,
+        _this.updatedAt,
+        const DeepCollectionEquality().hash(_this.collaborators),
+        _this.viewerOrder);
+  }
 
   @override
   String toString() {
-    return 'Wishlist(id: $id, createdAt: $createdAt, name: $name, idOwner: $idOwner, color: $color, iconUrl: $iconUrl, isClosed: $isClosed, endDate: $endDate, canOwnerSeeTakenWish: $canOwnerSeeTakenWish, visibility: $visibility, order: $order, updatedBy: $updatedBy, updatedAt: $updatedAt, collaborators: $collaborators, viewerOrder: $viewerOrder)';
+    final _this = this as Wishlist;
+    return 'Wishlist(id: ${_this.id}, createdAt: ${_this.createdAt}, name: ${_this.name}, idOwner: ${_this.idOwner}, color: ${_this.color}, iconUrl: ${_this.iconUrl}, isClosed: ${_this.isClosed}, endDate: ${_this.endDate}, canOwnerSeeTakenWish: ${_this.canOwnerSeeTakenWish}, visibility: ${_this.visibility}, order: ${_this.order}, updatedBy: ${_this.updatedBy}, updatedAt: ${_this.updatedAt}, collaborators: ${_this.collaborators}, viewerOrder: ${_this.viewerOrder})';
   }
 }
 
@@ -389,8 +401,7 @@ class _Wishlist extends Wishlist {
       @JsonKey(name: 'updated_by') required this.updatedBy,
       @JsonKey(name: 'updated_at') required this.updatedAt,
       @JsonKey(name: 'collaborators', includeToJson: false)
-      final List<WishlistCollaborator> collaborators =
-          const <WishlistCollaborator>[],
+      List<WishlistCollaborator> collaborators = const <WishlistCollaborator>[],
       @JsonKey(name: 'viewer_order', includeToJson: false) this.viewerOrder})
       : _collaborators = collaborators,
         super._();
@@ -490,30 +501,32 @@ class _Wishlist extends Wishlist {
             (identical(other.updatedAt, updatedAt) ||
                 other.updatedAt == updatedAt) &&
             const DeepCollectionEquality()
-                .equals(other._collaborators, _collaborators) &&
+                .equals(other.collaborators, _collaborators) &&
             (identical(other.viewerOrder, viewerOrder) ||
                 other.viewerOrder == viewerOrder));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      id,
-      createdAt,
-      name,
-      idOwner,
-      color,
-      iconUrl,
-      isClosed,
-      endDate,
-      canOwnerSeeTakenWish,
-      visibility,
-      order,
-      updatedBy,
-      updatedAt,
-      const DeepCollectionEquality().hash(_collaborators),
-      viewerOrder);
+  int get hashCode {
+    return Object.hash(
+        runtimeType,
+        id,
+        createdAt,
+        name,
+        idOwner,
+        color,
+        iconUrl,
+        isClosed,
+        endDate,
+        canOwnerSeeTakenWish,
+        visibility,
+        order,
+        updatedBy,
+        updatedAt,
+        const DeepCollectionEquality().hash(_collaborators),
+        viewerOrder);
+  }
 
   @override
   String toString() {

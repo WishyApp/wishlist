@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'friendship.dart';
@@ -9,6 +9,7 @@ part of 'friendship.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -33,23 +34,30 @@ mixin _$Friendship {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as Friendship;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is Friendship &&
-            (identical(other.status, status) || other.status == status) &&
-            (identical(other.requesterId, requesterId) ||
-                other.requesterId == requesterId) &&
-            (identical(other.receiverId, receiverId) ||
-                other.receiverId == receiverId));
+            (identical(other.status, _this.status) ||
+                other.status == _this.status) &&
+            (identical(other.requesterId, _this.requesterId) ||
+                other.requesterId == _this.requesterId) &&
+            (identical(other.receiverId, _this.receiverId) ||
+                other.receiverId == _this.receiverId));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, status, requesterId, receiverId);
+  int get hashCode {
+    final _this = this as Friendship;
+    return Object.hash(
+        runtimeType, _this.status, _this.requesterId, _this.receiverId);
+  }
 
   @override
   String toString() {
-    return 'Friendship(status: $status, requesterId: $requesterId, receiverId: $receiverId)';
+    final _this = this as Friendship;
+    return 'Friendship(status: ${_this.status}, requesterId: ${_this.requesterId}, receiverId: ${_this.receiverId})';
   }
 }
 
@@ -81,7 +89,7 @@ class _$FriendshipCopyWithImpl<$Res> implements $FriendshipCopyWith<$Res> {
     Object? requesterId = null,
     Object? receiverId = null,
   }) {
-    return _then(_self.copyWith(
+    return _then(Friendship(
       status: null == status
           ? _self.status
           : status // ignore: cast_nullable_to_non_nullable
@@ -317,7 +325,9 @@ class _Friendship extends Friendship {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, status, requesterId, receiverId);
+  int get hashCode {
+    return Object.hash(runtimeType, status, requesterId, receiverId);
+  }
 
   @override
   String toString() {

@@ -55,7 +55,7 @@ void main() {
     // Sheet closed: last listener gone, the autoDispose notifier goes away
     sub.close();
     await container.pump();
-    expect(container.exists(searchProvider), isFalse);
+    expect(container.read(searchProvider.exists), isFalse);
 
     response.complete([fakeFriendAppUser1].toIList());
     await expectLater(search, completes);
@@ -230,7 +230,7 @@ void main() {
           ..flushMicrotasks()
           ..elapse(const Duration(seconds: 1));
 
-        expect(container.exists(searchProvider), isFalse);
+        expect(container.read(searchProvider.exists), isFalse);
         verifyNever(() => userService.searchUsersByEmailOrPseudo(any()));
       });
     });

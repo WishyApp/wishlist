@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'wish_taken_by_user_create_request.dart';
@@ -9,6 +9,7 @@ part of 'wish_taken_by_user_create_request.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -35,22 +36,29 @@ mixin _$WishTakenByUserCreateRequest {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as WishTakenByUserCreateRequest;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is WishTakenByUserCreateRequest &&
-            (identical(other.wishId, wishId) || other.wishId == wishId) &&
-            (identical(other.userId, userId) || other.userId == userId) &&
-            (identical(other.quantity, quantity) ||
-                other.quantity == quantity));
+            (identical(other.wishId, _this.wishId) ||
+                other.wishId == _this.wishId) &&
+            (identical(other.userId, _this.userId) ||
+                other.userId == _this.userId) &&
+            (identical(other.quantity, _this.quantity) ||
+                other.quantity == _this.quantity));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, wishId, userId, quantity);
+  int get hashCode {
+    final _this = this as WishTakenByUserCreateRequest;
+    return Object.hash(runtimeType, _this.wishId, _this.userId, _this.quantity);
+  }
 
   @override
   String toString() {
-    return 'WishTakenByUserCreateRequest(wishId: $wishId, userId: $userId, quantity: $quantity)';
+    final _this = this as WishTakenByUserCreateRequest;
+    return 'WishTakenByUserCreateRequest(wishId: ${_this.wishId}, userId: ${_this.userId}, quantity: ${_this.quantity})';
   }
 }
 
@@ -84,7 +92,7 @@ class _$WishTakenByUserCreateRequestCopyWithImpl<$Res>
     Object? userId = null,
     Object? quantity = null,
   }) {
-    return _then(_self.copyWith(
+    return _then(WishTakenByUserCreateRequest(
       wishId: null == wishId
           ? _self.wishId
           : wishId // ignore: cast_nullable_to_non_nullable
@@ -320,7 +328,9 @@ class _WishTakenByUserCreateRequest extends WishTakenByUserCreateRequest {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, wishId, userId, quantity);
+  int get hashCode {
+    return Object.hash(runtimeType, wishId, userId, quantity);
+  }
 
   @override
   String toString() {

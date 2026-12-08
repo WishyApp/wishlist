@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Illustration at the top of a signup step. The drawings are tall and
 /// narrow: they grow with the screen, while the birthday step still fits an

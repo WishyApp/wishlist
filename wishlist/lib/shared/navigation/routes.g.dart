@@ -14,62 +14,76 @@ List<RouteBase> get $appRoutes => [
 
 RouteBase get $homeRoute => GoRouteData.$route(
       path: '/',
+      hasOverriddenOnExit: false,
       factory: $HomeRoute._fromState,
       routes: [
         GoRouteData.$route(
           path: 'birthday',
+          hasOverriddenOnExit: false,
           factory: $BirthdayStepRoute._fromState,
         ),
         GoRouteData.$route(
           path: 'profile',
+          hasOverriddenOnExit: false,
           factory: $EditProfileRoute._fromState,
           routes: [
             GoRouteData.$route(
               path: 'change-pseudo',
+              hasOverriddenOnExit: false,
               factory: $ChangePseudoRoute._fromState,
             ),
             GoRouteData.$route(
               path: 'change-birthday',
+              hasOverriddenOnExit: false,
               factory: $ChangeBirthdayRoute._fromState,
             ),
           ],
         ),
         GoRouteData.$route(
           path: 'settings',
+          hasOverriddenOnExit: false,
           factory: $SettingsRoute._fromState,
           routes: [
             GoRouteData.$route(
               path: 'change-password',
+              hasOverriddenOnExit: false,
               factory: $ChangePasswordRoute._fromState,
             ),
           ],
         ),
         GoRouteData.$route(
           path: 'completed-wishes',
+          hasOverriddenOnExit: false,
           factory: $CompletedWishesRoute._fromState,
         ),
         GoRouteData.$route(
           path: 'year-recap/:year',
+          hasOverriddenOnExit: false,
           factory: $YearRecapRoute._fromState,
         ),
         GoRouteData.$route(
           path: 'wishlist/:wishlistId',
+          hasOverriddenOnExit: false,
           factory: $WishlistRoute._fromState,
           routes: [
             GoRouteData.$route(
               path: 'create-wish',
+              hasOverriddenOnExit: false,
               factory: $CreateWishRoute._fromState,
             ),
             GoRouteData.$route(
               path: 'settings',
+              hasOverriddenOnExit: false,
               factory: $WishlistSettingsRoute._fromState,
             ),
             GoRouteData.$route(
               path: 'wish/:wishId',
+              hasOverriddenOnExit: false,
               factory: $ConsultWishRoute._fromState,
               routes: [
                 GoRouteData.$route(
                   path: 'edit',
+                  hasOverriddenOnExit: false,
                   factory: $EditWishRoute._fromState,
                 ),
               ],
@@ -78,16 +92,19 @@ RouteBase get $homeRoute => GoRouteData.$route(
         ),
         GoRouteData.$route(
           path: 'friend/:friendId',
+          hasOverriddenOnExit: false,
           factory: $FriendDetailsRoute._fromState,
           routes: [
             GoRouteData.$route(
               path: 'completed-wishes',
+              hasOverriddenOnExit: false,
               factory: $FriendCompletedWishesRoute._fromState,
             ),
           ],
         ),
         GoRouteData.$route(
           path: 'add-wish',
+          hasOverriddenOnExit: false,
           factory: $AddWishRoute._fromState,
         ),
       ],
@@ -604,6 +621,7 @@ extension<T extends Enum> on Map<T, String> {
 
 RouteBase get $pseudoRoute => GoRouteData.$route(
       path: '/pseudo',
+      hasOverriddenOnExit: false,
       factory: $PseudoRoute._fromState,
     );
 
@@ -631,14 +649,17 @@ mixin $PseudoRoute on GoRouteData {
 
 RouteBase get $authRoute => GoRouteData.$route(
       path: '/auth',
+      hasOverriddenOnExit: false,
       factory: $AuthRoute._fromState,
       routes: [
         GoRouteData.$route(
           path: 'forgot-password',
+          hasOverriddenOnExit: false,
           factory: $ForgotPasswordRoute._fromState,
         ),
         GoRouteData.$route(
           path: 'reset-password',
+          hasOverriddenOnExit: false,
           factory: $ResetPasswordRoute._fromState,
         ),
       ],
