@@ -6,174 +6,104 @@ part of 'wishlist_screen_notifier.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$wishlistScreenNotifierHash() =>
-    r'5f875e049a2deb65c0761e31e4de40720feacdc8';
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// ignore_for_file: type=lint, type=warning
 
-/// Copied from Dart SDK
-class _SystemHash {
-  _SystemHash._();
-
-  static int combine(int hash, int value) {
-    // ignore: parameter_assignments
-    hash = 0x1fffffff & (hash + value);
-    // ignore: parameter_assignments
-    hash = 0x1fffffff & (hash + ((0x0007ffff & hash) << 10));
-    return hash ^ (hash >> 6);
-  }
-
-  static int finish(int hash) {
-    // ignore: parameter_assignments
-    hash = 0x1fffffff & (hash + ((0x03ffffff & hash) << 3));
-    // ignore: parameter_assignments
-    hash = hash ^ (hash >> 11);
-    return 0x1fffffff & (hash + ((0x00003fff & hash) << 15));
-  }
-}
-
-abstract class _$WishlistScreenNotifier
-    extends BuildlessAutoDisposeNotifier<WishlistScreenState> {
-  late final int wishlistId;
-
-  WishlistScreenState build(
-    int wishlistId,
-  );
-}
-
-/// See also [WishlistScreenNotifier].
 @ProviderFor(WishlistScreenNotifier)
-const wishlistScreenNotifierProvider = WishlistScreenNotifierFamily();
+final wishlistScreenProvider = WishlistScreenNotifierFamily._();
 
-/// See also [WishlistScreenNotifier].
-class WishlistScreenNotifierFamily extends Family<WishlistScreenState> {
-  /// See also [WishlistScreenNotifier].
-  const WishlistScreenNotifierFamily();
-
-  /// See also [WishlistScreenNotifier].
-  WishlistScreenNotifierProvider call(
-    int wishlistId,
-  ) {
-    return WishlistScreenNotifierProvider(
-      wishlistId,
-    );
-  }
-
-  @override
-  WishlistScreenNotifierProvider getProviderOverride(
-    covariant WishlistScreenNotifierProvider provider,
-  ) {
-    return call(
-      provider.wishlistId,
-    );
-  }
-
-  static const Iterable<ProviderOrFamily>? _dependencies = null;
-
-  @override
-  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
-
-  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
-
-  @override
-  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
-      _allTransitiveDependencies;
-
-  @override
-  String? get name => r'wishlistScreenNotifierProvider';
-}
-
-/// See also [WishlistScreenNotifier].
-class WishlistScreenNotifierProvider extends AutoDisposeNotifierProviderImpl<
-    WishlistScreenNotifier, WishlistScreenState> {
-  /// See also [WishlistScreenNotifier].
-  WishlistScreenNotifierProvider(
-    int wishlistId,
-  ) : this._internal(
-          () => WishlistScreenNotifier()..wishlistId = wishlistId,
-          from: wishlistScreenNotifierProvider,
-          name: r'wishlistScreenNotifierProvider',
-          debugGetCreateSourceHash:
-              const bool.fromEnvironment('dart.vm.product')
-                  ? null
-                  : _$wishlistScreenNotifierHash,
-          dependencies: WishlistScreenNotifierFamily._dependencies,
-          allTransitiveDependencies:
-              WishlistScreenNotifierFamily._allTransitiveDependencies,
-          wishlistId: wishlistId,
+final class WishlistScreenNotifierProvider
+    extends $NotifierProvider<WishlistScreenNotifier, WishlistScreenState> {
+  WishlistScreenNotifierProvider._(
+      {required WishlistScreenNotifierFamily super.from,
+      required int super.argument})
+      : super(
+          retry: null,
+          name: r'wishlistScreenProvider',
+          isAutoDispose: true,
+          dependencies: null,
+          $allTransitiveDependencies: null,
         );
 
-  WishlistScreenNotifierProvider._internal(
-    super._createNotifier, {
-    required super.name,
-    required super.dependencies,
-    required super.allTransitiveDependencies,
-    required super.debugGetCreateSourceHash,
-    required super.from,
-    required this.wishlistId,
-  }) : super.internal();
-
-  final int wishlistId;
+  @override
+  String debugGetCreateSourceHash() => _$wishlistScreenNotifierHash();
 
   @override
-  WishlistScreenState runNotifierBuild(
-    covariant WishlistScreenNotifier notifier,
-  ) {
-    return notifier.build(
-      wishlistId,
-    );
+  String toString() {
+    return r'wishlistScreenProvider'
+        ''
+        '($argument)';
   }
 
+  @$internal
   @override
-  Override overrideWith(WishlistScreenNotifier Function() create) {
-    return ProviderOverride(
+  WishlistScreenNotifier create() => WishlistScreenNotifier();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(WishlistScreenState value) {
+    return $ProviderOverride(
       origin: this,
-      override: WishlistScreenNotifierProvider._internal(
-        () => create()..wishlistId = wishlistId,
-        from: from,
-        name: null,
-        dependencies: null,
-        allTransitiveDependencies: null,
-        debugGetCreateSourceHash: null,
-        wishlistId: wishlistId,
-      ),
+      providerOverride: $SyncValueProvider<WishlistScreenState>(value),
     );
-  }
-
-  @override
-  AutoDisposeNotifierProviderElement<WishlistScreenNotifier,
-      WishlistScreenState> createElement() {
-    return _WishlistScreenNotifierProviderElement(this);
   }
 
   @override
   bool operator ==(Object other) {
     return other is WishlistScreenNotifierProvider &&
-        other.wishlistId == wishlistId;
+        other.argument == argument;
   }
 
   @override
   int get hashCode {
-    var hash = _SystemHash.combine(0, runtimeType.hashCode);
-    hash = _SystemHash.combine(hash, wishlistId.hashCode);
-
-    return _SystemHash.finish(hash);
+    return argument.hashCode;
   }
 }
 
-@Deprecated('Will be removed in 3.0. Use Ref instead')
-// ignore: unused_element
-mixin WishlistScreenNotifierRef
-    on AutoDisposeNotifierProviderRef<WishlistScreenState> {
-  /// The parameter `wishlistId` of this provider.
-  int get wishlistId;
-}
+String _$wishlistScreenNotifierHash() =>
+    r'cd5c1ea92f7550135014bf0afa56246a85ab9586';
 
-class _WishlistScreenNotifierProviderElement
-    extends AutoDisposeNotifierProviderElement<WishlistScreenNotifier,
-        WishlistScreenState> with WishlistScreenNotifierRef {
-  _WishlistScreenNotifierProviderElement(super.provider);
+final class WishlistScreenNotifierFamily extends $Family
+    with
+        $ClassFamilyOverride<WishlistScreenNotifier, WishlistScreenState,
+            WishlistScreenState, WishlistScreenState, int> {
+  WishlistScreenNotifierFamily._()
+      : super(
+          retry: null,
+          name: r'wishlistScreenProvider',
+          dependencies: null,
+          $allTransitiveDependencies: null,
+          isAutoDispose: true,
+        );
+
+  WishlistScreenNotifierProvider call(
+    int wishlistId,
+  ) =>
+      WishlistScreenNotifierProvider._(argument: wishlistId, from: this);
 
   @override
-  int get wishlistId => (origin as WishlistScreenNotifierProvider).wishlistId;
+  String toString() => r'wishlistScreenProvider';
 }
-// ignore_for_file: type=lint
-// ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member, deprecated_member_use_from_same_package
+
+abstract class _$WishlistScreenNotifier extends $Notifier<WishlistScreenState> {
+  late final _$args = ref.$arg as int;
+  int get wishlistId => _$args;
+
+  WishlistScreenState build(
+    int wishlistId,
+  );
+  @$mustCallSuper
+  @override
+  void runBuild() {
+    final ref = this.ref as $Ref<WishlistScreenState, WishlistScreenState>;
+    final element = ref.element as $ClassProviderElement<
+        AnyNotifier<WishlistScreenState, WishlistScreenState>,
+        WishlistScreenState,
+        Object?,
+        Object?>;
+    element.handleCreate(
+        ref,
+        () => build(
+              _$args,
+            ));
+  }
+}

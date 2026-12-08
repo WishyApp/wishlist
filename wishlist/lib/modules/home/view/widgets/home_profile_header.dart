@@ -18,7 +18,7 @@ class HomeProfileHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Default avatar and empty pseudo while loading or on error: the header
     // never blocks the screen behind it.
-    final profile = ref.watch(watchCurrentUserProfileProvider).valueOrNull;
+    final profile = ref.watch(watchCurrentUserProfileProvider).value;
 
     void openEditProfile() => EditProfileRoute().push(context);
 

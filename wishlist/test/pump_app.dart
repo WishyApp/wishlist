@@ -2,14 +2,17 @@ import 'package:adaptive_test/adaptive_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wishlist/l10n/l10n.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/navigation/app_route_observer.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/theme.dart';
 
 import 'fixtures/fake_providers.dart';
+import 'fixtures/override_utils.dart';
 
 extension EnhancedWidgetTester on WidgetTester {
   Widget _addReusableWrapper(
@@ -45,8 +48,9 @@ extension EnhancedWidgetTester on WidgetTester {
     Locale? locale,
   }) async {
     final app = ProviderScope(
+      retry: noRetry,
       // Currency first: a test can still override it.
-      overrides: [...currencyOverrides(), ...overrides ?? []],
+      overrides: lastOverrideWins([...currencyOverrides(), ...overrides ?? []]),
       child: _addReusableWrapper(
         MaterialApp(
           debugShowCheckedModeBanner: false,
@@ -121,7 +125,8 @@ extension EnhancedWidgetTester on WidgetTester {
     );
 
     final app = ProviderScope(
-      overrides: [...currencyOverrides(), ...overrides ?? []],
+      retry: noRetry,
+      overrides: lastOverrideWins([...currencyOverrides(), ...overrides ?? []]),
       child: _addReusableWrapper(
         MaterialApp.router(
           routerConfig: router,

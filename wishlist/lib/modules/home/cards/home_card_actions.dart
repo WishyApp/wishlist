@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:wishlist/modules/home/cards/card_builders.dart';
 import 'package:wishlist/modules/home/cards/home_card_candidate.dart';
 import 'package:wishlist/modules/home/cards/home_cards_provider.dart';
@@ -65,7 +66,7 @@ class HomeCardSendFailure {
   final Object error;
 }
 
-class HomeCardActions extends AutoDisposeNotifier<Set<String>> {
+class HomeCardActions extends Notifier<Set<String>> {
   late CardStateRepository _cardStates;
   late BookedWishRemovalRepository _removals;
   final _waiting = <String, _Swipe>{};
@@ -97,8 +98,7 @@ class HomeCardActions extends AutoDisposeNotifier<Set<String>> {
   }
 
   /// Days of the postponement of "Later".
-  int get laterDays =>
-      laterDaysOf(ref.read(homeCardDefinitionsProvider).valueOrNull);
+  int get laterDays => laterDaysOf(ref.read(homeCardDefinitionsProvider).value);
 
   /// Takes [card] off the screen and sends it later, see the class comment.
   /// False when it was already off the screen (waiting or sent): nothing
@@ -118,7 +118,7 @@ class HomeCardActions extends AutoDisposeNotifier<Set<String>> {
       return false;
     }
     final now = ref.read(clockProvider)();
-    final definitions = ref.read(homeCardDefinitionsProvider).valueOrNull;
+    final definitions = ref.read(homeCardDefinitionsProvider).value;
     final until = switch (swipe) {
       HomeCardSwipe.hide => hideUntil(card, definitions ?? const {}, now),
       // Start of the local day, so that "tomorrow" is the same all day.
@@ -177,7 +177,7 @@ class HomeCardActions extends AutoDisposeNotifier<Set<String>> {
         userId,
         now,
         stackKeys: [
-          for (final shown in ref.read(homeCardsProvider).valueOrNull ??
+          for (final shown in ref.read(homeCardsProvider).value ??
               const <HomeCardCandidate>[])
             if (shown.isQueue) shown.stateKey,
           card.stateKey,

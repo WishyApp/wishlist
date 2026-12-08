@@ -39,7 +39,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       });
 
       // Sign out to clear the temporary recovery session
-      await ref.read(authServiceProvider).signOut(context, ref);
+      await ref.read(authServiceProvider).signOut(context);
 
       if (mounted) {
         showAppSnackBar(

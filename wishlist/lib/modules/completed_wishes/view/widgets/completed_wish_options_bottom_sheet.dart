@@ -42,7 +42,7 @@ Future<void> showCompletedWishOptionsBottomSheet(
 
   // The wish as it is now: its date or quantity may have changed on another
   // device while the sheet was open, and the dialogs start from it
-  final completedWishes = ref.read(completedWishesRealtimeProvider).valueOrNull;
+  final completedWishes = ref.read(completedWishesRealtimeProvider).value;
   final current = completedWishes == null
       ? item
       : completedWishes.where((c) => c.wish.id == item.wish.id).firstOrNull;

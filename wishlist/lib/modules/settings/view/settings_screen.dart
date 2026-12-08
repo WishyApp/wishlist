@@ -63,7 +63,7 @@ class SettingsScreen extends ConsumerWidget {
       title: l10n.settingsScreenDisconnectDialogTitle,
       explanation: l10n.settingsScreenDisconnectDialogExplanation,
       onConfirm: () async {
-        await ref.read(authServiceProvider).signOut(context, ref);
+        await ref.read(authServiceProvider).signOut(context);
       },
     );
   }
@@ -107,7 +107,7 @@ class SettingsScreen extends ConsumerWidget {
     // What is saved, read once the sheet is closed (the profile may have
     // loaded meanwhile), not what is shown: while it loads (or failed to read)
     // the shown currency is the phone's, and picking it must still save.
-    final saved = container.read(userCurrencyProvider(userId)).valueOrNull;
+    final saved = container.read(userCurrencyProvider(userId)).value;
     if (picked == null || picked == saved) {
       return;
     }
@@ -129,7 +129,7 @@ class SettingsScreen extends ConsumerWidget {
     final hasPassword = ref.watch(currentUserHasPasswordProvider);
     final crashReportsEnabled = ref.watch(crashReportsEnabledProvider);
     // No value while it loads: the line keeps its place, no spinner.
-    final currency = ref.watch(currentUserCurrencyProvider).valueOrNull;
+    final currency = ref.watch(currentUserCurrencyProvider).value;
     final languageCode = Localizations.localeOf(context).languageCode;
 
     void setCrashReports({required bool enabled}) {

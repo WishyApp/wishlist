@@ -134,7 +134,7 @@ class EditableAvatar extends ConsumerWidget {
                   onPressed: () {
                     final avatarUrl = ref
                         .read(watchCurrentUserProfileProvider)
-                        .valueOrNull
+                        .value
                         ?.avatarUrl;
                     final hasAvatar = avatarUrl != null && avatarUrl.isNotEmpty;
                     final l10n = context.l10n;

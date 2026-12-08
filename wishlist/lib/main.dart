@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'package:wishlist/app/app.dart';
 import 'package:wishlist/app/config/config.dart';
 import 'package:wishlist/app/config/config_provider.dart';
@@ -18,6 +17,7 @@ import 'package:wishlist/app/dev/store_screenshot_mode.dart';
 import 'package:wishlist/app/navigation/router.dart';
 import 'package:wishlist/shared/infra/crash_reports_consent.dart';
 import 'package:wishlist/shared/infra/deep_link_navigator.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/sentry_user_sync.dart';
 import 'package:wishlist/shared/utils/sentry_scrub.dart';
 
@@ -69,6 +69,7 @@ void main() async {
 
     runApp(
       ProviderScope(
+        retry: noRetry,
         overrides: [
           configProvider.overrideWithValue(config),
           environmentProvider.overrideWithValue(environment),

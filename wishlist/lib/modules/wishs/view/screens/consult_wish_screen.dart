@@ -115,7 +115,7 @@ class _ConsultWishPage extends ConsumerWidget {
     return _buildSingleWish(context, ref, wish, context.l10n);
   }
 
-  List<AutoDisposeStreamProvider<Object?>> _sourceProviders(
+  List<StreamSource> _sourceProviders(
     int wishId,
     int? wishlistId,
   ) {
@@ -137,11 +137,11 @@ class _ConsultWishPage extends ConsumerWidget {
         // de l'URL (deep link).
         final wishlistAsync =
             ref.watch(watchWishlistByIdProvider(wishData.wishlistId));
-        final ownerId = wishlistAsync.valueOrNull?.idOwner;
+        final ownerId = wishlistAsync.value?.idOwner;
         final currentUserId = ref.watch(currentUserIdProvider);
         // Members (owner and accepted collaborators) manage the wishes
         final isMyWishlist =
-            wishlistAsync.valueOrNull?.isMember(currentUserId) ?? false;
+            wishlistAsync.value?.isMember(currentUserId) ?? false;
         // Les réceptions qui comptent sont celles du propriétaire de la
         // wishlist (les miennes si elle est à moi, sinon les siennes) : le
         // même provider dans les deux cas.
@@ -154,7 +154,7 @@ class _ConsultWishPage extends ConsumerWidget {
         // inconnue : seules les actions qui en dépendent sont masquées (pas
         // Modifier ni l'annulation d'une réservation). Même logique que
         // isOwnershipKnown ci-dessous (hasValue, pas hasError).
-        final ownerReceipts = ownerReceiptsAsync?.valueOrNull;
+        final ownerReceipts = ownerReceiptsAsync?.value;
         final ownerReceivedQuantity = ownerReceipts == null
             ? null
             : ownerReceipts
@@ -167,8 +167,7 @@ class _ConsultWishPage extends ConsumerWidget {
           wishData,
           ownerReceivedQuantity: ownerReceivedQuantity,
           ignoreBookings:
-              wishlistAsync.valueOrNull?.hidesBookingsFrom(currentUserId) ??
-                  false,
+              wishlistAsync.value?.hidesBookingsFrom(currentUserId) ?? false,
         );
         // Tant que le propriétaire n'est pas connu, on masque les actions
         // pour ne pas afficher brièvement celles d'un invité au propriétaire.
@@ -226,7 +225,7 @@ class _ConsultWishPage extends ConsumerWidget {
                               ownerReceivedQuantity: ownerReceivedQuantity,
                               receivedOn: receivedOn,
                               // An invitee does not book on the list yet
-                              canBook: wishlistAsync.valueOrNull
+                              canBook: wishlistAsync.value
                                       ?.collaboratorOf(currentUserId) ==
                                   null,
                             ),

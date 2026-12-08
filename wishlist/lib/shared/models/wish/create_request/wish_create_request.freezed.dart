@@ -1,5 +1,5 @@
-// coverage:ignore-file
 // GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
 // ignore_for_file: type=lint
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
@@ -9,145 +9,82 @@ part of 'wish_create_request.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// dart format off
 T _$identity<T>(T value) => value;
-
-final _privateConstructorUsedError = UnsupportedError(
-    'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models');
-
-WishCreateRequest _$WishCreateRequestFromJson(Map<String, dynamic> json) {
-  return _WishCreateRequest.fromJson(json);
-}
 
 /// @nodoc
 mixin _$WishCreateRequest {
   @JsonKey(name: 'name')
-  String get name => throw _privateConstructorUsedError;
+  String get name;
   @JsonKey(name: 'description')
-  String get description => throw _privateConstructorUsedError;
+  String get description;
   @JsonKey(name: 'price')
-  double? get price => throw _privateConstructorUsedError;
+  double? get price;
   @JsonKey(name: 'currency')
-  String get currency => throw _privateConstructorUsedError;
+  String get currency;
   @JsonKey(name: 'link_url')
-  String? get linkUrl => throw _privateConstructorUsedError;
+  String? get linkUrl;
   @JsonKey(name: 'icon_url')
-  String? get iconUrl => throw _privateConstructorUsedError;
+  String? get iconUrl;
   @JsonKey(name: 'is_favourite')
-  bool get isFavourite => throw _privateConstructorUsedError;
+  bool get isFavourite;
   @JsonKey(name: 'quantity')
-  int? get quantity => throw _privateConstructorUsedError;
+  int? get quantity;
   @JsonKey(name: 'wishlist_id')
-  int get wishlistId => throw _privateConstructorUsedError;
+  int get wishlistId;
   @JsonKey(name: 'updated_by')
-  String get updatedBy => throw _privateConstructorUsedError;
-
-  /// Serializes this WishCreateRequest to a JSON map.
-  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+  String get updatedBy;
 
   /// Create a copy of WishCreateRequest
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
-  $WishCreateRequestCopyWith<WishCreateRequest> get copyWith =>
-      throw _privateConstructorUsedError;
-}
-
-/// @nodoc
-abstract class $WishCreateRequestCopyWith<$Res> {
-  factory $WishCreateRequestCopyWith(
-          WishCreateRequest value, $Res Function(WishCreateRequest) then) =
-      _$WishCreateRequestCopyWithImpl<$Res, WishCreateRequest>;
-  @useResult
-  $Res call(
-      {@JsonKey(name: 'name') String name,
-      @JsonKey(name: 'description') String description,
-      @JsonKey(name: 'price') double? price,
-      @JsonKey(name: 'currency') String currency,
-      @JsonKey(name: 'link_url') String? linkUrl,
-      @JsonKey(name: 'icon_url') String? iconUrl,
-      @JsonKey(name: 'is_favourite') bool isFavourite,
-      @JsonKey(name: 'quantity') int? quantity,
-      @JsonKey(name: 'wishlist_id') int wishlistId,
-      @JsonKey(name: 'updated_by') String updatedBy});
-}
-
-/// @nodoc
-class _$WishCreateRequestCopyWithImpl<$Res, $Val extends WishCreateRequest>
-    implements $WishCreateRequestCopyWith<$Res> {
-  _$WishCreateRequestCopyWithImpl(this._value, this._then);
-
-  // ignore: unused_field
-  final $Val _value;
-  // ignore: unused_field
-  final $Res Function($Val) _then;
-
-  /// Create a copy of WishCreateRequest
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
+  $WishCreateRequestCopyWith<WishCreateRequest> get copyWith =>
+      _$WishCreateRequestCopyWithImpl<WishCreateRequest>(
+          this as WishCreateRequest, _$identity);
+
+  /// Serializes this WishCreateRequest to a JSON map.
+  Map<String, dynamic> toJson();
+
   @override
-  $Res call({
-    Object? name = null,
-    Object? description = null,
-    Object? price = freezed,
-    Object? currency = null,
-    Object? linkUrl = freezed,
-    Object? iconUrl = freezed,
-    Object? isFavourite = null,
-    Object? quantity = freezed,
-    Object? wishlistId = null,
-    Object? updatedBy = null,
-  }) {
-    return _then(_value.copyWith(
-      name: null == name
-          ? _value.name
-          : name // ignore: cast_nullable_to_non_nullable
-              as String,
-      description: null == description
-          ? _value.description
-          : description // ignore: cast_nullable_to_non_nullable
-              as String,
-      price: freezed == price
-          ? _value.price
-          : price // ignore: cast_nullable_to_non_nullable
-              as double?,
-      currency: null == currency
-          ? _value.currency
-          : currency // ignore: cast_nullable_to_non_nullable
-              as String,
-      linkUrl: freezed == linkUrl
-          ? _value.linkUrl
-          : linkUrl // ignore: cast_nullable_to_non_nullable
-              as String?,
-      iconUrl: freezed == iconUrl
-          ? _value.iconUrl
-          : iconUrl // ignore: cast_nullable_to_non_nullable
-              as String?,
-      isFavourite: null == isFavourite
-          ? _value.isFavourite
-          : isFavourite // ignore: cast_nullable_to_non_nullable
-              as bool,
-      quantity: freezed == quantity
-          ? _value.quantity
-          : quantity // ignore: cast_nullable_to_non_nullable
-              as int?,
-      wishlistId: null == wishlistId
-          ? _value.wishlistId
-          : wishlistId // ignore: cast_nullable_to_non_nullable
-              as int,
-      updatedBy: null == updatedBy
-          ? _value.updatedBy
-          : updatedBy // ignore: cast_nullable_to_non_nullable
-              as String,
-    ) as $Val);
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is WishCreateRequest &&
+            (identical(other.name, name) || other.name == name) &&
+            (identical(other.description, description) ||
+                other.description == description) &&
+            (identical(other.price, price) || other.price == price) &&
+            (identical(other.currency, currency) ||
+                other.currency == currency) &&
+            (identical(other.linkUrl, linkUrl) || other.linkUrl == linkUrl) &&
+            (identical(other.iconUrl, iconUrl) || other.iconUrl == iconUrl) &&
+            (identical(other.isFavourite, isFavourite) ||
+                other.isFavourite == isFavourite) &&
+            (identical(other.quantity, quantity) ||
+                other.quantity == quantity) &&
+            (identical(other.wishlistId, wishlistId) ||
+                other.wishlistId == wishlistId) &&
+            (identical(other.updatedBy, updatedBy) ||
+                other.updatedBy == updatedBy));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode => Object.hash(runtimeType, name, description, price,
+      currency, linkUrl, iconUrl, isFavourite, quantity, wishlistId, updatedBy);
+
+  @override
+  String toString() {
+    return 'WishCreateRequest(name: $name, description: $description, price: $price, currency: $currency, linkUrl: $linkUrl, iconUrl: $iconUrl, isFavourite: $isFavourite, quantity: $quantity, wishlistId: $wishlistId, updatedBy: $updatedBy)';
   }
 }
 
 /// @nodoc
-abstract class _$$WishCreateRequestImplCopyWith<$Res>
-    implements $WishCreateRequestCopyWith<$Res> {
-  factory _$$WishCreateRequestImplCopyWith(_$WishCreateRequestImpl value,
-          $Res Function(_$WishCreateRequestImpl) then) =
-      __$$WishCreateRequestImplCopyWithImpl<$Res>;
-  @override
+abstract mixin class $WishCreateRequestCopyWith<$Res> {
+  factory $WishCreateRequestCopyWith(
+          WishCreateRequest value, $Res Function(WishCreateRequest) _then) =
+      _$WishCreateRequestCopyWithImpl;
   @useResult
   $Res call(
       {@JsonKey(name: 'name') String name,
@@ -163,12 +100,12 @@ abstract class _$$WishCreateRequestImplCopyWith<$Res>
 }
 
 /// @nodoc
-class __$$WishCreateRequestImplCopyWithImpl<$Res>
-    extends _$WishCreateRequestCopyWithImpl<$Res, _$WishCreateRequestImpl>
-    implements _$$WishCreateRequestImplCopyWith<$Res> {
-  __$$WishCreateRequestImplCopyWithImpl(_$WishCreateRequestImpl _value,
-      $Res Function(_$WishCreateRequestImpl) _then)
-      : super(_value, _then);
+class _$WishCreateRequestCopyWithImpl<$Res>
+    implements $WishCreateRequestCopyWith<$Res> {
+  _$WishCreateRequestCopyWithImpl(this._self, this._then);
+
+  final WishCreateRequest _self;
+  final $Res Function(WishCreateRequest) _then;
 
   /// Create a copy of WishCreateRequest
   /// with the given fields replaced by the non-null parameter values.
@@ -186,55 +123,275 @@ class __$$WishCreateRequestImplCopyWithImpl<$Res>
     Object? wishlistId = null,
     Object? updatedBy = null,
   }) {
-    return _then(_$WishCreateRequestImpl(
+    return _then(_self.copyWith(
       name: null == name
-          ? _value.name
+          ? _self.name
           : name // ignore: cast_nullable_to_non_nullable
               as String,
       description: null == description
-          ? _value.description
+          ? _self.description
           : description // ignore: cast_nullable_to_non_nullable
               as String,
       price: freezed == price
-          ? _value.price
+          ? _self.price
           : price // ignore: cast_nullable_to_non_nullable
               as double?,
       currency: null == currency
-          ? _value.currency
+          ? _self.currency
           : currency // ignore: cast_nullable_to_non_nullable
               as String,
       linkUrl: freezed == linkUrl
-          ? _value.linkUrl
+          ? _self.linkUrl
           : linkUrl // ignore: cast_nullable_to_non_nullable
               as String?,
       iconUrl: freezed == iconUrl
-          ? _value.iconUrl
+          ? _self.iconUrl
           : iconUrl // ignore: cast_nullable_to_non_nullable
               as String?,
       isFavourite: null == isFavourite
-          ? _value.isFavourite
+          ? _self.isFavourite
           : isFavourite // ignore: cast_nullable_to_non_nullable
               as bool,
       quantity: freezed == quantity
-          ? _value.quantity
+          ? _self.quantity
           : quantity // ignore: cast_nullable_to_non_nullable
               as int?,
       wishlistId: null == wishlistId
-          ? _value.wishlistId
+          ? _self.wishlistId
           : wishlistId // ignore: cast_nullable_to_non_nullable
               as int,
       updatedBy: null == updatedBy
-          ? _value.updatedBy
+          ? _self.updatedBy
           : updatedBy // ignore: cast_nullable_to_non_nullable
               as String,
     ));
   }
 }
 
+/// Adds pattern-matching-related methods to [WishCreateRequest].
+extension WishCreateRequestPatterns on WishCreateRequest {
+  /// A variant of `map` that fallback to returning `orElse`.
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case final Subclass value:
+  ///     return ...;
+  ///   case _:
+  ///     return orElse();
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult maybeMap<TResult extends Object?>(
+    TResult Function(_WishCreateRequest value)? $default, {
+    required TResult orElse(),
+  }) {
+    final _that = this;
+    switch (_that) {
+      case _WishCreateRequest() when $default != null:
+        return $default(_that);
+      case _:
+        return orElse();
+    }
+  }
+
+  /// A `switch`-like method, using callbacks.
+  ///
+  /// Callbacks receives the raw object, upcasted.
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case final Subclass value:
+  ///     return ...;
+  ///   case final Subclass2 value:
+  ///     return ...;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult map<TResult extends Object?>(
+    TResult Function(_WishCreateRequest value) $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _WishCreateRequest():
+        return $default(_that);
+      case _:
+        throw StateError('Unexpected subclass');
+    }
+  }
+
+  /// A variant of `map` that fallback to returning `null`.
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case final Subclass value:
+  ///     return ...;
+  ///   case _:
+  ///     return null;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult? mapOrNull<TResult extends Object?>(
+    TResult? Function(_WishCreateRequest value)? $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _WishCreateRequest() when $default != null:
+        return $default(_that);
+      case _:
+        return null;
+    }
+  }
+
+  /// A variant of `when` that fallback to an `orElse` callback.
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case Subclass(:final field):
+  ///     return ...;
+  ///   case _:
+  ///     return orElse();
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult maybeWhen<TResult extends Object?>(
+    TResult Function(
+            @JsonKey(name: 'name') String name,
+            @JsonKey(name: 'description') String description,
+            @JsonKey(name: 'price') double? price,
+            @JsonKey(name: 'currency') String currency,
+            @JsonKey(name: 'link_url') String? linkUrl,
+            @JsonKey(name: 'icon_url') String? iconUrl,
+            @JsonKey(name: 'is_favourite') bool isFavourite,
+            @JsonKey(name: 'quantity') int? quantity,
+            @JsonKey(name: 'wishlist_id') int wishlistId,
+            @JsonKey(name: 'updated_by') String updatedBy)?
+        $default, {
+    required TResult orElse(),
+  }) {
+    final _that = this;
+    switch (_that) {
+      case _WishCreateRequest() when $default != null:
+        return $default(
+            _that.name,
+            _that.description,
+            _that.price,
+            _that.currency,
+            _that.linkUrl,
+            _that.iconUrl,
+            _that.isFavourite,
+            _that.quantity,
+            _that.wishlistId,
+            _that.updatedBy);
+      case _:
+        return orElse();
+    }
+  }
+
+  /// A `switch`-like method, using callbacks.
+  ///
+  /// As opposed to `map`, this offers destructuring.
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case Subclass(:final field):
+  ///     return ...;
+  ///   case Subclass2(:final field2):
+  ///     return ...;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult when<TResult extends Object?>(
+    TResult Function(
+            @JsonKey(name: 'name') String name,
+            @JsonKey(name: 'description') String description,
+            @JsonKey(name: 'price') double? price,
+            @JsonKey(name: 'currency') String currency,
+            @JsonKey(name: 'link_url') String? linkUrl,
+            @JsonKey(name: 'icon_url') String? iconUrl,
+            @JsonKey(name: 'is_favourite') bool isFavourite,
+            @JsonKey(name: 'quantity') int? quantity,
+            @JsonKey(name: 'wishlist_id') int wishlistId,
+            @JsonKey(name: 'updated_by') String updatedBy)
+        $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _WishCreateRequest():
+        return $default(
+            _that.name,
+            _that.description,
+            _that.price,
+            _that.currency,
+            _that.linkUrl,
+            _that.iconUrl,
+            _that.isFavourite,
+            _that.quantity,
+            _that.wishlistId,
+            _that.updatedBy);
+      case _:
+        throw StateError('Unexpected subclass');
+    }
+  }
+
+  /// A variant of `when` that fallback to returning `null`
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case Subclass(:final field):
+  ///     return ...;
+  ///   case _:
+  ///     return null;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult? whenOrNull<TResult extends Object?>(
+    TResult? Function(
+            @JsonKey(name: 'name') String name,
+            @JsonKey(name: 'description') String description,
+            @JsonKey(name: 'price') double? price,
+            @JsonKey(name: 'currency') String currency,
+            @JsonKey(name: 'link_url') String? linkUrl,
+            @JsonKey(name: 'icon_url') String? iconUrl,
+            @JsonKey(name: 'is_favourite') bool isFavourite,
+            @JsonKey(name: 'quantity') int? quantity,
+            @JsonKey(name: 'wishlist_id') int wishlistId,
+            @JsonKey(name: 'updated_by') String updatedBy)?
+        $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _WishCreateRequest() when $default != null:
+        return $default(
+            _that.name,
+            _that.description,
+            _that.price,
+            _that.currency,
+            _that.linkUrl,
+            _that.iconUrl,
+            _that.isFavourite,
+            _that.quantity,
+            _that.wishlistId,
+            _that.updatedBy);
+      case _:
+        return null;
+    }
+  }
+}
+
 /// @nodoc
 @JsonSerializable()
-class _$WishCreateRequestImpl extends _WishCreateRequest {
-  const _$WishCreateRequestImpl(
+class _WishCreateRequest extends WishCreateRequest {
+  const _WishCreateRequest(
       {@JsonKey(name: 'name') required this.name,
       @JsonKey(name: 'description') required this.description,
       @JsonKey(name: 'price') this.price,
@@ -246,9 +403,8 @@ class _$WishCreateRequestImpl extends _WishCreateRequest {
       @JsonKey(name: 'wishlist_id') required this.wishlistId,
       @JsonKey(name: 'updated_by') required this.updatedBy})
       : super._();
-
-  factory _$WishCreateRequestImpl.fromJson(Map<String, dynamic> json) =>
-      _$$WishCreateRequestImplFromJson(json);
+  factory _WishCreateRequest.fromJson(Map<String, dynamic> json) =>
+      _$WishCreateRequestFromJson(json);
 
   @override
   @JsonKey(name: 'name')
@@ -281,16 +437,26 @@ class _$WishCreateRequestImpl extends _WishCreateRequest {
   @JsonKey(name: 'updated_by')
   final String updatedBy;
 
+  /// Create a copy of WishCreateRequest
+  /// with the given fields replaced by the non-null parameter values.
   @override
-  String toString() {
-    return 'WishCreateRequest(name: $name, description: $description, price: $price, currency: $currency, linkUrl: $linkUrl, iconUrl: $iconUrl, isFavourite: $isFavourite, quantity: $quantity, wishlistId: $wishlistId, updatedBy: $updatedBy)';
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @pragma('vm:prefer-inline')
+  _$WishCreateRequestCopyWith<_WishCreateRequest> get copyWith =>
+      __$WishCreateRequestCopyWithImpl<_WishCreateRequest>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$WishCreateRequestToJson(
+      this,
+    );
   }
 
   @override
   bool operator ==(Object other) {
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
-            other is _$WishCreateRequestImpl &&
+            other is _WishCreateRequest &&
             (identical(other.name, name) || other.name == name) &&
             (identical(other.description, description) ||
                 other.description == description) &&
@@ -314,76 +480,100 @@ class _$WishCreateRequestImpl extends _WishCreateRequest {
   int get hashCode => Object.hash(runtimeType, name, description, price,
       currency, linkUrl, iconUrl, isFavourite, quantity, wishlistId, updatedBy);
 
-  /// Create a copy of WishCreateRequest
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  @pragma('vm:prefer-inline')
-  _$$WishCreateRequestImplCopyWith<_$WishCreateRequestImpl> get copyWith =>
-      __$$WishCreateRequestImplCopyWithImpl<_$WishCreateRequestImpl>(
-          this, _$identity);
-
-  @override
-  Map<String, dynamic> toJson() {
-    return _$$WishCreateRequestImplToJson(
-      this,
-    );
+  String toString() {
+    return 'WishCreateRequest(name: $name, description: $description, price: $price, currency: $currency, linkUrl: $linkUrl, iconUrl: $iconUrl, isFavourite: $isFavourite, quantity: $quantity, wishlistId: $wishlistId, updatedBy: $updatedBy)';
   }
 }
 
-abstract class _WishCreateRequest extends WishCreateRequest {
-  const factory _WishCreateRequest(
-          {@JsonKey(name: 'name') required final String name,
-          @JsonKey(name: 'description') required final String description,
-          @JsonKey(name: 'price') final double? price,
-          @JsonKey(name: 'currency') required final String currency,
-          @JsonKey(name: 'link_url') final String? linkUrl,
-          @JsonKey(name: 'icon_url') final String? iconUrl,
-          @JsonKey(name: 'is_favourite') final bool isFavourite,
-          @JsonKey(name: 'quantity') final int? quantity,
-          @JsonKey(name: 'wishlist_id') required final int wishlistId,
-          @JsonKey(name: 'updated_by') required final String updatedBy}) =
-      _$WishCreateRequestImpl;
-  const _WishCreateRequest._() : super._();
+/// @nodoc
+abstract mixin class _$WishCreateRequestCopyWith<$Res>
+    implements $WishCreateRequestCopyWith<$Res> {
+  factory _$WishCreateRequestCopyWith(
+          _WishCreateRequest value, $Res Function(_WishCreateRequest) _then) =
+      __$WishCreateRequestCopyWithImpl;
+  @override
+  @useResult
+  $Res call(
+      {@JsonKey(name: 'name') String name,
+      @JsonKey(name: 'description') String description,
+      @JsonKey(name: 'price') double? price,
+      @JsonKey(name: 'currency') String currency,
+      @JsonKey(name: 'link_url') String? linkUrl,
+      @JsonKey(name: 'icon_url') String? iconUrl,
+      @JsonKey(name: 'is_favourite') bool isFavourite,
+      @JsonKey(name: 'quantity') int? quantity,
+      @JsonKey(name: 'wishlist_id') int wishlistId,
+      @JsonKey(name: 'updated_by') String updatedBy});
+}
 
-  factory _WishCreateRequest.fromJson(Map<String, dynamic> json) =
-      _$WishCreateRequestImpl.fromJson;
+/// @nodoc
+class __$WishCreateRequestCopyWithImpl<$Res>
+    implements _$WishCreateRequestCopyWith<$Res> {
+  __$WishCreateRequestCopyWithImpl(this._self, this._then);
 
-  @override
-  @JsonKey(name: 'name')
-  String get name;
-  @override
-  @JsonKey(name: 'description')
-  String get description;
-  @override
-  @JsonKey(name: 'price')
-  double? get price;
-  @override
-  @JsonKey(name: 'currency')
-  String get currency;
-  @override
-  @JsonKey(name: 'link_url')
-  String? get linkUrl;
-  @override
-  @JsonKey(name: 'icon_url')
-  String? get iconUrl;
-  @override
-  @JsonKey(name: 'is_favourite')
-  bool get isFavourite;
-  @override
-  @JsonKey(name: 'quantity')
-  int? get quantity;
-  @override
-  @JsonKey(name: 'wishlist_id')
-  int get wishlistId;
-  @override
-  @JsonKey(name: 'updated_by')
-  String get updatedBy;
+  final _WishCreateRequest _self;
+  final $Res Function(_WishCreateRequest) _then;
 
   /// Create a copy of WishCreateRequest
   /// with the given fields replaced by the non-null parameter values.
   @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  _$$WishCreateRequestImplCopyWith<_$WishCreateRequestImpl> get copyWith =>
-      throw _privateConstructorUsedError;
+  @pragma('vm:prefer-inline')
+  $Res call({
+    Object? name = null,
+    Object? description = null,
+    Object? price = freezed,
+    Object? currency = null,
+    Object? linkUrl = freezed,
+    Object? iconUrl = freezed,
+    Object? isFavourite = null,
+    Object? quantity = freezed,
+    Object? wishlistId = null,
+    Object? updatedBy = null,
+  }) {
+    return _then(_WishCreateRequest(
+      name: null == name
+          ? _self.name
+          : name // ignore: cast_nullable_to_non_nullable
+              as String,
+      description: null == description
+          ? _self.description
+          : description // ignore: cast_nullable_to_non_nullable
+              as String,
+      price: freezed == price
+          ? _self.price
+          : price // ignore: cast_nullable_to_non_nullable
+              as double?,
+      currency: null == currency
+          ? _self.currency
+          : currency // ignore: cast_nullable_to_non_nullable
+              as String,
+      linkUrl: freezed == linkUrl
+          ? _self.linkUrl
+          : linkUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
+      iconUrl: freezed == iconUrl
+          ? _self.iconUrl
+          : iconUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
+      isFavourite: null == isFavourite
+          ? _self.isFavourite
+          : isFavourite // ignore: cast_nullable_to_non_nullable
+              as bool,
+      quantity: freezed == quantity
+          ? _self.quantity
+          : quantity // ignore: cast_nullable_to_non_nullable
+              as int?,
+      wishlistId: null == wishlistId
+          ? _self.wishlistId
+          : wishlistId // ignore: cast_nullable_to_non_nullable
+              as int,
+      updatedBy: null == updatedBy
+          ? _self.updatedBy
+          : updatedBy // ignore: cast_nullable_to_non_nullable
+              as String,
+    ));
+  }
 }
+
+// dart format on

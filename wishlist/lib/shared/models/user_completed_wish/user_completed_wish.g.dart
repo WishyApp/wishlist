@@ -6,9 +6,8 @@ part of 'user_completed_wish.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$UserCompletedWishImpl _$$UserCompletedWishImplFromJson(
-        Map<String, dynamic> json) =>
-    _$UserCompletedWishImpl(
+_UserCompletedWish _$UserCompletedWishFromJson(Map<String, dynamic> json) =>
+    _UserCompletedWish(
       userId: json['user_id'] as String,
       wishId: (json['wish_id'] as num).toInt(),
       fromWishlistId: (json['from_wishlist_id'] as num).toInt(),
@@ -17,8 +16,7 @@ _$UserCompletedWishImpl _$$UserCompletedWishImplFromJson(
       updatedAt: DateTime.parse(json['updated_at'] as String),
     );
 
-Map<String, dynamic> _$$UserCompletedWishImplToJson(
-        _$UserCompletedWishImpl instance) =>
+Map<String, dynamic> _$UserCompletedWishToJson(_UserCompletedWish instance) =>
     <String, dynamic>{
       'user_id': instance.userId,
       'wish_id': instance.wishId,

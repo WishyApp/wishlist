@@ -54,8 +54,8 @@ class WishlistMembersSection extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _MemberRow(
-            pseudo: owner.valueOrNull?.pseudo ?? '',
-            avatarUrl: owner.valueOrNull?.avatarUrl,
+            pseudo: owner.value?.pseudo ?? '',
+            avatarUrl: owner.value?.avatarUrl,
             subtitle: l10n.wishlistOwnerRole,
           ),
           for (final collaborator in collaborators)
@@ -275,7 +275,7 @@ class _InviteFriendsSheetState extends ConsumerState<_InviteFriendsSheet> {
         collaborator.userId,
     };
     final friendsAsync = ref.watch(friendshipsRealtimeProvider);
-    final friends = friendsAsync.valueOrNull?.friends;
+    final friends = friendsAsync.value?.friends;
     final invitable = <AppUser>[
       for (final friend in friends ?? const IListConst<AppUser>([]))
         if (!linked.contains(friend.user.id)) friend,

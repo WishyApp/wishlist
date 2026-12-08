@@ -15,7 +15,7 @@ part 'wishlist_screen_notifier.freezed.dart';
 part 'wishlist_screen_notifier.g.dart';
 
 @freezed
-class WishlistScreenState with _$WishlistScreenState {
+abstract class WishlistScreenState with _$WishlistScreenState {
   const factory WishlistScreenState({
     @Default(WishlistStatsCardType.pending)
     WishlistStatsCardType statCardSelected,
@@ -75,7 +75,7 @@ class WishlistScreenNotifier extends _$WishlistScreenNotifier {
     ref.listen(
       wishlistScreenDataRealtimeProvider(wishlistId),
       (previous, next) {
-        final data = next.valueOrNull;
+        final data = next.value;
         if (data != null) {
           cacheWishlistTheme(
             data.wishlist.id,
@@ -207,9 +207,8 @@ class WishlistScreenNotifier extends _$WishlistScreenNotifier {
     } finally {
       if (!_isDisposed) {
         state = state.copyWith(isSelectionActionRunning: false);
-        final data = ref
-            .read(wishlistScreenDataRealtimeProvider(wishlistId))
-            .valueOrNull;
+        final data =
+            ref.read(wishlistScreenDataRealtimeProvider(wishlistId)).value;
         if (data != null) {
           _keepSelectionInWishs(data);
         }
@@ -222,7 +221,7 @@ class WishlistScreenNotifier extends _$WishlistScreenNotifier {
         // réseau (et sans échouer si un wish a déjà été supprimé ailleurs).
         final wishs = ref
                 .read(wishlistScreenDataRealtimeProvider(wishlistId))
-                .valueOrNull
+                .value
                 ?.wishs ??
             <Wish>[].lock;
         final iconUrlById = {for (final w in wishs) w.id: w.iconUrl};

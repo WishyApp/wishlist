@@ -430,10 +430,8 @@ class HomeCardView extends ConsumerWidget {
         illustration: Assets.svg.noWishBoxHat,
       );
     }
-    final count = ref
-        .watch(watchWishsFromWishlistProvider(wishlist.id))
-        .valueOrNull
-        ?.length;
+    final count =
+        ref.watch(watchWishsFromWishlistProvider(wishlist.id)).value?.length;
     return _CardSpec(
       overline: l10n.homeCardChristmasOverline(days),
       // The count is left out while the wishes load, or if they cannot be.

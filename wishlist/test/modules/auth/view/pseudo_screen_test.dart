@@ -14,6 +14,7 @@ import 'package:wishlist/l10n/arb/app_localizations_fr.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/auth/view/pseudo_screen.dart';
 import 'package:wishlist/shared/infra/auth_service.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/user_service.dart';
 import 'package:wishlist/shared/models/profile.dart';
 import 'package:wishlist/shared/navigation/pseudo_creation_marker.dart';
@@ -23,13 +24,12 @@ import 'package:wishlist/shared/theme/widgets/buttons.dart';
 
 import '../../../fixtures/fake_providers.dart';
 import '../../../fixtures/mock_supabase.dart';
+import '../../../fixtures/override_utils.dart';
 import '../../../pump_app.dart';
 
 class _MockAuthService extends Mock implements AuthService {}
 
 class _FakeBuildContext extends Fake implements BuildContext {}
-
-class _FakeWidgetRef extends Fake implements WidgetRef {}
 
 /// The pseudo step and a stub sign-in screen, to see where signing out leads.
 final _signOutRoutes = <RouteBase>[
@@ -47,7 +47,6 @@ void main() {
   setUpAll(() {
     registerFallbackValue(const Profile(id: 'id', pseudo: 'pseudo'));
     registerFallbackValue(_FakeBuildContext());
-    registerFallbackValue(_FakeWidgetRef());
   });
 
   group('sign out', () {
@@ -55,7 +54,7 @@ void main() {
         'signs out like the settings and leads to the sign-in, the way out '
         'of a wrong account', (tester) async {
       final authService = _MockAuthService();
-      when(() => authService.signOut(any(), any())).thenAnswer((_) async {});
+      when(() => authService.signOut(any())).thenAnswer((_) async {});
 
       await tester.pumpRouterApp(
         PseudoRoute().location,
@@ -70,15 +69,14 @@ void main() {
       await tester.tap(find.text(AppLocalizationsFr().pseudoStepSignOut));
       await tester.pumpAndSettle();
 
-      verify(() => authService.signOut(any(), any())).called(1);
+      verify(() => authService.signOut(any())).called(1);
       expect(find.byType(PseudoScreen), findsNothing);
       expect(find.text('sign-in'), findsOneWidget);
     });
 
     testWidgets('a failure shows an error and keeps the step', (tester) async {
       final authService = _MockAuthService();
-      when(() => authService.signOut(any(), any()))
-          .thenThrow(Exception('boom'));
+      when(() => authService.signOut(any())).thenThrow(Exception('boom'));
 
       await tester.pumpRouterApp(
         PseudoRoute().location,
@@ -191,7 +189,7 @@ void main() {
       ..viewInsets = const FakeViewPadding(bottom: 260);
     addTearDown(tester.view.reset);
     final authService = _MockAuthService();
-    when(() => authService.signOut(any(), any())).thenAnswer((_) async {});
+    when(() => authService.signOut(any())).thenAnswer((_) async {});
 
     await tester.pumpRouterApp(
       PseudoRoute().location,
@@ -216,7 +214,7 @@ void main() {
     await tester.tap(signOut);
     await tester.pumpAndSettle();
 
-    verify(() => authService.signOut(any(), any())).called(1);
+    verify(() => authService.signOut(any())).called(1);
   });
 
   testWidgets('in landscape, the sign-out link can be reached', (tester) async {
@@ -227,7 +225,7 @@ void main() {
       ..viewInsets = const FakeViewPadding(bottom: 190);
     addTearDown(tester.view.reset);
     final authService = _MockAuthService();
-    when(() => authService.signOut(any(), any())).thenAnswer((_) async {});
+    when(() => authService.signOut(any())).thenAnswer((_) async {});
 
     await tester.pumpRouterApp(
       PseudoRoute().location,
@@ -246,7 +244,7 @@ void main() {
     await tester.tap(signOut);
     await tester.pumpAndSettle();
 
-    verify(() => authService.signOut(any(), any())).called(1);
+    verify(() => authService.signOut(any())).called(1);
   });
 
   group('sign-out link slot', () {
@@ -271,7 +269,7 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = textScale;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       final authService = _MockAuthService();
-      when(() => authService.signOut(any(), any())).thenAnswer((_) async {});
+      when(() => authService.signOut(any())).thenAnswer((_) async {});
 
       await tester.pumpRouterApp(
         PseudoRoute().location,
@@ -305,7 +303,7 @@ void main() {
       expect(rect.bottom, lessThanOrEqualTo(size.height - keyboard));
       await tester.tap(signOut);
       await tester.pumpAndSettle();
-      verify(() => authService.signOut(any(), any())).called(1);
+      verify(() => authService.signOut(any())).called(1);
     }
 
     for (final (textScale, onTop) in [(1.0, false), (2.0, true)]) {
@@ -548,10 +546,11 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [
+          retry: noRetry,
+          overrides: lastOverrideWins([
             ...pseudoScreenOverrides(),
             userServiceProvider.overrideWithValue(userService),
-          ],
+          ]),
           child: MaterialApp.router(
             routerConfig: router,
             localizationsDelegates: AppLocalizations.localizationsDelegates,

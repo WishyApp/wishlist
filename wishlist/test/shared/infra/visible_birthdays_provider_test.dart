@@ -7,6 +7,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/friendships_realtime_provider.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 import 'package:wishlist/shared/infra/user_service.dart';
 import 'package:wishlist/shared/infra/visible_birthdays_provider.dart';
@@ -16,6 +17,7 @@ import 'package:wishlist/shared/models/birthday.dart';
 import '../../fixtures/fake_data.dart';
 import '../../fixtures/fake_providers.dart';
 import '../../fixtures/mock_supabase.dart';
+import '../../fixtures/override_utils.dart';
 
 const _march12 = Birthday(month: 3, day: 12);
 
@@ -40,11 +42,12 @@ void main() {
 
   ProviderContainer makeContainer({bool signedOut = false}) {
     final container = ProviderContainer(
-      overrides: [
+      retry: noRetry,
+      overrides: lastOverrideWins([
         supabaseClientOverride(signedOut: signedOut),
         userServiceProvider.overrideWithValue(userService),
         friendshipsRealtimeProvider.overrideWith((ref) => friendships.stream),
-      ],
+      ]),
     );
     addTearDown(container.dispose);
     // Keeps the autoDispose providers alive, like a listening widget.
@@ -161,11 +164,12 @@ void main() {
 
     ProviderContainer makeSessionContainer() {
       final container = ProviderContainer(
-        overrides: [
+        retry: noRetry,
+        overrides: lastOverrideWins([
           supabaseClientProvider.overrideWithValue(session.client),
           userServiceProvider.overrideWithValue(userService),
           friendshipsRealtimeProvider.overrideWith((ref) => friendships.stream),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
       container.listen(visibleBirthdaysProvider, (_, __) {});
@@ -236,7 +240,8 @@ void main() {
 
     test('does not show the previous user map after an error', () async {
       final container = ProviderContainer(
-        overrides: [
+        retry: noRetry,
+        overrides: lastOverrideWins([
           supabaseClientProvider.overrideWithValue(session.client),
           visibleBirthdaysProvider.overrideWith((ref) async {
             final userId = ref.watch(currentUserIdProvider);
@@ -248,7 +253,7 @@ void main() {
             }
             throw StateError('boom');
           }),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
       container.listen(visibleBirthdaysProvider, (_, __) {});
@@ -264,7 +269,7 @@ void main() {
 
       // Riverpod keeps user A's value next to the error
       expect(container.read(visibleBirthdaysProvider).hasError, isTrue);
-      expect(container.read(visibleBirthdaysProvider).valueOrNull, isNotNull);
+      expect(container.read(visibleBirthdaysProvider).value, isNotNull);
       expect(container.read(friendBirthdayProvider(fakeFriendUserId1)), isNull);
     });
 

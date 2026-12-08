@@ -1,8 +1,13 @@
+// Fakes of freezed models: freezed 3 defines == in the mixin, which the
+// lint sees on the abstract class.
+// ignore_for_file: avoid_implementing_value_types
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/shared/infra/friendship_mutations_provider.dart';
 import 'package:wishlist/shared/infra/friendship_service.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/wish_service.dart';
 import 'package:wishlist/shared/infra/wishlist_mutations_provider.dart';
@@ -10,6 +15,8 @@ import 'package:wishlist/shared/infra/wishlist_service.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/models/wishlist/create_request/wishlist_create_request.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
+
+import '../../fixtures/override_utils.dart';
 
 class MockWishService extends Mock implements WishService {}
 
@@ -36,7 +43,9 @@ void main() {
     final service = MockWishService();
     when(() => service.updateWish(any())).thenThrow(error);
     final container = ProviderContainer(
-      overrides: [wishServiceProvider.overrideWithValue(service)],
+      retry: noRetry,
+      overrides:
+          lastOverrideWins([wishServiceProvider.overrideWithValue(service)]),
     );
     addTearDown(container.dispose);
     container.listen(wishMutationsProvider, (_, __) {});
@@ -58,7 +67,10 @@ void main() {
       when(() => service.updateWishlist(any())).thenThrow(error);
       when(() => service.deleteWishlist(any())).thenThrow(error);
       container = ProviderContainer(
-        overrides: [wishlistServiceProvider.overrideWithValue(service)],
+        retry: noRetry,
+        overrides: lastOverrideWins(
+          [wishlistServiceProvider.overrideWithValue(service)],
+        ),
       );
       addTearDown(container.dispose);
       container.listen(wishlistMutationsProvider, (_, __) {});
@@ -93,7 +105,10 @@ void main() {
       when(() => service.declineFriendshipWith(any())).thenThrow(error);
       when(() => service.removeFriendshipWith(any())).thenThrow(error);
       container = ProviderContainer(
-        overrides: [friendshipServiceProvider.overrideWithValue(service)],
+        retry: noRetry,
+        overrides: lastOverrideWins(
+          [friendshipServiceProvider.overrideWithValue(service)],
+        ),
       );
       addTearDown(container.dispose);
       container.listen(friendshipMutationsProvider, (_, __) {});

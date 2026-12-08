@@ -1,5 +1,5 @@
-// coverage:ignore-file
 // GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
 // ignore_for_file: type=lint
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
@@ -9,105 +9,71 @@ part of 'wishlist_screen_notifier.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// dart format off
 T _$identity<T>(T value) => value;
-
-final _privateConstructorUsedError = UnsupportedError(
-    'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models');
 
 /// @nodoc
 mixin _$WishlistScreenState {
-  WishlistStatsCardType get statCardSelected =>
-      throw _privateConstructorUsedError;
-  WishSort get wishSort => throw _privateConstructorUsedError;
-  String get searchQuery => throw _privateConstructorUsedError;
-  bool get isSelectionMode => throw _privateConstructorUsedError;
-  Set<int> get selectedWishIds => throw _privateConstructorUsedError;
+  WishlistStatsCardType get statCardSelected;
+  WishSort get wishSort;
+  String get searchQuery;
+  bool get isSelectionMode;
+  Set<int> get selectedWishIds;
 
   /// Une action sur la sélection est en cours (voir
   /// [WishlistScreenNotifier.runOnSelection]) : la sélection est figée et ses
   /// boutons inertes jusqu'à la fin
-  bool get isSelectionActionRunning => throw _privateConstructorUsedError;
+  bool get isSelectionActionRunning;
 
   /// Create a copy of WishlistScreenState
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
-  $WishlistScreenStateCopyWith<WishlistScreenState> get copyWith =>
-      throw _privateConstructorUsedError;
-}
-
-/// @nodoc
-abstract class $WishlistScreenStateCopyWith<$Res> {
-  factory $WishlistScreenStateCopyWith(
-          WishlistScreenState value, $Res Function(WishlistScreenState) then) =
-      _$WishlistScreenStateCopyWithImpl<$Res, WishlistScreenState>;
-  @useResult
-  $Res call(
-      {WishlistStatsCardType statCardSelected,
-      WishSort wishSort,
-      String searchQuery,
-      bool isSelectionMode,
-      Set<int> selectedWishIds,
-      bool isSelectionActionRunning});
-}
-
-/// @nodoc
-class _$WishlistScreenStateCopyWithImpl<$Res, $Val extends WishlistScreenState>
-    implements $WishlistScreenStateCopyWith<$Res> {
-  _$WishlistScreenStateCopyWithImpl(this._value, this._then);
-
-  // ignore: unused_field
-  final $Val _value;
-  // ignore: unused_field
-  final $Res Function($Val) _then;
-
-  /// Create a copy of WishlistScreenState
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
+  $WishlistScreenStateCopyWith<WishlistScreenState> get copyWith =>
+      _$WishlistScreenStateCopyWithImpl<WishlistScreenState>(
+          this as WishlistScreenState, _$identity);
+
   @override
-  $Res call({
-    Object? statCardSelected = null,
-    Object? wishSort = null,
-    Object? searchQuery = null,
-    Object? isSelectionMode = null,
-    Object? selectedWishIds = null,
-    Object? isSelectionActionRunning = null,
-  }) {
-    return _then(_value.copyWith(
-      statCardSelected: null == statCardSelected
-          ? _value.statCardSelected
-          : statCardSelected // ignore: cast_nullable_to_non_nullable
-              as WishlistStatsCardType,
-      wishSort: null == wishSort
-          ? _value.wishSort
-          : wishSort // ignore: cast_nullable_to_non_nullable
-              as WishSort,
-      searchQuery: null == searchQuery
-          ? _value.searchQuery
-          : searchQuery // ignore: cast_nullable_to_non_nullable
-              as String,
-      isSelectionMode: null == isSelectionMode
-          ? _value.isSelectionMode
-          : isSelectionMode // ignore: cast_nullable_to_non_nullable
-              as bool,
-      selectedWishIds: null == selectedWishIds
-          ? _value.selectedWishIds
-          : selectedWishIds // ignore: cast_nullable_to_non_nullable
-              as Set<int>,
-      isSelectionActionRunning: null == isSelectionActionRunning
-          ? _value.isSelectionActionRunning
-          : isSelectionActionRunning // ignore: cast_nullable_to_non_nullable
-              as bool,
-    ) as $Val);
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is WishlistScreenState &&
+            (identical(other.statCardSelected, statCardSelected) ||
+                other.statCardSelected == statCardSelected) &&
+            (identical(other.wishSort, wishSort) ||
+                other.wishSort == wishSort) &&
+            (identical(other.searchQuery, searchQuery) ||
+                other.searchQuery == searchQuery) &&
+            (identical(other.isSelectionMode, isSelectionMode) ||
+                other.isSelectionMode == isSelectionMode) &&
+            const DeepCollectionEquality()
+                .equals(other.selectedWishIds, selectedWishIds) &&
+            (identical(
+                    other.isSelectionActionRunning, isSelectionActionRunning) ||
+                other.isSelectionActionRunning == isSelectionActionRunning));
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      runtimeType,
+      statCardSelected,
+      wishSort,
+      searchQuery,
+      isSelectionMode,
+      const DeepCollectionEquality().hash(selectedWishIds),
+      isSelectionActionRunning);
+
+  @override
+  String toString() {
+    return 'WishlistScreenState(statCardSelected: $statCardSelected, wishSort: $wishSort, searchQuery: $searchQuery, isSelectionMode: $isSelectionMode, selectedWishIds: $selectedWishIds, isSelectionActionRunning: $isSelectionActionRunning)';
   }
 }
 
 /// @nodoc
-abstract class _$$WishlistScreenStateImplCopyWith<$Res>
-    implements $WishlistScreenStateCopyWith<$Res> {
-  factory _$$WishlistScreenStateImplCopyWith(_$WishlistScreenStateImpl value,
-          $Res Function(_$WishlistScreenStateImpl) then) =
-      __$$WishlistScreenStateImplCopyWithImpl<$Res>;
-  @override
+abstract mixin class $WishlistScreenStateCopyWith<$Res> {
+  factory $WishlistScreenStateCopyWith(
+          WishlistScreenState value, $Res Function(WishlistScreenState) _then) =
+      _$WishlistScreenStateCopyWithImpl;
   @useResult
   $Res call(
       {WishlistStatsCardType statCardSelected,
@@ -119,12 +85,12 @@ abstract class _$$WishlistScreenStateImplCopyWith<$Res>
 }
 
 /// @nodoc
-class __$$WishlistScreenStateImplCopyWithImpl<$Res>
-    extends _$WishlistScreenStateCopyWithImpl<$Res, _$WishlistScreenStateImpl>
-    implements _$$WishlistScreenStateImplCopyWith<$Res> {
-  __$$WishlistScreenStateImplCopyWithImpl(_$WishlistScreenStateImpl _value,
-      $Res Function(_$WishlistScreenStateImpl) _then)
-      : super(_value, _then);
+class _$WishlistScreenStateCopyWithImpl<$Res>
+    implements $WishlistScreenStateCopyWith<$Res> {
+  _$WishlistScreenStateCopyWithImpl(this._self, this._then);
+
+  final WishlistScreenState _self;
+  final $Res Function(WishlistScreenState) _then;
 
   /// Create a copy of WishlistScreenState
   /// with the given fields replaced by the non-null parameter values.
@@ -138,39 +104,235 @@ class __$$WishlistScreenStateImplCopyWithImpl<$Res>
     Object? selectedWishIds = null,
     Object? isSelectionActionRunning = null,
   }) {
-    return _then(_$WishlistScreenStateImpl(
+    return _then(_self.copyWith(
       statCardSelected: null == statCardSelected
-          ? _value.statCardSelected
+          ? _self.statCardSelected
           : statCardSelected // ignore: cast_nullable_to_non_nullable
               as WishlistStatsCardType,
       wishSort: null == wishSort
-          ? _value.wishSort
+          ? _self.wishSort
           : wishSort // ignore: cast_nullable_to_non_nullable
               as WishSort,
       searchQuery: null == searchQuery
-          ? _value.searchQuery
+          ? _self.searchQuery
           : searchQuery // ignore: cast_nullable_to_non_nullable
               as String,
       isSelectionMode: null == isSelectionMode
-          ? _value.isSelectionMode
+          ? _self.isSelectionMode
           : isSelectionMode // ignore: cast_nullable_to_non_nullable
               as bool,
       selectedWishIds: null == selectedWishIds
-          ? _value._selectedWishIds
+          ? _self.selectedWishIds
           : selectedWishIds // ignore: cast_nullable_to_non_nullable
               as Set<int>,
       isSelectionActionRunning: null == isSelectionActionRunning
-          ? _value.isSelectionActionRunning
+          ? _self.isSelectionActionRunning
           : isSelectionActionRunning // ignore: cast_nullable_to_non_nullable
               as bool,
     ));
   }
 }
 
+/// Adds pattern-matching-related methods to [WishlistScreenState].
+extension WishlistScreenStatePatterns on WishlistScreenState {
+  /// A variant of `map` that fallback to returning `orElse`.
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case final Subclass value:
+  ///     return ...;
+  ///   case _:
+  ///     return orElse();
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult maybeMap<TResult extends Object?>(
+    TResult Function(_WishlistScreenState value)? $default, {
+    required TResult orElse(),
+  }) {
+    final _that = this;
+    switch (_that) {
+      case _WishlistScreenState() when $default != null:
+        return $default(_that);
+      case _:
+        return orElse();
+    }
+  }
+
+  /// A `switch`-like method, using callbacks.
+  ///
+  /// Callbacks receives the raw object, upcasted.
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case final Subclass value:
+  ///     return ...;
+  ///   case final Subclass2 value:
+  ///     return ...;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult map<TResult extends Object?>(
+    TResult Function(_WishlistScreenState value) $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _WishlistScreenState():
+        return $default(_that);
+      case _:
+        throw StateError('Unexpected subclass');
+    }
+  }
+
+  /// A variant of `map` that fallback to returning `null`.
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case final Subclass value:
+  ///     return ...;
+  ///   case _:
+  ///     return null;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult? mapOrNull<TResult extends Object?>(
+    TResult? Function(_WishlistScreenState value)? $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _WishlistScreenState() when $default != null:
+        return $default(_that);
+      case _:
+        return null;
+    }
+  }
+
+  /// A variant of `when` that fallback to an `orElse` callback.
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case Subclass(:final field):
+  ///     return ...;
+  ///   case _:
+  ///     return orElse();
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult maybeWhen<TResult extends Object?>(
+    TResult Function(
+            WishlistStatsCardType statCardSelected,
+            WishSort wishSort,
+            String searchQuery,
+            bool isSelectionMode,
+            Set<int> selectedWishIds,
+            bool isSelectionActionRunning)?
+        $default, {
+    required TResult orElse(),
+  }) {
+    final _that = this;
+    switch (_that) {
+      case _WishlistScreenState() when $default != null:
+        return $default(
+            _that.statCardSelected,
+            _that.wishSort,
+            _that.searchQuery,
+            _that.isSelectionMode,
+            _that.selectedWishIds,
+            _that.isSelectionActionRunning);
+      case _:
+        return orElse();
+    }
+  }
+
+  /// A `switch`-like method, using callbacks.
+  ///
+  /// As opposed to `map`, this offers destructuring.
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case Subclass(:final field):
+  ///     return ...;
+  ///   case Subclass2(:final field2):
+  ///     return ...;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult when<TResult extends Object?>(
+    TResult Function(
+            WishlistStatsCardType statCardSelected,
+            WishSort wishSort,
+            String searchQuery,
+            bool isSelectionMode,
+            Set<int> selectedWishIds,
+            bool isSelectionActionRunning)
+        $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _WishlistScreenState():
+        return $default(
+            _that.statCardSelected,
+            _that.wishSort,
+            _that.searchQuery,
+            _that.isSelectionMode,
+            _that.selectedWishIds,
+            _that.isSelectionActionRunning);
+      case _:
+        throw StateError('Unexpected subclass');
+    }
+  }
+
+  /// A variant of `when` that fallback to returning `null`
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case Subclass(:final field):
+  ///     return ...;
+  ///   case _:
+  ///     return null;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult? whenOrNull<TResult extends Object?>(
+    TResult? Function(
+            WishlistStatsCardType statCardSelected,
+            WishSort wishSort,
+            String searchQuery,
+            bool isSelectionMode,
+            Set<int> selectedWishIds,
+            bool isSelectionActionRunning)?
+        $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _WishlistScreenState() when $default != null:
+        return $default(
+            _that.statCardSelected,
+            _that.wishSort,
+            _that.searchQuery,
+            _that.isSelectionMode,
+            _that.selectedWishIds,
+            _that.isSelectionActionRunning);
+      case _:
+        return null;
+    }
+  }
+}
+
 /// @nodoc
 
-class _$WishlistScreenStateImpl implements _WishlistScreenState {
-  const _$WishlistScreenStateImpl(
+class _WishlistScreenState implements WishlistScreenState {
+  const _WishlistScreenState(
       {this.statCardSelected = WishlistStatsCardType.pending,
       this.wishSort = const WishSort(
           type: WishSortType.favorite, order: SortOrder.descending),
@@ -208,16 +370,20 @@ class _$WishlistScreenStateImpl implements _WishlistScreenState {
   @JsonKey()
   final bool isSelectionActionRunning;
 
+  /// Create a copy of WishlistScreenState
+  /// with the given fields replaced by the non-null parameter values.
   @override
-  String toString() {
-    return 'WishlistScreenState(statCardSelected: $statCardSelected, wishSort: $wishSort, searchQuery: $searchQuery, isSelectionMode: $isSelectionMode, selectedWishIds: $selectedWishIds, isSelectionActionRunning: $isSelectionActionRunning)';
-  }
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @pragma('vm:prefer-inline')
+  _$WishlistScreenStateCopyWith<_WishlistScreenState> get copyWith =>
+      __$WishlistScreenStateCopyWithImpl<_WishlistScreenState>(
+          this, _$identity);
 
   @override
   bool operator ==(Object other) {
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
-            other is _$WishlistScreenStateImpl &&
+            other is _WishlistScreenState &&
             (identical(other.statCardSelected, statCardSelected) ||
                 other.statCardSelected == statCardSelected) &&
             (identical(other.wishSort, wishSort) ||
@@ -243,46 +409,76 @@ class _$WishlistScreenStateImpl implements _WishlistScreenState {
       const DeepCollectionEquality().hash(_selectedWishIds),
       isSelectionActionRunning);
 
+  @override
+  String toString() {
+    return 'WishlistScreenState(statCardSelected: $statCardSelected, wishSort: $wishSort, searchQuery: $searchQuery, isSelectionMode: $isSelectionMode, selectedWishIds: $selectedWishIds, isSelectionActionRunning: $isSelectionActionRunning)';
+  }
+}
+
+/// @nodoc
+abstract mixin class _$WishlistScreenStateCopyWith<$Res>
+    implements $WishlistScreenStateCopyWith<$Res> {
+  factory _$WishlistScreenStateCopyWith(_WishlistScreenState value,
+          $Res Function(_WishlistScreenState) _then) =
+      __$WishlistScreenStateCopyWithImpl;
+  @override
+  @useResult
+  $Res call(
+      {WishlistStatsCardType statCardSelected,
+      WishSort wishSort,
+      String searchQuery,
+      bool isSelectionMode,
+      Set<int> selectedWishIds,
+      bool isSelectionActionRunning});
+}
+
+/// @nodoc
+class __$WishlistScreenStateCopyWithImpl<$Res>
+    implements _$WishlistScreenStateCopyWith<$Res> {
+  __$WishlistScreenStateCopyWithImpl(this._self, this._then);
+
+  final _WishlistScreenState _self;
+  final $Res Function(_WishlistScreenState) _then;
+
   /// Create a copy of WishlistScreenState
   /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   @pragma('vm:prefer-inline')
-  _$$WishlistScreenStateImplCopyWith<_$WishlistScreenStateImpl> get copyWith =>
-      __$$WishlistScreenStateImplCopyWithImpl<_$WishlistScreenStateImpl>(
-          this, _$identity);
+  $Res call({
+    Object? statCardSelected = null,
+    Object? wishSort = null,
+    Object? searchQuery = null,
+    Object? isSelectionMode = null,
+    Object? selectedWishIds = null,
+    Object? isSelectionActionRunning = null,
+  }) {
+    return _then(_WishlistScreenState(
+      statCardSelected: null == statCardSelected
+          ? _self.statCardSelected
+          : statCardSelected // ignore: cast_nullable_to_non_nullable
+              as WishlistStatsCardType,
+      wishSort: null == wishSort
+          ? _self.wishSort
+          : wishSort // ignore: cast_nullable_to_non_nullable
+              as WishSort,
+      searchQuery: null == searchQuery
+          ? _self.searchQuery
+          : searchQuery // ignore: cast_nullable_to_non_nullable
+              as String,
+      isSelectionMode: null == isSelectionMode
+          ? _self.isSelectionMode
+          : isSelectionMode // ignore: cast_nullable_to_non_nullable
+              as bool,
+      selectedWishIds: null == selectedWishIds
+          ? _self._selectedWishIds
+          : selectedWishIds // ignore: cast_nullable_to_non_nullable
+              as Set<int>,
+      isSelectionActionRunning: null == isSelectionActionRunning
+          ? _self.isSelectionActionRunning
+          : isSelectionActionRunning // ignore: cast_nullable_to_non_nullable
+              as bool,
+    ));
+  }
 }
 
-abstract class _WishlistScreenState implements WishlistScreenState {
-  const factory _WishlistScreenState(
-      {final WishlistStatsCardType statCardSelected,
-      final WishSort wishSort,
-      final String searchQuery,
-      final bool isSelectionMode,
-      final Set<int> selectedWishIds,
-      final bool isSelectionActionRunning}) = _$WishlistScreenStateImpl;
-
-  @override
-  WishlistStatsCardType get statCardSelected;
-  @override
-  WishSort get wishSort;
-  @override
-  String get searchQuery;
-  @override
-  bool get isSelectionMode;
-  @override
-  Set<int> get selectedWishIds;
-
-  /// Une action sur la sélection est en cours (voir
-  /// [WishlistScreenNotifier.runOnSelection]) : la sélection est figée et ses
-  /// boutons inertes jusqu'à la fin
-  @override
-  bool get isSelectionActionRunning;
-
-  /// Create a copy of WishlistScreenState
-  /// with the given fields replaced by the non-null parameter values.
-  @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  _$$WishlistScreenStateImplCopyWith<_$WishlistScreenStateImpl> get copyWith =>
-      throw _privateConstructorUsedError;
-}
+// dart format on

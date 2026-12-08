@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/modules/home/cards/year_recap_provider.dart';
 import 'package:wishlist/shared/infra/booked_wishes_realtime_provider.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/received_wishes_summary_provider.dart';
 import 'package:wishlist/shared/infra/repositories/year_recap/year_recap_repository_provider.dart';
 import 'package:wishlist/shared/models/booked_wish_with_details/booked_wish_with_details.dart';
@@ -15,6 +16,7 @@ import 'package:wishlist/shared/models/year_recap/year_recap.dart';
 import '../../../fixtures/fake_data.dart';
 import '../../../fixtures/fake_providers.dart';
 import '../../../fixtures/fake_year_recap.dart';
+import '../../../fixtures/override_utils.dart';
 
 void main() {
   late MockYearRecapRepository repository;
@@ -29,12 +31,13 @@ void main() {
     bool signedOut = false,
   }) {
     final container = ProviderContainer(
-      overrides: [
+      retry: noRetry,
+      overrides: lastOverrideWins([
         supabaseClientOverride(signedOut: signedOut),
         yearRecapRepositoryProvider.overrideWithValue(repository),
         receivedWishesSummaryProvider.overrideWith((ref) => summaries),
         bookedWishesRealtimeProvider.overrideWith((ref) => bookings),
-      ],
+      ]),
     );
     addTearDown(container.dispose);
     return container;

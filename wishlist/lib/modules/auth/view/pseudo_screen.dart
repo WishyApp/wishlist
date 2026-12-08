@@ -108,7 +108,7 @@ class _PseudoScreenState extends ConsumerState<PseudoScreen> {
   Future<void> _onSignOut() async {
     setState(() => _isSigningOut = true);
     try {
-      await ref.read(authServiceProvider).signOut(context, ref);
+      await ref.read(authServiceProvider).signOut(context);
       if (mounted) {
         AuthRoute().go(context);
       }

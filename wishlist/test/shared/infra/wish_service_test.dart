@@ -5,16 +5,17 @@ import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_repository.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_repository_provider.dart';
 import 'package:wishlist/shared/infra/user_service.dart';
 import 'package:wishlist/shared/infra/wish_service.dart';
-
 import 'package:wishlist/shared/models/wish/create_request/wish_create_request.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 
 import '../../fixtures/fake_data.dart';
 import '../../fixtures/mock_supabase.dart';
+import '../../fixtures/override_utils.dart';
 
 class MockWishRepository extends Mock implements WishRepository {}
 
@@ -48,10 +49,11 @@ void main() {
       when(userService.getCurrentUserId).thenReturn('user-1');
 
       container = ProviderContainer(
-        overrides: [
+        retry: noRetry,
+        overrides: lastOverrideWins([
           userServiceProvider.overrideWithValue(userService),
           wishRepositoryProvider.overrideWithValue(repository),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
       service = container.read(wishServiceProvider);
@@ -132,7 +134,10 @@ void main() {
     setUp(() {
       repository = MockWishRepository();
       final container = ProviderContainer(
-        overrides: [wishRepositoryProvider.overrideWithValue(repository)],
+        retry: noRetry,
+        overrides: lastOverrideWins(
+          [wishRepositoryProvider.overrideWithValue(repository)],
+        ),
       );
       addTearDown(container.dispose);
       service = container.read(wishServiceProvider);
@@ -176,10 +181,11 @@ void main() {
         ),
       ).thenAnswer((_) async {});
       final container = ProviderContainer(
-        overrides: [
+        retry: noRetry,
+        overrides: lastOverrideWins([
           userServiceProvider.overrideWithValue(userService),
           wishRepositoryProvider.overrideWithValue(repository),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
 
@@ -215,10 +221,11 @@ void main() {
       when(userService.getCurrentUserId).thenReturn('user-1');
 
       final container = ProviderContainer(
-        overrides: [
+        retry: noRetry,
+        overrides: lastOverrideWins([
           userServiceProvider.overrideWithValue(userService),
           wishRepositoryProvider.overrideWithValue(repository),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
       service = container.read(wishServiceProvider);

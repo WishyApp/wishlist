@@ -1,9 +1,13 @@
+// Fakes of freezed models: freezed 3 defines == in the mixin, which the
+// lint sees on the abstract class.
+// ignore_for_file: avoid_implementing_value_types
+
 import 'dart:async';
 
 import 'package:adaptive_test/adaptive_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';

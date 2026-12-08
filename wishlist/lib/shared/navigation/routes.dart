@@ -99,7 +99,7 @@ part 'routes.g.dart';
     ),
   ],
 )
-class HomeRoute extends AuthenticatedRoute {
+class HomeRoute extends AuthenticatedRoute with $HomeRoute {
   @override
   Widget buildScreen(BuildContext context, GoRouterState state) {
     final tab = homeTabFromQuery(state.uri.queryParameters['tab']);
@@ -125,7 +125,7 @@ FloatingNavBarTab homeTabFromQuery(String? value) {
 // iOS edge swipe popped to home without a profile: go_router does not run its
 // redirect on a pop (WISHY-D).
 @TypedGoRoute<PseudoRoute>(path: '/pseudo')
-class PseudoRoute extends AuthenticatedRoute {
+class PseudoRoute extends AuthenticatedRoute with $PseudoRoute {
   // The step itself is the only route a user without a pseudo may see
   @override
   bool get requiresPseudo => false;
@@ -140,7 +140,7 @@ class PseudoRoute extends AuthenticatedRoute {
 
 /// Optional step of the signup, right after the pseudo. It opens the deep link
 /// the user came from (the `redirectTo` query parameter) once it is done.
-class BirthdayStepRoute extends AuthenticatedRoute {
+class BirthdayStepRoute extends AuthenticatedRoute with $BirthdayStepRoute {
   @override
   Widget buildScreen(BuildContext context, GoRouterState state) =>
       BirthdayStepScreen(
@@ -150,7 +150,7 @@ class BirthdayStepRoute extends AuthenticatedRoute {
       );
 }
 
-class WishlistRoute extends AuthenticatedRoute {
+class WishlistRoute extends AuthenticatedRoute with $WishlistRoute {
   WishlistRoute({
     required this.wishlistId,
     this.receivedOn,
@@ -171,7 +171,8 @@ class WishlistRoute extends AuthenticatedRoute {
   }
 }
 
-class WishlistSettingsRoute extends AuthenticatedRoute {
+class WishlistSettingsRoute extends AuthenticatedRoute
+    with $WishlistSettingsRoute {
   WishlistSettingsRoute({
     required this.wishlistId,
   });
@@ -186,7 +187,7 @@ class WishlistSettingsRoute extends AuthenticatedRoute {
   }
 }
 
-class CreateWishRoute extends AuthenticatedRoute {
+class CreateWishRoute extends AuthenticatedRoute with $CreateWishRoute {
   CreateWishRoute({
     required this.wishlistId,
     this.name,
@@ -226,7 +227,7 @@ class CreateWishRoute extends AuthenticatedRoute {
   }
 }
 
-class ConsultWishRoute extends AuthenticatedRoute {
+class ConsultWishRoute extends AuthenticatedRoute with $ConsultWishRoute {
   ConsultWishRoute(
     this.wishlistId,
     this.wishId, {
@@ -269,7 +270,7 @@ class ConsultWishRoute extends AuthenticatedRoute {
   }
 }
 
-class EditWishRoute extends AuthenticatedRoute {
+class EditWishRoute extends AuthenticatedRoute with $EditWishRoute {
   EditWishRoute({
     required this.wishlistId,
     required this.wishId,
@@ -284,43 +285,44 @@ class EditWishRoute extends AuthenticatedRoute {
   }
 }
 
-class SettingsRoute extends AuthenticatedRoute {
+class SettingsRoute extends AuthenticatedRoute with $SettingsRoute {
   @override
   Widget buildScreen(BuildContext context, GoRouterState state) =>
       const SettingsScreen();
 }
 
-class ChangePasswordRoute extends AuthenticatedRoute {
+class ChangePasswordRoute extends AuthenticatedRoute with $ChangePasswordRoute {
   @override
   Widget buildScreen(BuildContext context, GoRouterState state) =>
       const ChangePasswordScreen();
 }
 
-class EditProfileRoute extends AuthenticatedRoute {
+class EditProfileRoute extends AuthenticatedRoute with $EditProfileRoute {
   @override
   Widget buildScreen(BuildContext context, GoRouterState state) =>
       const EditProfileScreen();
 }
 
-class ChangePseudoRoute extends AuthenticatedRoute {
+class ChangePseudoRoute extends AuthenticatedRoute with $ChangePseudoRoute {
   @override
   Widget buildScreen(BuildContext context, GoRouterState state) =>
       const ChangePseudoScreen();
 }
 
-class ChangeBirthdayRoute extends AuthenticatedRoute {
+class ChangeBirthdayRoute extends AuthenticatedRoute with $ChangeBirthdayRoute {
   @override
   Widget buildScreen(BuildContext context, GoRouterState state) =>
       const ChangeBirthdayScreen();
 }
 
-class CompletedWishesRoute extends AuthenticatedRoute {
+class CompletedWishesRoute extends AuthenticatedRoute
+    with $CompletedWishesRoute {
   @override
   Widget buildScreen(BuildContext context, GoRouterState state) =>
       const CompletedWishesScreen();
 }
 
-class YearRecapRoute extends AuthenticatedRoute {
+class YearRecapRoute extends AuthenticatedRoute with $YearRecapRoute {
   YearRecapRoute({required this.year});
 
   final int year;
@@ -331,7 +333,7 @@ class YearRecapRoute extends AuthenticatedRoute {
   }
 }
 
-class FriendDetailsRoute extends AuthenticatedRoute {
+class FriendDetailsRoute extends AuthenticatedRoute with $FriendDetailsRoute {
   FriendDetailsRoute(this.friendId);
   final String friendId;
 
@@ -341,7 +343,8 @@ class FriendDetailsRoute extends AuthenticatedRoute {
   }
 }
 
-class FriendCompletedWishesRoute extends AuthenticatedRoute {
+class FriendCompletedWishesRoute extends AuthenticatedRoute
+    with $FriendCompletedWishesRoute {
   FriendCompletedWishesRoute(this.friendId);
   final String friendId;
 
@@ -351,7 +354,7 @@ class FriendCompletedWishesRoute extends AuthenticatedRoute {
   }
 }
 
-class AddWishRoute extends AuthenticatedRoute {
+class AddWishRoute extends AuthenticatedRoute with $AddWishRoute {
   AddWishRoute({
     this.name,
     this.link,
@@ -392,20 +395,20 @@ class AddWishRoute extends AuthenticatedRoute {
     ),
   ],
 )
-class AuthRoute extends GoRouteData {
+class AuthRoute extends GoRouteData with $AuthRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) => AuthScreen(
         redirectTo: state.uri.queryParameters['redirectTo'],
       );
 }
 
-class ForgotPasswordRoute extends GoRouteData {
+class ForgotPasswordRoute extends GoRouteData with $ForgotPasswordRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) =>
       const ForgotPasswordScreen();
 }
 
-class ResetPasswordRoute extends GoRouteData {
+class ResetPasswordRoute extends GoRouteData with $ResetPasswordRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) =>
       const ResetPasswordScreen();

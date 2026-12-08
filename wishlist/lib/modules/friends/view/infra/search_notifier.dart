@@ -1,5 +1,6 @@
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:wishlist/shared/infra/non_null_extensions/go_true_client_non_null_getter_user_extension.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 import 'package:wishlist/shared/infra/user_service.dart';
@@ -40,6 +41,8 @@ class SearchNotifier extends StateNotifier<AsyncValue<IList<AppUser>>> {
     // of swapping the list for a spinner on every search. Nothing worth
     // keeping (first search, no result, error): plain loading.
     state = previous is AsyncData<IList<AppUser>> && previous.value.isNotEmpty
+        // No public API keeps the previous value in a loading state.
+        // ignore: invalid_use_of_internal_member
         ? const AsyncLoading<IList<AppUser>>().copyWithPrevious(previous)
         : const AsyncValue.loading();
     final result = await AsyncValue.guard(() async {

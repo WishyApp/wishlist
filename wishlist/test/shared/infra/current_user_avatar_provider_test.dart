@@ -6,6 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/shared/infra/avatar_service.dart';
 import 'package:wishlist/shared/infra/current_user_avatar_provider.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
+
+import '../../fixtures/override_utils.dart';
 
 class MockAvatarService extends Mock implements AvatarService {}
 
@@ -22,7 +25,10 @@ void main() {
   setUp(() {
     avatarService = MockAvatarService();
     container = ProviderContainer(
-      overrides: [avatarServiceProvider.overrideWithValue(avatarService)],
+      retry: noRetry,
+      overrides: lastOverrideWins(
+        [avatarServiceProvider.overrideWithValue(avatarService)],
+      ),
     );
     addTearDown(container.dispose);
   });

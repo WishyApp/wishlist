@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/recent_currencies_provider.dart';
 import 'package:wishlist/shared/widgets/currency_picker_sheet.dart';
 
@@ -13,7 +14,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'recent_currencies': ['USD', 'JPY'],
     });
-    final container = ProviderContainer();
+    final container = ProviderContainer(retry: noRetry);
     addTearDown(container.dispose);
 
     container.read(recentCurrenciesProvider.notifier).add('CHF');

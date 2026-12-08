@@ -238,7 +238,7 @@ class _ShareIntentHandlerState extends ConsumerState<ShareIntentHandler>
       return;
     }
 
-    ref.read(shareIntentPayloadNotifierProvider.notifier).setPayload(
+    ref.read(shareIntentPayloadProvider.notifier).setPayload(
           prefill: hasPrefill ? prefill : null,
           imagePath: imagePath,
         );

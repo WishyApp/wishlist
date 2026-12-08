@@ -60,10 +60,14 @@ class YearRecapScreen extends ConsumerWidget {
             (_) {},
             onError: (_) {},
           );
-          await ref.refresh(yearRecapFactsProvider(year).future).then(
-                (_) {},
-                onError: (_) {},
-              );
+          // Reopening the bookings already restarts the recap (it watches
+          // them), and Riverpod 3 rebuilds it at once: refreshing it again
+          // would load it twice.
+          final recapProvider = yearRecapFactsProvider(year);
+          final reload = ref.read(recapProvider).isLoading
+              ? ref.read(recapProvider.future)
+              : ref.refresh(recapProvider.future);
+          await reload.then((_) {}, onError: (_) {});
         },
       ),
       data: (recap) => _Recap(recap: recap),

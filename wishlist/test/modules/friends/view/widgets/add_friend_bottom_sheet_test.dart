@@ -100,6 +100,7 @@ void main() {
     final results = AsyncData([fakeFriendAppUser1].toIList());
 
     notifier.emit(
+      // ignore: invalid_use_of_internal_member
       const AsyncLoading<IList<AppUser>>().copyWithPrevious(results),
     );
     await tester.pump();
