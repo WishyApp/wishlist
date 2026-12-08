@@ -22,6 +22,7 @@ import 'package:wishlist/shared/models/booked_wish_removal.dart';
 import 'package:wishlist/shared/models/receipt_request.dart';
 import 'package:wishlist/shared/models/wishlist_invitation/wishlist_invitation.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
+import 'package:wishlist/shared/push/push_permission.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 
 import '../../../../../fixtures/fake_data.dart';
@@ -30,6 +31,8 @@ import '../../../../../fixtures/fake_year_recap.dart';
 import '../../../../../pump_app.dart';
 
 class MockCardStateRepository extends Mock implements CardStateRepository {}
+
+class MockPushPermission extends Mock implements PushPermission {}
 
 class MockReceiptRequestRepository extends Mock
     implements ReceiptRequestRepository {}
@@ -411,6 +414,39 @@ void main() {
       // Lets the success snackbar go away
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('the push card names the friend and asks the permission on tap',
+        (tester) async {
+      final service = MockPushPermission();
+      var status = PushPermissionStatus.notAsked;
+      when(service.request).thenAnswer((_) async {
+        status = PushPermissionStatus.granted;
+        return status;
+      });
+      await pumpCard(
+        tester,
+        card(const PushPermissionCard(friendPseudo: 'Léa')),
+        overrides: [
+          pushPermissionServiceProvider.overrideWith((ref) async => service),
+        ],
+      );
+
+      expect(
+        find.text("Active les notifs pour ne pas rater l'anniversaire de Léa"),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Activer'));
+      await tester.pumpAndSettle();
+      verify(service.request).called(1);
+      expect(status, PushPermissionStatus.granted);
+    });
+
+    testWidgets('the push card without friend is generic', (tester) async {
+      await pumpCard(tester, card(const PushPermissionCard()));
+
+      expect(find.text('Active les notifs pour ne rien rater'), findsOneWidget);
     });
 
     testWidgets('an invitation ignores a second answer while the first is sent',

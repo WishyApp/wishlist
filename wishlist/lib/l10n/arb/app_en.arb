@@ -217,6 +217,17 @@
     }
   },
   "cancelInvitation": "Cancel the invitation",
+  "homeCardPushOverline": "Notifications",
+  "homeCardPushTitle": "Turn on notifications so you miss nothing",
+  "homeCardPushTitleFriend": "Turn on notifications so you don’t miss {pseudo}’s birthday",
+  "@homeCardPushTitleFriend": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardPushAction": "Turn on",
   "homeCardInvitationOverline": "Collaborative wishlist",
   "wishlistInvitationMessage": "{ownerPseudo} invites you to join the wishlist “{wishlistName}”",
   "@wishlistInvitationMessage": {

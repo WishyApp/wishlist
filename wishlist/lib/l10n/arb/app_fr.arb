@@ -234,6 +234,17 @@
     }
   },
   "cancelInvitation": "Annuler l'invitation",
+  "homeCardPushOverline": "Notifications",
+  "homeCardPushTitle": "Active les notifs pour ne rien rater",
+  "homeCardPushTitleFriend": "Active les notifs pour ne pas rater l'anniversaire de {pseudo}",
+  "@homeCardPushTitleFriend": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardPushAction": "Activer",
   "homeCardInvitationOverline": "Wishlist collaborative",
   "wishlistInvitationMessage": "{ownerPseudo} t'invite à rejoindre la wishlist « {wishlistName} »",
   "@wishlistInvitationMessage": {

@@ -680,6 +680,20 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cancelInvitation => 'Annuler l\'invitation';
 
   @override
+  String get homeCardPushOverline => 'Notifications';
+
+  @override
+  String get homeCardPushTitle => 'Active les notifs pour ne rien rater';
+
+  @override
+  String homeCardPushTitleFriend(String pseudo) {
+    return 'Active les notifs pour ne pas rater l\'anniversaire de $pseudo';
+  }
+
+  @override
+  String get homeCardPushAction => 'Activer';
+
+  @override
   String get homeCardInvitationOverline => 'Wishlist collaborative';
 
   @override

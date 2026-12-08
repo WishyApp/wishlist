@@ -672,6 +672,20 @@ class AppLocalizationsHy extends AppLocalizations {
   String get cancelInvitation => 'Չեղարկել հրավերը';
 
   @override
+  String get homeCardPushOverline => 'Ծանուցումներ';
+
+  @override
+  String get homeCardPushTitle => 'Միացրու ծանուցումները, որ ոչինչ բաց չթողնես';
+
+  @override
+  String homeCardPushTitleFriend(String pseudo) {
+    return 'Միացրու ծանուցումները, որ չբաց թողնես $pseudo-ի ծննդյան օրը';
+  }
+
+  @override
+  String get homeCardPushAction => 'Միացնել';
+
+  @override
   String get homeCardInvitationOverline => 'Համատեղ ցուցակ';
 
   @override

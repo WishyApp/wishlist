@@ -1276,6 +1276,30 @@ abstract class AppLocalizations {
   /// **'Annuler l\'invitation'**
   String get cancelInvitation;
 
+  /// No description provided for @homeCardPushOverline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Notifications'**
+  String get homeCardPushOverline;
+
+  /// No description provided for @homeCardPushTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Active les notifs pour ne rien rater'**
+  String get homeCardPushTitle;
+
+  /// No description provided for @homeCardPushTitleFriend.
+  ///
+  /// In fr, this message translates to:
+  /// **'Active les notifs pour ne pas rater l\'anniversaire de {pseudo}'**
+  String homeCardPushTitleFriend(String pseudo);
+
+  /// No description provided for @homeCardPushAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activer'**
+  String get homeCardPushAction;
+
   /// No description provided for @homeCardInvitationOverline.
   ///
   /// In fr, this message translates to:
