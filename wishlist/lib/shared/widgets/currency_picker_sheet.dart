@@ -40,6 +40,11 @@ class CurrencyPickerSheet extends ConsumerStatefulWidget {
       _CurrencyPickerSheetState();
 }
 
+const _searchFieldBorder = OutlineInputBorder(
+  borderRadius: BorderRadius.all(Radius.circular(16)),
+  borderSide: BorderSide.none,
+);
+
 class _CurrencyPickerSheetState extends ConsumerState<CurrencyPickerSheet> {
   String _query = '';
   List<String>? _results;
@@ -96,9 +101,16 @@ class _CurrencyPickerSheetState extends ConsumerState<CurrencyPickerSheet> {
               prefixIcon: const Icon(Icons.search, color: AppColors.makara),
               filled: true,
               fillColor: AppColors.gainsboro,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide.none,
+              // All three set, so the theme's orange underline never shows
+              // on focus. Same focus ring as AppSearchBar, in the context's
+              // primary color (the wishlist's one inside a wishlist).
+              border: _searchFieldBorder,
+              enabledBorder: _searchFieldBorder,
+              focusedBorder: _searchFieldBorder.copyWith(
+                borderSide: BorderSide(
+                  color: Theme.of(context).primaryColor,
+                  width: 2,
+                ),
               ),
             ),
           ),
