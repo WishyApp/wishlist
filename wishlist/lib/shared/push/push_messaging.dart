@@ -64,6 +64,12 @@ class PushMessaging {
         onDidReceiveNotificationResponse: (response) => open(response.payload),
       );
 
+      // Launched by a tap on a notification shown by us.
+      final launch = await plugin.getNotificationAppLaunchDetails();
+      if (launch?.didNotificationLaunchApp ?? false) {
+        open(launch?.notificationResponse?.payload);
+      }
+
       final android = plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
       final l10n = lookupAppLocalizations(
@@ -82,7 +88,8 @@ class PushMessaging {
         final channelId = notification.android?.channelId;
         unawaited(
           plugin.show(
-            id: message.messageId.hashCode,
+            id: message.messageId?.hashCode ??
+                DateTime.now().millisecondsSinceEpoch ~/ 1000,
             title: notification.title,
             body: notification.body,
             notificationDetails: NotificationDetails(
