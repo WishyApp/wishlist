@@ -36,6 +36,7 @@ void main() {
     AuthorizationStatus system = AuthorizationStatus.notDetermined,
     Map<String, Object> prefs = const {},
     VoidCallback? onChanged,
+    DateTime Function()? now,
   }) async {
     SharedPreferences.setMockInitialValues(prefs);
     when(() => messaging.getNotificationSettings())
@@ -50,6 +51,7 @@ void main() {
       isIOS: isIOS,
       registerIfAllowed: () async => calls.add('register'),
       onChanged: onChanged,
+      now: now,
     );
   }
 
@@ -103,6 +105,39 @@ void main() {
     expect(prefs.getBool('push_permission_asked'), isTrue);
     expect(calls, ['request', 'register']);
     expect(changed, 1);
+  });
+
+  group('explanation cooldown', () {
+    test('offered until Later, then not for 7 days', () async {
+      var clock = DateTime(2026, 12, 8, 10);
+      final permission = await build(isIOS: true, now: () => clock);
+      expect(permission.canOfferExplanation(), isTrue);
+
+      await permission.markLater();
+      final prefs = await SharedPreferences.getInstance();
+      expect(
+        prefs.getInt(PushPermission.laterKey),
+        clock.millisecondsSinceEpoch,
+      );
+      expect(permission.canOfferExplanation(), isFalse);
+
+      clock = clock.add(const Duration(days: 6, hours: 23));
+      expect(permission.canOfferExplanation(), isFalse);
+      clock = clock.add(const Duration(hours: 1));
+      expect(permission.canOfferExplanation(), isTrue);
+    });
+
+    test('a clock set back before Later offers again', () async {
+      final permission = await build(
+        isIOS: true,
+        now: () => DateTime(2026, 12, 8),
+        prefs: {
+          'push_permission_later_at':
+              DateTime(2026, 12, 9).millisecondsSinceEpoch,
+        },
+      );
+      expect(permission.canOfferExplanation(), isTrue);
+    });
   });
 
   group('maybeAskPushPermission', () {
@@ -167,6 +202,51 @@ void main() {
       await tester.pumpAndSettle();
       expect(calls, isEmpty);
       expect(find.text('Plus tard'), findsNothing);
+    });
+
+    testWidgets('after Later, the next trigger shows nothing', (tester) async {
+      final permission = await build(isIOS: true);
+      await pump(tester, PushPermissionStatus.notAsked, permission);
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(SecondaryButton));
+      await tester.pumpAndSettle();
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getInt(PushPermission.laterKey), isNotNull);
+
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SecondaryButton), findsNothing);
+    });
+
+    testWidgets('closing the sheet counts as Later', (tester) async {
+      final permission = await build(isIOS: true);
+      await pump(tester, PushPermissionStatus.notAsked, permission);
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SecondaryButton), findsOneWidget);
+      // Tap on the barrier, above the sheet.
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.byType(SecondaryButton), findsNothing);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getInt(PushPermission.laterKey), isNotNull);
+      expect(calls, isEmpty);
+    });
+
+    testWidgets('offered again once the cooldown is over', (tester) async {
+      final permission = await build(
+        isIOS: true,
+        prefs: {
+          'push_permission_later_at': DateTime.now()
+              .subtract(const Duration(days: 8))
+              .millisecondsSinceEpoch,
+        },
+      );
+      await pump(tester, PushPermissionStatus.notAsked, permission);
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SecondaryButton), findsOneWidget);
     });
   });
 }

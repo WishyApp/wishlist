@@ -30,17 +30,27 @@ class PushPermission {
     required bool isIOS,
     required Future<void> Function() registerIfAllowed,
     VoidCallback? onChanged,
+    DateTime Function()? now,
   })  : _isIOS = isIOS,
         _registerIfAllowed = registerIfAllowed,
-        _onChanged = onChanged;
+        _onChanged = onChanged,
+        _now = now ?? DateTime.now;
 
   static const askedKey = 'push_permission_asked';
+
+  /// When the user last answered "Later" to the explanation (or closed it),
+  /// in milliseconds since epoch.
+  static const laterKey = 'push_permission_later_at';
+
+  /// How long the explanation is not offered again after "Later".
+  static const laterCooldown = Duration(days: 7);
 
   final FirebaseMessaging _messaging;
   final SharedPreferences _prefs;
   final bool _isIOS;
   final Future<void> Function() _registerIfAllowed;
   final VoidCallback? _onChanged;
+  final DateTime Function() _now;
 
   Future<PushPermissionStatus> status() async {
     final settings = await _messaging.getNotificationSettings();
@@ -64,6 +74,22 @@ class PushPermission {
         ? PushPermissionStatus.denied
         : PushPermissionStatus.notAsked;
   }
+
+  /// False within [laterCooldown] after [markLater]. A clock set back before
+  /// the stored time offers again rather than wait.
+  bool canOfferExplanation() {
+    final laterAt = _prefs.getInt(laterKey);
+    if (laterAt == null) {
+      return true;
+    }
+    final elapsed =
+        _now().difference(DateTime.fromMillisecondsSinceEpoch(laterAt));
+    return elapsed.isNegative || elapsed >= laterCooldown;
+  }
+
+  /// The user declined the explanation for now.
+  Future<void> markLater() =>
+      _prefs.setInt(laterKey, _now().millisecondsSinceEpoch);
 
   /// Shows the system popup, then registers the token if it was accepted.
   Future<PushPermissionStatus> request() async {
@@ -95,8 +121,9 @@ final FutureProvider<PushPermissionStatus> pushPermissionProvider =
 });
 
 /// Offers to turn notifications on, once an action made them useful. Does
-/// nothing unless the permission was never asked. "Later" only closes: the
-/// next trigger may offer again. Never throws: push is a bonus.
+/// nothing unless the permission was never asked. "Later", or closing the
+/// sheet, keeps it away for [PushPermission.laterCooldown]. Never throws:
+/// push is a bonus.
 Future<void> maybeAskPushPermission(
   BuildContext context,
   WidgetRef ref,
@@ -127,14 +154,19 @@ Future<void> _ask(
     if (status != PushPermissionStatus.notAsked || !context.mounted) {
       return;
     }
+    final service = await read(pushPermissionServiceProvider.future);
+    if (!service.canOfferExplanation() || !context.mounted) {
+      return;
+    }
     final activate = await showPushExplanationSheet(
       context,
       reason: reason,
       pseudo: pseudo,
     );
     if (activate ?? false) {
-      final service = await read(pushPermissionServiceProvider.future);
       await service.request();
+    } else {
+      await service.markLater();
     }
   } catch (e) {
     debugPrint('Could not offer the notifications: $e');

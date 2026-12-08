@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wishlist/modules/friends/view/widgets/user_pill.dart';
 import 'package:wishlist/shared/infra/friendship_service.dart';
 import 'package:wishlist/shared/push/push_permission.dart';
@@ -13,6 +15,8 @@ import '../../../../fixtures/fake_providers.dart';
 import '../../../../pump_app.dart';
 
 class _MockFriendshipService extends Mock implements FriendshipService {}
+
+class _MockMessaging extends Mock implements FirebaseMessaging {}
 
 void main() {
   testWidgets(
@@ -25,6 +29,13 @@ void main() {
       final accepted = Completer<void>();
       when(() => service.acceptFriendshipWith(any()))
           .thenAnswer((_) => accepted.future);
+      SharedPreferences.setMockInitialValues({});
+      final permission = PushPermission(
+        _MockMessaging(),
+        await SharedPreferences.getInstance(),
+        isIOS: true,
+        registerIfAllowed: () async {},
+      );
 
       await tester.pumpApp(
         ValueListenableBuilder<bool>(
@@ -38,6 +49,7 @@ void main() {
           friendshipServiceProvider.overrideWithValue(service),
           pushPermissionProvider
               .overrideWith((ref) async => PushPermissionStatus.notAsked),
+          pushPermissionServiceProvider.overrideWith((ref) async => permission),
         ],
       );
 
