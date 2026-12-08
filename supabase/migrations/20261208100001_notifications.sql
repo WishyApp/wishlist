@@ -19,8 +19,9 @@
 -- triggers below are SECURITY DEFINER, so they write as the table owner. The
 -- service role reads and updates rows directly.
 --
--- Retention: sent and skipped rows are purged after 90 days (pg_cron, every
--- night), the others stay until they are sent or fail for good.
+-- Retention: every row is purged 90 days after its creation, whatever its
+-- status (pg_cron, every night). A row still pending or failed by then will
+-- never be sent (send-push skips rows more than 24 hours late).
 --
 -- Contract with send-push, keys of notifications.data:
 --   friend_request, friend_accepted: actor_id, actor_pseudo
@@ -218,7 +219,8 @@ CREATE TRIGGER notify_booked_wish_updated
 
 -- 6. A wish somebody booked was removed. booked_wish_removals already applies
 -- every rule (event over, after-the-party window, wish received, owner's own
--- bookings): each row it gets is a person to tell.
+-- bookings): each row it gets is a person to tell, except the person who
+-- removed it (a collaborator who had booked the wish before joining).
 CREATE OR REPLACE FUNCTION public.notify_booked_wish_removed()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -226,6 +228,10 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 BEGIN
+  IF NEW.booker_id = auth.uid() THEN
+    RETURN NULL;
+  END IF;
+
   PERFORM public.enqueue_notification(
     NEW.booker_id, 'booked_wish_removed', NEW.id::text,
     jsonb_build_object(
@@ -246,7 +252,8 @@ CREATE TRIGGER notify_booked_wish_removed
   EXECUTE FUNCTION public.notify_booked_wish_removed();
 
 -- 7. Purge. Same model as purge_dismissed_booked_wish_removals: internal, run
--- by pg_cron as postgres.
+-- by pg_cron as postgres. Every row older than 90 days goes, whatever its
+-- status: data holds names, and an unsent row that old is useless.
 CREATE OR REPLACE FUNCTION public.purge_sent_notifications()
 RETURNS integer
 LANGUAGE plpgsql
@@ -257,8 +264,7 @@ DECLARE
   v_deleted integer;
 BEGIN
   DELETE FROM public.notifications n
-  WHERE n.status IN ('sent', 'skipped')
-    AND n.created_at < now() - interval '90 days';
+  WHERE n.created_at < now() - interval '90 days';
   GET DIAGNOSTICS v_deleted = ROW_COUNT;
   RETURN v_deleted;
 END $$;

@@ -4,7 +4,7 @@
 -- Triggers on friendships, wishlist_activities and booked_wish_removals queue
 -- one row per recipient. A booking never queues anything for the owner or the
 -- members of the wishlist. Clients have no access to the table. The purge
--- keeps recent and unsent rows.
+-- deletes every row older than 90 days, whatever its status.
 --
 -- Runs after all migrations, as postgres, in a transaction rolled back at the
 -- end. Any unexpected result raises an error.
@@ -164,7 +164,8 @@ SELECT pg_temp.expect_count('an accepted insert creates nothing',
 INSERT INTO public.wishlists (id, name, id_owner, color, updated_by, visibility) VALUES
   (990100, 'Birthday', '00000000-0000-4000-e100-0000000000b1', '#FFFFFF', '00000000-0000-4000-e100-0000000000b1', 'public');
 INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_by) VALUES
-  (991001, 'Lamp', '', 2, 990100, '00000000-0000-4000-e100-0000000000b1');
+  (991001, 'Lamp', '', 2, 990100, '00000000-0000-4000-e100-0000000000b1'),
+  (991002, 'Vase', '', 2, 990100, '00000000-0000-4000-e100-0000000000b1');
 SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000b1');
 SELECT public.invite_collaborators(990100, ARRAY['00000000-0000-4000-e100-0000000000e1'::uuid]);
 RESET ROLE;
@@ -172,14 +173,17 @@ SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000e1');
 SELECT public.respond_to_invitation(990100, true);
 RESET ROLE;
 
--- C (not a member yet) and D book the lamp; E is a member and books nothing.
+-- C (not a member yet) and D book the lamp and the vase; E is a member and
+-- books nothing.
 SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000c1');
 INSERT INTO public.wish_taken_by_user (wish_id, user_id, quantity) VALUES
-  (991001, '00000000-0000-4000-e100-0000000000c1', 1);
+  (991001, '00000000-0000-4000-e100-0000000000c1', 1),
+  (991002, '00000000-0000-4000-e100-0000000000c1', 1);
 RESET ROLE;
 SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000d1');
 INSERT INTO public.wish_taken_by_user (wish_id, user_id, quantity) VALUES
-  (991001, '00000000-0000-4000-e100-0000000000d1', 1);
+  (991001, '00000000-0000-4000-e100-0000000000d1', 1),
+  (991002, '00000000-0000-4000-e100-0000000000d1', 1);
 RESET ROLE;
 
 -- 7 (here, before any edit). A booking never notifies the owner nor the members.
@@ -247,6 +251,27 @@ SELECT pg_temp.expect_count('booked_wish_removed: nothing for the owner nor E',
      WHERE type = 'booked_wish_removed'
        AND recipient_id IN ('00000000-0000-4000-e100-0000000000b1', '00000000-0000-4000-e100-0000000000e1')$q$, 0);
 
+-- A collaborator who booked a wish and removes it is not told of their own
+-- removal; the other booker is.
+SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000c1');
+DELETE FROM public.wishs WHERE id = 991002;
+RESET ROLE;
+SELECT pg_temp.expect_count('booked_wish_removed: the removal by C is recorded for C and D',
+  $q$SELECT count(*) FROM public.booked_wish_removals
+     WHERE wish_id = 991002
+       AND booker_id IN ('00000000-0000-4000-e100-0000000000c1', '00000000-0000-4000-e100-0000000000d1')$q$, 2);
+SELECT pg_temp.expect_count('booked_wish_removed: nothing for C, who removed the wish',
+  $q$SELECT count(*) FROM public.notifications n
+     JOIN public.booked_wish_removals r ON r.id::text = n.dedupe_key
+     WHERE n.type = 'booked_wish_removed' AND r.wish_id = 991002
+       AND n.recipient_id = '00000000-0000-4000-e100-0000000000c1'$q$, 0);
+SELECT pg_temp.expect_count('booked_wish_removed: D is told of the removal by C',
+  $q$SELECT count(*) FROM public.notifications n
+     JOIN public.booked_wish_removals r ON r.id::text = n.dedupe_key
+     WHERE n.type = 'booked_wish_removed' AND r.wish_id = 991002
+       AND n.recipient_id = '00000000-0000-4000-e100-0000000000d1'
+       AND n.data ->> 'wish_name' = 'Vase'$q$, 1);
+
 -- 6. No client access.
 SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000c1');
 SELECT pg_temp.expect_denied('authenticated cannot SELECT notifications',
@@ -289,10 +314,10 @@ INSERT INTO public.notifications (recipient_id, type, data, dedupe_key, status, 
   ('00000000-0000-4000-e100-0000000000a1', 'christmas_reminder', '{}', 'p3', 'sent',    now() - interval '10 days'),
   ('00000000-0000-4000-e100-0000000000a1', 'christmas_reminder', '{}', 'p4', 'pending', now() - interval '91 days'),
   ('00000000-0000-4000-e100-0000000000a1', 'christmas_reminder', '{}', 'p5', 'failed',  now() - interval '91 days');
-SELECT pg_temp.expect_value('purge deletes the sent and skipped rows older than 90 days',
-  $q$SELECT public.purge_sent_notifications()::text$q$, '2');
-SELECT pg_temp.expect_value('purge keeps recent sent rows and unsent rows',
-  $q$SELECT string_agg(dedupe_key, ',' ORDER BY dedupe_key) FROM public.notifications$q$, 'p3,p4,p5');
+SELECT pg_temp.expect_value('purge deletes every row older than 90 days, whatever its status',
+  $q$SELECT public.purge_sent_notifications()::text$q$, '4');
+SELECT pg_temp.expect_value('purge keeps recent rows',
+  $q$SELECT string_agg(dedupe_key, ',' ORDER BY dedupe_key) FROM public.notifications$q$, 'p3');
 SELECT pg_temp.expect_value('a second purge deletes nothing',
   $q$SELECT public.purge_sent_notifications()::text$q$, '0');
 SELECT pg_temp.expect_value('purge job is scheduled',
