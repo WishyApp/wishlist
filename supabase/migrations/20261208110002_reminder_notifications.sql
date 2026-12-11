@@ -1,7 +1,11 @@
 -- Own reminders of the push notifications, added to the daily job.
 --
 -- Redefines enqueue_daily_notifications (20261208100002): the friend_birthday
--- block is unchanged, two blocks are added. The cron job does not change.
+-- block is unchanged, two blocks are added. The cron job does not change, nor
+-- does the window (9:00 to 11:59 Paris, three runs a day: a missed run is made
+-- up for the same day, and the dedupe_key of every block makes the others a
+-- no-op). Nothing is queued for a person without a device token
+-- (has_device_token), in any block.
 --
 -- own_birthday_reminder: 30 days before one's own birthday, same occurrence
 -- rule as friend_birthday (a 29 February birthday falls on 28 February in a
@@ -36,7 +40,7 @@ DECLARE
   v_total integer := 0;
   v_rows integer;
 BEGIN
-  IF extract(hour FROM p_now AT TIME ZONE 'Europe/Paris') <> 9 THEN
+  IF extract(hour FROM p_now AT TIME ZONE 'Europe/Paris') NOT BETWEEN 9 AND 11 THEN
     RETURN 0;
   END IF;
 
@@ -92,6 +96,7 @@ BEGIN
       'birthday', fr.occurrence
     )
   FROM friends fr
+  WHERE public.has_device_token(fr.recipient)
   ON CONFLICT (recipient_id, type, dedupe_key) DO NOTHING;
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   v_total := v_total + v_rows;
@@ -127,6 +132,7 @@ BEGIN
                  (extract(year FROM v_today)::int + 1)) AS y(year)
   ) o
   WHERE o.occurrence = v_today + 30
+    AND public.has_device_token(b.profile_id)
   ON CONFLICT (recipient_id, type, dedupe_key) DO NOTHING;
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   v_total := v_total + v_rows;
@@ -150,6 +156,7 @@ BEGIN
           AND EXISTS (SELECT 1 FROM public.wishs ws WHERE ws.wishlist_id = w.id)
       ))
     FROM public.profiles p
+    WHERE public.has_device_token(p.id)
     ON CONFLICT (recipient_id, type, dedupe_key) DO NOTHING;
     GET DIAGNOSTICS v_rows = ROW_COUNT;
     v_total := v_total + v_rows;

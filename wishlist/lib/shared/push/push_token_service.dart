@@ -6,27 +6,33 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 import 'package:wishlist/shared/push/push_locale.dart';
+import 'package:wishlist/shared/push/push_permission_status.dart';
 
 /// Keeps the server's copy of this device's FCM token up to date.
 ///
 /// It never asks for the notification permission: it only registers once the
-/// user has already granted it.
+/// user has granted it, and takes the token back from the server when the
+/// permission is withdrawn.
 class PushTokenService with WidgetsBindingObserver {
   PushTokenService(
     this._messaging,
     this._client, {
+    required Future<bool> Function() isGranted,
     required String Function() locale,
     required String platform,
     Duration unregisterTimeout = const Duration(seconds: 5),
-  })  : _locale = locale,
+  })  : _isGranted = isGranted,
+        _locale = locale,
         _platform = platform,
         _unregisterTimeout = unregisterTimeout;
 
   final FirebaseMessaging _messaging;
   final SupabaseClient _client;
+  final Future<bool> Function() _isGranted;
   final String Function() _locale;
   final String _platform;
   final Duration _unregisterTimeout;
@@ -34,6 +40,14 @@ class PushTokenService with WidgetsBindingObserver {
   StreamSubscription<AuthState>? _authSubscription;
   StreamSubscription<String>? _tokenSubscription;
   bool _started = false;
+
+  /// What the server last accepted from this run: the token and its locale.
+  /// Returning to the foreground sends nothing while it is unchanged.
+  (String, String)? _lastRegistered;
+
+  /// Whether this install has a token on the server (kept across launches),
+  /// so that a withdrawn permission is noticed at the next launch.
+  static const registeredKey = 'push_token_registered';
 
   /// True from the start of [unregister] until the next sign-in. The phone is
   /// about to be signed out: a token minted meanwhile (Android makes a new one
@@ -52,10 +66,19 @@ class PushTokenService with WidgetsBindingObserver {
         // registerIfAllowed checks the session itself.
         if (state.event == AuthChangeEvent.signedIn) {
           _unregistering = false;
+          // Possibly another account: the server must hear about it.
+          _lastRegistered = null;
         }
         if (state.event == AuthChangeEvent.signedIn ||
             state.event == AuthChangeEvent.initialSession) {
           unawaited(registerIfAllowed());
+        }
+        // The session ended without AuthService.signOut (revoked or expired
+        // refresh token, password changed elsewhere, global sign-out). No
+        // server call is possible without a session: send-push drops the row
+        // on the first UNREGISTERED once the local token is gone.
+        if (state.event == AuthChangeEvent.signedOut && !_unregistering) {
+          unawaited(_deleteLocalToken());
         }
       },
       onError: (Object error) =>
@@ -72,20 +95,30 @@ class PushTokenService with WidgetsBindingObserver {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The permission is changed in the system settings, outside the app.
+    if (state == AppLifecycleState.resumed) {
+      unawaited(registerIfAllowed());
+    }
+  }
+
+  @override
   void didChangeLocales(List<Locale>? locales) {
     // The server texts follow the language: tell it about the change.
     unawaited(registerIfAllowed());
   }
 
+  /// Brings the server in line with the permission: registers the token when
+  /// it is granted, and unregisters it (server and device) when it was
+  /// withdrawn since. Called at sign-in, launch, return to the foreground,
+  /// token refresh and after our own request.
   Future<void> registerIfAllowed() async {
     try {
       if (_unregistering || _client.auth.currentSession == null) {
         return;
       }
-      final settings = await _messaging.getNotificationSettings();
-      final status = settings.authorizationStatus;
-      if (status != AuthorizationStatus.authorized &&
-          status != AuthorizationStatus.provisional) {
+      if (!await _isGranted()) {
+        await _unregisterIfWithdrawn();
         return;
       }
       // ignore: deprecated_member_use
@@ -93,19 +126,44 @@ class PushTokenService with WidgetsBindingObserver {
       if (token == null) {
         return;
       }
+      final locale = _locale();
+      if (_lastRegistered == (token, locale)) {
+        return;
+      }
       await _client.rpc(
         'register_device_token',
         params: {
           'p_token': token,
           'p_platform': _platform,
-          'p_locale': _locale(),
+          'p_locale': locale,
         },
       );
+      _lastRegistered = (token, locale);
+      await _setRegistered(true);
     } catch (e) {
       // Push is a bonus: a failure here (offline, APNs token not ready yet)
       // is retried on the next token refresh, sign-in or launch.
       debugPrint('Could not register the push token: $e');
     }
+  }
+
+  Future<void> _unregisterIfWithdrawn() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!(prefs.getBool(registeredKey) ?? false)) {
+      return;
+    }
+    // Deleting the token makes Android mint a new one: its refresh comes back
+    // here, finds no permission and no flag, and stops.
+    await _unregister().timeout(_unregisterTimeout);
+    await _setRegistered(false);
+  }
+
+  Future<void> _setRegistered(bool value) async {
+    if (!value) {
+      _lastRegistered = null;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(registeredKey, value);
   }
 
   /// Called before signing out, so the next account on this phone does not
@@ -115,12 +173,26 @@ class PushTokenService with WidgetsBindingObserver {
     _unregistering = true;
     try {
       await _unregister().timeout(_unregisterTimeout);
+      await _setRegistered(false);
     } catch (e) {
       debugPrint('Could not unregister the push token: $e');
     }
   }
 
+  Future<void> _deleteLocalToken() async {
+    try {
+      // ignore: deprecated_member_use
+      await _messaging.deleteToken();
+      await _setRegistered(false);
+    } catch (e) {
+      debugPrint('Could not delete the push token after a lost session: $e');
+    }
+  }
+
   Future<void> _unregister() async {
+    // Before any server call: whatever happens next, the token must be
+    // registered again, not skipped, if it comes back.
+    _lastRegistered = null;
     // ignore: deprecated_member_use
     final token = await _messaging.getToken();
     if (token != null) {
@@ -145,11 +217,33 @@ class PushTokenService with WidgetsBindingObserver {
   }
 }
 
+/// Whether the device token may be on the server: the permission is granted
+/// and, on Android, the signed-in account opted in through our explanation.
+Future<bool> isPushPermissionGranted(
+  FirebaseMessaging messaging, {
+  required bool isIOS,
+  required String? userId,
+}) async {
+  final settings = await messaging.getNotificationSettings();
+  final prefs = await SharedPreferences.getInstance();
+  final status = pushPermissionStatusOf(
+    settings.authorizationStatus,
+    isIOS: isIOS,
+    asked: prefs.getBool(pushPermissionAskedKeyFor(userId)) ?? false,
+  );
+  return status == PushPermissionStatus.granted;
+}
+
 /// The app's service: system language and current platform.
 PushTokenService createPushTokenService(SupabaseClient client) {
   return PushTokenService(
     FirebaseMessaging.instance,
     client,
+    isGranted: () => isPushPermissionGranted(
+      FirebaseMessaging.instance,
+      isIOS: Platform.isIOS,
+      userId: client.auth.currentUser?.id,
+    ),
     locale: () => resolvePushLocale(PlatformDispatcher.instance.locales),
     platform: Platform.isIOS ? 'ios' : 'android',
   );

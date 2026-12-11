@@ -1883,7 +1883,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String pushAskFriendRequestSent(String pseudo) {
-    return 'Wishy will let you know when $pseudo answers your request.';
+    return 'Wishy will let you know when $pseudo accepts your request.';
   }
 
   @override
@@ -1892,20 +1892,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pushAskFriendRequestAccepted =>
-      'Wishy will let you know when your friends add wishes or have a birthday.';
+      'Wishy will let you know when a friend\'s birthday is coming up.';
 
   @override
   String get pushAskWishBooked =>
-      'Wishy will let you know if one of your gifts needs your attention, for example a request to confirm receipt.';
+      'Wishy will let you know if one of your gifts needs your attention, for example a confirmation that your gift was received.';
 
   @override
   String pushAskCollaboratorInvited(String pseudo) {
-    return 'Wishy will let you know when $pseudo answers your invitation.';
+    return 'Wishy will let you know when $pseudo accepts your invitation.';
   }
 
   @override
   String get pushAskCollaboratorInvitedNoPseudo =>
-      'Wishy will let you know when your friends answer your invitation.';
+      'Wishy will let you know when your friends accept your invitation.';
 
   @override
   String get pushAskInvitationAccepted =>
@@ -1913,12 +1913,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String pushAskReceiptRequested(String pseudo) {
-    return 'Wishy will let you know when $pseudo answers.';
+    return 'Wishy will let you know when $pseudo confirms receipt.';
   }
 
   @override
   String get pushAskReceiptRequestedNoPseudo =>
-      'Wishy will let you know when the list owner answers.';
+      'Wishy will let you know when the list owner confirms receipt.';
 
   @override
   String get pushAskActivate => 'Turn on';

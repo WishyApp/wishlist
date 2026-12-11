@@ -2959,7 +2959,7 @@ abstract class AppLocalizations {
   /// No description provided for @pushAskFriendRequestSent.
   ///
   /// In fr, this message translates to:
-  /// **'Wishy te préviendra quand {pseudo} répondra à ta demande.'**
+  /// **'Wishy te préviendra quand {pseudo} acceptera ta demande.'**
   String pushAskFriendRequestSent(String pseudo);
 
   /// No description provided for @pushAskFriendRequestSentNoPseudo.
@@ -2971,7 +2971,7 @@ abstract class AppLocalizations {
   /// No description provided for @pushAskFriendRequestAccepted.
   ///
   /// In fr, this message translates to:
-  /// **'Wishy te préviendra quand tes amis ajouteront des envies ou fêteront leur anniversaire.'**
+  /// **'Wishy te préviendra quand l\'anniversaire d\'un ami approche.'**
   String get pushAskFriendRequestAccepted;
 
   /// No description provided for @pushAskWishBooked.
@@ -2983,13 +2983,13 @@ abstract class AppLocalizations {
   /// No description provided for @pushAskCollaboratorInvited.
   ///
   /// In fr, this message translates to:
-  /// **'Wishy te préviendra quand {pseudo} répondra à ton invitation.'**
+  /// **'Wishy te préviendra quand {pseudo} acceptera ton invitation.'**
   String pushAskCollaboratorInvited(String pseudo);
 
   /// No description provided for @pushAskCollaboratorInvitedNoPseudo.
   ///
   /// In fr, this message translates to:
-  /// **'Wishy te préviendra quand tes amis répondront à ton invitation.'**
+  /// **'Wishy te préviendra quand tes amis accepteront ton invitation.'**
   String get pushAskCollaboratorInvitedNoPseudo;
 
   /// No description provided for @pushAskInvitationAccepted.
@@ -3001,13 +3001,13 @@ abstract class AppLocalizations {
   /// No description provided for @pushAskReceiptRequested.
   ///
   /// In fr, this message translates to:
-  /// **'Wishy te préviendra quand {pseudo} répondra.'**
+  /// **'Wishy te préviendra quand {pseudo} confirmera la réception.'**
   String pushAskReceiptRequested(String pseudo);
 
   /// No description provided for @pushAskReceiptRequestedNoPseudo.
   ///
   /// In fr, this message translates to:
-  /// **'Wishy te préviendra quand le propriétaire de la liste répondra.'**
+  /// **'Wishy te préviendra quand le propriétaire de la liste confirmera la réception.'**
   String get pushAskReceiptRequestedNoPseudo;
 
   /// No description provided for @pushAskActivate.

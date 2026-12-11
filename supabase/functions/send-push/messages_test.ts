@@ -25,11 +25,13 @@ const sample: Record<string, unknown> = {
 Deno.test("collab_wishes_added names the wish for one, counts for several", () => {
   const one = { ...sample, count: 1 };
   const many = { ...sample, count: 4 };
-  assertEquals(renderNotification("collab_wishes_added", one, "fr").body, "Léa a ajouté Lego à Noël");
+  assertEquals(renderNotification("collab_wishes_added", one, "fr").body, "Léa a ajouté « Lego » à « Noël »");
   assertEquals(
     renderNotification("collab_wishes_added", many, "fr").body,
-    "Léa a ajouté 4 wishs à Noël",
+    "Léa a ajouté 4 wishs à « Noël »",
   );
+  assertEquals(renderNotification("collab_wishes_added", one, "en").body, "Léa added “Lego” to “Noël”");
+  assertEquals(renderNotification("collab_wishes_added", many, "en").body, "Léa added 4 wishes to “Noël”");
 });
 
 for (const type of ["own_birthday_reminder", "christmas_reminder"] as const) {

@@ -112,6 +112,11 @@ INSERT INTO public.wish_taken_by_user (wish_id, user_id, quantity) VALUES
   (993002, '00000000-0000-4000-e300-0000000000a2', 1),
   (993003, '00000000-0000-4000-e300-0000000000a3', 1);
 
+-- Everybody registered a device (a person without one is never queued).
+INSERT INTO public.device_tokens (token, user_id, platform, locale)
+SELECT 'tok-' || right(p.id::text, 4), p.id, 'ios', 'fr'
+FROM public.profiles p WHERE p.pseudo LIKE 'nr\_%';
+
 -- 1. A request notifies the owner; asking again while waiting does not.
 SELECT pg_temp.act_as('00000000-0000-4000-e300-0000000000a2');
 SELECT public.request_receipt_confirmation(993001) AS r1 \gset
@@ -187,5 +192,47 @@ SELECT pg_temp.expect_count('owner ticking the wish by hand answers received and
   $q$SELECT count(*) FROM public.notifications
      WHERE recipient_id = '00000000-0000-4000-e300-0000000000a3' AND type = 'receipt_confirmed'
        AND data ->> 'wish_name' = 'Book'$q$, 1);
+
+-- 5. A request cancelled by the booker takes its pending notification with it.
+SELECT pg_temp.act_as('00000000-0000-4000-e300-0000000000a2');
+SELECT public.request_receipt_confirmation(993002) AS r2 \gset
+RESET ROLE;
+SELECT pg_temp.expect_count('setup: the request on Cups is pending',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'receipt_requested' AND status = 'pending' AND data ->> 'wish_id' = '993002'$q$, 1);
+SELECT pg_temp.act_as('00000000-0000-4000-e300-0000000000a2');
+SELECT public.cancel_receipt_request(993002);
+RESET ROLE;
+SELECT pg_temp.expect_count('cancel_receipt_request skips the pending notification',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'receipt_requested' AND status = 'skipped' AND data ->> 'wish_id' = '993002'$q$, 1);
+SELECT pg_temp.expect_count('cancel_receipt_request: the other requests keep their status',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'receipt_requested' AND status = 'pending'$q$, 3);
+
+-- Same on any deletion of the request (archiving, wish deleted), and a
+-- notification claimed by send-push is left alone.
+SELECT pg_temp.act_as('00000000-0000-4000-e300-0000000000a2');
+SELECT public.request_receipt_confirmation(993002);
+RESET ROLE;
+UPDATE public.notifications SET status = 'sending'
+WHERE type = 'receipt_requested' AND data ->> 'wish_id' = '993002' AND status = 'pending';
+DELETE FROM public.receipt_requests WHERE wish_id = 993002;
+SELECT pg_temp.expect_count('a claimed notification is not skipped by the deletion',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'receipt_requested' AND status = 'sending' AND data ->> 'wish_id' = '993002'$q$, 1);
+DELETE FROM public.receipt_requests WHERE wish_id = 993001;
+SELECT pg_temp.expect_count('a request deleted directly skips its pending notifications',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'receipt_requested' AND status = 'skipped' AND data ->> 'wish_id' = '993001'$q$, 2);
+
+-- 6. No device token, no row: the owner has none.
+DELETE FROM public.device_tokens WHERE user_id = '00000000-0000-4000-e300-0000000000a1';
+DELETE FROM public.notifications;
+SELECT pg_temp.act_as('00000000-0000-4000-e300-0000000000a2');
+SELECT public.request_receipt_confirmation(993002);
+RESET ROLE;
+SELECT pg_temp.expect_count('owner without token: the request queues nothing',
+  $q$SELECT count(*) FROM public.notifications$q$, 0);
 
 ROLLBACK;

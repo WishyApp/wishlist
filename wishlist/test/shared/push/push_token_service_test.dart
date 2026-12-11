@@ -3,8 +3,10 @@
 import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wishlist/shared/push/push_token_service.dart';
 
@@ -29,22 +31,6 @@ class FakeRpc extends Fake implements PostgrestFilterBuilder<dynamic> {
   }
 }
 
-NotificationSettings _settings(AuthorizationStatus status) =>
-    NotificationSettings(
-      alert: AppleNotificationSetting.enabled,
-      announcement: AppleNotificationSetting.notSupported,
-      authorizationStatus: status,
-      badge: AppleNotificationSetting.enabled,
-      carPlay: AppleNotificationSetting.notSupported,
-      lockScreen: AppleNotificationSetting.enabled,
-      notificationCenter: AppleNotificationSetting.enabled,
-      showPreviews: AppleShowPreviewSetting.always,
-      timeSensitive: AppleNotificationSetting.notSupported,
-      criticalAlert: AppleNotificationSetting.notSupported,
-      sound: AppleNotificationSetting.enabled,
-      providesAppNotificationSettings: AppleNotificationSetting.notSupported,
-    );
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -55,6 +41,7 @@ void main() {
   late List<Map<String, dynamic>> registerParams;
   late PushTokenService service;
   Object? rpcError;
+  var granted = true;
 
   void build({String? userId = 'user-a'}) {
     session = FakeAuthSession(userId: userId);
@@ -74,6 +61,7 @@ void main() {
     service = PushTokenService(
       messaging,
       session.client,
+      isGranted: () async => granted,
       locale: () => 'fr',
       platform: 'ios',
       unregisterTimeout: const Duration(milliseconds: 50),
@@ -85,6 +73,8 @@ void main() {
     calls = [];
     registerParams = [];
     rpcError = null;
+    granted = true;
+    SharedPreferences.setMockInitialValues({});
     messaging = MockFirebaseMessaging();
     tokenRefresh = StreamController<String>.broadcast();
     addTearDown(tokenRefresh.close);
@@ -93,9 +83,6 @@ void main() {
     when(() => messaging.deleteToken()).thenAnswer((_) async {
       calls.add('deleteToken');
     });
-    when(() => messaging.getNotificationSettings()).thenAnswer(
-      (_) async => _settings(AuthorizationStatus.authorized),
-    );
   });
 
   test('registers with platform and locale when authorized and signed in',
@@ -109,31 +96,192 @@ void main() {
     ]);
   });
 
-  test('registers when the permission is provisional', () async {
+  test('does not register when the permission is not granted', () async {
     build();
-    when(() => messaging.getNotificationSettings()).thenAnswer(
-      (_) async => _settings(AuthorizationStatus.provisional),
-    );
+    granted = false;
 
     await service.registerIfAllowed();
 
-    expect(registerParams, hasLength(1));
+    expect(calls, isEmpty);
   });
 
-  for (final status in [
-    AuthorizationStatus.notDetermined,
-    AuthorizationStatus.denied,
-  ]) {
-    test('does not register when $status', () async {
+  test('remembers that the token is on the server', () async {
+    build();
+
+    await service.registerIfAllowed();
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(PushTokenService.registeredKey), isTrue);
+  });
+
+  group('registration is not repeated', () {
+    test('while the token and the locale are unchanged', () async {
       build();
-      when(() => messaging.getNotificationSettings())
-          .thenAnswer((_) async => _settings(status));
+
+      await service.registerIfAllowed();
+      await service.registerIfAllowed();
+      service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await pumpEventQueue();
+
+      expect(registerParams, hasLength(1));
+    });
+
+    test('when the token changes', () async {
+      build();
+      await service.registerIfAllowed();
+      when(() => messaging.getToken()).thenAnswer((_) async => 'token-2');
+
+      await service.registerIfAllowed();
+
+      expect(registerParams.map((p) => p['p_token']), ['token-1', 'token-2']);
+    });
+
+    test('when the locale changes', () async {
+      var locale = 'fr';
+      session = FakeAuthSession(userId: 'user-a');
+      addTearDown(session.close);
+      when(
+        () => session.client.rpc(any(), params: any(named: 'params')),
+      ).thenAnswer((invocation) {
+        registerParams.add(
+          invocation.namedArguments[#params] as Map<String, dynamic>,
+        );
+        return FakeRpc();
+      });
+      service = PushTokenService(
+        messaging,
+        session.client,
+        isGranted: () async => true,
+        locale: () => locale,
+        platform: 'ios',
+      );
+      addTearDown(service.dispose);
+
+      await service.registerIfAllowed();
+      locale = 'en';
+      await service.registerIfAllowed();
+
+      expect(registerParams.map((p) => p['p_locale']), ['fr', 'en']);
+    });
+
+    test('again for an account that signs in', () async {
+      build();
+      await service.start();
+      await pumpEventQueue();
+      expect(registerParams, hasLength(1));
+
+      session.signIn('user-b');
+      await pumpEventQueue();
+
+      expect(registerParams, hasLength(2));
+    });
+  });
+
+  test('unregister, then the same token registered again is not skipped',
+      () async {
+    build();
+    await service.registerIfAllowed();
+    await service.unregister();
+    registerParams.clear();
+
+    // The next sign-in brings the same token back.
+    session.signIn('user-a');
+    await service.start();
+    await pumpEventQueue();
+
+    expect(registerParams.map((p) => p['p_token']), ['token-1']);
+  });
+
+  group('withdrawn permission', () {
+    Future<void> registerThenWithdraw() async {
+      await service.registerIfAllowed();
+      calls.clear();
+      granted = false;
+    }
+
+    test('unregisters the token on the server and on the device', () async {
+      build();
+      await registerThenWithdraw();
+
+      await service.registerIfAllowed();
+
+      expect(calls, ['unregister_device_token', 'deleteToken']);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(PushTokenService.registeredKey), isFalse);
+    });
+
+    test('does it once, not at every return to the foreground', () async {
+      build();
+      await registerThenWithdraw();
+
+      await service.registerIfAllowed();
+      calls.clear();
+      await service.registerIfAllowed();
+
+      expect(calls, isEmpty);
+    });
+
+    test('does nothing when there was never a token', () async {
+      build();
+      granted = false;
 
       await service.registerIfAllowed();
 
       expect(calls, isEmpty);
     });
-  }
+
+    test('is noticed when the app comes back to the foreground', () async {
+      build();
+      await service.start();
+      await pumpEventQueue();
+      await registerThenWithdraw();
+
+      service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await pumpEventQueue();
+
+      expect(calls, ['unregister_device_token', 'deleteToken']);
+    });
+
+    test('registers again once the permission is back', () async {
+      build();
+      await registerThenWithdraw();
+      await service.registerIfAllowed();
+      registerParams.clear();
+
+      granted = true;
+      await service.registerIfAllowed();
+
+      expect(registerParams, hasLength(1));
+    });
+
+    test('the token minted after the deletion is not registered', () async {
+      build();
+      await service.start();
+      await pumpEventQueue();
+      await registerThenWithdraw();
+      when(() => messaging.deleteToken()).thenAnswer((_) async {
+        calls.add('deleteToken');
+        tokenRefresh.add('token-2');
+      });
+      registerParams.clear();
+
+      await service.registerIfAllowed();
+      await pumpEventQueue();
+
+      expect(registerParams, isEmpty);
+      expect(calls, ['unregister_device_token', 'deleteToken']);
+    });
+
+    test('a failing server call still drops the device token', () async {
+      build();
+      await registerThenWithdraw();
+      rpcError = Exception('offline');
+
+      await service.registerIfAllowed();
+
+      expect(calls, contains('deleteToken'));
+    });
+  });
 
   test('does not register without session', () async {
     build(userId: null);
@@ -234,5 +382,117 @@ void main() {
     await service.unregister();
 
     expect(calls, isEmpty);
+  });
+
+  test('deletes the local token when the session is lost', () async {
+    build();
+    await service.start();
+    await pumpEventQueue();
+    calls.clear();
+
+    session.signOut();
+    await pumpEventQueue();
+
+    expect(calls, ['deleteToken']);
+  });
+
+  test('a lost session whose token cannot be deleted does not escape',
+      () async {
+    build();
+    when(() => messaging.deleteToken()).thenThrow(Exception('no network'));
+    await service.start();
+    await pumpEventQueue();
+
+    session.signOut();
+    await pumpEventQueue();
+
+    // It was tried, and the failure stayed inside the service.
+    verify(() => messaging.deleteToken()).called(1);
+  });
+
+  test('a sign-out after unregister does not delete the token twice', () async {
+    build();
+    await service.start();
+    await pumpEventQueue();
+    await service.unregister();
+    calls.clear();
+
+    session.signOut();
+    await pumpEventQueue();
+
+    expect(calls, isEmpty);
+  });
+
+  group('isPushPermissionGranted', () {
+    NotificationSettings settings(AuthorizationStatus status) =>
+        NotificationSettings(
+          alert: AppleNotificationSetting.enabled,
+          announcement: AppleNotificationSetting.notSupported,
+          authorizationStatus: status,
+          badge: AppleNotificationSetting.enabled,
+          carPlay: AppleNotificationSetting.notSupported,
+          lockScreen: AppleNotificationSetting.enabled,
+          notificationCenter: AppleNotificationSetting.enabled,
+          showPreviews: AppleShowPreviewSetting.always,
+          timeSensitive: AppleNotificationSetting.notSupported,
+          criticalAlert: AppleNotificationSetting.notSupported,
+          sound: AppleNotificationSetting.enabled,
+          providesAppNotificationSettings:
+              AppleNotificationSetting.notSupported,
+        );
+
+    Future<bool> check(
+      AuthorizationStatus status, {
+      required bool isIOS,
+      String? userId = 'me',
+      Map<String, Object> prefs = const {},
+    }) {
+      SharedPreferences.setMockInitialValues(prefs);
+      when(() => messaging.getNotificationSettings())
+          .thenAnswer((_) async => settings(status));
+      return isPushPermissionGranted(messaging, isIOS: isIOS, userId: userId);
+    }
+
+    test('Android: authorized is not enough without our opt-in', () async {
+      expect(
+        await check(AuthorizationStatus.authorized, isIOS: false),
+        isFalse,
+      );
+    });
+
+    test('Android: authorized and opted in', () async {
+      expect(
+        await check(
+          AuthorizationStatus.authorized,
+          isIOS: false,
+          prefs: {'push_permission_asked:me': true},
+        ),
+        isTrue,
+      );
+    });
+
+    test('Android: the opt-in of another account does not count', () async {
+      expect(
+        await check(
+          AuthorizationStatus.authorized,
+          isIOS: false,
+          prefs: {'push_permission_asked:other': true},
+        ),
+        isFalse,
+      );
+    });
+
+    test('iOS: authorized and provisional are enough', () async {
+      expect(await check(AuthorizationStatus.authorized, isIOS: true), isTrue);
+      expect(await check(AuthorizationStatus.provisional, isIOS: true), isTrue);
+    });
+
+    test('iOS: not determined and denied are not', () async {
+      expect(
+        await check(AuthorizationStatus.notDetermined, isIOS: true),
+        isFalse,
+      );
+      expect(await check(AuthorizationStatus.denied, isIOS: true), isFalse);
+    });
   });
 }

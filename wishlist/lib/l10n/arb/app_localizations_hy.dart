@@ -1856,7 +1856,7 @@ class AppLocalizationsHy extends AppLocalizations {
 
   @override
   String pushAskFriendRequestSent(String pseudo) {
-    return 'Wishy-ն կզգուշացնի քեզ, երբ $pseudo-ը պատասխանի քո հարցմանը։';
+    return 'Wishy-ն կզգուշացնի քեզ, երբ $pseudo-ը ընդունի քո հարցումը։';
   }
 
   @override
@@ -1865,20 +1865,20 @@ class AppLocalizationsHy extends AppLocalizations {
 
   @override
   String get pushAskFriendRequestAccepted =>
-      'Wishy-ն կզգուշացնի քեզ, երբ ընկերներդ նոր ցանկություններ ավելացնեն կամ ծննդյան օր ունենան։';
+      'Wishy-ն կզգուշացնի քեզ, երբ ընկերներից մեկի ծննդյան օրը մոտենա։';
 
   @override
   String get pushAskWishBooked =>
-      'Wishy-ն կզգուշացնի քեզ, երբ քո նվերների հետ կապված ինչ-որ բան քո ուշադրությանը կարիք ունենա, օրինակ ստացման հաստատման հարցում։';
+      'Wishy-ն կզգուշացնի քեզ, երբ քո նվերների հետ կապված ինչ-որ բան քո ուշադրությանը կարիք ունենա, օրինակ՝ հաստատում, որ քո նվերը ստացվել է։';
 
   @override
   String pushAskCollaboratorInvited(String pseudo) {
-    return 'Wishy-ն կզգուշացնի քեզ, երբ $pseudo-ը պատասխանի քո հրավերին։';
+    return 'Wishy-ն կզգուշացնի քեզ, երբ $pseudo-ը ընդունի քո հրավերը։';
   }
 
   @override
   String get pushAskCollaboratorInvitedNoPseudo =>
-      'Wishy-ն կզգուշացնի քեզ, երբ ընկերներդ պատասխանեն քո հրավերին։';
+      'Wishy-ն կզգուշացնի քեզ, երբ ընկերներդ ընդունեն քո հրավերը։';
 
   @override
   String get pushAskInvitationAccepted =>
@@ -1886,12 +1886,12 @@ class AppLocalizationsHy extends AppLocalizations {
 
   @override
   String pushAskReceiptRequested(String pseudo) {
-    return 'Wishy-ն կզգուշացնի քեզ, երբ $pseudo-ը պատասխանի։';
+    return 'Wishy-ն կզգուշացնի քեզ, երբ $pseudo-ը հաստատի ստացումը։';
   }
 
   @override
   String get pushAskReceiptRequestedNoPseudo =>
-      'Wishy-ն կզգուշացնի քեզ, երբ ցանկի տերը պատասխանի։';
+      'Wishy-ն կզգուշացնի քեզ, երբ ցանկի տերը հաստատի ստացումը։';
 
   @override
   String get pushAskActivate => 'Միացնել';

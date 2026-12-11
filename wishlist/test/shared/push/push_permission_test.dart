@@ -4,9 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 import 'package:wishlist/shared/push/push_permission.dart';
+import 'package:wishlist/shared/push/push_token_service.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
 
+import '../../fixtures/mock_supabase.dart';
 import '../../pump_app.dart';
 
 class _MockMessaging extends Mock implements FirebaseMessaging {}
@@ -37,21 +40,29 @@ void main() {
     Map<String, Object> prefs = const {},
     VoidCallback? onChanged,
     DateTime Function()? now,
+    int sdk = 34,
+    String? userId = 'me',
+    AuthorizationStatus afterRequest = AuthorizationStatus.authorized,
   }) async {
     SharedPreferences.setMockInitialValues(prefs);
+    var current = system;
     when(() => messaging.getNotificationSettings())
-        .thenAnswer((_) async => _settings(system));
+        .thenAnswer((_) async => _settings(current));
     when(() => messaging.requestPermission()).thenAnswer((_) async {
       calls.add('request');
-      return _settings(AuthorizationStatus.authorized);
+      current = afterRequest;
+      return _settings(afterRequest);
     });
     return PushPermission(
       messaging,
       await SharedPreferences.getInstance(),
       isIOS: isIOS,
+      userId: userId,
       registerIfAllowed: () async => calls.add('register'),
       onChanged: onChanged,
       now: now,
+      androidSdkInt: () async => sdk,
+      openNotificationSettings: () async => calls.add('settings'),
     );
   }
 
@@ -75,10 +86,47 @@ void main() {
   });
 
   group('status on Android', () {
-    test('authorized is granted', () async {
+    test('authorized and asked is granted', () async {
+      final permission = await build(
+        isIOS: false,
+        system: AuthorizationStatus.authorized,
+        prefs: {'push_permission_asked:me': true},
+      );
+      expect(await permission.status(), PushPermissionStatus.granted);
+    });
+
+    // Android 12 and below: notifications are on without any choice.
+    test('authorized but never asked is not consent', () async {
       final permission =
           await build(isIOS: false, system: AuthorizationStatus.authorized);
-      expect(await permission.status(), PushPermissionStatus.granted);
+      expect(await permission.status(), PushPermissionStatus.notAsked);
+    });
+
+    test('a flag restored from a backup does not hide a system never asked',
+        () async {
+      final permission = await build(
+        isIOS: false,
+        prefs: {'push_permission_asked:me': true},
+      );
+      expect(await permission.status(), PushPermissionStatus.notAsked);
+    });
+
+    test('the opt-in of another account is not inherited', () async {
+      final permission = await build(
+        isIOS: false,
+        system: AuthorizationStatus.authorized,
+        prefs: {'push_permission_asked:someone-else': true},
+      );
+      expect(await permission.status(), PushPermissionStatus.notAsked);
+    });
+
+    test('switched off after opting in is denied', () async {
+      final permission = await build(
+        isIOS: false,
+        system: AuthorizationStatus.denied,
+        prefs: {'push_permission_asked:me': true},
+      );
+      expect(await permission.status(), PushPermissionStatus.denied);
     });
 
     test('denied and never asked is notAsked', () async {
@@ -91,7 +139,7 @@ void main() {
       final permission = await build(
         isIOS: false,
         system: AuthorizationStatus.denied,
-        prefs: {'push_permission_asked': true},
+        prefs: {'push_permission_asked:me': true},
       );
       expect(await permission.status(), PushPermissionStatus.denied);
     });
@@ -102,9 +150,146 @@ void main() {
     final permission = await build(isIOS: false, onChanged: () => changed++);
     await permission.request();
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getBool('push_permission_asked'), isTrue);
+    expect(prefs.getBool('push_permission_asked:me'), isTrue);
     expect(calls, ['request', 'register']);
     expect(changed, 1);
+  });
+
+  group('request when the notifications are off', () {
+    test('Android 12 has no popup: opens the notification settings', () async {
+      final permission = await build(
+        isIOS: false,
+        sdk: 32,
+        system: AuthorizationStatus.denied,
+        afterRequest: AuthorizationStatus.denied,
+      );
+      final result = await permission.request();
+      expect(result, PushPermissionStatus.denied);
+      expect(calls, ['request', 'register', 'settings']);
+    });
+
+    test('Android 13+ where the system refuses silently: opens the settings',
+        () async {
+      final permission = await build(
+        isIOS: false,
+        system: AuthorizationStatus.deniedPermanently,
+        afterRequest: AuthorizationStatus.deniedPermanently,
+      );
+      await permission.request();
+      expect(calls, ['request', 'register', 'settings']);
+    });
+
+    test('Android 13+ popup dismissed: deniedPermanently after, no settings',
+        () async {
+      final permission = await build(
+        isIOS: false,
+        afterRequest: AuthorizationStatus.deniedPermanently,
+      );
+      await permission.request();
+      expect(calls, ['request', 'register']);
+    });
+
+    test('Android 13+ refused in the popup: leaves the user alone', () async {
+      final permission = await build(
+        isIOS: false,
+        afterRequest: AuthorizationStatus.denied,
+      );
+      await permission.request();
+      expect(calls, ['request', 'register']);
+    });
+
+    test('Android 12 accepted: no settings', () async {
+      final permission = await build(isIOS: false, sdk: 32);
+      await permission.request();
+      expect(calls, ['request', 'register']);
+    });
+
+    test('iOS never opens the settings', () async {
+      final permission = await build(
+        isIOS: true,
+        sdk: 0,
+        afterRequest: AuthorizationStatus.denied,
+      );
+      await permission.request();
+      expect(calls, ['request', 'register']);
+    });
+  });
+
+  group('without a signed-in account', () {
+    test('request records nothing and asks nothing', () async {
+      final permission = await build(isIOS: false, userId: null);
+      await permission.request();
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getKeys(), isEmpty);
+      expect(calls, isEmpty);
+    });
+
+    test('markLater records nothing', () async {
+      final permission = await build(isIOS: true, userId: null);
+      await permission.markLater();
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getKeys(), isEmpty);
+    });
+  });
+
+  test('the Later pause is per account', () async {
+    final permission = await build(
+      isIOS: true,
+      userId: 'other',
+      prefs: {
+        'push_permission_later_at:me': DateTime.now().millisecondsSinceEpoch,
+      },
+    );
+    expect(permission.canOfferExplanation(), isTrue);
+  });
+
+  test('the legacy global keys are removed', () async {
+    SharedPreferences.setMockInitialValues({
+      'push_permission_asked': true,
+      'push_permission_later_at': 1,
+      'push_permission_asked:me': true,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await PushPermission.removeLegacyKeys(prefs);
+    expect(prefs.getKeys(), {'push_permission_asked:me'});
+  });
+
+  group('the service follows the signed-in account', () {
+    test('user-a opted in is granted, user-b is notAsked', () async {
+      final session = FakeAuthSession(userId: 'user-a');
+      addTearDown(session.close);
+      SharedPreferences.setMockInitialValues({
+        'push_permission_asked:user-a': true,
+      });
+      when(() => messaging.getNotificationSettings())
+          .thenAnswer((_) async => _settings(AuthorizationStatus.authorized));
+      final container = ProviderContainer(
+        overrides: [
+          supabaseClientProvider.overrideWithValue(session.client),
+          firebaseMessagingProvider.overrideWithValue(messaging),
+          pushTokenServiceProvider.overrideWithValue(
+            PushTokenService(
+              messaging,
+              session.client,
+              isGranted: () async => false,
+              locale: () => 'fr',
+              platform: 'android',
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      // The provider reads Platform: Android rules apply on the test host.
+      final service =
+          await container.read(pushPermissionServiceProvider.future);
+      expect(await service.status(), PushPermissionStatus.granted);
+
+      session.signIn('user-b');
+      await pumpEventQueue();
+      final next = await container.read(pushPermissionServiceProvider.future);
+      expect(next, isNot(same(service)));
+      expect(await next.status(), PushPermissionStatus.notAsked);
+    });
   });
 
   group('explanation cooldown', () {
@@ -116,7 +301,7 @@ void main() {
       await permission.markLater();
       final prefs = await SharedPreferences.getInstance();
       expect(
-        prefs.getInt(PushPermission.laterKey),
+        prefs.getInt('push_permission_later_at:me'),
         clock.millisecondsSinceEpoch,
       );
       expect(permission.canOfferExplanation(), isFalse);
@@ -132,7 +317,7 @@ void main() {
         isIOS: true,
         now: () => DateTime(2026, 12, 8),
         prefs: {
-          'push_permission_later_at':
+          'push_permission_later_at:me':
               DateTime(2026, 12, 9).millisecondsSinceEpoch,
         },
       );
@@ -212,7 +397,7 @@ void main() {
       await tester.tap(find.byType(SecondaryButton));
       await tester.pumpAndSettle();
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getInt(PushPermission.laterKey), isNotNull);
+      expect(prefs.getInt('push_permission_later_at:me'), isNotNull);
 
       await tester.tap(find.text('go'));
       await tester.pumpAndSettle();
@@ -230,7 +415,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SecondaryButton), findsNothing);
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getInt(PushPermission.laterKey), isNotNull);
+      expect(prefs.getInt('push_permission_later_at:me'), isNotNull);
       expect(calls, isEmpty);
     });
 
@@ -238,7 +423,7 @@ void main() {
       final permission = await build(
         isIOS: true,
         prefs: {
-          'push_permission_later_at': DateTime.now()
+          'push_permission_later_at:me': DateTime.now()
               .subtract(const Duration(days: 8))
               .millisecondsSinceEpoch,
         },

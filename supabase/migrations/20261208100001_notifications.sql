@@ -19,6 +19,11 @@
 -- triggers below are SECURITY DEFINER, so they write as the table owner. The
 -- service role reads and updates rows directly.
 --
+-- Consent: nothing is queued for a person who has no device token (see
+-- has_device_token): without a registered device there is nobody to push to,
+-- and the log would keep names for 90 days for nothing. A person who enables
+-- notifications later only gets what happens from then on.
+--
 -- Retention: every row is purged 90 days after its creation, whatever its
 -- status (pg_cron, every night). A row still pending or failed by then will
 -- never be sent (send-push skips rows more than 24 hours late).
@@ -94,6 +99,20 @@ REVOKE ALL ON public.notifications FROM PUBLIC, anon, authenticated;
 
 -- 3. Queuing. Internal: no grant. The SECURITY DEFINER triggers and the
 -- postgres jobs call it as the owner.
+--
+-- Every producer goes through enqueue_notification or checks has_device_token
+-- itself (the daily jobs insert in bulk).
+CREATE OR REPLACE FUNCTION public.has_device_token(p_user uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SET search_path = ''
+AS $$
+  SELECT EXISTS (SELECT 1 FROM public.device_tokens d WHERE d.user_id = p_user);
+$$;
+
+REVOKE ALL ON FUNCTION public.has_device_token(uuid) FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.enqueue_notification(
   p_recipient uuid,
   p_type public.notification_type,
@@ -106,7 +125,7 @@ LANGUAGE plpgsql
 SET search_path = ''
 AS $$
 BEGIN
-  IF p_recipient IS NULL THEN
+  IF p_recipient IS NULL OR NOT public.has_device_token(p_recipient) THEN
     RETURN;
   END IF;
 
@@ -170,6 +189,38 @@ CREATE TRIGGER notify_friendship_status
 -- currency, link, image, quantity), not a favourite or a move. The bookers
 -- are told, except the person who made the change. Nobody else: the owner and
 -- the members must not learn who booked.
+--
+-- Not told, as in record_booked_wish_removals: a booker once the owner has
+-- received what was booked (nothing left to buy, so an edit is noise), and the
+-- owner who booked their own wish. Also not told: a booker whose own receipt
+-- request was answered "received" (the owner confirmed that booker's gift,
+-- even if other bookings of the wish are still open). The state of the list (closed, archived,
+-- after the party) does not filter: an edit of a wish still booked is worth
+-- knowing whatever the list became (decision of the owner of the app).
+-- wish_fully_received applies the "received" rule of record_booked_wish_removals
+-- (that migration is merged, it cannot be changed to call this one).
+CREATE OR REPLACE FUNCTION public.wish_fully_received(
+  p_wish_id bigint,
+  p_owner_id uuid
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SET search_path = ''
+AS $$
+  SELECT COALESCE((
+    SELECT SUM(c.quantity)
+    FROM public.user_completed_wishs c
+    WHERE c.wish_id = p_wish_id AND c.user_id = p_owner_id
+  ), 0) >= COALESCE((
+    SELECT SUM(b.quantity)
+    FROM public.wish_taken_by_user b
+    WHERE b.wish_id = p_wish_id
+  ), 0);
+$$;
+
+REVOKE ALL ON FUNCTION public.wish_fully_received(bigint, uuid) FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION public.notify_booked_wish_updated()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -203,8 +254,16 @@ BEGIN
     NEW.id
   )
   FROM public.wish_taken_by_user t
+  JOIN public.wishs w ON w.id = t.wish_id
+  JOIN public.wishlists wl ON wl.id = w.wishlist_id
   WHERE t.wish_id = NEW.wish_id
-    AND t.user_id IS DISTINCT FROM NEW.actor_id;
+    AND t.user_id IS DISTINCT FROM NEW.actor_id
+    AND t.user_id <> wl.id_owner
+    AND NOT public.wish_fully_received(w.id, wl.id_owner)
+    AND NOT EXISTS (
+      SELECT 1 FROM public.receipt_requests r
+      WHERE r.booker_id = t.user_id AND r.wish_id = w.id AND r.answer = 'received'
+    );
 
   RETURN NULL;
 END $$;
@@ -254,7 +313,7 @@ CREATE TRIGGER notify_booked_wish_removed
 -- 7. Purge. Same model as purge_dismissed_booked_wish_removals: internal, run
 -- by pg_cron as postgres. Every row older than 90 days goes, whatever its
 -- status: data holds names, and an unsent row that old is useless.
-CREATE OR REPLACE FUNCTION public.purge_sent_notifications()
+CREATE OR REPLACE FUNCTION public.purge_old_notifications()
 RETURNS integer
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -269,7 +328,7 @@ BEGIN
   RETURN v_deleted;
 END $$;
 
-REVOKE ALL ON FUNCTION public.purge_sent_notifications() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.purge_old_notifications() FROM PUBLIC, anon, authenticated, service_role;
 
 DO $$
 BEGIN
@@ -282,7 +341,7 @@ CREATE EXTENSION IF NOT EXISTS pg_cron WITH SCHEMA pg_catalog;
 
 -- Every night at 03:37 UTC. Scheduling by name replaces an existing job.
 SELECT cron.schedule(
-  'purge-sent-notifications',
+  'purge-old-notifications',
   '37 3 * * *',
-  $cron$SELECT public.purge_sent_notifications()$cron$
+  $cron$SELECT public.purge_old_notifications()$cron$
 );

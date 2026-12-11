@@ -160,6 +160,53 @@ Deno.test("sendPush: a 503 keeps the token, the request has a timeout", async ()
   assert(requests[0].signal instanceof AbortSignal);
 });
 
+Deno.test("sendPush: a 401 UNAUTHENTICATED is flagged, a 503 and a dead token are not", async () => {
+  const unauthenticated = await sendPush(
+    await testAccount(),
+    "access",
+    message,
+    fakeFetch(401, fcmError(401, "UNAUTHENTICATED", "Request had invalid authentication credentials.")),
+  );
+  assert(!unauthenticated.ok && unauthenticated.unauthenticated === true && !unauthenticated.unregistered);
+  const unavailable = await sendPush(await testAccount(), "access", message, fakeFetch(503, "Unavailable"));
+  assert(!unavailable.ok && unavailable.unauthenticated === false);
+  const dead = await sendPush(
+    await testAccount(),
+    "access",
+    message,
+    fakeFetch(404, fcmError(404, "NOT_FOUND", "Requested entity was not found.", "UNREGISTERED")),
+  );
+  assert(!dead.ok && dead.unauthenticated === false && dead.unregistered);
+});
+
+Deno.test("sendPush: a 401 with an FCM errorCode (THIRD_PARTY_AUTH_ERROR) is about the device, not the access token", async () => {
+  const result = await sendPush(
+    await testAccount(),
+    "access",
+    message,
+    fakeFetch(401, fcmError(401, "UNAUTHENTICATED", "APNs credentials are invalid", "THIRD_PARTY_AUTH_ERROR")),
+  );
+  assert(!result.ok && result.unauthenticated === false && !result.unregistered && result.status === 401);
+});
+
+Deno.test("sendPush: the call is aborted at the timeout given", async () => {
+  // A fetch that never answers, until its signal aborts.
+  const hanging = ((_input: string | URL | Request, init?: RequestInit) =>
+    new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+    })) as typeof fetch;
+  const startedAt = Date.now();
+  let name = "";
+  try {
+    await sendPush(await testAccount(), "access", message, hanging, 200);
+  } catch (error) {
+    name = error instanceof Error ? error.name : "";
+  }
+  const elapsed = Date.now() - startedAt;
+  assertEquals(name, "TimeoutError");
+  assert(elapsed >= 150 && elapsed < 5_000, `aborted after ${elapsed} ms`);
+});
+
 Deno.test("getAccessToken: cached until a minute before it expires", async () => {
   clearAccessTokenCache();
   const account = await testAccount();

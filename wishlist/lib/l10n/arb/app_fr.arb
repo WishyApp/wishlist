@@ -1077,7 +1077,7 @@
   "pushChannelRemindersName": "Rappels",
   "pushChannelRemindersDescription": "Rappels pour ne pas oublier un cadeau",
   "pushAskTitle": "Être prévenu ?",
-  "pushAskFriendRequestSent": "Wishy te préviendra quand {pseudo} répondra à ta demande.",
+  "pushAskFriendRequestSent": "Wishy te préviendra quand {pseudo} acceptera ta demande.",
   "@pushAskFriendRequestSent": {
     "placeholders": {
       "pseudo": {
@@ -1086,9 +1086,9 @@
     }
   },
   "pushAskFriendRequestSentNoPseudo": "Wishy te préviendra quand ta demande sera acceptée.",
-  "pushAskFriendRequestAccepted": "Wishy te préviendra quand tes amis ajouteront des envies ou fêteront leur anniversaire.",
+  "pushAskFriendRequestAccepted": "Wishy te préviendra quand l'anniversaire d'un ami approche.",
   "pushAskWishBooked": "Wishy te préviendra si l'un de tes cadeaux demande ton attention, par exemple une confirmation de réception.",
-  "pushAskCollaboratorInvited": "Wishy te préviendra quand {pseudo} répondra à ton invitation.",
+  "pushAskCollaboratorInvited": "Wishy te préviendra quand {pseudo} acceptera ton invitation.",
   "@pushAskCollaboratorInvited": {
     "placeholders": {
       "pseudo": {
@@ -1096,9 +1096,9 @@
       }
     }
   },
-  "pushAskCollaboratorInvitedNoPseudo": "Wishy te préviendra quand tes amis répondront à ton invitation.",
+  "pushAskCollaboratorInvitedNoPseudo": "Wishy te préviendra quand tes amis accepteront ton invitation.",
   "pushAskInvitationAccepted": "Wishy te préviendra quand quelqu'un ajoute un souhait à cette liste.",
-  "pushAskReceiptRequested": "Wishy te préviendra quand {pseudo} répondra.",
+  "pushAskReceiptRequested": "Wishy te préviendra quand {pseudo} confirmera la réception.",
   "@pushAskReceiptRequested": {
     "placeholders": {
       "pseudo": {
@@ -1106,7 +1106,7 @@
       }
     }
   },
-  "pushAskReceiptRequestedNoPseudo": "Wishy te préviendra quand le propriétaire de la liste répondra.",
+  "pushAskReceiptRequestedNoPseudo": "Wishy te préviendra quand le propriétaire de la liste confirmera la réception.",
   "pushAskActivate": "Activer",
   "pushAskLater": "Plus tard"
 }
