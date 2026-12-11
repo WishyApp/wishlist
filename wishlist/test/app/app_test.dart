@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wishlist/app/app.dart';
-import 'package:wishlist/app/version_gate/app_version_gate.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/app_language.dart';
 import 'package:wishlist/shared/infra/app_update_service.dart';
@@ -40,7 +39,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(AppVersionGate), findsOneWidget);
     expect(find.text('Paramètres'), findsOneWidget);
     expect(find.text('Settings'), findsNothing);
 

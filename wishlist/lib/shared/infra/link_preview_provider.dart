@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,11 +11,6 @@ import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 part 'link_preview_provider.g.dart';
 
 const _edgeFunctionTimeout = Duration(seconds: 25);
-
-/// La locale du téléphone, surchargeable dans les tests.
-final deviceLocaleProvider = Provider<Locale>(
-  (ref) => PlatformDispatcher.instance.locale,
-);
 
 /// Récupère image + titre pour une URL via l'Edge Function "link-preview".
 @riverpod
@@ -35,7 +29,7 @@ Future<LinkPreviewData> linkPreviewData(Ref ref, String pageUrl) async {
     return await fetchPreviewDataViaEdgeFunction(
       client,
       url,
-      deviceLocale: locale,
+      locale: locale,
     ).timeout(_edgeFunctionTimeout);
   } on TimeoutException {
     if (kDebugMode) {

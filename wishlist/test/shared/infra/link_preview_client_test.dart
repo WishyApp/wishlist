@@ -90,4 +90,24 @@ void main() {
       );
     });
   });
+
+  group('previewLocaleFor', () {
+    test('follows the phone when no language is picked', () {
+      expect(
+        previewLocaleFor(null, const Locale('fr', 'FR')),
+        const Locale('fr', 'FR'),
+      );
+    });
+
+    test('keeps the phone country with the picked language', () {
+      expect(
+        previewLocaleFor('en', const Locale('fr', 'FR')),
+        const Locale('en', 'FR'),
+      );
+    });
+
+    test('has no country when the phone has none', () {
+      expect(previewLocaleFor('hy', const Locale('fr')), const Locale('hy'));
+    });
+  });
 }

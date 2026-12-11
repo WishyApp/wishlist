@@ -78,7 +78,7 @@ Map<String, String> linkPreviewRequestBody(String url, Locale locale) {
 Future<LinkPreviewData> fetchPreviewDataViaEdgeFunction(
   SupabaseClient client,
   String pageUrl, {
-  Locale? deviceLocale,
+  Locale? locale,
 }) async {
   final url = pageUrl.trim();
   if (url.isEmpty ||
@@ -90,7 +90,7 @@ Future<LinkPreviewData> fetchPreviewDataViaEdgeFunction(
     'link-preview',
     body: linkPreviewRequestBody(
       url,
-      deviceLocale ?? PlatformDispatcher.instance.locale,
+      locale ?? PlatformDispatcher.instance.locale,
     ),
   );
 

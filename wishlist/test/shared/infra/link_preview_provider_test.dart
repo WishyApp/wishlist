@@ -7,31 +7,10 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wishlist/shared/infra/app_language.dart';
-import 'package:wishlist/shared/infra/link_preview_client.dart';
 import 'package:wishlist/shared/infra/link_preview_provider.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 
 void main() {
-  group('previewLocaleFor', () {
-    test('follows the phone when no language is picked', () {
-      expect(
-        previewLocaleFor(null, const Locale('fr', 'FR')),
-        const Locale('fr', 'FR'),
-      );
-    });
-
-    test('keeps the phone country with the picked language', () {
-      expect(
-        previewLocaleFor('en', const Locale('fr', 'FR')),
-        const Locale('en', 'FR'),
-      );
-    });
-
-    test('has no country when the phone has none', () {
-      expect(previewLocaleFor('hy', const Locale('fr')), const Locale('hy'));
-    });
-  });
-
   group('linkPreviewDataProvider', () {
     Future<String?> sentLocale({
       required String? language,
@@ -52,6 +31,7 @@ void main() {
           );
         }),
       );
+      addTearDown(client.dispose);
       final container = ProviderContainer(
         overrides: [
           supabaseClientProvider.overrideWithValue(client),

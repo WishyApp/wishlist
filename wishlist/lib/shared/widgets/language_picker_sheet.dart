@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
 import 'package:gap/gap.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/app_language.dart';
@@ -114,9 +113,11 @@ class _LanguageRow extends StatelessWidget {
 
     return ListTile(
       selected: isSelected,
-      title: _LanguageName(
-        title: title,
-        code: code,
+      // The locale gives the text its font and, through its TextSpan, the
+      // screen reader's voice
+      title: Text(
+        title,
+        locale: code == null ? null : Locale(code!),
         style: AppTextStyles.medium.copyWith(
           color: color,
           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
@@ -124,42 +125,6 @@ class _LanguageRow extends StatelessWidget {
       ),
       trailing: isSelected ? Icon(Icons.check, color: color) : null,
       onTap: onTap,
-    );
-  }
-}
-
-/// A language written in itself: the text takes that language's font, and
-/// screen readers switch to its voice instead of reading it with the app's.
-class _LanguageName extends StatelessWidget {
-  const _LanguageName({
-    required this.title,
-    required this.code,
-    required this.style,
-  });
-
-  final String title;
-  final String? code;
-  final TextStyle style;
-
-  @override
-  Widget build(BuildContext context) {
-    final code = this.code;
-    if (code == null) {
-      return Text(title, style: style);
-    }
-    final locale = Locale(code);
-    return Semantics(
-      attributedLabel: AttributedString(
-        title,
-        attributes: [
-          LocaleStringAttribute(
-            range: TextRange(start: 0, end: title.length),
-            locale: locale,
-          ),
-        ],
-      ),
-      excludeSemantics: true,
-      child: Text(title, locale: locale, style: style),
     );
   }
 }

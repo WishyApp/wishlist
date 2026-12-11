@@ -82,3 +82,9 @@ final appLocaleProvider = Provider<Locale?>((ref) {
   final code = ref.watch(appLanguageProvider);
   return code == null ? null : Locale(code);
 });
+
+/// The phone's locale. Auto disposed, so it is read again at each use (the
+/// phone's language can change while the app runs).
+final deviceLocaleProvider = Provider.autoDispose<Locale>(
+  (ref) => PlatformDispatcher.instance.locale,
+);
