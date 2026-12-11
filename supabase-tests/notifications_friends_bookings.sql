@@ -107,13 +107,23 @@ INSERT INTO auth.users (id) VALUES
   ('00000000-0000-4000-e100-0000000000b1'),
   ('00000000-0000-4000-e100-0000000000c1'),
   ('00000000-0000-4000-e100-0000000000d1'),
-  ('00000000-0000-4000-e100-0000000000e1');
+  ('00000000-0000-4000-e100-0000000000e1'),
+  ('00000000-0000-4000-e100-0000000000f1');
 INSERT INTO public.profiles (id, pseudo) VALUES
   ('00000000-0000-4000-e100-0000000000a1', 'nt_a'),
   ('00000000-0000-4000-e100-0000000000b1', 'nt_b'),
   ('00000000-0000-4000-e100-0000000000c1', 'nt_c'),
   ('00000000-0000-4000-e100-0000000000d1', 'nt_d'),
-  ('00000000-0000-4000-e100-0000000000e1', 'nt_e');
+  ('00000000-0000-4000-e100-0000000000e1', 'nt_e'),
+  ('00000000-0000-4000-e100-0000000000f1', 'nt_f');
+-- Everyone but F (no token, see section 10) registered a device: a person
+-- without device token is never queued.
+INSERT INTO public.device_tokens (token, user_id, platform, locale)
+SELECT 'tok-' || right(p.id::text, 4), p.id, 'ios', 'fr'
+FROM public.profiles p
+WHERE p.id IN ('00000000-0000-4000-e100-0000000000a1', '00000000-0000-4000-e100-0000000000b1',
+               '00000000-0000-4000-e100-0000000000c1', '00000000-0000-4000-e100-0000000000d1',
+               '00000000-0000-4000-e100-0000000000e1');
 
 -- 1. friend_request on pending insert.
 INSERT INTO public.friendships (id, requester_id, receiver_id, status) VALUES
@@ -237,6 +247,80 @@ SELECT pg_temp.expect_count('booked_wish_updated: D notified of the edit by C, w
      WHERE type = 'booked_wish_updated' AND recipient_id = '00000000-0000-4000-e100-0000000000d1'
        AND data ->> 'actor_pseudo' = 'nt_c' AND data ->> 'wish_name' = 'Red lamp'$q$, 1);
 
+-- Received: once the owner has received all that was booked, an edit tells the
+-- bookers nothing (Vase: booked 1 by C and 1 by D, received 2).
+INSERT INTO public.user_completed_wishs (user_id, wish_id, from_wishlist_id, quantity)
+VALUES ('00000000-0000-4000-e100-0000000000b1', 991002, 990100, 2);
+SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000b1');
+UPDATE public.wishs SET description = 'Blue', updated_by = '00000000-0000-4000-e100-0000000000b1' WHERE id = 991002;
+RESET ROLE;
+SELECT pg_temp.expect_count('booked_wish_updated: nothing once the wish is received',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'booked_wish_updated' AND data ->> 'wish_id' = '991002'$q$, 0);
+-- Partly received (1 of 2): the bookers are still told.
+UPDATE public.user_completed_wishs SET quantity = 1 WHERE wish_id = 991002;
+SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000b1');
+UPDATE public.wishs SET description = 'Green', updated_by = '00000000-0000-4000-e100-0000000000b1' WHERE id = 991002;
+RESET ROLE;
+SELECT pg_temp.expect_count('booked_wish_updated: still told when only partly received',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'booked_wish_updated' AND data ->> 'wish_id' = '991002'$q$, 2);
+DELETE FROM public.user_completed_wishs WHERE wish_id = 991002;
+DELETE FROM public.notifications WHERE type = 'booked_wish_updated' AND data ->> 'wish_id' = '991002';
+
+-- A booker whose receipt request was answered "received" is not told (Vase:
+-- C confirmed, D not), the other booker still is.
+INSERT INTO public.receipt_requests
+  (booker_id, wish_id, owner_id, booker_pseudo, owner_pseudo, answer, answered_at)
+VALUES ('00000000-0000-4000-e100-0000000000c1', 991002, '00000000-0000-4000-e100-0000000000b1',
+        'nt_c', 'nt_b', 'received', now());
+DELETE FROM public.user_completed_wishs WHERE wish_id = 991002;
+DELETE FROM public.notifications WHERE type = 'booked_wish_updated' AND data ->> 'wish_id' = '991002';
+SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000b1');
+UPDATE public.wishs SET description = 'Pink', updated_by = '00000000-0000-4000-e100-0000000000b1' WHERE id = 991002;
+RESET ROLE;
+SELECT pg_temp.expect_count('booked_wish_updated: C (confirmed received) not told, D told',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'booked_wish_updated' AND data ->> 'wish_id' = '991002'
+       AND recipient_id = '00000000-0000-4000-e100-0000000000d1'$q$, 1);
+SELECT pg_temp.expect_count('booked_wish_updated: nothing for C',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'booked_wish_updated' AND data ->> 'wish_id' = '991002'
+       AND recipient_id = '00000000-0000-4000-e100-0000000000c1'$q$, 0);
+DELETE FROM public.receipt_requests WHERE wish_id = 991002;
+DELETE FROM public.notifications WHERE type = 'booked_wish_updated' AND data ->> 'wish_id' = '991002';
+
+-- The owner's own booking on their wish is not notified (a booking by the
+-- owner is possible on the data side, record_booked_wish_removals excludes it).
+UPDATE public.wishs SET quantity = 5 WHERE id = 991002;
+INSERT INTO public.wish_taken_by_user (wish_id, user_id, quantity)
+VALUES (991002, '00000000-0000-4000-e100-0000000000b1', 1);
+DELETE FROM public.notifications WHERE type = 'booked_wish_updated' AND data ->> 'wish_id' = '991002';
+SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000c1');
+UPDATE public.wishs SET price = 9, updated_by = '00000000-0000-4000-e100-0000000000c1' WHERE id = 991002;
+RESET ROLE;
+SELECT pg_temp.expect_count('booked_wish_updated: nothing for the owner who booked their own wish',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'booked_wish_updated'
+       AND recipient_id = '00000000-0000-4000-e100-0000000000b1'$q$, 0);
+SELECT pg_temp.expect_count('booked_wish_updated: D still told of that edit (C is the actor)',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'booked_wish_updated' AND data ->> 'wish_id' = '991002'$q$, 1);
+DELETE FROM public.wish_taken_by_user
+WHERE wish_id = 991002 AND user_id = '00000000-0000-4000-e100-0000000000b1';
+DELETE FROM public.notifications WHERE type = 'booked_wish_updated' AND data ->> 'wish_id' = '991002';
+
+-- A closed list does not filter (decision of the owner of the app).
+UPDATE public.wishlists SET is_closed = true WHERE id = 990100;
+SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000b1');
+UPDATE public.wishs SET description = 'Closed', updated_by = '00000000-0000-4000-e100-0000000000b1' WHERE id = 991002;
+RESET ROLE;
+SELECT pg_temp.expect_count('booked_wish_updated: told even when the list is closed',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'booked_wish_updated' AND data ->> 'wish_id' = '991002'$q$, 2);
+UPDATE public.wishlists SET is_closed = false WHERE id = 990100;
+DELETE FROM public.notifications WHERE type = 'booked_wish_updated' AND data ->> 'wish_id' = '991002';
+
 -- 5. booked_wish_removed from booked_wish_removals insert (owner deletes the wish).
 SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000b1');
 DELETE FROM public.wishs WHERE id = 991001;
@@ -285,8 +369,8 @@ SELECT pg_temp.expect_denied('authenticated cannot DELETE from notifications',
   $q$DELETE FROM public.notifications$q$);
 SELECT pg_temp.expect_denied('authenticated cannot call enqueue_notification',
   $q$SELECT public.enqueue_notification('00000000-0000-4000-e100-0000000000c1', 'friend_request', 'x', '{}')$q$);
-SELECT pg_temp.expect_denied('authenticated cannot call purge_sent_notifications',
-  $q$SELECT public.purge_sent_notifications()$q$);
+SELECT pg_temp.expect_denied('authenticated cannot call purge_old_notifications',
+  $q$SELECT public.purge_old_notifications()$q$);
 RESET ROLE;
 SELECT pg_temp.act_as_anon();
 SELECT pg_temp.expect_denied('anon cannot SELECT notifications',
@@ -300,6 +384,20 @@ SELECT public.enqueue_notification('00000000-0000-4000-e100-0000000000e1', 'chri
 SELECT pg_temp.expect_count('enqueue_notification: NULL ignored, duplicate ignored',
   $q$SELECT count(*) FROM public.notifications
      WHERE type = 'christmas_reminder' AND dedupe_key = 'k' AND data = '{}'::jsonb$q$, 1);
+
+-- 7b. A person without device token is never queued, whatever the producer.
+SELECT public.enqueue_notification('00000000-0000-4000-e100-0000000000f1', 'christmas_reminder', 'nt', '{}');
+INSERT INTO public.friendships (requester_id, receiver_id, status) VALUES
+  ('00000000-0000-4000-e100-0000000000a1', '00000000-0000-4000-e100-0000000000f1', 'pending');
+SELECT pg_temp.expect_count('no token, no row: enqueue_notification and friend_request skip F',
+  $q$SELECT count(*) FROM public.notifications WHERE recipient_id = '00000000-0000-4000-e100-0000000000f1'$q$, 0);
+-- F registers a device: the next event is queued.
+INSERT INTO public.device_tokens (token, user_id, platform, locale)
+VALUES ('tok-f', '00000000-0000-4000-e100-0000000000f1', 'android', 'fr');
+SELECT public.enqueue_notification('00000000-0000-4000-e100-0000000000f1', 'christmas_reminder', 'nt', '{}');
+SELECT pg_temp.expect_count('with a token the row is queued',
+  $q$SELECT count(*) FROM public.notifications WHERE recipient_id = '00000000-0000-4000-e100-0000000000f1'$q$, 1);
+DELETE FROM public.notifications WHERE recipient_id = '00000000-0000-4000-e100-0000000000f1';
 
 -- 8. Account deletion removes the queue of the person.
 DELETE FROM public.profiles WHERE id = '00000000-0000-4000-e100-0000000000e1';
@@ -315,12 +413,12 @@ INSERT INTO public.notifications (recipient_id, type, data, dedupe_key, status, 
   ('00000000-0000-4000-e100-0000000000a1', 'christmas_reminder', '{}', 'p4', 'pending', now() - interval '91 days'),
   ('00000000-0000-4000-e100-0000000000a1', 'christmas_reminder', '{}', 'p5', 'failed',  now() - interval '91 days');
 SELECT pg_temp.expect_value('purge deletes every row older than 90 days, whatever its status',
-  $q$SELECT public.purge_sent_notifications()::text$q$, '4');
+  $q$SELECT public.purge_old_notifications()::text$q$, '4');
 SELECT pg_temp.expect_value('purge keeps recent rows',
   $q$SELECT string_agg(dedupe_key, ',' ORDER BY dedupe_key) FROM public.notifications$q$, 'p3');
 SELECT pg_temp.expect_value('a second purge deletes nothing',
-  $q$SELECT public.purge_sent_notifications()::text$q$, '0');
+  $q$SELECT public.purge_old_notifications()::text$q$, '0');
 SELECT pg_temp.expect_value('purge job is scheduled',
-  $q$SELECT schedule FROM cron.job WHERE jobname = 'purge-sent-notifications'$q$, '37 3 * * *');
+  $q$SELECT schedule FROM cron.job WHERE jobname = 'purge-old-notifications'$q$, '37 3 * * *');
 
 ROLLBACK;
