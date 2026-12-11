@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:gap/gap.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/app_language.dart';
@@ -73,12 +74,14 @@ class LanguagePickerSheet extends StatelessWidget {
         ),
         _LanguageRow(
           title: l10n.settingsLanguagePhone,
+          code: null,
           isSelected: selected == null,
           onTap: () => pick(const PhoneLanguagePick()),
         ),
         for (final code in appLanguageCodes)
           _LanguageRow(
             title: appLanguageNames[code]!,
+            code: code,
             isSelected: selected == code,
             onTap: () => pick(FixedLanguagePick(code)),
           ),
@@ -91,11 +94,16 @@ class LanguagePickerSheet extends StatelessWidget {
 class _LanguageRow extends StatelessWidget {
   const _LanguageRow({
     required this.title,
+    required this.code,
     required this.isSelected,
     required this.onTap,
   });
 
   final String title;
+
+  /// The language of [title], null when it is written in the app's own
+  /// language ("Phone language").
+  final String? code;
   final bool isSelected;
   final VoidCallback onTap;
 
@@ -106,8 +114,9 @@ class _LanguageRow extends StatelessWidget {
 
     return ListTile(
       selected: isSelected,
-      title: Text(
-        title,
+      title: _LanguageName(
+        title: title,
+        code: code,
         style: AppTextStyles.medium.copyWith(
           color: color,
           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
@@ -115,6 +124,42 @@ class _LanguageRow extends StatelessWidget {
       ),
       trailing: isSelected ? Icon(Icons.check, color: color) : null,
       onTap: onTap,
+    );
+  }
+}
+
+/// A language written in itself: the text takes that language's font, and
+/// screen readers switch to its voice instead of reading it with the app's.
+class _LanguageName extends StatelessWidget {
+  const _LanguageName({
+    required this.title,
+    required this.code,
+    required this.style,
+  });
+
+  final String title;
+  final String? code;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final code = this.code;
+    if (code == null) {
+      return Text(title, style: style);
+    }
+    final locale = Locale(code);
+    return Semantics(
+      attributedLabel: AttributedString(
+        title,
+        attributes: [
+          LocaleStringAttribute(
+            range: TextRange(start: 0, end: title.length),
+            locale: locale,
+          ),
+        ],
+      ),
+      excludeSemantics: true,
+      child: Text(title, locale: locale, style: style),
     );
   }
 }
