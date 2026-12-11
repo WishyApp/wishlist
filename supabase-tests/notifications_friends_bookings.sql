@@ -268,6 +268,28 @@ SELECT pg_temp.expect_count('booked_wish_updated: still told when only partly re
 DELETE FROM public.user_completed_wishs WHERE wish_id = 991002;
 DELETE FROM public.notifications WHERE type = 'booked_wish_updated' AND data ->> 'wish_id' = '991002';
 
+-- A booker whose receipt request was answered "received" is not told (Vase:
+-- C confirmed, D not), the other booker still is.
+INSERT INTO public.receipt_requests
+  (booker_id, wish_id, owner_id, booker_pseudo, owner_pseudo, answer, answered_at)
+VALUES ('00000000-0000-4000-e100-0000000000c1', 991002, '00000000-0000-4000-e100-0000000000b1',
+        'nt_c', 'nt_b', 'received', now());
+DELETE FROM public.user_completed_wishs WHERE wish_id = 991002;
+DELETE FROM public.notifications WHERE type = 'booked_wish_updated' AND data ->> 'wish_id' = '991002';
+SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000b1');
+UPDATE public.wishs SET description = 'Pink', updated_by = '00000000-0000-4000-e100-0000000000b1' WHERE id = 991002;
+RESET ROLE;
+SELECT pg_temp.expect_count('booked_wish_updated: C (confirmed received) not told, D told',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'booked_wish_updated' AND data ->> 'wish_id' = '991002'
+       AND recipient_id = '00000000-0000-4000-e100-0000000000d1'$q$, 1);
+SELECT pg_temp.expect_count('booked_wish_updated: nothing for C',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'booked_wish_updated' AND data ->> 'wish_id' = '991002'
+       AND recipient_id = '00000000-0000-4000-e100-0000000000c1'$q$, 0);
+DELETE FROM public.receipt_requests WHERE wish_id = 991002;
+DELETE FROM public.notifications WHERE type = 'booked_wish_updated' AND data ->> 'wish_id' = '991002';
+
 -- The owner's own booking on their wish is not notified (a booking by the
 -- owner is possible on the data side, record_booked_wish_removals excludes it).
 UPDATE public.wishs SET quantity = 5 WHERE id = 991002;

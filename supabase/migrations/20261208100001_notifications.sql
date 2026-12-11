@@ -192,7 +192,9 @@ CREATE TRIGGER notify_friendship_status
 --
 -- Not told, as in record_booked_wish_removals: a booker once the owner has
 -- received what was booked (nothing left to buy, so an edit is noise), and the
--- owner who booked their own wish. The state of the list (closed, archived,
+-- owner who booked their own wish. Also not told: a booker whose own receipt
+-- request was answered "received" (the owner confirmed that booker's gift,
+-- even if other bookings of the wish are still open). The state of the list (closed, archived,
 -- after the party) does not filter: an edit of a wish still booked is worth
 -- knowing whatever the list became (decision of the owner of the app).
 -- wish_fully_received applies the "received" rule of record_booked_wish_removals
@@ -257,7 +259,11 @@ BEGIN
   WHERE t.wish_id = NEW.wish_id
     AND t.user_id IS DISTINCT FROM NEW.actor_id
     AND t.user_id <> wl.id_owner
-    AND NOT public.wish_fully_received(w.id, wl.id_owner);
+    AND NOT public.wish_fully_received(w.id, wl.id_owner)
+    AND NOT EXISTS (
+      SELECT 1 FROM public.receipt_requests r
+      WHERE r.booker_id = t.user_id AND r.wish_id = w.id AND r.answer = 'received'
+    );
 
   RETURN NULL;
 END $$;
