@@ -114,6 +114,69 @@ void main() {
     expect(prefs.getBool(PushTokenService.registeredKey), isTrue);
   });
 
+  group('registration is not repeated', () {
+    test('while the token and the locale are unchanged', () async {
+      build();
+
+      await service.registerIfAllowed();
+      await service.registerIfAllowed();
+      service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await pumpEventQueue();
+
+      expect(registerParams, hasLength(1));
+    });
+
+    test('when the token changes', () async {
+      build();
+      await service.registerIfAllowed();
+      when(() => messaging.getToken()).thenAnswer((_) async => 'token-2');
+
+      await service.registerIfAllowed();
+
+      expect(registerParams.map((p) => p['p_token']), ['token-1', 'token-2']);
+    });
+
+    test('when the locale changes', () async {
+      var locale = 'fr';
+      session = FakeAuthSession(userId: 'user-a');
+      addTearDown(session.close);
+      when(
+        () => session.client.rpc(any(), params: any(named: 'params')),
+      ).thenAnswer((invocation) {
+        registerParams.add(
+          invocation.namedArguments[#params] as Map<String, dynamic>,
+        );
+        return FakeRpc();
+      });
+      service = PushTokenService(
+        messaging,
+        session.client,
+        isGranted: () async => true,
+        locale: () => locale,
+        platform: 'ios',
+      );
+      addTearDown(service.dispose);
+
+      await service.registerIfAllowed();
+      locale = 'en';
+      await service.registerIfAllowed();
+
+      expect(registerParams.map((p) => p['p_locale']), ['fr', 'en']);
+    });
+
+    test('again for an account that signs in', () async {
+      build();
+      await service.start();
+      await pumpEventQueue();
+      expect(registerParams, hasLength(1));
+
+      session.signIn('user-b');
+      await pumpEventQueue();
+
+      expect(registerParams, hasLength(2));
+    });
+  });
+
   group('withdrawn permission', () {
     Future<void> registerThenWithdraw() async {
       await service.registerIfAllowed();
@@ -191,6 +254,7 @@ void main() {
       await pumpEventQueue();
 
       expect(registerParams, isEmpty);
+      expect(calls, ['unregister_device_token', 'deleteToken']);
     });
 
     test('a failing server call still drops the device token', () async {
@@ -326,6 +390,9 @@ void main() {
 
     session.signOut();
     await pumpEventQueue();
+
+    // It was tried, and the failure stayed inside the service.
+    verify(() => messaging.deleteToken()).called(1);
   });
 
   test('a sign-out after unregister does not delete the token twice', () async {
@@ -339,5 +406,78 @@ void main() {
     await pumpEventQueue();
 
     expect(calls, isEmpty);
+  });
+
+  group('isPushPermissionGranted', () {
+    NotificationSettings settings(AuthorizationStatus status) =>
+        NotificationSettings(
+          alert: AppleNotificationSetting.enabled,
+          announcement: AppleNotificationSetting.notSupported,
+          authorizationStatus: status,
+          badge: AppleNotificationSetting.enabled,
+          carPlay: AppleNotificationSetting.notSupported,
+          lockScreen: AppleNotificationSetting.enabled,
+          notificationCenter: AppleNotificationSetting.enabled,
+          showPreviews: AppleShowPreviewSetting.always,
+          timeSensitive: AppleNotificationSetting.notSupported,
+          criticalAlert: AppleNotificationSetting.notSupported,
+          sound: AppleNotificationSetting.enabled,
+          providesAppNotificationSettings:
+              AppleNotificationSetting.notSupported,
+        );
+
+    Future<bool> check(
+      AuthorizationStatus status, {
+      required bool isIOS,
+      String? userId = 'me',
+      Map<String, Object> prefs = const {},
+    }) {
+      SharedPreferences.setMockInitialValues(prefs);
+      when(() => messaging.getNotificationSettings())
+          .thenAnswer((_) async => settings(status));
+      return isPushPermissionGranted(messaging, isIOS: isIOS, userId: userId);
+    }
+
+    test('Android: authorized is not enough without our opt-in', () async {
+      expect(
+        await check(AuthorizationStatus.authorized, isIOS: false),
+        isFalse,
+      );
+    });
+
+    test('Android: authorized and opted in', () async {
+      expect(
+        await check(
+          AuthorizationStatus.authorized,
+          isIOS: false,
+          prefs: {'push_permission_asked:me': true},
+        ),
+        isTrue,
+      );
+    });
+
+    test('Android: the opt-in of another account does not count', () async {
+      expect(
+        await check(
+          AuthorizationStatus.authorized,
+          isIOS: false,
+          prefs: {'push_permission_asked:other': true},
+        ),
+        isFalse,
+      );
+    });
+
+    test('iOS: authorized and provisional are enough', () async {
+      expect(await check(AuthorizationStatus.authorized, isIOS: true), isTrue);
+      expect(await check(AuthorizationStatus.provisional, isIOS: true), isTrue);
+    });
+
+    test('iOS: not determined and denied are not', () async {
+      expect(
+        await check(AuthorizationStatus.notDetermined, isIOS: true),
+        isFalse,
+      );
+      expect(await check(AuthorizationStatus.denied, isIOS: true), isFalse);
+    });
   });
 }

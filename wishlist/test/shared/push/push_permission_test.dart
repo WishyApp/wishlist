@@ -38,6 +38,7 @@ void main() {
     VoidCallback? onChanged,
     DateTime Function()? now,
     int sdk = 34,
+    String? userId = 'me',
     AuthorizationStatus afterRequest = AuthorizationStatus.authorized,
   }) async {
     SharedPreferences.setMockInitialValues(prefs);
@@ -53,6 +54,7 @@ void main() {
       messaging,
       await SharedPreferences.getInstance(),
       isIOS: isIOS,
+      userId: userId,
       registerIfAllowed: () async => calls.add('register'),
       onChanged: onChanged,
       now: now,
@@ -85,7 +87,7 @@ void main() {
       final permission = await build(
         isIOS: false,
         system: AuthorizationStatus.authorized,
-        prefs: {'push_permission_asked': true},
+        prefs: {'push_permission_asked:me': true},
       );
       expect(await permission.status(), PushPermissionStatus.granted);
     });
@@ -97,11 +99,29 @@ void main() {
       expect(await permission.status(), PushPermissionStatus.notAsked);
     });
 
+    test('a flag restored from a backup does not hide a system never asked',
+        () async {
+      final permission = await build(
+        isIOS: false,
+        prefs: {'push_permission_asked:me': true},
+      );
+      expect(await permission.status(), PushPermissionStatus.notAsked);
+    });
+
+    test('the opt-in of another account is not inherited', () async {
+      final permission = await build(
+        isIOS: false,
+        system: AuthorizationStatus.authorized,
+        prefs: {'push_permission_asked:someone-else': true},
+      );
+      expect(await permission.status(), PushPermissionStatus.notAsked);
+    });
+
     test('switched off after opting in is denied', () async {
       final permission = await build(
         isIOS: false,
         system: AuthorizationStatus.denied,
-        prefs: {'push_permission_asked': true},
+        prefs: {'push_permission_asked:me': true},
       );
       expect(await permission.status(), PushPermissionStatus.denied);
     });
@@ -116,7 +136,7 @@ void main() {
       final permission = await build(
         isIOS: false,
         system: AuthorizationStatus.denied,
-        prefs: {'push_permission_asked': true},
+        prefs: {'push_permission_asked:me': true},
       );
       expect(await permission.status(), PushPermissionStatus.denied);
     });
@@ -127,7 +147,7 @@ void main() {
     final permission = await build(isIOS: false, onChanged: () => changed++);
     await permission.request();
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getBool('push_permission_asked'), isTrue);
+    expect(prefs.getBool('push_permission_asked:me'), isTrue);
     expect(calls, ['request', 'register']);
     expect(changed, 1);
   });
@@ -141,6 +161,16 @@ void main() {
       );
       final result = await permission.request();
       expect(result, PushPermissionStatus.denied);
+      expect(calls, ['request', 'register', 'settings']);
+    });
+
+    test('Android 13+ where the system refuses silently: opens the settings',
+        () async {
+      final permission = await build(
+        isIOS: false,
+        afterRequest: AuthorizationStatus.deniedPermanently,
+      );
+      await permission.request();
       expect(calls, ['request', 'register', 'settings']);
     });
 

@@ -41,6 +41,10 @@ class PushTokenService with WidgetsBindingObserver {
   StreamSubscription<String>? _tokenSubscription;
   bool _started = false;
 
+  /// What the server last accepted from this run: the token and its locale.
+  /// Returning to the foreground sends nothing while it is unchanged.
+  (String, String)? _lastRegistered;
+
   /// Whether this install has a token on the server (kept across launches),
   /// so that a withdrawn permission is noticed at the next launch.
   static const registeredKey = 'push_token_registered';
@@ -62,6 +66,8 @@ class PushTokenService with WidgetsBindingObserver {
         // registerIfAllowed checks the session itself.
         if (state.event == AuthChangeEvent.signedIn) {
           _unregistering = false;
+          // Possibly another account: the server must hear about it.
+          _lastRegistered = null;
         }
         if (state.event == AuthChangeEvent.signedIn ||
             state.event == AuthChangeEvent.initialSession) {
@@ -120,14 +126,19 @@ class PushTokenService with WidgetsBindingObserver {
       if (token == null) {
         return;
       }
+      final locale = _locale();
+      if (_lastRegistered == (token, locale)) {
+        return;
+      }
       await _client.rpc(
         'register_device_token',
         params: {
           'p_token': token,
           'p_platform': _platform,
-          'p_locale': _locale(),
+          'p_locale': locale,
         },
       );
+      _lastRegistered = (token, locale);
       await _setRegistered(true);
     } catch (e) {
       // Push is a bonus: a failure here (offline, APNs token not ready yet)
@@ -148,6 +159,9 @@ class PushTokenService with WidgetsBindingObserver {
   }
 
   Future<void> _setRegistered(bool value) async {
+    if (!value) {
+      _lastRegistered = null;
+    }
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(registeredKey, value);
   }
@@ -200,22 +214,33 @@ class PushTokenService with WidgetsBindingObserver {
   }
 }
 
+/// Whether the device token may be on the server: the permission is granted
+/// and, on Android, the signed-in account opted in through our explanation.
+Future<bool> isPushPermissionGranted(
+  FirebaseMessaging messaging, {
+  required bool isIOS,
+  required String? userId,
+}) async {
+  final settings = await messaging.getNotificationSettings();
+  final prefs = await SharedPreferences.getInstance();
+  final status = pushPermissionStatusOf(
+    settings.authorizationStatus,
+    isIOS: isIOS,
+    asked: prefs.getBool(pushPermissionAskedKeyFor(userId)) ?? false,
+  );
+  return status == PushPermissionStatus.granted;
+}
+
 /// The app's service: system language and current platform.
 PushTokenService createPushTokenService(SupabaseClient client) {
   return PushTokenService(
     FirebaseMessaging.instance,
     client,
-    isGranted: () async {
-      final settings =
-          await FirebaseMessaging.instance.getNotificationSettings();
-      final prefs = await SharedPreferences.getInstance();
-      final status = pushPermissionStatusOf(
-        settings.authorizationStatus,
-        isIOS: Platform.isIOS,
-        asked: prefs.getBool(pushPermissionAskedKey) ?? false,
-      );
-      return status == PushPermissionStatus.granted;
-    },
+    isGranted: () => isPushPermissionGranted(
+      FirebaseMessaging.instance,
+      isIOS: Platform.isIOS,
+      userId: client.auth.currentUser?.id,
+    ),
     locale: () => resolvePushLocale(PlatformDispatcher.instance.locales),
     platform: Platform.isIOS ? 'ios' : 'android',
   );

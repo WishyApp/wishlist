@@ -6,6 +6,12 @@ enum PushPermissionStatus { notAsked, granted, denied }
 /// system answered.
 const pushPermissionAskedKey = 'push_permission_asked';
 
+/// The flag is per account: the opt-in of one person does not carry over to
+/// the next one signing in on the same phone, and a backup restored on a new
+/// phone only brings back the choice of the same account.
+String pushPermissionAskedKeyFor(String? userId) =>
+    '$pushPermissionAskedKey:${userId ?? ''}';
+
 /// Where the user stands, from what the system reports.
 ///
 /// On Android the system cannot tell "never asked" from "refused", and before
@@ -28,6 +34,11 @@ PushPermissionStatus pushPermissionStatusOf(
       AuthorizationStatus.deniedPermanently =>
         PushPermissionStatus.denied,
     };
+  }
+  // The plugin knows it never asked the system, even if a flag restored from
+  // a backup says we did. Before Android 13 it never answers notDetermined.
+  if (authorization == AuthorizationStatus.notDetermined) {
+    return PushPermissionStatus.notAsked;
   }
   if (authorization == AuthorizationStatus.authorized && asked) {
     return PushPermissionStatus.granted;

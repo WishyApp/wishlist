@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -289,8 +291,10 @@ Future<void> _handleQuantitySelectionConfirm(
   }
 
   if (context.mounted) {
-    // The pop takes this screen away: the notifications offer keeps the
-    // navigator's context and the container, which outlive it.
+    // This pop closes the dialog, then the dialog's own layout pops the wish
+    // screen right after we return. The offer keeps the navigator's context
+    // and the container, which outlive both, and is not awaited: waiting for
+    // the user's answer here would delay (and lose) that second pop.
     final navigatorContext = Navigator.of(context).context;
     final container = ProviderScope.containerOf(context, listen: false);
     context.pop();
@@ -300,10 +304,12 @@ Future<void> _handleQuantitySelectionConfirm(
       type: SnackBarType.success,
     );
     if (!isModifying) {
-      await maybeAskPushPermissionWith(
-        navigatorContext,
-        container,
-        PushAskReason.wishBooked,
+      unawaited(
+        maybeAskPushPermissionWith(
+          navigatorContext,
+          container,
+          PushAskReason.wishBooked,
+        ),
       );
     }
   }
