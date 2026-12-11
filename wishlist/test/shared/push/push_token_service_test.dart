@@ -3,8 +3,10 @@
 import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wishlist/shared/push/push_token_service.dart';
 
@@ -29,22 +31,6 @@ class FakeRpc extends Fake implements PostgrestFilterBuilder<dynamic> {
   }
 }
 
-NotificationSettings _settings(AuthorizationStatus status) =>
-    NotificationSettings(
-      alert: AppleNotificationSetting.enabled,
-      announcement: AppleNotificationSetting.notSupported,
-      authorizationStatus: status,
-      badge: AppleNotificationSetting.enabled,
-      carPlay: AppleNotificationSetting.notSupported,
-      lockScreen: AppleNotificationSetting.enabled,
-      notificationCenter: AppleNotificationSetting.enabled,
-      showPreviews: AppleShowPreviewSetting.always,
-      timeSensitive: AppleNotificationSetting.notSupported,
-      criticalAlert: AppleNotificationSetting.notSupported,
-      sound: AppleNotificationSetting.enabled,
-      providesAppNotificationSettings: AppleNotificationSetting.notSupported,
-    );
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -55,6 +41,7 @@ void main() {
   late List<Map<String, dynamic>> registerParams;
   late PushTokenService service;
   Object? rpcError;
+  var granted = true;
 
   void build({String? userId = 'user-a'}) {
     session = FakeAuthSession(userId: userId);
@@ -74,6 +61,7 @@ void main() {
     service = PushTokenService(
       messaging,
       session.client,
+      isGranted: () async => granted,
       locale: () => 'fr',
       platform: 'ios',
       unregisterTimeout: const Duration(milliseconds: 50),
@@ -85,6 +73,8 @@ void main() {
     calls = [];
     registerParams = [];
     rpcError = null;
+    granted = true;
+    SharedPreferences.setMockInitialValues({});
     messaging = MockFirebaseMessaging();
     tokenRefresh = StreamController<String>.broadcast();
     addTearDown(tokenRefresh.close);
@@ -93,9 +83,6 @@ void main() {
     when(() => messaging.deleteToken()).thenAnswer((_) async {
       calls.add('deleteToken');
     });
-    when(() => messaging.getNotificationSettings()).thenAnswer(
-      (_) async => _settings(AuthorizationStatus.authorized),
-    );
   });
 
   test('registers with platform and locale when authorized and signed in',
@@ -109,31 +96,113 @@ void main() {
     ]);
   });
 
-  test('registers when the permission is provisional', () async {
+  test('does not register when the permission is not granted', () async {
     build();
-    when(() => messaging.getNotificationSettings()).thenAnswer(
-      (_) async => _settings(AuthorizationStatus.provisional),
-    );
+    granted = false;
 
     await service.registerIfAllowed();
 
-    expect(registerParams, hasLength(1));
+    expect(calls, isEmpty);
   });
 
-  for (final status in [
-    AuthorizationStatus.notDetermined,
-    AuthorizationStatus.denied,
-  ]) {
-    test('does not register when $status', () async {
+  test('remembers that the token is on the server', () async {
+    build();
+
+    await service.registerIfAllowed();
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(PushTokenService.registeredKey), isTrue);
+  });
+
+  group('withdrawn permission', () {
+    Future<void> registerThenWithdraw() async {
+      await service.registerIfAllowed();
+      calls.clear();
+      granted = false;
+    }
+
+    test('unregisters the token on the server and on the device', () async {
       build();
-      when(() => messaging.getNotificationSettings())
-          .thenAnswer((_) async => _settings(status));
+      await registerThenWithdraw();
+
+      await service.registerIfAllowed();
+
+      expect(calls, ['unregister_device_token', 'deleteToken']);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(PushTokenService.registeredKey), isFalse);
+    });
+
+    test('does it once, not at every return to the foreground', () async {
+      build();
+      await registerThenWithdraw();
+
+      await service.registerIfAllowed();
+      calls.clear();
+      await service.registerIfAllowed();
+
+      expect(calls, isEmpty);
+    });
+
+    test('does nothing when there was never a token', () async {
+      build();
+      granted = false;
 
       await service.registerIfAllowed();
 
       expect(calls, isEmpty);
     });
-  }
+
+    test('is noticed when the app comes back to the foreground', () async {
+      build();
+      await service.start();
+      await pumpEventQueue();
+      await registerThenWithdraw();
+
+      service.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await pumpEventQueue();
+
+      expect(calls, ['unregister_device_token', 'deleteToken']);
+    });
+
+    test('registers again once the permission is back', () async {
+      build();
+      await registerThenWithdraw();
+      await service.registerIfAllowed();
+      registerParams.clear();
+
+      granted = true;
+      await service.registerIfAllowed();
+
+      expect(registerParams, hasLength(1));
+    });
+
+    test('the token minted after the deletion is not registered', () async {
+      build();
+      await service.start();
+      await pumpEventQueue();
+      await registerThenWithdraw();
+      when(() => messaging.deleteToken()).thenAnswer((_) async {
+        calls.add('deleteToken');
+        tokenRefresh.add('token-2');
+      });
+      registerParams.clear();
+
+      await service.registerIfAllowed();
+      await pumpEventQueue();
+
+      expect(registerParams, isEmpty);
+    });
+
+    test('a failing server call still drops the device token', () async {
+      build();
+      await registerThenWithdraw();
+      rpcError = Exception('offline');
+
+      await service.registerIfAllowed();
+
+      expect(calls, contains('deleteToken'));
+    });
+  });
 
   test('does not register without session', () async {
     build(userId: null);

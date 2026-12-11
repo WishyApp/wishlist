@@ -493,8 +493,16 @@ List<HomeCardCandidate> pushPermissionCards({
   ];
 }
 
-/// The pseudo of the friend whose birthday comes first, null when no friend
-/// has a known birthday.
+/// Days before a friend's birthday at which the server sends friend_birthday.
+const friendBirthdayNotificationLeadDays = 7;
+
+/// The pseudo of the friend whose birthday comes first among those the
+/// notifications can still announce, null when there is none.
+///
+/// friend_birthday is sent seven days ahead: a birthday that close, or
+/// passed, would never be announced. The server also needs the friend to
+/// have a public, open list with a wish, which the app cannot know cheaply:
+/// the card may then name a friend who is not announced.
 String? nextFriendBirthdayPseudo({
   required List<AppUser> friends,
   required Map<String, Birthday> birthdays,
@@ -508,6 +516,9 @@ String? nextFriendBirthdayPseudo({
       continue;
     }
     final days = birthday.daysUntil(now);
+    if (days <= friendBirthdayNotificationLeadDays) {
+      continue;
+    }
     if (next == null || days < nextDays) {
       next = friend;
       nextDays = days;

@@ -149,13 +149,21 @@ class ConsultWishInfoContainer extends ConsumerWidget {
           );
 
       if (context.mounted) {
+        // The pop takes this screen away: the notifications offer keeps the
+        // navigator's context and the container, which outlive it.
+        final navigatorContext = Navigator.of(context).context;
+        final container = ProviderScope.containerOf(context, listen: false);
         context.pop();
         showAppSnackBar(
           context,
           context.l10n.wishReservedSuccess,
           type: SnackBarType.success,
         );
-        await maybeAskPushPermission(context, ref, PushAskReason.wishBooked);
+        await maybeAskPushPermissionWith(
+          navigatorContext,
+          container,
+          PushAskReason.wishBooked,
+        );
       }
     } catch (e, stackTrace) {
       if (context.mounted) {

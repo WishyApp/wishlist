@@ -2,12 +2,14 @@ import 'dart:io';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wishlist/shared/push/push_permission_status.dart';
 import 'package:wishlist/shared/push/push_token_service.dart';
 import 'package:wishlist/shared/push/view/push_explanation_sheet.dart';
 
-enum PushPermissionStatus { notAsked, granted, denied }
+export 'package:wishlist/shared/push/push_permission_status.dart';
 
 /// Why the explanation is offered: the action the user just made, which
 /// notifications are about.
@@ -31,12 +33,17 @@ class PushPermission {
     required Future<void> Function() registerIfAllowed,
     VoidCallback? onChanged,
     DateTime Function()? now,
+    Future<int> Function()? androidSdkInt,
+    Future<void> Function()? openNotificationSettings,
   })  : _isIOS = isIOS,
+        _androidSdkInt = androidSdkInt ?? _nativeSdkInt,
+        _openNotificationSettings =
+            openNotificationSettings ?? _nativeOpenNotificationSettings,
         _registerIfAllowed = registerIfAllowed,
         _onChanged = onChanged,
         _now = now ?? DateTime.now;
 
-  static const askedKey = 'push_permission_asked';
+  static const askedKey = pushPermissionAskedKey;
 
   /// When the user last answered "Later" to the explanation (or closed it),
   /// in milliseconds since epoch.
@@ -51,28 +58,19 @@ class PushPermission {
   final Future<void> Function() _registerIfAllowed;
   final VoidCallback? _onChanged;
   final DateTime Function() _now;
+  final Future<int> Function() _androidSdkInt;
+  final Future<void> Function() _openNotificationSettings;
+
+  /// First Android version with a system popup for the permission.
+  static const _androidPopupSdk = 33;
 
   Future<PushPermissionStatus> status() async {
     final settings = await _messaging.getNotificationSettings();
-    final authorization = settings.authorizationStatus;
-    if (_isIOS) {
-      return switch (authorization) {
-        AuthorizationStatus.notDetermined => PushPermissionStatus.notAsked,
-        AuthorizationStatus.authorized ||
-        AuthorizationStatus.provisional =>
-          PushPermissionStatus.granted,
-        AuthorizationStatus.denied ||
-        AuthorizationStatus.deniedPermanently =>
-          PushPermissionStatus.denied,
-      };
-    }
-    // Android cannot tell "never asked" from "refused": a flag does.
-    if (authorization == AuthorizationStatus.authorized) {
-      return PushPermissionStatus.granted;
-    }
-    return (_prefs.getBool(askedKey) ?? false)
-        ? PushPermissionStatus.denied
-        : PushPermissionStatus.notAsked;
+    return pushPermissionStatusOf(
+      settings.authorizationStatus,
+      isIOS: _isIOS,
+      asked: _prefs.getBool(askedKey) ?? false,
+    );
   }
 
   /// False within [laterCooldown] after [markLater]. A clock set back before
@@ -97,9 +95,36 @@ class PushPermission {
     await _messaging.requestPermission();
     await _registerIfAllowed();
     _onChanged?.call();
-    return status();
+    final result = await status();
+    if (!_isIOS && result != PushPermissionStatus.granted) {
+      await _openSettingsWhenNoPopup();
+    }
+    return result;
+  }
+
+  /// Before Android 13 there is no system popup: a refusal right after
+  /// [request] means the notifications are switched off for the app in the
+  /// system settings, and only the user can switch them back on. From 13 on
+  /// the popup was shown and the user answered it: nothing more to do.
+  Future<void> _openSettingsWhenNoPopup() async {
+    try {
+      if (await _androidSdkInt() < _androidPopupSdk) {
+        await _openNotificationSettings();
+      }
+    } catch (e) {
+      debugPrint('Could not open the notification settings: $e');
+    }
   }
 }
+
+const _notificationsChannel = MethodChannel('com.raphtang.wishy/notifications');
+
+/// 33 (no need for the settings) if the platform does not answer.
+Future<int> _nativeSdkInt() async =>
+    await _notificationsChannel.invokeMethod<int>('sdkInt') ?? 33;
+
+Future<void> _nativeOpenNotificationSettings() =>
+    _notificationsChannel.invokeMethod<void>('openNotificationSettings');
 
 final FutureProvider<PushPermission> pushPermissionServiceProvider =
     FutureProvider<PushPermission>((ref) async {

@@ -37,13 +37,17 @@ void main() {
     Map<String, Object> prefs = const {},
     VoidCallback? onChanged,
     DateTime Function()? now,
+    int sdk = 34,
+    AuthorizationStatus afterRequest = AuthorizationStatus.authorized,
   }) async {
     SharedPreferences.setMockInitialValues(prefs);
+    var current = system;
     when(() => messaging.getNotificationSettings())
-        .thenAnswer((_) async => _settings(system));
+        .thenAnswer((_) async => _settings(current));
     when(() => messaging.requestPermission()).thenAnswer((_) async {
       calls.add('request');
-      return _settings(AuthorizationStatus.authorized);
+      current = afterRequest;
+      return _settings(afterRequest);
     });
     return PushPermission(
       messaging,
@@ -52,6 +56,8 @@ void main() {
       registerIfAllowed: () async => calls.add('register'),
       onChanged: onChanged,
       now: now,
+      androidSdkInt: () async => sdk,
+      openNotificationSettings: () async => calls.add('settings'),
     );
   }
 
@@ -75,10 +81,29 @@ void main() {
   });
 
   group('status on Android', () {
-    test('authorized is granted', () async {
+    test('authorized and asked is granted', () async {
+      final permission = await build(
+        isIOS: false,
+        system: AuthorizationStatus.authorized,
+        prefs: {'push_permission_asked': true},
+      );
+      expect(await permission.status(), PushPermissionStatus.granted);
+    });
+
+    // Android 12 and below: notifications are on without any choice.
+    test('authorized but never asked is not consent', () async {
       final permission =
           await build(isIOS: false, system: AuthorizationStatus.authorized);
-      expect(await permission.status(), PushPermissionStatus.granted);
+      expect(await permission.status(), PushPermissionStatus.notAsked);
+    });
+
+    test('switched off after opting in is denied', () async {
+      final permission = await build(
+        isIOS: false,
+        system: AuthorizationStatus.denied,
+        prefs: {'push_permission_asked': true},
+      );
+      expect(await permission.status(), PushPermissionStatus.denied);
     });
 
     test('denied and never asked is notAsked', () async {
@@ -105,6 +130,44 @@ void main() {
     expect(prefs.getBool('push_permission_asked'), isTrue);
     expect(calls, ['request', 'register']);
     expect(changed, 1);
+  });
+
+  group('request when the notifications are off', () {
+    test('Android 12 has no popup: opens the notification settings', () async {
+      final permission = await build(
+        isIOS: false,
+        sdk: 32,
+        afterRequest: AuthorizationStatus.denied,
+      );
+      final result = await permission.request();
+      expect(result, PushPermissionStatus.denied);
+      expect(calls, ['request', 'register', 'settings']);
+    });
+
+    test('Android 13+ refused in the popup: leaves the user alone', () async {
+      final permission = await build(
+        isIOS: false,
+        afterRequest: AuthorizationStatus.denied,
+      );
+      await permission.request();
+      expect(calls, ['request', 'register']);
+    });
+
+    test('Android 12 accepted: no settings', () async {
+      final permission = await build(isIOS: false, sdk: 32);
+      await permission.request();
+      expect(calls, ['request', 'register']);
+    });
+
+    test('iOS never opens the settings', () async {
+      final permission = await build(
+        isIOS: true,
+        sdk: 0,
+        afterRequest: AuthorizationStatus.denied,
+      );
+      await permission.request();
+      expect(calls, ['request', 'register']);
+    });
   });
 
   group('explanation cooldown', () {

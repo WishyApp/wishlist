@@ -27,7 +27,7 @@ void main() {
       (tester) async {
     await pump(tester, PushAskReason.friendRequestSent, pseudo: 'Léa');
     expect(
-      find.text('Wishy te préviendra quand Léa répondra à ta demande.'),
+      find.text('Wishy te préviendra quand Léa acceptera ta demande.'),
       findsOneWidget,
     );
   });
@@ -36,7 +36,8 @@ void main() {
     await pump(tester, PushAskReason.receiptRequested);
     expect(
       find.text(
-        'Wishy te préviendra quand le propriétaire de la liste répondra.',
+        'Wishy te préviendra quand le propriétaire de la liste confirmera '
+        'la réception.',
       ),
       findsOneWidget,
     );
