@@ -8,8 +8,10 @@
 --     minutes after its last claim (5 minutes after the first failure, 25
 --     after the second);
 --   * sending for more than 5 minutes (a send-push run that died). Taking it
---     back counts as an attempt: a row that kills every run it is in stops
---     after 3. One that reached 3 attempts becomes failed instead.
+--     back counts as an attempt: a row that kills every run it is in is sent
+--     at most 3 times (the claim from pending, then two takes back). The take
+--     back that would be the 4th send, attempts + 1 reaching 3 with the row
+--     still sending, makes it failed instead.
 -- It marks them sending with claimed_at = now() in one statement, the rows
 -- locked with FOR UPDATE SKIP LOCKED: the call of the insert trigger and the
 -- one of the cron, running at the same time, never take the same row. FCM is
@@ -30,9 +32,17 @@
 --     accepted member of the wishlist, or whose wishlist is archived or gone,
 --     or whose wishlist_id is not a number. A member removed during the 10
 --     minutes of grouping must not get the names of the wishes of a list they
---     no longer read.
+--     no longer read;
+--   * a receipt_requested row whose request is gone or answered: no pending
+--     receipt_requests row for data.wish_id and the recipient (the booker
+--     cancelled, or the list was archived: the owner would find no request);
+--   * a collab_invited row whose invitation is gone or answered: no pending
+--     wishlist_collaborators row for data.wishlist_id and the recipient.
+--   The triggers of 20261208110000 and 20261208110001 skip these rows as soon
+--   as the request or the invitation goes; this is the same check for the rows
+--   already claimed, or queued before the triggers.
 --
--- Release. send-push stops after 50 seconds: the rows it claimed and did not
+-- Release. send-push stops starting rows after 30 seconds: the rows it claimed and did not
 -- process go back to pending with release_notifications, for the next run.
 --
 -- Devices. tokens lists the devices of the recipient not in delivered_tokens.
@@ -84,7 +94,7 @@ BEGIN
   WITH claimed AS (
     UPDATE public.notifications n
     SET status = CASE
-          WHEN n.status = 'sending' AND n.attempts >= 3
+          WHEN n.status = 'sending' AND n.attempts >= 2
           THEN 'failed'::public.notification_status
           WHEN n.send_after < now() - interval '24 hours'
             OR (n.type = 'friend_birthday'
@@ -104,13 +114,30 @@ BEGIN
                    AND wl.deleted_at IS NULL
                    AND n.recipient_id IN (SELECT public.wishlist_member_ids(wl.id))
                ))
+            OR (n.type = 'receipt_requested' AND NOT EXISTS (
+                 SELECT 1 FROM public.receipt_requests r
+                 WHERE r.wish_id = CASE WHEN (n.data ->> 'wish_id') ~ '^\d{1,18}$'
+                                        THEN (n.data ->> 'wish_id')::bigint
+                                   END
+                   AND r.owner_id = n.recipient_id
+                   AND r.answer IS NULL
+               ))
+            OR (n.type = 'collab_invited' AND NOT EXISTS (
+                 SELECT 1 FROM public.wishlist_collaborators c
+                 WHERE c.wishlist_id = CASE WHEN (n.data ->> 'wishlist_id') ~ '^\d{1,18}$'
+                                            THEN (n.data ->> 'wishlist_id')::bigint
+                                       END
+                   AND c.user_id = n.recipient_id
+                   AND c.status = 'pending'
+               ))
           THEN 'skipped'::public.notification_status
           ELSE 'sending'::public.notification_status
         END,
-        -- Taking back a lost run's row is an attempt.
-        attempts = n.attempts + CASE WHEN n.status = 'sending' AND n.attempts < 3 THEN 1 ELSE 0 END,
+        -- Taking back a lost run's row is an attempt, the one that makes the
+        -- row failed included (attempts + 1 = 3).
+        attempts = n.attempts + CASE WHEN n.status = 'sending' THEN 1 ELSE 0 END,
         last_error = CASE
-          WHEN n.status = 'sending' AND n.attempts >= 3 THEN 'claim expired'
+          WHEN n.status = 'sending' AND n.attempts >= 2 THEN 'claim expired'
           ELSE n.last_error
         END,
         claimed_at = now()
@@ -240,7 +267,7 @@ SET search_path = ''
 AS $$
   -- Same predicate as claim_notifications: true also for the rows the claim
   -- would only skip or fail (more than 24 hours late, past birthday, stale
-  -- sending at 3 attempts), so that a run marks them.
+  -- sending at its 3rd attempt, request or invitation gone), so that a run marks them.
   SELECT EXISTS (
     SELECT 1
     FROM public.notifications c
@@ -264,7 +291,12 @@ AS $$
       'x-cron-secret', s.push_secret
     ),
     body := '{}'::jsonb,
-    timeout_milliseconds := 30000
+    -- The caller must outlive the run: when pg_net hangs up, the Edge runtime
+    -- may stop the function, and the rows it holds stay sending for 5 minutes
+    -- (each take back counts as an attempt). A run starts no row after 30 s
+    -- (defaultMaxRunMillis of send-push); the 30 s left cover the row in
+    -- progress (10 s per FCM call, a few devices) and the final reports.
+    timeout_milliseconds := 60000
   )
   FROM (
     SELECT
