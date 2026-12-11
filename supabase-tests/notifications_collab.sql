@@ -376,4 +376,58 @@ SELECT pg_temp.expect_count('wishes added: the member with a token (D) gets a gr
      WHERE type = 'collab_wishes_added' AND recipient_id = '00000000-0000-4000-e200-0000000000d1'
        AND data ->> 'wish_name' = 'Lid'$q$, 1);
 
+-- 12. A wish that left the list leaves its pending groups, with no user behind
+-- the statement (no activity logged) or when moved to another list of the owner.
+DELETE FROM public.notifications;
+INSERT INTO public.wishlists (id, name, id_owner, color, updated_by, visibility) VALUES
+  (992102, 'Other', '00000000-0000-4000-e200-0000000000b1', '#FFFFFF', '00000000-0000-4000-e200-0000000000b1', 'public');
+SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
+INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_by)
+  VALUES (992010, 'Mug', '', 1, 992100, '00000000-0000-4000-e200-0000000000b1');
+RESET ROLE;
+SELECT pg_temp.expect_count('setup: D has a pending group with Mug',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND status = 'pending' AND data ->> 'wish_name' = 'Mug'$q$, 1);
+-- The app cannot move a wish out of a collaborative list (check_wish_move):
+-- a service job or a migration can.
+UPDATE public.wishs SET wishlist_id = 992102 WHERE wishlist_id = 992100 AND name = 'Mug';
+SELECT pg_temp.expect_count('wish moved to another list: its group is skipped',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND status = 'skipped' AND (data ->> 'count')::int = 0$q$, 1);
+DELETE FROM public.notifications;
+SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
+INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_by)
+  VALUES (992011, 'Jar', '', 1, 992100, '00000000-0000-4000-e200-0000000000b1');
+INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_by)
+  VALUES (992012, 'Pot', '', 1, 992100, '00000000-0000-4000-e200-0000000000b1');
+RESET ROLE;
+-- No auth.uid(): nothing in wishlist_activities for this deletion.
+DELETE FROM public.wishs WHERE wishlist_id = 992100 AND name = 'Pot';
+SELECT pg_temp.expect_count('wish deleted without a user: count goes down, name back to Jar',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND status = 'pending'
+       AND (data ->> 'count')::int = 1 AND data ->> 'wish_name' = 'Jar'$q$, 1);
+
+-- 13. Cancelled then invited again the same day: the new invitation is sent.
+DELETE FROM public.notifications;
+SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
+SELECT public.invite_collaborators(992100, ARRAY['00000000-0000-4000-e200-0000000000c1'::uuid]);
+RESET ROLE;
+SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
+SELECT public.remove_collaborator(992100, '00000000-0000-4000-e200-0000000000c1');
+RESET ROLE;
+SELECT pg_temp.expect_count('setup: the first invitation is skipped',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_invited' AND status = 'skipped'
+       AND recipient_id = '00000000-0000-4000-e200-0000000000c1'$q$, 1);
+SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
+SELECT public.invite_collaborators(992100, ARRAY['00000000-0000-4000-e200-0000000000c1'::uuid]);
+RESET ROLE;
+SELECT pg_temp.expect_count('invited again the same day: the row is pending again, once',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_invited' AND status = 'pending' AND attempts = 0
+       AND recipient_id = '00000000-0000-4000-e200-0000000000c1'$q$, 1);
+SELECT pg_temp.expect_count('invited again: still a single row',
+  $q$SELECT count(*) FROM public.notifications WHERE type = 'collab_invited'$q$, 1);
+
 ROLLBACK;
