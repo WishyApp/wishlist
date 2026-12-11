@@ -56,6 +56,16 @@ String? previewLocaleTag(Locale locale) {
   return country == null || country.isEmpty ? language : '$language-$country';
 }
 
+/// Locale envoyée à l'Edge Function : la langue choisie dans l'app
+/// ([languageCode], null pour celle du téléphone) avec le pays du téléphone,
+/// pour que les boutiques multilingues répondent dans la langue de l'app.
+Locale previewLocaleFor(String? languageCode, Locale deviceLocale) {
+  if (languageCode == null) {
+    return deviceLocale;
+  }
+  return Locale(languageCode, deviceLocale.countryCode);
+}
+
 /// Corps de la requête `link-preview` : l'URL et, si connue, la locale.
 Map<String, String> linkPreviewRequestBody(String url, Locale locale) {
   final tag = previewLocaleTag(locale);
