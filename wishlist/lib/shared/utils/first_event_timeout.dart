@@ -21,8 +21,8 @@ extension FirstEventTimeout<T> on Stream<T> {
     late final StreamController<T> controller;
     StreamSubscription<T>? subscription;
     Timer? timer;
-    // True until the first event, error or timeout: only then the countdown
-    // runs
+    // True until the first event, error or timeout; the countdown only runs
+    // while it is true.
     var waitingFirstEvent = true;
     var remaining = timeLimit;
     final elapsed = clock.stopwatch();
