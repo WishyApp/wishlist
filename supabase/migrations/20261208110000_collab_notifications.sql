@@ -19,14 +19,102 @@
 -- An advisory lock per actor and wishlist makes two concurrent additions
 -- queue behind each other, so that they cannot open two groups.
 --
+-- A pending group follows what happens during its wait: data.wishes lists the
+-- wishes of the group (id and name). A wish deleted (by anybody) leaves the
+-- pending groups holding it: count goes down, wish_name becomes the last
+-- remaining one, and a group left empty is skipped. A member who leaves or is
+-- removed loses their pending groups of that wishlist (skipped); a cancelled
+-- or declined invitation skips its pending collab_invited.
+-- Only pending rows are touched: a row send-push has claimed is out of reach
+-- (send-push checks membership again when it claims, see 20261208120000).
+--
+-- Nothing is queued for a person without a device token (has_device_token).
+--
 -- Contract with send-push, keys of notifications.data (ids are JSON values,
 -- data ->> gives the plain text):
 --   collab_invited:             actor_pseudo, wishlist_id, wishlist_name
 --   collab_invitation_accepted: actor_id, actor_pseudo, wishlist_id, wishlist_name
 --   collab_wishes_added:        actor_id, actor_pseudo, wishlist_id,
 --                               wishlist_name, count, wish_name
+--                               (and wishes, [{id, name}], for the bookkeeping
+--                               above: not read by send-push)
 --
 -- Tests: supabase-tests/notifications_collab.sql.
+
+-- A wish was deleted: it leaves the pending groups that hold it, whoever added
+-- it and whoever deleted it. The groups are locked row by row (FOR UPDATE): a
+-- concurrent addition waits for the update, then sees the new state.
+CREATE OR REPLACE FUNCTION public.remove_wish_from_pending_groups(
+  p_wishlist_id bigint,
+  p_wish_id bigint
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_group record;
+  v_wishes jsonb;
+BEGIN
+  IF p_wish_id IS NULL THEN
+    RETURN;
+  END IF;
+
+  FOR v_group IN
+    SELECT n.id, n.data
+    FROM public.notifications n
+    WHERE n.type = 'collab_wishes_added'
+      AND n.status = 'pending'
+      AND n.data ->> 'wishlist_id' = p_wishlist_id::text
+      AND n.data -> 'wishes' @> jsonb_build_array(jsonb_build_object('id', p_wish_id))
+    FOR UPDATE
+  LOOP
+    SELECT COALESCE(jsonb_agg(w.item ORDER BY w.pos), '[]'::jsonb) INTO v_wishes
+    FROM jsonb_array_elements(v_group.data -> 'wishes') WITH ORDINALITY AS w(item, pos)
+    WHERE (w.item ->> 'id') <> p_wish_id::text;
+
+    IF jsonb_array_length(v_wishes) = 0 THEN
+      UPDATE public.notifications n
+      SET status = 'skipped',
+          data = n.data || jsonb_build_object('count', 0, 'wishes', v_wishes)
+      WHERE n.id = v_group.id;
+    ELSE
+      UPDATE public.notifications n
+      SET data = n.data || jsonb_build_object(
+            'count', jsonb_array_length(v_wishes),
+            'wish_name', COALESCE(v_wishes -> -1 ->> 'name', ''),
+            'wishes', v_wishes)
+      WHERE n.id = v_group.id;
+    END IF;
+  END LOOP;
+END $$;
+
+REVOKE ALL ON FUNCTION public.remove_wish_from_pending_groups(bigint, bigint)
+  FROM PUBLIC, anon, authenticated;
+
+-- A person left, was removed from, or never joined a wishlist: what is still
+-- pending for them about it is skipped (wishes added, invitation).
+CREATE OR REPLACE FUNCTION public.skip_pending_collab_notifications(
+  p_wishlist_id bigint,
+  p_user_id uuid
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  UPDATE public.notifications n
+  SET status = 'skipped'
+  WHERE n.recipient_id = p_user_id
+    AND n.type IN ('collab_wishes_added', 'collab_invited')
+    AND n.status = 'pending'
+    AND n.data ->> 'wishlist_id' = p_wishlist_id::text;
+END $$;
+
+REVOKE ALL ON FUNCTION public.skip_pending_collab_notifications(bigint, uuid)
+  FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.notify_collab_activity()
 RETURNS trigger
@@ -40,7 +128,19 @@ DECLARE
   v_owner uuid;
   v_recipient uuid;
   v_group_id uuid;
+  v_wishes jsonb;
 BEGIN
+  IF NEW.action = 'wish_deleted' THEN
+    PERFORM public.remove_wish_from_pending_groups(NEW.wishlist_id, NEW.wish_id);
+    RETURN NULL;
+  END IF;
+
+  IF NEW.action IN ('collaborator_left', 'collaborator_removed',
+                    'invitation_cancelled', 'invitation_declined') THEN
+    PERFORM public.skip_pending_collab_notifications(NEW.wishlist_id, NEW.target_user_id);
+    RETURN NULL;
+  END IF;
+
   IF NEW.action NOT IN ('collaborator_invited', 'invitation_accepted', 'wish_created')
      OR NEW.actor_id IS NULL THEN
     RETURN NULL;
@@ -84,6 +184,10 @@ BEGIN
       SELECT m FROM public.wishlist_member_ids(NEW.wishlist_id) AS m
       WHERE m <> NEW.actor_id
     LOOP
+      IF NOT public.has_device_token(v_recipient) THEN
+        CONTINUE;
+      END IF;
+
       SELECT n.id INTO v_group_id
       FROM public.notifications n
       WHERE n.recipient_id = v_recipient
@@ -97,7 +201,10 @@ BEGIN
         UPDATE public.notifications n
         SET data = n.data || jsonb_build_object(
               'count', (n.data ->> 'count')::int + 1,
-              'wish_name', COALESCE(NEW.metadata ->> 'wish_name', '')),
+              'wish_name', COALESCE(NEW.metadata ->> 'wish_name', ''),
+              'wishes', COALESCE(n.data -> 'wishes', '[]'::jsonb) || jsonb_build_array(
+                jsonb_build_object('id', NEW.wish_id,
+                                   'name', COALESCE(NEW.metadata ->> 'wish_name', '')))),
             send_after = least(now() + interval '10 minutes',
                                n.created_at + interval '30 minutes')
         WHERE n.id = v_group_id;
@@ -112,7 +219,10 @@ BEGIN
             'wishlist_id', NEW.wishlist_id,
             'wishlist_name', COALESCE(v_wishlist_name, ''),
             'count', 1,
-            'wish_name', COALESCE(NEW.metadata ->> 'wish_name', '')
+            'wish_name', COALESCE(NEW.metadata ->> 'wish_name', ''),
+            'wishes', jsonb_build_array(
+              jsonb_build_object('id', NEW.wish_id,
+                                 'name', COALESCE(NEW.metadata ->> 'wish_name', '')))
           ),
           NEW.actor_id::text || ':' || NEW.wishlist_id::text || ':' || NEW.id::text,
           now() + interval '10 minutes'
