@@ -73,7 +73,7 @@
   - `CREATE TYPE public.notification_status AS ENUM ('pending','sending','sent','failed','skipped')`.
   - Table `public.notifications` : `id uuid PK DEFAULT gen_random_uuid()`, `recipient_id uuid NOT NULL → profiles ON DELETE CASCADE`, `type notification_type NOT NULL`, `activity_id uuid NULL → wishlist_activities(id) ON DELETE SET NULL`, `data jsonb NOT NULL`, `dedupe_key text NOT NULL`, `status notification_status NOT NULL DEFAULT 'pending'`, `send_after timestamptz NOT NULL DEFAULT now()`, `claimed_at timestamptz`, `delivered_tokens text[] NOT NULL DEFAULT '{}'`, `attempts smallint NOT NULL DEFAULT 0`, `last_error text`, `created_at timestamptz NOT NULL DEFAULT now()`, `sent_at timestamptz`, `UNIQUE (recipient_id, type, dedupe_key)`. Index sur `(status, send_after)` et sur les FK.
   - Fonction interne `public.enqueue_notification(p_recipient uuid, p_type notification_type, p_dedupe_key text, p_data jsonb, p_activity_id uuid DEFAULT NULL) RETURNS void` : `INSERT ... ON CONFLICT DO NOTHING`, ne fait rien si `p_recipient` est NULL. Aucun `GRANT`.
-  - `public.purge_sent_notifications() RETURNS integer` : supprime les lignes `sent` ou `skipped` de plus de 90 jours ; cron `purge-sent-notifications`, `'37 3 * * *'`, même modèle que `purge_dismissed_booked_wish_removals`.
+  - `public.purge_old_notifications() RETURNS integer` : supprime toute ligne de plus de 90 jours, quel que soit son statut ; cron `purge-old-notifications`, `'37 3 * * *'`, même modèle que `purge_dismissed_booked_wish_removals`.
   - Contenu de `data` (contrat avec T7) :
     - `friend_request`, `friend_accepted` : `{actor_id, actor_pseudo}`.
     - `booked_wish_updated` : `{actor_pseudo, wish_id, wishlist_id, wish_name}`.
@@ -210,7 +210,7 @@
   - `collab_wishes_added skipped when the recipient left the list` et `when the list is archived` (Review Focus 2).
   - `finish sent / failed` : statuts, `attempts`, `delivered_tokens` cumulés.
   - `functions not executable by authenticated` (`expect_denied`).
-  - `cron jobs exist` : `cron.job` contient `send-push` (`* * * * *`), `daily-notifications`, `purge-sent-notifications`.
+  - `cron jobs exist` : `cron.job` contient `send-push` (`* * * * *`), `daily-notifications`, `purge-old-notifications`.
 - [ ] **Step 2:** script → FAIL.
 - [ ] **Step 3: Écrire la migration.**
 - [ ] **Step 4:** script → PASS.

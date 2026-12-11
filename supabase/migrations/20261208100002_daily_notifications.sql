@@ -1,9 +1,13 @@
 -- Daily job of the push notifications: queues what depends on the calendar.
 --
 -- pg_cron runs enqueue_daily_notifications every hour on the hour; it acts only
--- at 9:00 in Paris (so 7:00 or 8:00 UTC depending on daylight saving time) and
--- does nothing the other 23 hours. Running it twice the same hour is harmless:
--- the dedupe_key of every notification makes a second queuing a no-op.
+-- from 9:00 to 11:59 in Paris (so three runs a day, whatever the daylight saving
+-- time) and does nothing the other 21 hours. A run missed at 9:00 (outage,
+-- deploy, lock) is made up for at 10:00 or 11:00, the same Paris day, so what
+-- is queued is still true. Running it several times a day is harmless: the
+-- dedupe_key of every notification makes a second queuing a no-op.
+--
+-- Nothing is queued for a person without a device token (has_device_token).
 --
 -- One block per kind of notification, each one counted in the result (number of
 -- rows inserted). Later kinds (reminders) add their block.
@@ -33,7 +37,7 @@ DECLARE
   v_total integer := 0;
   v_rows integer;
 BEGIN
-  IF extract(hour FROM p_now AT TIME ZONE 'Europe/Paris') <> 9 THEN
+  IF extract(hour FROM p_now AT TIME ZONE 'Europe/Paris') NOT BETWEEN 9 AND 11 THEN
     RETURN 0;
   END IF;
 
@@ -89,6 +93,7 @@ BEGIN
       'birthday', fr.occurrence
     )
   FROM friends fr
+  WHERE public.has_device_token(fr.recipient)
   ON CONFLICT (recipient_id, type, dedupe_key) DO NOTHING;
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   v_total := v_total + v_rows;

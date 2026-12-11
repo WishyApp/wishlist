@@ -109,6 +109,11 @@ INSERT INTO public.friendships (requester_id, receiver_id, status) VALUES
 INSERT INTO public.wishlists (id, name, id_owner, color, updated_by, visibility) VALUES
   (992100, 'Holidays', '00000000-0000-4000-e200-0000000000b1', '#FFFFFF', '00000000-0000-4000-e200-0000000000b1', 'public'),
   (992101, 'Alone', '00000000-0000-4000-e200-0000000000e1', '#FFFFFF', '00000000-0000-4000-e200-0000000000e1', 'public');
+-- Everybody registered a device (a person without one is never queued, see
+-- section 11).
+INSERT INTO public.device_tokens (token, user_id, platform, locale)
+SELECT 'tok-' || right(p.id::text, 4), p.id, 'ios', 'fr'
+FROM public.profiles p WHERE p.pseudo LIKE 'nc\_%';
 
 -- 1. collab_invited for the invitee, once a day.
 SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
@@ -250,5 +255,125 @@ SELECT pg_temp.expect_count('a new group opens after a claimed one',
      WHERE type = 'collab_wishes_added' AND data ->> 'actor_id' = '00000000-0000-4000-e200-0000000000d1'
        AND status = 'pending' AND (data ->> 'count')::int = 1
        AND data ->> 'wish_name' = 'Rope'$q$, 3);
+
+-- 9. A wish deleted during the wait leaves the pending groups (the claimed
+-- ones are out of reach). D's group of 'Rope' is pending for A, B, C.
+SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000d1');
+INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_by)
+  VALUES (992006, 'Axe', '', 1, 992100, '00000000-0000-4000-e200-0000000000d1');
+RESET ROLE;
+SELECT pg_temp.expect_count('setup: the pending group of D holds Rope and Axe',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND status = 'pending'
+       AND data ->> 'actor_id' = '00000000-0000-4000-e200-0000000000d1'
+       AND (data ->> 'count')::int = 2 AND data ->> 'wish_name' = 'Axe'$q$, 3);
+SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000d1');
+DELETE FROM public.wishs WHERE wishlist_id = 992100 AND name = 'Axe';
+RESET ROLE;
+SELECT pg_temp.expect_count('wish deleted by its author: count 1, name back to Rope',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND status = 'pending'
+       AND data ->> 'actor_id' = '00000000-0000-4000-e200-0000000000d1'
+       AND (data ->> 'count')::int = 1 AND data ->> 'wish_name' = 'Rope'$q$, 3);
+-- A wish of an earlier, claimed group does not touch the pending group.
+SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000d1');
+DELETE FROM public.wishs WHERE wishlist_id = 992100 AND name = 'Tent';
+RESET ROLE;
+SELECT pg_temp.expect_count('wish of a claimed group deleted: nothing changes, claimed rows untouched',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND data ->> 'actor_id' = '00000000-0000-4000-e200-0000000000d1'
+       AND ((status = 'sending' AND (data ->> 'count')::int = 3)
+         OR (status = 'pending' AND (data ->> 'count')::int = 1))$q$, 6);
+-- The last wish of the group deleted: skipped. Deleted by the owner, not by
+-- the author.
+SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
+DELETE FROM public.wishs WHERE wishlist_id = 992100 AND name = 'Rope';
+RESET ROLE;
+SELECT pg_temp.expect_count('last wish of the group deleted (by the owner): group skipped for all',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND status = 'skipped' AND (data ->> 'count')::int = 0
+       AND data ->> 'actor_id' = '00000000-0000-4000-e200-0000000000d1'$q$, 3);
+SELECT pg_temp.expect_count('claimed groups still sending',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND status = 'sending'$q$, 3);
+-- Another wish of D opens a new group (the skipped one is not pending).
+SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000d1');
+INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_by)
+  VALUES (992007, 'Net', '', 1, 992100, '00000000-0000-4000-e200-0000000000d1');
+RESET ROLE;
+SELECT pg_temp.expect_count('a new group opens after a skipped one',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND status = 'pending'
+       AND data ->> 'actor_id' = '00000000-0000-4000-e200-0000000000d1'
+       AND (data ->> 'count')::int = 1 AND data ->> 'wish_name' = 'Net'$q$, 3);
+
+-- 10. A member removed or leaving loses their pending groups of the list.
+-- Pending now: D's Net group (A, B, C) and C's Map group (A, B, D).
+SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
+SELECT public.remove_collaborator(992100, '00000000-0000-4000-e200-0000000000c1');
+RESET ROLE;
+SELECT pg_temp.expect_count('member removed: its pending group is skipped',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND status = 'skipped'
+       AND recipient_id = '00000000-0000-4000-e200-0000000000c1' AND data ->> 'wish_name' = 'Net'$q$, 1);
+SELECT pg_temp.expect_count('member removed: the groups of the others stay pending',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND status = 'pending'
+       AND recipient_id IN ('00000000-0000-4000-e200-0000000000a1', '00000000-0000-4000-e200-0000000000b1')$q$, 4);
+SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000a1');
+SELECT public.leave_wishlist(992100);
+RESET ROLE;
+SELECT pg_temp.expect_count('member left: its pending groups are skipped',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND status = 'skipped'
+       AND recipient_id = '00000000-0000-4000-e200-0000000000a1' AND (data ->> 'count')::int > 0$q$, 2);
+SELECT pg_temp.expect_count('member left: the others keep theirs (B: two, D: one)',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND status = 'pending'$q$, 3);
+-- A group of another list is not touched.
+SELECT pg_temp.expect_count('a claimed group of the leaver is not touched',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND status = 'sending'
+       AND recipient_id = '00000000-0000-4000-e200-0000000000a1'$q$, 1);
+
+-- A cancelled invitation takes its pending collab_invited with it.
+DELETE FROM public.notifications WHERE type = 'collab_invited';
+SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
+SELECT public.invite_collaborators(992100, ARRAY['00000000-0000-4000-e200-0000000000c1'::uuid]);
+RESET ROLE;
+SELECT pg_temp.expect_count('setup: C has a pending invitation notification',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_invited' AND status = 'pending'
+       AND recipient_id = '00000000-0000-4000-e200-0000000000c1'$q$, 1);
+SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
+SELECT public.remove_collaborator(992100, '00000000-0000-4000-e200-0000000000c1');
+RESET ROLE;
+SELECT pg_temp.expect_count('invitation cancelled: collab_invited skipped',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_invited' AND status = 'skipped'
+       AND recipient_id = '00000000-0000-4000-e200-0000000000c1'$q$, 1);
+
+-- 11. No device token, no row: E (no token) is invited, and a group of wishes
+-- is not opened for a member without token.
+DELETE FROM public.device_tokens WHERE user_id = '00000000-0000-4000-e200-0000000000d1';
+DELETE FROM public.notifications;
+SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
+INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_by)
+  VALUES (992008, 'Pan', '', 1, 992100, '00000000-0000-4000-e200-0000000000b1');
+RESET ROLE;
+SELECT pg_temp.expect_count('wishes added: the member without token (D) gets no group',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND recipient_id = '00000000-0000-4000-e200-0000000000d1'$q$, 0);
+-- D registers a device again: the next addition opens a group for D.
+INSERT INTO public.device_tokens (token, user_id, platform, locale)
+VALUES ('tok-nc-d', '00000000-0000-4000-e200-0000000000d1', 'ios', 'fr');
+SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
+INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_by)
+  VALUES (992009, 'Lid', '', 1, 992100, '00000000-0000-4000-e200-0000000000b1');
+RESET ROLE;
+SELECT pg_temp.expect_count('wishes added: the member with a token (D) gets a group',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND recipient_id = '00000000-0000-4000-e200-0000000000d1'
+       AND data ->> 'wish_name' = 'Lid'$q$, 1);
 
 ROLLBACK;
