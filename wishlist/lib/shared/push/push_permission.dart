@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -38,7 +39,9 @@ class PushPermission {
     Future<int> Function()? androidSdkInt,
     Future<void> Function()? openNotificationSettings,
   })  : _isIOS = isIOS,
+        _userId = userId,
         _askedKey = pushPermissionAskedKeyFor(userId),
+        _laterKey = laterKeyFor(userId),
         _androidSdkInt = androidSdkInt ?? _nativeSdkInt,
         _openNotificationSettings =
             openNotificationSettings ?? _nativeOpenNotificationSettings,
@@ -47,8 +50,21 @@ class PushPermission {
         _now = now ?? DateTime.now;
 
   /// When the user last answered "Later" to the explanation (or closed it),
-  /// in milliseconds since epoch.
-  static const laterKey = 'push_permission_later_at';
+  /// in milliseconds since epoch. One per account, like the opt-in.
+  static const laterKeyPrefix = 'push_permission_later_at';
+
+  static String laterKeyFor(String? userId) =>
+      '$laterKeyPrefix:${userId ?? ''}';
+
+  /// Removes the keys of the versions that were not per account. Best effort.
+  static Future<void> removeLegacyKeys(SharedPreferences prefs) async {
+    try {
+      await prefs.remove(pushPermissionAskedKey);
+      await prefs.remove(laterKeyPrefix);
+    } catch (e) {
+      debugPrint('Could not remove the legacy push keys: $e');
+    }
+  }
 
   /// How long the explanation is not offered again after "Later".
   static const laterCooldown = Duration(days: 7);
@@ -56,7 +72,9 @@ class PushPermission {
   final FirebaseMessaging _messaging;
   final SharedPreferences _prefs;
   final bool _isIOS;
+  final String? _userId;
   final String _askedKey;
+  final String _laterKey;
   final Future<void> Function() _registerIfAllowed;
   final VoidCallback? _onChanged;
   final DateTime Function() _now;
@@ -78,7 +96,7 @@ class PushPermission {
   /// False within [laterCooldown] after [markLater]. A clock set back before
   /// the stored time offers again rather than wait.
   bool canOfferExplanation() {
-    final laterAt = _prefs.getInt(laterKey);
+    final laterAt = _prefs.getInt(_laterKey);
     if (laterAt == null) {
       return true;
     }
@@ -88,30 +106,44 @@ class PushPermission {
   }
 
   /// The user declined the explanation for now.
-  Future<void> markLater() =>
-      _prefs.setInt(laterKey, _now().millisecondsSinceEpoch);
+  Future<void> markLater() async {
+    if (_userId == null) {
+      return;
+    }
+    await _prefs.setInt(_laterKey, _now().millisecondsSinceEpoch);
+  }
 
   /// Shows the system popup, then registers the token if it was accepted.
   Future<PushPermissionStatus> request() async {
+    // Nothing is recorded for nobody: the opt-in belongs to an account.
+    if (_userId == null) {
+      return status();
+    }
+    // Read before asking: the plugin also reports deniedPermanently right
+    // after a popup that was dismissed or refused twice, and the user who
+    // just said no must not be sent to the settings.
+    final before =
+        (await _messaging.getNotificationSettings()).authorizationStatus;
     await _prefs.setBool(_askedKey, true);
-    final settings = await _messaging.requestPermission();
+    await _messaging.requestPermission();
     await _registerIfAllowed();
     _onChanged?.call();
     final result = await status();
     if (!_isIOS && result != PushPermissionStatus.granted) {
-      await _openSettingsWhenNoPopup(settings.authorizationStatus);
+      await _openSettingsWhenNoPopup(before);
     }
     return result;
   }
 
-  /// When nothing could be answered, only the system settings can switch the
-  /// notifications on: the plugin reports deniedPermanently when Android no
-  /// longer shows the popup (13 and above), and before Android 13 there is
-  /// never a popup, so any refusal means they are off for the app. A plain
-  /// refusal in the popup is the user's answer: nothing more to do.
-  Future<void> _openSettingsWhenNoPopup(AuthorizationStatus answer) async {
+  /// When no popup could be shown, only the system settings can switch the
+  /// notifications on. That is the case when, before asking, the plugin
+  /// already reported deniedPermanently (Android 13 and above no longer shows
+  /// the popup), and before Android 13, which never has a popup: any refusal
+  /// then means they are off for the app. A refusal in a popup that was shown
+  /// is the user's answer: nothing more to do.
+  Future<void> _openSettingsWhenNoPopup(AuthorizationStatus before) async {
     try {
-      if (answer == AuthorizationStatus.deniedPermanently ||
+      if (before == AuthorizationStatus.deniedPermanently ||
           await _androidSdkInt() < _androidPopupSdk) {
         await _openNotificationSettings();
       }
@@ -130,14 +162,18 @@ Future<int> _nativeSdkInt() async =>
 Future<void> _nativeOpenNotificationSettings() =>
     _notificationsChannel.invokeMethod<void>('openNotificationSettings');
 
+final firebaseMessagingProvider =
+    Provider<FirebaseMessaging>((ref) => FirebaseMessaging.instance);
+
 final FutureProvider<PushPermission> pushPermissionServiceProvider =
     FutureProvider<PushPermission>((ref) async {
   final prefs = await SharedPreferences.getInstance();
+  unawaited(PushPermission.removeLegacyKeys(prefs));
   final tokens = ref.read(pushTokenServiceProvider);
   // One opt-in per account, and a new service when the account changes.
   final userId = ref.watch(currentUserIdProvider);
   return PushPermission(
-    FirebaseMessaging.instance,
+    ref.watch(firebaseMessagingProvider),
     prefs,
     isIOS: Platform.isIOS,
     registerIfAllowed: tokens.registerIfAllowed,

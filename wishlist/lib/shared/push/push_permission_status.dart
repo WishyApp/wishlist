@@ -8,7 +8,8 @@ const pushPermissionAskedKey = 'push_permission_asked';
 
 /// The flag is per account: the opt-in of one person does not carry over to
 /// the next one signing in on the same phone, and a backup restored on a new
-/// phone only brings back the choice of the same account.
+/// phone only brings back the choice of the same account. (The plugin's own
+/// record of the request is excluded from the backup: see backup_rules.xml.)
 String pushPermissionAskedKeyFor(String? userId) =>
     '$pushPermissionAskedKey:${userId ?? ''}';
 
@@ -35,8 +36,9 @@ PushPermissionStatus pushPermissionStatusOf(
         PushPermissionStatus.denied,
     };
   }
-  // The plugin knows it never asked the system, even if a flag restored from
-  // a backup says we did. Before Android 13 it never answers notDetermined.
+  // The plugin knows it never asked the system (its own record is not
+  // restored by a backup), even if a flag restored from a backup says we did.
+  // Before Android 13 it never answers notDetermined.
   if (authorization == AuthorizationStatus.notDetermined) {
     return PushPermissionStatus.notAsked;
   }

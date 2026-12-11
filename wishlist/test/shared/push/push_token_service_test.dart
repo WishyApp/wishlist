@@ -177,6 +177,21 @@ void main() {
     });
   });
 
+  test('unregister, then the same token registered again is not skipped',
+      () async {
+    build();
+    await service.registerIfAllowed();
+    await service.unregister();
+    registerParams.clear();
+
+    // The next sign-in brings the same token back.
+    session.signIn('user-a');
+    await service.start();
+    await pumpEventQueue();
+
+    expect(registerParams.map((p) => p['p_token']), ['token-1']);
+  });
+
   group('withdrawn permission', () {
     Future<void> registerThenWithdraw() async {
       await service.registerIfAllowed();

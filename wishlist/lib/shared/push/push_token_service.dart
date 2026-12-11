@@ -190,6 +190,9 @@ class PushTokenService with WidgetsBindingObserver {
   }
 
   Future<void> _unregister() async {
+    // Before any server call: whatever happens next, the token must be
+    // registered again, not skipped, if it comes back.
+    _lastRegistered = null;
     // ignore: deprecated_member_use
     final token = await _messaging.getToken();
     if (token != null) {
