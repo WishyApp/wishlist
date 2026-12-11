@@ -1,6 +1,7 @@
 -- Rules of the daily notifications job (20261208100002_daily_notifications).
 --
--- The job runs every hour and acts at 9:00 Paris only (winter and summer time).
+-- The job runs every hour and acts from 9:00 to 11:59 Paris only (winter and
+-- summer time), so that a missed 9:00 run is made up for the same day.
 -- friend_birthday: 7 days ahead, to accepted friends, if the birthday person
 -- has an active list their friends can read. Dates are passed as p_now, never
 -- read from now().
@@ -54,6 +55,10 @@ INSERT INTO public.friendships (requester_id, receiver_id, status) VALUES
   ('00000000-0000-4000-e300-0000000000a2', '00000000-0000-4000-e300-0000000000a1', 'accepted'),
   ('00000000-0000-4000-e300-0000000000a3', '00000000-0000-4000-e300-0000000000a1', 'accepted'),
   ('00000000-0000-4000-e300-0000000000c1', '00000000-0000-4000-e300-0000000000b1', 'pending');
+-- Everybody registered a device but D (see the section "no device token").
+INSERT INTO public.device_tokens (token, user_id, platform, locale)
+SELECT 'tok-' || right(p.id::text, 4), p.id, 'ios', 'fr'
+FROM public.profiles p WHERE p.pseudo LIKE 'nd\_%' AND p.pseudo <> 'nd_d';
 -- Active lists for B, F, G (a wish each). H has a closed list, then an
 -- archived one, then a private one, then an empty one (see below).
 INSERT INTO public.wishlists (id, name, id_owner, color, updated_by, visibility, is_closed, deleted_at) VALUES
@@ -68,11 +73,15 @@ INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_
 SELECT 992000 + l.id - 990200, 'Wish', '', 1, l.id, l.id_owner
 FROM public.wishlists l WHERE l.id BETWEEN 990201 AND 990206;
 
--- 1. Nothing outside 9:00 Paris (8:00 Paris in winter, 10:00 in summer).
-SELECT pg_temp.expect_count('nothing at 8:00 Paris',
-  $q$SELECT public.enqueue_daily_notifications('2026-12-01 07:00+00')$q$, 0);
-SELECT pg_temp.expect_count('nothing at 10:00 Paris (summer)',
-  $q$SELECT public.enqueue_daily_notifications('2026-07-01 08:00+00')$q$, 0);
+-- 1. Nothing outside 9:00-11:59 Paris (8:59 and 12:00 Paris).
+SELECT pg_temp.expect_count('nothing at 8:59 Paris (winter)',
+  $q$SELECT public.enqueue_daily_notifications('2026-12-01 07:59+00')$q$, 0);
+SELECT pg_temp.expect_count('nothing at 8:00 Paris (summer)',
+  $q$SELECT public.enqueue_daily_notifications('2026-07-01 06:00+00')$q$, 0);
+SELECT pg_temp.expect_count('nothing at 12:00 Paris (winter)',
+  $q$SELECT public.enqueue_daily_notifications('2026-12-01 11:00+00')$q$, 0);
+SELECT pg_temp.expect_count('nothing at 12:00 Paris (summer)',
+  $q$SELECT public.enqueue_daily_notifications('2026-07-01 10:00+00')$q$, 0);
 SELECT pg_temp.expect_count('no row after the idle calls',
   $q$SELECT count(*) FROM public.notifications WHERE type = 'friend_birthday'$q$, 0);
 
@@ -106,8 +115,11 @@ SELECT pg_temp.expect_count('same hour a bit later: still nothing new',
   $q$SELECT public.enqueue_daily_notifications('2026-12-01 08:30+00')$q$, 0);
 
 -- 4. Summer: 9:00 Paris = 07:00 UTC. F's birthday is 8 July.
-SELECT pg_temp.expect_count('9:00 Paris in summer acts: one row (F for A)',
-  $q$SELECT public.enqueue_daily_notifications('2026-07-01 07:00+00')$q$, 1);
+-- 9:00 Paris was missed: the run of 11:59 Paris (09:59 UTC) makes up for it.
+SELECT pg_temp.expect_count('summer, 9:00 run missed: 11:59 Paris still queues one row (F for A)',
+  $q$SELECT public.enqueue_daily_notifications('2026-07-01 09:59+00')$q$, 1);
+SELECT pg_temp.expect_count('summer, the 9:00 run after the catch-up inserts nothing',
+  $q$SELECT public.enqueue_daily_notifications('2026-07-01 07:00+00')$q$, 0);
 SELECT pg_temp.expect_count('summer friend_birthday: A told about F, dated 2026-07-08',
   $q$SELECT count(*) FROM public.notifications
      WHERE recipient_id = '00000000-0000-4000-e300-0000000000a1' AND type = 'friend_birthday'
@@ -160,7 +172,8 @@ INSERT INTO public.profile_birthdays (profile_id, month, day) VALUES
   ('00000000-0000-4000-e300-0000000000c1', 1, 4)
 ON CONFLICT DO NOTHING;
 INSERT INTO public.friendships (requester_id, receiver_id, status) VALUES
-  ('00000000-0000-4000-e300-0000000000c1', '00000000-0000-4000-e300-0000000000a1', 'accepted');
+  ('00000000-0000-4000-e300-0000000000c1', '00000000-0000-4000-e300-0000000000a1', 'accepted'),
+  ('00000000-0000-4000-e300-0000000000c1', '00000000-0000-4000-e300-0000000000d1', 'accepted');
 INSERT INTO public.wishlists (id, name, id_owner, color, updated_by, visibility) VALUES
   (990208, 'C list', '00000000-0000-4000-e300-0000000000c1', '#FFFFFF', '00000000-0000-4000-e300-0000000000c1', 'public');
 INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_by) VALUES
@@ -171,6 +184,17 @@ SELECT pg_temp.expect_count('across new year: dated 2027-01-04, keyed 2027',
   $q$SELECT count(*) FROM public.notifications
      WHERE data ->> 'birthday' = '2027-01-04'
        AND dedupe_key = '00000000-0000-4000-e300-0000000000c1:2027'$q$, 1);
+
+-- D is a friend of C but registered no device: nothing is queued for D.
+SELECT pg_temp.expect_count('no device token, no row: nothing for D',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id = '00000000-0000-4000-e300-0000000000d1'$q$, 0);
+INSERT INTO public.device_tokens (token, user_id, platform, locale)
+VALUES ('tok-nd-d', '00000000-0000-4000-e300-0000000000d1', 'android', 'en');
+-- Same day, D has registered since (the birthday is 7 days ahead until the
+-- 11:59 run): the next run queues it.
+SELECT pg_temp.expect_count('a device registered later: the next run queues D',
+  $q$SELECT public.enqueue_daily_notifications('2026-12-28 09:00+00')$q$, 1);
 
 -- 9. Cron job, scheduled once, hourly.
 SELECT pg_temp.expect_count('cron job daily-notifications, hourly',
