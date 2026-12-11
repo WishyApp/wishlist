@@ -268,7 +268,7 @@ SELECT pg_temp.expect_count('setup: the pending group of D holds Rope and Axe',
        AND data ->> 'actor_id' = '00000000-0000-4000-e200-0000000000d1'
        AND (data ->> 'count')::int = 2 AND data ->> 'wish_name' = 'Axe'$q$, 3);
 SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000d1');
-DELETE FROM public.wishs WHERE id = 992006;
+DELETE FROM public.wishs WHERE wishlist_id = 992100 AND name = 'Axe';
 RESET ROLE;
 SELECT pg_temp.expect_count('wish deleted by its author: count 1, name back to Rope',
   $q$SELECT count(*) FROM public.notifications
@@ -277,7 +277,7 @@ SELECT pg_temp.expect_count('wish deleted by its author: count 1, name back to R
        AND (data ->> 'count')::int = 1 AND data ->> 'wish_name' = 'Rope'$q$, 3);
 -- A wish of an earlier, claimed group does not touch the pending group.
 SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000d1');
-DELETE FROM public.wishs WHERE id = 992001;
+DELETE FROM public.wishs WHERE wishlist_id = 992100 AND name = 'Tent';
 RESET ROLE;
 SELECT pg_temp.expect_count('wish of a claimed group deleted: nothing changes, claimed rows untouched',
   $q$SELECT count(*) FROM public.notifications
@@ -287,7 +287,7 @@ SELECT pg_temp.expect_count('wish of a claimed group deleted: nothing changes, c
 -- The last wish of the group deleted: skipped. Deleted by the owner, not by
 -- the author.
 SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
-DELETE FROM public.wishs WHERE id = 992005;
+DELETE FROM public.wishs WHERE wishlist_id = 992100 AND name = 'Rope';
 RESET ROLE;
 SELECT pg_temp.expect_count('last wish of the group deleted (by the owner): group skipped for all',
   $q$SELECT count(*) FROM public.notifications
@@ -337,7 +337,7 @@ SELECT pg_temp.expect_count('a claimed group of the leaver is not touched',
        AND recipient_id = '00000000-0000-4000-e200-0000000000a1'$q$, 1);
 
 -- A cancelled invitation takes its pending collab_invited with it.
-UPDATE public.notifications SET status = 'sent' WHERE type = 'collab_invited';
+DELETE FROM public.notifications WHERE type = 'collab_invited';
 SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
 SELECT public.invite_collaborators(992100, ARRAY['00000000-0000-4000-e200-0000000000c1'::uuid]);
 RESET ROLE;
