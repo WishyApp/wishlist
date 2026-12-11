@@ -94,7 +94,7 @@ const fr: Templates = {
       case 'collab_wishes_added':
         return {
           title: v.count > 1 ? 'Nouveaux wishs' : 'Nouveau wish',
-          body: `${v.actor} a ajouté ${v.count > 1 ? `${v.count} wishs` : v.wish} à ${v.wishlist}`,
+          body: `${v.actor} a ajouté ${v.count > 1 ? `${v.count} wishs` : q(v.wish)} à ${q(v.wishlist)}`,
         };
       case 'receipt_requested':
         return { title: 'Bien reçu ?', body: `${v.booker} demande si tu as reçu ${q(v.wish)}` };
@@ -146,7 +146,7 @@ const en: Templates = {
       case 'collab_wishes_added':
         return {
           title: v.count > 1 ? 'New wishes' : 'New wish',
-          body: `${v.actor} added ${v.count > 1 ? `${v.count} wishes` : v.wish} to ${v.wishlist}`,
+          body: `${v.actor} added ${v.count > 1 ? `${v.count} wishes` : q(v.wish)} to ${q(v.wishlist)}`,
         };
       case 'receipt_requested':
         return { title: 'Got it?', body: `${v.booker} asks if you received ${q(v.wish)}` };
@@ -198,8 +198,8 @@ const hy: Templates = {
       case 'collab_wishes_added':
         return {
           title: v.count > 1 ? 'Նոր ցանկություններ' : 'Նոր ցանկություն',
-          body: `${v.actor}-ը ${v.wishlist} ցուցակում ավելացրեց ${
-            v.count > 1 ? `${v.count} ցանկություն` : v.wish
+          body: `${v.actor}-ը ${q(v.wishlist)} ցուցակում ավելացրեց ${
+            v.count > 1 ? `${v.count} ցանկություն` : `${q(v.wish)}-ը`
           }`,
         };
       case 'receipt_requested':
