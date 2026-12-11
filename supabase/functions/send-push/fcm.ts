@@ -146,7 +146,18 @@ export function fcmRequestBody(message: PushMessage) {
 export type SendResult =
   | { ok: true; name: string }
   // unregistered: the token is dead (app uninstalled, token rotated) and must be deleted.
-  | { ok: false; status: number; unregistered: boolean; error: string };
+  | {
+    ok: false;
+    status: number;
+    unregistered: boolean;
+    /**
+     * FCM refused the access token itself (401 / UNAUTHENTICATED: a key
+     * rotated or revoked, the cached token is dead): nothing to do with the
+     * message or the device.
+     */
+    unauthenticated?: boolean;
+    error: string;
+  };
 
 /**
  * Whether an FCM error means the token will never work again: delete it.
@@ -167,6 +178,11 @@ export function isDeadToken(status: number, body: string): boolean {
     return /registration token/i.test(message) || body.includes('"message.token"');
   }
   return false;
+}
+
+/** Whether FCM refused the access token (see SendResult.unauthenticated). */
+export function isAuthRejected(status: number, body: string): boolean {
+  return status === 401 || body.includes("UNAUTHENTICATED");
 }
 
 export async function sendPush(
@@ -196,6 +212,7 @@ export async function sendPush(
     ok: false,
     status: response.status,
     unregistered: isDeadToken(response.status, error),
+    unauthenticated: isAuthRejected(response.status, error),
     error,
   };
 }

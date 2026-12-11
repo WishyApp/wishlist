@@ -40,8 +40,17 @@ export interface DispatchOptions {
   account: ServiceAccount;
   getAccessToken: (account: ServiceAccount) => Promise<string>;
   sendPush: (account: ServiceAccount, accessToken: string, message: PushMessage) => Promise<SendResult>;
+  /**
+   * Called when FCM refuses the access token: forgets the cached one, so the
+   * next run exchanges a new one.
+   */
+  onAuthRejected?: () => void;
   now?: () => number;
-  /** No row is started after this, far below the Edge Function limit. */
+  /**
+   * No row is started after this. Keep it well under the timeout of the
+   * pg_net call (60 s, see 20261208120000_send_push_dispatch.sql): the caller
+   * must outlive the run, whose row in progress can take 10 s per FCM call.
+   */
   maxRunMillis?: number;
   batchSize?: number;
 }
@@ -53,7 +62,10 @@ export interface DispatchResult {
 
 type Outcome = 'sent' | 'failed' | 'skipped';
 
-const defaultMaxRunMillis = 50_000;
+/** FCM refused the access token while sending a row. */
+class AuthRejected extends Error {}
+
+const defaultMaxRunMillis = 30_000;
 const defaultBatchSize = 25;
 
 /**
@@ -101,6 +113,15 @@ export async function dispatch(options: DispatchOptions): Promise<DispatchResult
       try {
         counts[await sendRow(options, accessToken, row)] += 1;
       } catch (error) {
+        if (error instanceof AuthRejected) {
+          // The cached access token is dead (key rotated or revoked): drop it,
+          // give back this row and the rest without counting an attempt. The
+          // next run gets a fresh token.
+          options.onAuthRejected?.();
+          counts.released += await release(store, batch.slice(i));
+          console.error('FCM refused the access token, batch released');
+          return { status: 502, body: { error: 'FCM refused the access token', ...counts } };
+        }
         // The row stays 'sending': claim_notifications takes it back after 5 minutes.
         console.error('Row failed:', row.type, error instanceof Error ? error.name : 'unknown');
         counts.failed += 1;
@@ -143,11 +164,16 @@ async function sendRow(
       ok: false as const,
       status: 0,
       unregistered: false,
+      unauthenticated: false,
       // A timeout or a network error: its name only, the message may hold the URL.
       error: error instanceof Error ? error.name : 'network error',
     }));
     if (result.ok) {
       delivered.push(device.token);
+    } else if (result.unauthenticated && delivered.length === 0 && errors.length === 0) {
+      // Before anything went out for this row: safe to give it back. (After a
+      // delivery it would be sent twice, so it falls to the generic error.)
+      throw new AuthRejected();
     } else if (result.unregistered) {
       unregistered += 1;
       try {

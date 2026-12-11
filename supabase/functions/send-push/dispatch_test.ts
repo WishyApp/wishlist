@@ -72,9 +72,9 @@ Deno.test("dispatch checks the time before each row and releases the rest", asyn
     store,
     account,
     getAccessToken: () => Promise.resolve("access"),
-    // Each send takes 30 s: the budget of 50 s is gone after two rows.
+    // Each send takes 20 s: the budget of 30 s is gone after two rows.
     sendPush: (a, t, m) => {
-      clock += 30_000;
+      clock += 20_000;
       return delivered(a, t, m);
     },
     now: () => clock,
@@ -151,4 +151,48 @@ Deno.test("dispatch reports a failed send with the platform and status only", as
     sendPush: () => Promise.reject(new DOMException("timed out", "TimeoutError")),
   });
   assertEquals(calls, ["claim 25", "finish 1 true [] android 0", "claim 25"]);
+});
+
+Deno.test("dispatch drops the access token on a 401 and releases the batch without counting an attempt", async () => {
+  let dropped = 0;
+  const { store, calls } = fakeStore([[row("1"), row("2"), row("3")]]);
+  const result = await dispatch({
+    store,
+    account,
+    getAccessToken: () => Promise.resolve("access"),
+    onAuthRejected: () => {
+      dropped += 1;
+    },
+    // Row 1 goes out, FCM refuses the token on row 2.
+    sendPush: (a, t, m) =>
+      m.token === "t-2"
+        ? Promise.resolve({ ok: false, status: 401, unregistered: false, unauthenticated: true, error: "UNAUTHENTICATED" })
+        : delivered(a, t, m),
+  });
+  assertEquals(dropped, 1);
+  assertEquals(result.status, 502);
+  assertEquals(result.body, { error: "FCM refused the access token", claimed: 3, sent: 1, failed: 0, skipped: 0, released: 2 });
+  // Rows 2 and 3 go back to pending (release), never finished as failed: no attempt counted.
+  assertEquals(calls, ["claim 25", "finish 1 true [t-1] null", "release [2,3] true"]);
+});
+
+Deno.test("dispatch keeps a 401 after a delivery as an ordinary error: the row would otherwise be sent twice", async () => {
+  let dropped = 0;
+  const { store, calls } = fakeStore([[row("1", ["a", "b"])]]);
+  const result = await dispatch({
+    store,
+    account,
+    getAccessToken: () => Promise.resolve("access"),
+    onAuthRejected: () => {
+      dropped += 1;
+    },
+    sendPush: (a, t, m) =>
+      m.token === "b"
+        ? Promise.resolve({ ok: false, status: 401, unregistered: false, unauthenticated: true, error: "UNAUTHENTICATED" })
+        : delivered(a, t, m),
+  });
+  assertEquals(dropped, 0);
+  assertEquals(result.status, 200);
+  assertEquals(result.body, { claimed: 1, sent: 0, failed: 1, skipped: 0, released: 0 });
+  assertEquals(calls, ["claim 25", "finish 1 true [a] android 401", "claim 25"]);
 });

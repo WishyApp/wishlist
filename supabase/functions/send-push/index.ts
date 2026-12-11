@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.119.0';
 import { isAuthorized } from '../refresh-exchange-rates/rates.ts';
 import { dispatch, type ClaimedNotification, type Store } from './dispatch.ts';
-import { getAccessToken, sendPush, type ServiceAccount } from './fcm.ts';
+import { clearAccessTokenCache, getAccessToken, sendPush, type ServiceAccount } from './fcm.ts';
 
 console.info('Send push function started');
 
@@ -38,6 +38,7 @@ Deno.serve(async (req)=>{
     store: supabaseStore(supabaseAdmin),
     account,
     getAccessToken: (serviceAccount) => getAccessToken(serviceAccount),
+    onAuthRejected: clearAccessTokenCache,
     sendPush: (serviceAccount, accessToken, message) => sendPush(serviceAccount, accessToken, message)
   });
   return json(body, status);
