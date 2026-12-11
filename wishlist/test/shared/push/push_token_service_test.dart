@@ -235,4 +235,40 @@ void main() {
 
     expect(calls, isEmpty);
   });
+
+  test('deletes the local token when the session is lost', () async {
+    build();
+    await service.start();
+    await pumpEventQueue();
+    calls.clear();
+
+    session.signOut();
+    await pumpEventQueue();
+
+    expect(calls, ['deleteToken']);
+  });
+
+  test('a lost session whose token cannot be deleted does not escape',
+      () async {
+    build();
+    when(() => messaging.deleteToken()).thenThrow(Exception('no network'));
+    await service.start();
+    await pumpEventQueue();
+
+    session.signOut();
+    await pumpEventQueue();
+  });
+
+  test('a sign-out after unregister does not delete the token twice', () async {
+    build();
+    await service.start();
+    await pumpEventQueue();
+    await service.unregister();
+    calls.clear();
+
+    session.signOut();
+    await pumpEventQueue();
+
+    expect(calls, isEmpty);
+  });
 }

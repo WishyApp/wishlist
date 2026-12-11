@@ -47,9 +47,20 @@ void main() async {
       sentryDsn != null && kReleaseMode && crashReportsConsent.isEnabled;
 
   Future<void> startApp() async {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
+    // Push is a bonus: a Firebase failure (out-of-sync config file, native
+    // error) must not keep the user on the launch screen.
+    var isFirebaseReady = false;
+    try {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+      isFirebaseReady = true;
+    } catch (error, stackTrace) {
+      debugPrint('Could not initialize Firebase: $error');
+      if (isSentryEnabled) {
+        unawaited(Sentry.captureException(error, stackTrace: stackTrace));
+      }
+    }
 
     await Supabase.initialize(
       url: config.supabaseConfig.url,
@@ -58,12 +69,17 @@ void main() async {
 
     // Lives as long as the app, so it is never disposed. Registers the token
     // only once the notification permission is granted. Shared with the
-    // providers so that sign-out unregisters this very instance.
-    final pushTokenService = createPushTokenService(Supabase.instance.client);
-    unawaited(pushTokenService.start());
+    // providers so that sign-out unregisters this very instance. Without
+    // Firebase there is no instance: the provider's default then fails on
+    // sign-out, which AuthService swallows.
+    PushTokenService? pushTokenService;
+    if (isFirebaseReady) {
+      pushTokenService = createPushTokenService(Supabase.instance.client);
+      unawaited(pushTokenService.start());
 
-    // Same navigation entry point as the deep links above.
-    unawaited(PushMessaging.start(navigate: router.go));
+      // Same navigation entry point as the deep links above.
+      unawaited(PushMessaging.start(navigate: router.go));
+    }
 
     if (isSentryEnabled) {
       // Lives as long as the app, so it is never disposed.
@@ -90,7 +106,8 @@ void main() async {
           configProvider.overrideWithValue(config),
           environmentProvider.overrideWithValue(environment),
           crashReportsConsentProvider.overrideWithValue(crashReportsConsent),
-          pushTokenServiceProvider.overrideWithValue(pushTokenService),
+          if (pushTokenService != null)
+            pushTokenServiceProvider.overrideWithValue(pushTokenService),
         ],
         child: const MyApp(),
       ),

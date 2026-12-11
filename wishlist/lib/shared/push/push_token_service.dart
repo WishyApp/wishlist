@@ -57,6 +57,13 @@ class PushTokenService with WidgetsBindingObserver {
             state.event == AuthChangeEvent.initialSession) {
           unawaited(registerIfAllowed());
         }
+        // The session ended without AuthService.signOut (revoked or expired
+        // refresh token, password changed elsewhere, global sign-out). No
+        // server call is possible without a session: send-push drops the row
+        // on the first UNREGISTERED once the local token is gone.
+        if (state.event == AuthChangeEvent.signedOut && !_unregistering) {
+          unawaited(_deleteLocalToken());
+        }
       },
       onError: (Object error) =>
           debugPrint('Ignored auth stream error in the push token: $error'),
@@ -117,6 +124,15 @@ class PushTokenService with WidgetsBindingObserver {
       await _unregister().timeout(_unregisterTimeout);
     } catch (e) {
       debugPrint('Could not unregister the push token: $e');
+    }
+  }
+
+  Future<void> _deleteLocalToken() async {
+    try {
+      // ignore: deprecated_member_use
+      await _messaging.deleteToken();
+    } catch (e) {
+      debugPrint('Could not delete the push token after a lost session: $e');
     }
   }
 
