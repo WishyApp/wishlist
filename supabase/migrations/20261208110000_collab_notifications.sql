@@ -46,8 +46,10 @@
 -- by triggers on wishs, not by the activity log: the log is not written for a
 -- statement without a user (auth.uid()), and a move is logged on the list the
 -- wish joins. The groups are locked row by row (FOR UPDATE), always in the
--- order of recipient_id, like the additions below: two concurrent statements
--- cannot wait for each other. A concurrent addition waits for the update, then
+-- order of recipient_id, like the additions below (and the skip of a leaving
+-- member): this makes a deadlock between concurrent statements rare, it does not
+-- rule it out (the order holds per call, not per statement); Postgres aborts
+-- one statement if it happens. A concurrent addition waits for the update, then
 -- sees the new state.
 CREATE OR REPLACE FUNCTION public.remove_wish_from_pending_groups(
   p_wishlist_id bigint,
@@ -106,7 +108,16 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 BEGIN
-  -- Deleted, or moved: OLD.wishlist_id is the list it leaves.
+  -- Deleted, or moved: OLD.wishlist_id is the list it leaves. When the list
+  -- itself is gone (cascade of a wishlist or of an account) there is nothing to
+  -- follow: the claim skips the groups of a list that no longer exists. Going
+  -- on would update a group row that points to an activity the same cascade is
+  -- deleting, and fail on notifications_activity_id_fkey.
+  IF TG_OP = 'DELETE' AND NOT EXISTS (
+    SELECT 1 FROM public.wishlists wl WHERE wl.id = OLD.wishlist_id
+  ) THEN
+    RETURN NULL;
+  END IF;
   PERFORM public.remove_wish_from_pending_groups(OLD.wishlist_id, OLD.id);
   RETURN NULL;
 END $$;
@@ -141,10 +152,16 @@ AS $$
 BEGIN
   UPDATE public.notifications n
   SET status = 'skipped'
-  WHERE n.recipient_id = p_user_id
-    AND n.type IN ('collab_wishes_added', 'collab_invited')
-    AND n.status = 'pending'
-    AND n.data ->> 'wishlist_id' = p_wishlist_id::text;
+  WHERE n.id IN (
+    SELECT c.id
+    FROM public.notifications c
+    WHERE c.recipient_id = p_user_id
+      AND c.type IN ('collab_wishes_added', 'collab_invited')
+      AND c.status = 'pending'
+      AND c.data ->> 'wishlist_id' = p_wishlist_id::text
+    ORDER BY c.recipient_id, c.id
+    FOR UPDATE
+  );
 END $$;
 
 REVOKE ALL ON FUNCTION public.skip_pending_collab_notifications(bigint, uuid)
@@ -201,7 +218,6 @@ BEGIN
           claimed_at = NULL,
           attempts = 0,
           last_error = NULL,
-          delivered_tokens = '{}',
           activity_id = NEW.id,
           data = jsonb_build_object(
             'actor_pseudo', COALESCE(v_pseudo, ''),

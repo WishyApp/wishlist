@@ -420,6 +420,8 @@ SELECT pg_temp.expect_count('setup: the first invitation is skipped',
   $q$SELECT count(*) FROM public.notifications
      WHERE type = 'collab_invited' AND status = 'skipped'
        AND recipient_id = '00000000-0000-4000-e200-0000000000c1'$q$, 1);
+-- A device already rung stays rung: delivered_tokens survives the revival.
+UPDATE public.notifications SET delivered_tokens = '{tok-nc-c}' WHERE type = 'collab_invited';
 SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
 SELECT public.invite_collaborators(992100, ARRAY['00000000-0000-4000-e200-0000000000c1'::uuid]);
 RESET ROLE;
@@ -429,5 +431,52 @@ SELECT pg_temp.expect_count('invited again the same day: the row is pending agai
        AND recipient_id = '00000000-0000-4000-e200-0000000000c1'$q$, 1);
 SELECT pg_temp.expect_count('invited again: still a single row',
   $q$SELECT count(*) FROM public.notifications WHERE type = 'collab_invited'$q$, 1);
+SELECT pg_temp.expect_value('invited again: pending, delivered_tokens kept, new activity',
+  $q$SELECT status::text || ' ' || delivered_tokens::text || ' ' || (activity_id IS NOT NULL)::text
+     FROM public.notifications WHERE type = 'collab_invited'$q$, 'pending {tok-nc-c} true');
+
+-- 14. Deleting a wishlist or an account while a pending group holds two wishes
+-- (the cascade deletes the activities in the same statement).
+CREATE FUNCTION pg_temp.shared_list_with_group(p_list bigint, p_member uuid)
+RETURNS void LANGUAGE plpgsql AS $f$
+BEGIN
+  INSERT INTO public.wishlists (id, name, id_owner, color, updated_by, visibility) VALUES
+    (p_list, 'Cascade', '00000000-0000-4000-e200-0000000000b1', '#FFFFFF', '00000000-0000-4000-e200-0000000000b1', 'public');
+  PERFORM pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
+  PERFORM public.invite_collaborators(p_list, ARRAY[p_member]);
+  PERFORM set_config('role', 'postgres', true);
+  PERFORM pg_temp.act_as(p_member);
+  PERFORM public.respond_to_invitation(p_list, true);
+  PERFORM pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
+  INSERT INTO public.wishs (name, description, quantity, wishlist_id, updated_by)
+  VALUES ('W1', '', 1, p_list, '00000000-0000-4000-e200-0000000000b1'),
+         ('W2', '', 1, p_list, '00000000-0000-4000-e200-0000000000b1');
+  PERFORM set_config('role', 'postgres', true);
+END $f$;
+
+DELETE FROM public.notifications;
+SELECT pg_temp.shared_list_with_group(992103, '00000000-0000-4000-e200-0000000000d1');
+SELECT pg_temp.expect_count('setup: a pending group of two wishes for D',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND status = 'pending' AND (data ->> 'count')::int = 2
+       AND data ->> 'wishlist_id' = '992103'$q$, 1);
+DELETE FROM public.wishlists WHERE id = 992103;
+SELECT pg_temp.expect_count('wishlist deleted with a two-wish group pending: no error, activity link cleared',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND data ->> 'wishlist_id' = '992103' AND activity_id IS NULL$q$, 1);
+
+SELECT pg_temp.shared_list_with_group(992104, '00000000-0000-4000-e200-0000000000d1');
+DELETE FROM auth.users WHERE id = '00000000-0000-4000-e200-0000000000d1';
+SELECT pg_temp.expect_count('member account deleted with a two-wish group pending for them: no error',
+  $q$SELECT count(*) FROM public.notifications WHERE recipient_id = '00000000-0000-4000-e200-0000000000d1'$q$, 0);
+
+SELECT pg_temp.shared_list_with_group(992105, '00000000-0000-4000-e200-0000000000c1');
+SELECT pg_temp.expect_count('setup: a pending group of two wishes for C',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND status = 'pending' AND (data ->> 'count')::int = 2
+       AND data ->> 'wishlist_id' = '992105'$q$, 1);
+DELETE FROM auth.users WHERE id = '00000000-0000-4000-e200-0000000000b1';
+SELECT pg_temp.expect_count('owner account deleted with a two-wish group pending: no error',
+  $q$SELECT count(*) FROM public.wishlists WHERE id_owner = '00000000-0000-4000-e200-0000000000b1'$q$, 0);
 
 ROLLBACK;
