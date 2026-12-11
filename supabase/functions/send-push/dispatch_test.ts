@@ -153,46 +153,101 @@ Deno.test("dispatch reports a failed send with the platform and status only", as
   assertEquals(calls, ["claim 25", "finish 1 true [] android 0", "claim 25"]);
 });
 
-Deno.test("dispatch drops the access token on a 401 and releases the batch without counting an attempt", async () => {
-  let dropped = 0;
-  const { store, calls } = fakeStore([[row("1"), row("2"), row("3")]]);
+const refused: SendResult = { ok: false, status: 401, unregistered: false, unauthenticated: true, error: "UNAUTHENTICATED" };
+
+Deno.test("dispatch recovers from a dead access token: the cache is dropped, a new token is used, the call is retried once", async () => {
+  let invalidated = 0;
+  let exchanges = 0;
+  const used: string[] = [];
+  const { store, calls } = fakeStore([[row("1"), row("2")]]);
   const result = await dispatch({
     store,
     account,
-    getAccessToken: () => Promise.resolve("access"),
-    onAuthRejected: () => {
-      dropped += 1;
+    getAccessToken: () => Promise.resolve(exchanges++ === 0 ? "stale" : "fresh"),
+    invalidateAccessToken: () => {
+      invalidated += 1;
     },
-    // Row 1 goes out, FCM refuses the token on row 2.
-    sendPush: (a, t, m) =>
-      m.token === "t-2"
-        ? Promise.resolve({ ok: false, status: 401, unregistered: false, unauthenticated: true, error: "UNAUTHENTICATED" })
-        : delivered(a, t, m),
+    sendPush: (a, t, m) => {
+      used.push(`${m.token}:${t}`);
+      return t === "stale" ? Promise.resolve(refused) : delivered(a, t, m);
+    },
   });
-  assertEquals(dropped, 1);
-  assertEquals(result.status, 502);
-  assertEquals(result.body, { error: "FCM refused the access token", claimed: 3, sent: 1, failed: 0, skipped: 0, released: 2 });
-  // Rows 2 and 3 go back to pending (release), never finished as failed: no attempt counted.
-  assertEquals(calls, ["claim 25", "finish 1 true [t-1] null", "release [2,3] true"]);
+  assertEquals(invalidated, 1);
+  assertEquals(used, ["t-1:stale", "t-1:fresh", "t-2:fresh"]);
+  assertEquals(result.body, { claimed: 2, sent: 2, failed: 0, skipped: 0, released: 0 });
+  assertEquals(calls.slice(0, 3), ["claim 25", "finish 1 true [t-1] null", "finish 2 true [t-2] null"]);
 });
 
-Deno.test("dispatch keeps a 401 after a delivery as an ordinary error: the row would otherwise be sent twice", async () => {
-  let dropped = 0;
-  const { store, calls } = fakeStore([[row("1", ["a", "b"])]]);
+Deno.test("dispatch: a persistent 401 is an ordinary failure, attempts counted, one new token per run", async () => {
+  let invalidated = 0;
+  const { store, calls } = fakeStore([[row("1"), row("2")]]);
   const result = await dispatch({
     store,
     account,
     getAccessToken: () => Promise.resolve("access"),
-    onAuthRejected: () => {
-      dropped += 1;
+    invalidateAccessToken: () => {
+      invalidated += 1;
     },
-    sendPush: (a, t, m) =>
-      m.token === "b"
-        ? Promise.resolve({ ok: false, status: 401, unregistered: false, unauthenticated: true, error: "UNAUTHENTICATED" })
-        : delivered(a, t, m),
+    sendPush: () => Promise.resolve(refused),
   });
-  assertEquals(dropped, 0);
+  assertEquals(invalidated, 1);
   assertEquals(result.status, 200);
-  assertEquals(result.body, { claimed: 1, sent: 0, failed: 1, skipped: 0, released: 0 });
-  assertEquals(calls, ["claim 25", "finish 1 true [a] android 401", "claim 25"]);
+  assertEquals(result.body, { claimed: 2, sent: 0, failed: 2, skipped: 0, released: 0 });
+  assertEquals(calls.slice(0, 3), [
+    "claim 25",
+    "finish 1 true [] android 401",
+    "finish 2 true [] android 401",
+  ]);
+});
+
+Deno.test("dispatch: a THIRD_PARTY_AUTH_ERROR on one device does not block the others", async () => {
+  let invalidated = 0;
+  // sendPush reports it as the device's own error (unauthenticated false).
+  const apns: SendResult = { ok: false, status: 401, unregistered: false, unauthenticated: false, error: "THIRD_PARTY_AUTH_ERROR" };
+  const { store, calls } = fakeStore([[row("1", ["ios-bad"]), row("2"), row("3")]]);
+  const result = await dispatch({
+    store,
+    account,
+    getAccessToken: () => Promise.resolve("access"),
+    invalidateAccessToken: () => {
+      invalidated += 1;
+    },
+    sendPush: (a, t, m) => (m.token === "ios-bad" ? Promise.resolve(apns) : delivered(a, t, m)),
+  });
+  assertEquals(invalidated, 0);
+  assertEquals(result.body, { claimed: 3, sent: 2, failed: 1, skipped: 0, released: 0 });
+  assertEquals(calls.slice(0, 4), [
+    "claim 25",
+    "finish 1 true [] android 401",
+    "finish 2 true [t-2] null",
+    "finish 3 true [t-3] null",
+  ]);
+});
+
+Deno.test("dispatch bounds every FCM call by the time left, and stops a row between devices", async () => {
+  let clock = 0;
+  const timeouts: number[] = [];
+  const { store, calls } = fakeStore([[row("1", ["a", "b", "c", "d"]), row("2")]]);
+  const result = await dispatch({
+    store,
+    account,
+    getAccessToken: () => Promise.resolve("access"),
+    maxRunMillis: 25_000,
+    now: () => clock,
+    sendPush: (a, t, m, timeoutMillis) => {
+      timeouts.push(timeoutMillis);
+      clock += timeoutMillis; // every call hangs until its timeout
+      return Promise.resolve({ ok: false, status: 0, unregistered: false, error: "TimeoutError" });
+    },
+  });
+  // 25 s of budget: 10 s, 10 s, then the 5 s left; the 4th device is not tried.
+  assertEquals(timeouts, [10_000, 10_000, 5_000]);
+  assertEquals(clock, 25_000);
+  // Row 1 fails (counted), row 2 was not started: released.
+  assertEquals(result.body, { claimed: 2, sent: 0, failed: 1, skipped: 0, released: 1 });
+  assertEquals(calls, [
+    "claim 25",
+    "finish 1 true [] android 0; android 0; android 0; run out of time",
+    "release [2] true",
+  ]);
 });

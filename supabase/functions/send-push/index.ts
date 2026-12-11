@@ -38,8 +38,9 @@ Deno.serve(async (req)=>{
     store: supabaseStore(supabaseAdmin),
     account,
     getAccessToken: (serviceAccount) => getAccessToken(serviceAccount),
-    onAuthRejected: clearAccessTokenCache,
-    sendPush: (serviceAccount, accessToken, message) => sendPush(serviceAccount, accessToken, message)
+    invalidateAccessToken: clearAccessTokenCache,
+    sendPush: (serviceAccount, accessToken, message, timeoutMillis) =>
+      sendPush(serviceAccount, accessToken, message, fetch, timeoutMillis)
   });
   return json(body, status);
 });

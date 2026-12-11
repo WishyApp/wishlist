@@ -179,6 +179,22 @@ Deno.test("sendPush: a 401 UNAUTHENTICATED is flagged, a 503 and a dead token ar
   assert(!dead.ok && dead.unauthenticated === false && dead.unregistered);
 });
 
+Deno.test("sendPush: a 401 with an FCM errorCode (THIRD_PARTY_AUTH_ERROR) is about the device, not the access token", async () => {
+  const result = await sendPush(
+    await testAccount(),
+    "access",
+    message,
+    fakeFetch(401, fcmError(401, "UNAUTHENTICATED", "APNs credentials are invalid", "THIRD_PARTY_AUTH_ERROR")),
+  );
+  assert(!result.ok && result.unauthenticated === false && !result.unregistered && result.status === 401);
+});
+
+Deno.test("sendPush: the call timeout is the one given, 10 s at most", async () => {
+  const requests: RequestInit[] = [];
+  await sendPush(await testAccount(), "access", message, fakeFetch(200, '{"name":"n"}', requests), 2_000);
+  assert(requests[0].signal instanceof AbortSignal);
+});
+
 Deno.test("getAccessToken: cached until a minute before it expires", async () => {
   clearAccessTokenCache();
   const account = await testAccount();

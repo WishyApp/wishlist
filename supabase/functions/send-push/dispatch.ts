@@ -39,17 +39,25 @@ export interface DispatchOptions {
   store: Store;
   account: ServiceAccount;
   getAccessToken: (account: ServiceAccount) => Promise<string>;
-  sendPush: (account: ServiceAccount, accessToken: string, message: PushMessage) => Promise<SendResult>;
+  /** timeoutMillis: how long the call may take, never past the end of the run. */
+  sendPush: (
+    account: ServiceAccount,
+    accessToken: string,
+    message: PushMessage,
+    timeoutMillis: number,
+  ) => Promise<SendResult>;
   /**
-   * Called when FCM refuses the access token: forgets the cached one, so the
-   * next run exchanges a new one.
+   * Called when FCM refuses the access token: forgets the cached one, so that
+   * getAccessToken exchanges a new one.
    */
-  onAuthRejected?: () => void;
+  invalidateAccessToken?: () => void;
   now?: () => number;
   /**
-   * No row is started after this. Keep it well under the timeout of the
-   * pg_net call (60 s, see 20261208120000_send_push_dispatch.sql): the caller
-   * must outlive the run, whose row in progress can take 10 s per FCM call.
+   * The run ends here: no row is started after it and no FCM call outlasts
+   * it (each call gets the time left, 10 s at most). Only a token exchange
+   * (10 s at most) and the reports to the database can go past it, so keep it
+   * well under the timeout of the pg_net call (60 s, see
+   * 20261208120000_send_push_dispatch.sql): the caller must outlive the run.
    */
   maxRunMillis?: number;
   batchSize?: number;
@@ -62,8 +70,21 @@ export interface DispatchResult {
 
 type Outcome = 'sent' | 'failed' | 'skipped';
 
-/** FCM refused the access token while sending a row. */
-class AuthRejected extends Error {}
+/** The time of the run is up before anything of this row went out. */
+class TimeUp extends Error {}
+
+/** What the rows of a run share. */
+interface Run {
+  options: DispatchOptions;
+  accessToken: string;
+  /** True once the token was exchanged after a refusal of FCM: no second try. */
+  refreshed: boolean;
+  timeLeftMillis: () => number;
+}
+
+/** An FCM call is not given less than this, nor more than requestTimeoutMillis. */
+const minCallMillis = 1_000;
+const maxCallMillis = 10_000;
 
 const defaultMaxRunMillis = 30_000;
 const defaultBatchSize = 25;
@@ -94,9 +115,14 @@ export async function dispatch(options: DispatchOptions): Promise<DispatchResult
     if (batch.length === 0) break;
     counts.claimed += batch.length;
 
-    let accessToken: string;
+    const run: Run = {
+      options,
+      accessToken: '',
+      refreshed: false,
+      timeLeftMillis: () => maxRunMillis - (now() - startedAt),
+    };
     try {
-      accessToken = await options.getAccessToken(account);
+      run.accessToken = await options.getAccessToken(account);
     } catch (_error) {
       console.error('Google access token request failed');
       counts.released += await release(store, batch);
@@ -111,16 +137,12 @@ export async function dispatch(options: DispatchOptions): Promise<DispatchResult
       }
       const row = batch[i];
       try {
-        counts[await sendRow(options, accessToken, row)] += 1;
+        counts[await sendRow(run, row)] += 1;
       } catch (error) {
-        if (error instanceof AuthRejected) {
-          // The cached access token is dead (key rotated or revoked): drop it,
-          // give back this row and the rest without counting an attempt. The
-          // next run gets a fresh token.
-          options.onAuthRejected?.();
+        if (error instanceof TimeUp) {
           counts.released += await release(store, batch.slice(i));
-          console.error('FCM refused the access token, batch released');
-          return { status: 502, body: { error: 'FCM refused the access token', ...counts } };
+          console.info('Push run out of time:', JSON.stringify(counts));
+          return { status: 200, body: counts };
         }
         // The row stays 'sending': claim_notifications takes it back after 5 minutes.
         console.error('Row failed:', row.type, error instanceof Error ? error.name : 'unknown');
@@ -133,11 +155,8 @@ export async function dispatch(options: DispatchOptions): Promise<DispatchResult
   return { status: 200, body: counts };
 }
 
-async function sendRow(
-  options: DispatchOptions,
-  accessToken: string,
-  row: ClaimedNotification,
-): Promise<Outcome> {
+async function sendRow(run: Run, row: ClaimedNotification): Promise<Outcome> {
+  const { options } = run;
   const { store, account } = options;
   const type = row.type;
   if (!notificationTypes.includes(type)) {
@@ -152,28 +171,42 @@ async function sendRow(
   let unregistered = 0;
 
   for (const device of tokens) {
+    const timeoutMillis = Math.min(maxCallMillis, run.timeLeftMillis());
+    if (timeoutMillis < minCallMillis) {
+      // Out of time. Nothing went out for this row: give it back. Otherwise
+      // keep what was delivered and fail the row, the retry goes to the
+      // devices left.
+      if (delivered.length === 0 && errors.length === 0 && unregistered === 0) throw new TimeUp();
+      errors.push('run out of time');
+      break;
+    }
     const { title, body } = renderNotification(type, row.data, device.locale);
-    const result = await options.sendPush(account, accessToken, {
-      token: device.token,
-      title,
-      body,
-      type,
-      route,
-      channelId,
-    }).catch((error: unknown) => ({
-      ok: false as const,
-      status: 0,
-      unregistered: false,
-      unauthenticated: false,
-      // A timeout or a network error: its name only, the message may hold the URL.
-      error: error instanceof Error ? error.name : 'network error',
-    }));
+    const message = { token: device.token, title, body, type, route, channelId };
+    const send = (accessToken: string) =>
+      options.sendPush(account, accessToken, message, timeoutMillis).catch((error: unknown) => ({
+        ok: false as const,
+        status: 0,
+        unregistered: false,
+        unauthenticated: false,
+        // A timeout or a network error: its name only, the message may hold the URL.
+        error: error instanceof Error ? error.name : 'network error',
+      }));
+    let result = await send(run.accessToken);
+    if (!result.ok && result.unauthenticated && !run.refreshed) {
+      // FCM refused the access token itself (key rotated or revoked, the
+      // cached token is dead): exchange a new one and retry this call once.
+      // Refused again, it is an ordinary failure below, counted as an attempt.
+      run.refreshed = true;
+      options.invalidateAccessToken?.();
+      try {
+        run.accessToken = await options.getAccessToken(account);
+        result = await send(run.accessToken);
+      } catch (_error) {
+        console.error('Google access token request failed');
+      }
+    }
     if (result.ok) {
       delivered.push(device.token);
-    } else if (result.unauthenticated && delivered.length === 0 && errors.length === 0) {
-      // Before anything went out for this row: safe to give it back. (After a
-      // delivery it would be sent twice, so it falls to the generic error.)
-      throw new AuthRejected();
     } else if (result.unregistered) {
       unregistered += 1;
       try {

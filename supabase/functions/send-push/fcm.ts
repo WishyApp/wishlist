@@ -180,9 +180,24 @@ export function isDeadToken(status: number, body: string): boolean {
   return false;
 }
 
-/** Whether FCM refused the access token (see SendResult.unauthenticated). */
+/**
+ * Whether FCM refused the access token (see SendResult.unauthenticated).
+ * A 401 / UNAUTHENTICATED that carries an FCM errorCode in its details is about
+ * the message, not the token: THIRD_PARTY_AUTH_ERROR is a missing or invalid
+ * APNs key or certificate, for one iOS device. Only a 401 without an FCM
+ * errorCode (Google's own ACCESS_TOKEN_EXPIRED and the like) is the token.
+ */
 export function isAuthRejected(status: number, body: string): boolean {
-  return status === 401 || body.includes("UNAUTHENTICATED");
+  if (status !== 401 && !body.includes("UNAUTHENTICATED")) return false;
+  try {
+    const details = JSON.parse(body)?.error?.details;
+    if (Array.isArray(details) && details.some((d) => typeof d?.errorCode === "string")) {
+      return false;
+    }
+  } catch (_error) {
+    // Not JSON: it is the token.
+  }
+  return true;
 }
 
 export async function sendPush(
@@ -190,6 +205,7 @@ export async function sendPush(
   accessToken: string,
   message: PushMessage,
   fetchFn: Fetch = fetch,
+  timeoutMillis: number = requestTimeoutMillis,
 ): Promise<SendResult> {
   const response = await fetchFn(
     `https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`,
@@ -200,7 +216,7 @@ export async function sendPush(
         "Content-Type": "application/json",
       },
       body: JSON.stringify(fcmRequestBody(message)),
-      signal: AbortSignal.timeout(requestTimeoutMillis),
+      signal: AbortSignal.timeout(Math.min(timeoutMillis, requestTimeoutMillis)),
     },
   );
   if (response.ok) {

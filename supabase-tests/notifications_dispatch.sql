@@ -400,6 +400,27 @@ SELECT pg_temp.expect_count('released rows are claimed by the next run',
 RESET ROLE;
 UPDATE public.notifications SET status = 'sent' WHERE dedupe_key IN ('release-1', 'release-2');
 
+-- A row claimed from failed keeps its backoff when released.
+INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, status, send_after, claimed_at, attempts, last_error) VALUES
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'release-failed', '{}', 'failed',
+   now() - interval '1 hour', now() - interval '10 minutes', 1, 'fcm 500');
+SET LOCAL ROLE service_role;
+TRUNCATE claimed;
+INSERT INTO claimed SELECT * FROM public.claim_notifications();
+SELECT pg_temp.expect_value('the failed row was claimed',
+  $q$SELECT count(*)::text FROM claimed$q$, '1');
+SELECT public.release_notifications(array_agg(c.id), min(c.claimed_at)) FROM claimed c;
+RESET ROLE;
+SELECT pg_temp.expect_count('released failed row: failed again, attempts and error kept, backoff from its claim',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE dedupe_key = 'release-failed' AND status = 'failed' AND attempts = 1
+       AND last_error = 'fcm 500' AND claimed_at = now()$q$, 1);
+SET LOCAL ROLE service_role;
+SELECT pg_temp.expect_count('released failed row is not claimable inside its backoff',
+  $q$SELECT count(*) FROM public.claim_notifications()$q$, 0);
+RESET ROLE;
+UPDATE public.notifications SET status = 'sent' WHERE dedupe_key = 'release-failed';
+
 -- 6. Rights of the service role on device_tokens (send-push deletes the
 -- tokens FCM refuses).
 SET LOCAL ROLE service_role;

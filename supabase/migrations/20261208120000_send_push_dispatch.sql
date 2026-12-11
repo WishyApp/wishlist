@@ -42,7 +42,8 @@
 --   as the request or the invitation goes; this is the same check for the rows
 --   already claimed, or queued before the triggers.
 --
--- Release. send-push stops starting rows after 30 seconds: the rows it claimed and did not
+-- Release. send-push stops after 30 seconds (no row started, no FCM call left
+-- running past it): the rows it claimed and did not
 -- process go back to pending with release_notifications, for the next run.
 --
 -- Devices. tokens lists the devices of the recipient not in delivered_tokens.
@@ -221,9 +222,11 @@ BEGIN
   RETURN FOUND;
 END $$;
 
--- Rows claimed by a run that ran out of time before sending them: back to
--- pending, for the next run, without counting an attempt. Returns the number
--- of rows released.
+-- Rows claimed by a run that ran out of time before sending them: given back
+-- for the next run, without counting an attempt. A row that already has
+-- attempts was claimed from failed (or taken back): it goes back to failed,
+-- claimed_at kept, so that its backoff goes on instead of being lost; the
+-- others go back to pending. Returns the number of rows released.
 CREATE OR REPLACE FUNCTION public.release_notifications(p_ids uuid[], p_claimed_at timestamptz)
 RETURNS integer
 LANGUAGE plpgsql
@@ -234,8 +237,8 @@ DECLARE
   v_released integer;
 BEGIN
   UPDATE public.notifications n
-  SET status = 'pending',
-      claimed_at = NULL
+  SET status = CASE WHEN n.attempts > 0 THEN 'failed' ELSE 'pending' END::public.notification_status,
+      claimed_at = CASE WHEN n.attempts > 0 THEN n.claimed_at END
   WHERE n.id = ANY (p_ids)
     AND n.status = 'sending'
     AND n.claimed_at = p_claimed_at;
