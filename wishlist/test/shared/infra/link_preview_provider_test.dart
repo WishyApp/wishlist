@@ -43,9 +43,13 @@ void main() {
         'key',
         httpClient: MockClient((request) async {
           body = jsonDecode(request.body) as Map<String, dynamic>;
-          return http.Response('{}', 200, headers: {
-            'content-type': 'application/json',
-          });
+          return http.Response(
+            '{}',
+            200,
+            headers: {
+              'content-type': 'application/json',
+            },
+          );
         }),
       );
       final container = ProviderContainer(

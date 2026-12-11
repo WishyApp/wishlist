@@ -14,11 +14,17 @@ void main() {
     await pumpSheet(tester);
 
     expect(
-        tester.widget<Text>(find.text('English')).locale, const Locale('en'));
+      tester.widget<Text>(find.text('English')).locale,
+      const Locale('en'),
+    );
     expect(
-        tester.widget<Text>(find.text('Français')).locale, const Locale('fr'));
+      tester.widget<Text>(find.text('Français')).locale,
+      const Locale('fr'),
+    );
     expect(
-        tester.widget<Text>(find.text('Հայերեն')).locale, const Locale('hy'));
+      tester.widget<Text>(find.text('Հայերեն')).locale,
+      const Locale('hy'),
+    );
     // "Phone language" is in the app's language: no locale of its own
     expect(
       tester.widget<Text>(find.text('Langue du téléphone')).locale,
