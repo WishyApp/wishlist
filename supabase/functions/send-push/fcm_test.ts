@@ -189,10 +189,22 @@ Deno.test("sendPush: a 401 with an FCM errorCode (THIRD_PARTY_AUTH_ERROR) is abo
   assert(!result.ok && result.unauthenticated === false && !result.unregistered && result.status === 401);
 });
 
-Deno.test("sendPush: the call timeout is the one given, 10 s at most", async () => {
-  const requests: RequestInit[] = [];
-  await sendPush(await testAccount(), "access", message, fakeFetch(200, '{"name":"n"}', requests), 2_000);
-  assert(requests[0].signal instanceof AbortSignal);
+Deno.test("sendPush: the call is aborted at the timeout given", async () => {
+  // A fetch that never answers, until its signal aborts.
+  const hanging = ((_input: string | URL | Request, init?: RequestInit) =>
+    new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+    })) as typeof fetch;
+  const startedAt = Date.now();
+  let name = "";
+  try {
+    await sendPush(await testAccount(), "access", message, hanging, 200);
+  } catch (error) {
+    name = error instanceof Error ? error.name : "";
+  }
+  const elapsed = Date.now() - startedAt;
+  assertEquals(name, "TimeoutError");
+  assert(elapsed >= 150 && elapsed < 5_000, `aborted after ${elapsed} ms`);
 });
 
 Deno.test("getAccessToken: cached until a minute before it expires", async () => {

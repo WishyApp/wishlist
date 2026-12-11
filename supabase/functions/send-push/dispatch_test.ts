@@ -178,7 +178,7 @@ Deno.test("dispatch recovers from a dead access token: the cache is dropped, a n
   assertEquals(calls.slice(0, 3), ["claim 25", "finish 1 true [t-1] null", "finish 2 true [t-2] null"]);
 });
 
-Deno.test("dispatch: a persistent 401 is an ordinary failure, attempts counted, one new token per run", async () => {
+Deno.test("dispatch: a persistent 401 is an ordinary failure, attempts counted, one new token per batch", async () => {
   let invalidated = 0;
   const { store, calls } = fakeStore([[row("1"), row("2")]]);
   const result = await dispatch({
@@ -250,4 +250,75 @@ Deno.test("dispatch bounds every FCM call by the time left, and stops a row betw
     "finish 1 true [] android 0; android 0; android 0; run out of time",
     "release [2] true",
   ]);
+});
+
+Deno.test("dispatch: the token is exchanged once per batch, a second batch may exchange again", async () => {
+  let invalidated = 0;
+  const { store } = fakeStore([[row("1")], [row("2")]]);
+  const result = await dispatch({
+    store,
+    account,
+    getAccessToken: () => Promise.resolve("access"),
+    invalidateAccessToken: () => {
+      invalidated += 1;
+    },
+    sendPush: () => Promise.resolve(refused),
+  });
+  assertEquals(invalidated, 2);
+  assertEquals(result.body, { claimed: 2, sent: 0, failed: 2, skipped: 0, released: 0 });
+});
+
+Deno.test("dispatch releases the rest of the batch when the token refresh fails", async () => {
+  let exchanges = 0;
+  const { store, calls } = fakeStore([[row("1"), row("2"), row("3")]]);
+  const result = await dispatch({
+    store,
+    account,
+    getAccessToken: () => exchanges++ === 0 ? Promise.resolve("stale") : Promise.reject(new Error("down")),
+    sendPush: (a, t, m) => m.token === "t-1" ? delivered(a, t, m) : Promise.resolve(refused),
+  });
+  assertEquals(result.status, 502);
+  // Row 1 went out; row 2 got its 401 and the refresh failed: given back with row 3.
+  assertEquals(result.body, { error: "Could not get a Google access token", claimed: 3, sent: 1, failed: 0, skipped: 0, released: 2 });
+  assertEquals(calls, ["claim 25", "finish 1 true [t-1] null", "release [2,3] true"]);
+});
+
+Deno.test("dispatch finishes a partly delivered row when the token refresh fails, then stops", async () => {
+  let exchanges = 0;
+  const { store, calls } = fakeStore([[row("1", ["a", "b"]), row("2")]]);
+  const result = await dispatch({
+    store,
+    account,
+    getAccessToken: () => exchanges++ === 0 ? Promise.resolve("stale") : Promise.reject(new Error("down")),
+    sendPush: (a, t, m) => m.token === "a" ? delivered(a, t, m) : Promise.resolve(refused),
+  });
+  assertEquals(result.status, 502);
+  assertEquals(result.body, { error: "Could not get a Google access token", claimed: 2, sent: 0, failed: 1, skipped: 0, released: 1 });
+  assertEquals(calls, ["claim 25", "finish 1 true [a] access token refresh failed", "release [2] true"]);
+});
+
+Deno.test("dispatch does not retry a 401 with less than 3 s left after the token exchange", async () => {
+  let clock = 0;
+  let sends = 0;
+  let exchanges = 0;
+  const { store, calls } = fakeStore([[row("1")]]);
+  const result = await dispatch({
+    store,
+    account,
+    maxRunMillis: 10_000,
+    now: () => clock,
+    getAccessToken: () => {
+      if (exchanges++ > 0) clock += 7_000; // the refresh exchange is slow
+      return Promise.resolve("access");
+    },
+    sendPush: () => {
+      sends += 1;
+      clock += 1_000;
+      return Promise.resolve(refused);
+    },
+  });
+  // 1 s for the first send + 7 s for the exchange: 2 s left of 10, under the 3 s minimum.
+  assertEquals(sends, 1);
+  assertEquals(result.body, { claimed: 1, sent: 0, failed: 1, skipped: 0, released: 0 });
+  assertEquals(calls[1], "finish 1 true [] android 401");
 });

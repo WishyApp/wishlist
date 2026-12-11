@@ -73,17 +73,26 @@ type Outcome = 'sent' | 'failed' | 'skipped';
 /** The time of the run is up before anything of this row went out. */
 class TimeUp extends Error {}
 
+/** A new access token could not be had, before anything of this row went out. */
+class TokenFailed extends Error {}
+
 /** What the rows of a run share. */
 interface Run {
   options: DispatchOptions;
   accessToken: string;
   /** True once the token was exchanged after a refusal of FCM: no second try. */
   refreshed: boolean;
+  /** Set when a token refresh failed in the middle of a row: stop the batch. */
+  tokenFailed: boolean;
   timeLeftMillis: () => number;
 }
 
-/** An FCM call is not given less than this, nor more than requestTimeoutMillis. */
-const minCallMillis = 1_000;
+/**
+ * An FCM call is not given less than this, nor more than maxCallMillis. A call
+ * cut short can be aborted after FCM accepted the message, and the retry of the
+ * row would then send it twice: better not to start one with a few seconds left.
+ */
+const minCallMillis = 3_000;
 const maxCallMillis = 10_000;
 
 const defaultMaxRunMillis = 30_000;
@@ -119,6 +128,7 @@ export async function dispatch(options: DispatchOptions): Promise<DispatchResult
       options,
       accessToken: '',
       refreshed: false,
+      tokenFailed: false,
       timeLeftMillis: () => maxRunMillis - (now() - startedAt),
     };
     try {
@@ -144,9 +154,19 @@ export async function dispatch(options: DispatchOptions): Promise<DispatchResult
           console.info('Push run out of time:', JSON.stringify(counts));
           return { status: 200, body: counts };
         }
+        if (error instanceof TokenFailed) {
+          counts.released += await release(store, batch.slice(i));
+          return { status: 502, body: { error: 'Could not get a Google access token', ...counts } };
+        }
         // The row stays 'sending': claim_notifications takes it back after 5 minutes.
         console.error('Row failed:', row.type, error instanceof Error ? error.name : 'unknown');
         counts.failed += 1;
+      }
+      if (run.tokenFailed) {
+        // The row in progress was finished (failed, tokens kept): do not send
+        // the rest with a dead token.
+        counts.released += await release(store, batch.slice(i + 1));
+        return { status: 502, body: { error: 'Could not get a Google access token', ...counts } };
       }
     }
   }
@@ -182,8 +202,8 @@ async function sendRow(run: Run, row: ClaimedNotification): Promise<Outcome> {
     }
     const { title, body } = renderNotification(type, row.data, device.locale);
     const message = { token: device.token, title, body, type, route, channelId };
-    const send = (accessToken: string) =>
-      options.sendPush(account, accessToken, message, timeoutMillis).catch((error: unknown) => ({
+    const send = (accessToken: string, millis: number) =>
+      options.sendPush(account, accessToken, message, millis).catch((error: unknown) => ({
         ok: false as const,
         status: 0,
         unregistered: false,
@@ -191,7 +211,7 @@ async function sendRow(run: Run, row: ClaimedNotification): Promise<Outcome> {
         // A timeout or a network error: its name only, the message may hold the URL.
         error: error instanceof Error ? error.name : 'network error',
       }));
-    let result = await send(run.accessToken);
+    let result = await send(run.accessToken, timeoutMillis);
     if (!result.ok && result.unauthenticated && !run.refreshed) {
       // FCM refused the access token itself (key rotated or revoked, the
       // cached token is dead): exchange a new one and retry this call once.
@@ -200,10 +220,20 @@ async function sendRow(run: Run, row: ClaimedNotification): Promise<Outcome> {
       options.invalidateAccessToken?.();
       try {
         run.accessToken = await options.getAccessToken(account);
-        result = await send(run.accessToken);
       } catch (_error) {
         console.error('Google access token request failed');
+        // Nothing went out for this row: give it back with the rest. Else it
+        // is finished below with what was delivered, and the batch stops.
+        if (delivered.length === 0 && errors.length === 0 && unregistered === 0) {
+          throw new TokenFailed();
+        }
+        run.tokenFailed = true;
+        errors.push('access token refresh failed');
+        break;
       }
+      // The exchange took time: the retry gets what is left, and none if too little.
+      const retryMillis = Math.min(maxCallMillis, run.timeLeftMillis());
+      if (retryMillis >= minCallMillis) result = await send(run.accessToken, retryMillis);
     }
     if (result.ok) {
       delivered.push(device.token);
