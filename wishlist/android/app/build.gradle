@@ -1,5 +1,9 @@
 plugins {
     id "com.android.application"
+    // android.builtInKotlin=false (gradle.properties): AGP does not compile
+    // Kotlin itself, so the Kotlin Gradle plugin is applied here explicitly
+    // (it compiles MainActivity.kt and ShareReceiverActivity.kt).
+    id "org.jetbrains.kotlin.android"
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id "dev.flutter.flutter-gradle-plugin"
 }
