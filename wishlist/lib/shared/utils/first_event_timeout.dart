@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
+
 /// Default time a screen waits for its first data before showing an error.
 const firstEventTimeLimit = Duration(seconds: 15);
 
@@ -10,35 +12,72 @@ extension FirstEventTimeout<T> on Stream<T> {
   /// Unlike [Stream.timeout], only the first event is awaited: a realtime
   /// stream can then stay silent as long as nothing changes. The stream is not
   /// closed on timeout, so a late first event still gets through.
+  ///
+  /// The countdown is suspended while the subscription is paused (Riverpod
+  /// pauses the streams of a screen covered by another page) and resumes with
+  /// the time that was left, so a first event buffered during the pause does
+  /// not come after a false timeout.
   Stream<T> timeoutFirstEvent([Duration timeLimit = firstEventTimeLimit]) {
     late final StreamController<T> controller;
     StreamSubscription<T>? subscription;
     Timer? timer;
+    // True until the first event, error or timeout: only then the countdown
+    // runs
+    var waitingFirstEvent = true;
+    var remaining = timeLimit;
+    final elapsed = clock.stopwatch();
+
+    void startTimer() {
+      elapsed
+        ..reset()
+        ..start();
+      timer = Timer(remaining, () {
+        waitingFirstEvent = false;
+        controller.addError(
+          TimeoutException('No event received', timeLimit),
+        );
+      });
+    }
+
+    void stopWaiting() {
+      waitingFirstEvent = false;
+      timer?.cancel();
+    }
 
     controller = StreamController<T>(
       onListen: () {
-        timer = Timer(timeLimit, () {
-          controller.addError(
-            TimeoutException('No event received', timeLimit),
-          );
-        });
+        startTimer();
         subscription = listen(
           (event) {
-            timer?.cancel();
+            stopWaiting();
             controller.add(event);
           },
           onError: (Object error, StackTrace stackTrace) {
-            timer?.cancel();
+            stopWaiting();
             controller.addError(error, stackTrace);
           },
           onDone: () {
-            timer?.cancel();
+            stopWaiting();
             controller.close();
           },
         );
       },
-      onPause: () => subscription?.pause(),
-      onResume: () => subscription?.resume(),
+      onPause: () {
+        if (waitingFirstEvent) {
+          timer?.cancel();
+          remaining -= elapsed.elapsed;
+          if (remaining < Duration.zero) {
+            remaining = Duration.zero;
+          }
+        }
+        subscription?.pause();
+      },
+      onResume: () {
+        if (waitingFirstEvent) {
+          startTimer();
+        }
+        subscription?.resume();
+      },
       onCancel: () {
         timer?.cancel();
         return subscription?.cancel();
