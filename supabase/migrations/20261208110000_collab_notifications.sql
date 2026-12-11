@@ -19,14 +19,153 @@
 -- An advisory lock per actor and wishlist makes two concurrent additions
 -- queue behind each other, so that they cannot open two groups.
 --
+-- A pending group follows what happens during its wait: data.wishes lists the
+-- wishes of the group (id and name). A wish deleted or moved to another list (by anybody, with or without a user behind the statement) leaves the
+-- pending groups holding it: count goes down, wish_name becomes the last
+-- remaining one, and a group left empty is skipped. A member who leaves or is
+-- removed loses their pending groups of that wishlist (skipped); a cancelled
+-- or declined invitation skips its pending collab_invited.
+-- Only pending rows are touched: a row send-push has claimed is out of reach
+-- (send-push checks membership again when it claims, see 20261208120000).
+--
+-- Nothing is queued for a person without a device token (has_device_token).
+--
 -- Contract with send-push, keys of notifications.data (ids are JSON values,
 -- data ->> gives the plain text):
 --   collab_invited:             actor_pseudo, wishlist_id, wishlist_name
 --   collab_invitation_accepted: actor_id, actor_pseudo, wishlist_id, wishlist_name
 --   collab_wishes_added:        actor_id, actor_pseudo, wishlist_id,
 --                               wishlist_name, count, wish_name
+--                               (and wishes, [{id, name}], for the bookkeeping
+--                               above: not read by send-push)
 --
 -- Tests: supabase-tests/notifications_collab.sql.
+
+-- A wish left its list (deleted, or moved to another list): it leaves the
+-- pending groups that hold it, whoever added it and whoever removed it. Driven
+-- by triggers on wishs, not by the activity log: the log is not written for a
+-- statement without a user (auth.uid()), and a move is logged on the list the
+-- wish joins. The groups are locked row by row (FOR UPDATE), always in the
+-- order of recipient_id, like the additions below (and the skip of a leaving
+-- member): this makes a deadlock between concurrent statements rare, it does not
+-- rule it out (the order holds per call, not per statement); Postgres aborts
+-- one statement if it happens. A concurrent addition waits for the update, then
+-- sees the new state.
+CREATE OR REPLACE FUNCTION public.remove_wish_from_pending_groups(
+  p_wishlist_id bigint,
+  p_wish_id bigint
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_group record;
+  v_wishes jsonb;
+BEGIN
+  IF p_wish_id IS NULL THEN
+    RETURN;
+  END IF;
+
+  FOR v_group IN
+    SELECT n.id, n.data
+    FROM public.notifications n
+    WHERE n.type = 'collab_wishes_added'
+      AND n.status = 'pending'
+      AND n.data ->> 'wishlist_id' = p_wishlist_id::text
+      AND n.data -> 'wishes' @> jsonb_build_array(jsonb_build_object('id', p_wish_id))
+    ORDER BY n.recipient_id, n.id
+    FOR UPDATE
+  LOOP
+    SELECT COALESCE(jsonb_agg(w.item ORDER BY w.pos), '[]'::jsonb) INTO v_wishes
+    FROM jsonb_array_elements(v_group.data -> 'wishes') WITH ORDINALITY AS w(item, pos)
+    WHERE (w.item ->> 'id') <> p_wish_id::text;
+
+    IF jsonb_array_length(v_wishes) = 0 THEN
+      UPDATE public.notifications n
+      SET status = 'skipped',
+          data = n.data || jsonb_build_object('count', 0, 'wishes', v_wishes)
+      WHERE n.id = v_group.id;
+    ELSE
+      UPDATE public.notifications n
+      SET data = n.data || jsonb_build_object(
+            'count', jsonb_array_length(v_wishes),
+            'wish_name', COALESCE(v_wishes -> -1 ->> 'name', ''),
+            'wishes', v_wishes)
+      WHERE n.id = v_group.id;
+    END IF;
+  END LOOP;
+END $$;
+
+REVOKE ALL ON FUNCTION public.remove_wish_from_pending_groups(bigint, bigint)
+  FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.remove_wish_from_pending_groups_trigger()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  -- Deleted, or moved: OLD.wishlist_id is the list it leaves. When the list
+  -- itself is gone (cascade of a wishlist or of an account) there is nothing to
+  -- follow: the claim skips the groups of a list that no longer exists. Going
+  -- on would update a group row that points to an activity the same cascade is
+  -- deleting, and fail on notifications_activity_id_fkey.
+  IF TG_OP = 'DELETE' AND NOT EXISTS (
+    SELECT 1 FROM public.wishlists wl WHERE wl.id = OLD.wishlist_id
+  ) THEN
+    RETURN NULL;
+  END IF;
+  PERFORM public.remove_wish_from_pending_groups(OLD.wishlist_id, OLD.id);
+  RETURN NULL;
+END $$;
+
+REVOKE ALL ON FUNCTION public.remove_wish_from_pending_groups_trigger()
+  FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS remove_wish_from_pending_groups_delete ON public.wishs;
+CREATE TRIGGER remove_wish_from_pending_groups_delete
+  AFTER DELETE ON public.wishs
+  FOR EACH ROW
+  EXECUTE FUNCTION public.remove_wish_from_pending_groups_trigger();
+
+DROP TRIGGER IF EXISTS remove_wish_from_pending_groups_move ON public.wishs;
+CREATE TRIGGER remove_wish_from_pending_groups_move
+  AFTER UPDATE OF wishlist_id ON public.wishs
+  FOR EACH ROW
+  WHEN (OLD.wishlist_id IS DISTINCT FROM NEW.wishlist_id)
+  EXECUTE FUNCTION public.remove_wish_from_pending_groups_trigger();
+
+-- A person left, was removed from, or never joined a wishlist: what is still
+-- pending for them about it is skipped (wishes added, invitation).
+CREATE OR REPLACE FUNCTION public.skip_pending_collab_notifications(
+  p_wishlist_id bigint,
+  p_user_id uuid
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  UPDATE public.notifications n
+  SET status = 'skipped'
+  WHERE n.id IN (
+    SELECT c.id
+    FROM public.notifications c
+    WHERE c.recipient_id = p_user_id
+      AND c.type IN ('collab_wishes_added', 'collab_invited')
+      AND c.status = 'pending'
+      AND c.data ->> 'wishlist_id' = p_wishlist_id::text
+    ORDER BY c.recipient_id, c.id
+    FOR UPDATE
+  );
+END $$;
+
+REVOKE ALL ON FUNCTION public.skip_pending_collab_notifications(bigint, uuid)
+  FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.notify_collab_activity()
 RETURNS trigger
@@ -41,6 +180,12 @@ DECLARE
   v_recipient uuid;
   v_group_id uuid;
 BEGIN
+  IF NEW.action IN ('collaborator_left', 'collaborator_removed',
+                    'invitation_cancelled', 'invitation_declined') THEN
+    PERFORM public.skip_pending_collab_notifications(NEW.wishlist_id, NEW.target_user_id);
+    RETURN NULL;
+  END IF;
+
   IF NEW.action NOT IN ('collaborator_invited', 'invitation_accepted', 'wish_created')
      OR NEW.actor_id IS NULL THEN
     RETURN NULL;
@@ -63,6 +208,27 @@ BEGIN
       ),
       NEW.id
     );
+    -- Cancelled then invited again the same Paris day: the skipped row of the
+    -- first invitation holds the key, so the queuing above did nothing. Revive
+    -- it for the new invitation (the cron sends it within a minute).
+    IF public.has_device_token(NEW.target_user_id) THEN
+      UPDATE public.notifications n
+      SET status = 'pending',
+          send_after = now(),
+          claimed_at = NULL,
+          attempts = 0,
+          last_error = NULL,
+          activity_id = NEW.id,
+          data = jsonb_build_object(
+            'actor_pseudo', COALESCE(v_pseudo, ''),
+            'wishlist_id', NEW.wishlist_id,
+            'wishlist_name', COALESCE(v_wishlist_name, '')
+          )
+      WHERE n.recipient_id = NEW.target_user_id
+        AND n.type = 'collab_invited'
+        AND n.dedupe_key = NEW.wishlist_id::text || ':' || public.paris_today()::text
+        AND n.status = 'skipped';
+    END IF;
 
   ELSIF NEW.action = 'invitation_accepted' THEN
     PERFORM public.enqueue_notification(
@@ -83,7 +249,12 @@ BEGIN
     FOR v_recipient IN
       SELECT m FROM public.wishlist_member_ids(NEW.wishlist_id) AS m
       WHERE m <> NEW.actor_id
+      ORDER BY m
     LOOP
+      IF NOT public.has_device_token(v_recipient) THEN
+        CONTINUE;
+      END IF;
+
       SELECT n.id INTO v_group_id
       FROM public.notifications n
       WHERE n.recipient_id = v_recipient
@@ -97,7 +268,10 @@ BEGIN
         UPDATE public.notifications n
         SET data = n.data || jsonb_build_object(
               'count', (n.data ->> 'count')::int + 1,
-              'wish_name', COALESCE(NEW.metadata ->> 'wish_name', '')),
+              'wish_name', COALESCE(NEW.metadata ->> 'wish_name', ''),
+              'wishes', COALESCE(n.data -> 'wishes', '[]'::jsonb) || jsonb_build_array(
+                jsonb_build_object('id', NEW.wish_id,
+                                   'name', COALESCE(NEW.metadata ->> 'wish_name', '')))),
             send_after = least(now() + interval '10 minutes',
                                n.created_at + interval '30 minutes')
         WHERE n.id = v_group_id;
@@ -112,7 +286,10 @@ BEGIN
             'wishlist_id', NEW.wishlist_id,
             'wishlist_name', COALESCE(v_wishlist_name, ''),
             'count', 1,
-            'wish_name', COALESCE(NEW.metadata ->> 'wish_name', '')
+            'wish_name', COALESCE(NEW.metadata ->> 'wish_name', ''),
+            'wishes', jsonb_build_array(
+              jsonb_build_object('id', NEW.wish_id,
+                                 'name', COALESCE(NEW.metadata ->> 'wish_name', '')))
           ),
           NEW.actor_id::text || ':' || NEW.wishlist_id::text || ':' || NEW.id::text,
           now() + interval '10 minutes'

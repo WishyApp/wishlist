@@ -73,7 +73,7 @@
   - `CREATE TYPE public.notification_status AS ENUM ('pending','sending','sent','failed','skipped')`.
   - Table `public.notifications` : `id uuid PK DEFAULT gen_random_uuid()`, `recipient_id uuid NOT NULL → profiles ON DELETE CASCADE`, `type notification_type NOT NULL`, `activity_id uuid NULL → wishlist_activities(id) ON DELETE SET NULL`, `data jsonb NOT NULL`, `dedupe_key text NOT NULL`, `status notification_status NOT NULL DEFAULT 'pending'`, `send_after timestamptz NOT NULL DEFAULT now()`, `claimed_at timestamptz`, `delivered_tokens text[] NOT NULL DEFAULT '{}'`, `attempts smallint NOT NULL DEFAULT 0`, `last_error text`, `created_at timestamptz NOT NULL DEFAULT now()`, `sent_at timestamptz`, `UNIQUE (recipient_id, type, dedupe_key)`. Index sur `(status, send_after)` et sur les FK.
   - Fonction interne `public.enqueue_notification(p_recipient uuid, p_type notification_type, p_dedupe_key text, p_data jsonb, p_activity_id uuid DEFAULT NULL) RETURNS void` : `INSERT ... ON CONFLICT DO NOTHING`, ne fait rien si `p_recipient` est NULL. Aucun `GRANT`.
-  - `public.purge_sent_notifications() RETURNS integer` : supprime les lignes `sent` ou `skipped` de plus de 90 jours ; cron `purge-sent-notifications`, `'37 3 * * *'`, même modèle que `purge_dismissed_booked_wish_removals`.
+  - `public.purge_old_notifications() RETURNS integer` : supprime toute ligne de plus de 90 jours, quel que soit son statut ; cron `purge-old-notifications`, `'37 3 * * *'`, même modèle que `purge_dismissed_booked_wish_removals`.
   - Contenu de `data` (contrat avec T7) :
     - `friend_request`, `friend_accepted` : `{actor_id, actor_pseudo}`.
     - `booked_wish_updated` : `{actor_pseudo, wish_id, wishlist_id, wish_name}`.
@@ -210,7 +210,7 @@
   - `collab_wishes_added skipped when the recipient left the list` et `when the list is archived` (Review Focus 2).
   - `finish sent / failed` : statuts, `attempts`, `delivered_tokens` cumulés.
   - `functions not executable by authenticated` (`expect_denied`).
-  - `cron jobs exist` : `cron.job` contient `send-push` (`* * * * *`), `daily-notifications`, `purge-sent-notifications`.
+  - `cron jobs exist` : `cron.job` contient `send-push` (`* * * * *`), `daily-notifications`, `purge-old-notifications`.
 - [ ] **Step 2:** script → FAIL.
 - [ ] **Step 3: Écrire la migration.**
 - [ ] **Step 4:** script → PASS.
@@ -238,7 +238,7 @@
   - `channelFor` et `routeFor` : une assertion par type, valeurs ci-dessus.
   - `fcmRequestBody carries channel, icon, route, type` (compléter `fcm_test.ts`).
 - [ ] **Step 2:** `deno test --allow-net supabase/functions/send-push/` → FAIL.
-- [ ] **Step 3: Implémenter `messages.ts`** (formulation dans le ton de l'app, tutoiement, « wish » ; hy traduit comme `app_hy.arb`), puis `index.ts` : POST seulement, `x-cron-secret` vérifié comme `refresh-exchange-rates/rates.ts` `isAuthorized`, client service role, boucle `claim_notifications(100)` tant qu'elle rend des lignes et pendant au plus 50 s ; un jeton d'accès Google par appel ; par ligne et par token, `sendPush` avec le texte de la `locale` du token ; token `unregistered` → `DELETE FROM device_tokens` ; puis `finish_notification` (erreurs autres que `unregistered` concaténées) ou `skip_notification` si tous les tokens étaient `unregistered`. Rien n'est jamais journalisé d'un token entier ni d'un texte.
+- [ ] **Step 3: Implémenter `messages.ts`** (formulation dans le ton de l'app, tutoiement, « wish » ; hy traduit comme `app_hy.arb`), puis `index.ts` : POST seulement, `x-cron-secret` vérifié comme `refresh-exchange-rates/rates.ts` `isAuthorized`, client service role, boucle `claim_notifications(100)` tant qu'elle rend des lignes et pendant au plus 30 s (l'appel pg_net attend 60 s) ; un jeton d'accès Google par appel ; par ligne et par token, `sendPush` avec le texte de la `locale` du token ; token `unregistered` → `DELETE FROM device_tokens` ; puis `finish_notification` (erreurs autres que `unregistered` concaténées) ou `skip_notification` si tous les tokens étaient `unregistered`. Rien n'est jamais journalisé d'un token entier ni d'un texte.
 - [ ] **Step 4:** `deno test --allow-net supabase/functions/send-push/` et `deno check supabase/functions/send-push/index.ts` → PASS.
 - [ ] **Step 5: Commit** `feat(push): send-push Edge Function`.
 - [ ] **Step 6: Secrets (Tanguy, à la main, dev puis prod)** : `FIREBASE_SERVICE_ACCOUNT`, `PUSH_SECRET`, Vault `push_secret`. Vérification sur dev après déploiement : insérer une notif pour soi-même avec le SQL editor, la ligne passe `sent` et la notif arrive.
