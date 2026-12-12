@@ -81,22 +81,27 @@ final appLocaleProvider = Provider<Locale?>((ref) {
   return code == null ? null : Locale(code);
 });
 
-/// The language the app displays when none is picked: the phone's if the app
-/// is translated into it, else French, the first of `supportedLocales`, as
-/// `MaterialApp` resolves it.
-String resolveAppLanguage(Locale deviceLocale) {
-  final codes = appLanguageCodes;
-  return codes.contains(deviceLocale.languageCode)
-      ? deviceLocale.languageCode
-      : codes.first;
+/// The locales `MaterialApp` supports, French first: it is the fallback when
+/// none of the phone's languages is translated.
+List<Locale> get appSupportedLocales => [
+      for (final code in appLanguageCodes) Locale(code),
+    ];
+
+/// The language the app displays when none is picked, resolved like
+/// `MaterialApp` does: the first of the phone's languages the app is
+/// translated into, else French.
+String resolveAppLanguage(List<Locale> deviceLocales) {
+  return basicLocaleListResolution(deviceLocales, appSupportedLocales)
+      .languageCode;
 }
 
-/// The phone's locale, read again when the phone's language changes.
-final deviceLocaleProvider = Provider<Locale>((ref) {
+/// The phone's languages, in order of preference, read again when they
+/// change.
+final deviceLocalesProvider = Provider<List<Locale>>((ref) {
   final observer = _DeviceLocaleObserver(ref.invalidateSelf);
   WidgetsBinding.instance.addObserver(observer);
   ref.onDispose(() => WidgetsBinding.instance.removeObserver(observer));
-  return WidgetsBinding.instance.platformDispatcher.locale;
+  return WidgetsBinding.instance.platformDispatcher.locales;
 });
 
 class _DeviceLocaleObserver with WidgetsBindingObserver {

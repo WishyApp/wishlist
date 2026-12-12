@@ -61,10 +61,10 @@ String? previewLocaleTag(Locale locale) {
 /// pays du téléphone, pour que les boutiques multilingues répondent dans la
 /// langue de l'app. [languageCode] est la langue choisie, null pour celle du
 /// téléphone, ramenée à une langue de l'app (le français sinon).
-Locale previewLocaleFor(String? languageCode, Locale deviceLocale) {
+Locale previewLocaleFor(String? languageCode, List<Locale> deviceLocales) {
   return Locale(
-    languageCode ?? resolveAppLanguage(deviceLocale),
-    deviceLocale.countryCode,
+    languageCode ?? resolveAppLanguage(deviceLocales),
+    deviceLocales.firstOrNull?.countryCode,
   );
 }
 
@@ -92,7 +92,7 @@ Future<LinkPreviewData> fetchPreviewDataViaEdgeFunction(
     'link-preview',
     body: linkPreviewRequestBody(
       url,
-      locale ?? previewLocaleFor(null, PlatformDispatcher.instance.locale),
+      locale ?? previewLocaleFor(null, PlatformDispatcher.instance.locales),
     ),
   );
 

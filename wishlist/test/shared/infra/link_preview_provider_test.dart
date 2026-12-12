@@ -36,7 +36,7 @@ void main() {
         overrides: [
           supabaseClientProvider.overrideWithValue(client),
           initialAppLanguageProvider.overrideWithValue(language),
-          deviceLocaleProvider.overrideWithValue(device),
+          deviceLocalesProvider.overrideWithValue([device]),
         ],
       );
       addTearDown(container.dispose);

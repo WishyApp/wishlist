@@ -75,29 +75,45 @@ void main() {
 
   group('resolveAppLanguage', () {
     test('keeps a language the app is translated into', () {
-      expect(resolveAppLanguage(const Locale('en', 'US')), 'en');
-      expect(resolveAppLanguage(const Locale('hy')), 'hy');
+      expect(resolveAppLanguage(const [Locale('en', 'US')]), 'en');
+      expect(resolveAppLanguage(const [Locale('hy', 'AM')]), 'hy');
     });
 
     test('falls back to French', () {
-      expect(resolveAppLanguage(const Locale('de', 'DE')), 'fr');
+      expect(resolveAppLanguage(const [Locale('de', 'DE')]), 'fr');
+      expect(resolveAppLanguage(const []), 'fr');
+    });
+
+    test('takes the first translated language of the phone, like the app', () {
+      expect(
+        resolveAppLanguage(const [Locale('de', 'DE'), Locale('en', 'US')]),
+        'en',
+      );
     });
   });
 
-  group('deviceLocaleProvider', () {
+  group('deviceLocalesProvider', () {
     testWidgets('is read again when the phone language changes', (
       tester,
     ) async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
-      tester.platformDispatcher.localeTestValue = const Locale('fr', 'FR');
-      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
-      expect(container.read(deviceLocaleProvider), const Locale('fr', 'FR'));
+      tester.platformDispatcher.localesTestValue = const [Locale('fr', 'FR')];
+      addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+      // Kept alive by a listener, as the preview provider does
+      container.listen(deviceLocalesProvider, (_, __) {});
+      expect(container.read(deviceLocalesProvider), const [Locale('fr', 'FR')]);
 
-      tester.platformDispatcher.localeTestValue = const Locale('en', 'GB');
+      tester.platformDispatcher.localesTestValue = const [
+        Locale('de', 'DE'),
+        Locale('en', 'GB'),
+      ];
       await tester.pump();
 
-      expect(container.read(deviceLocaleProvider), const Locale('en', 'GB'));
+      expect(
+        container.read(deviceLocalesProvider),
+        const [Locale('de', 'DE'), Locale('en', 'GB')],
+      );
 
       // Riverpod's rebuild timer must be over before the test ends
       container.dispose();

@@ -24,7 +24,7 @@ Future<LinkPreviewData> linkPreviewData(Ref ref, String pageUrl) async {
     // La langue choisie dans l'app, pas seulement celle du téléphone
     final locale = previewLocaleFor(
       ref.watch(appLanguageProvider),
-      ref.watch(deviceLocaleProvider),
+      ref.watch(deviceLocalesProvider),
     );
     return await fetchPreviewDataViaEdgeFunction(
       client,

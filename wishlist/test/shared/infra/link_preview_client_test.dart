@@ -94,11 +94,11 @@ void main() {
   group('previewLocaleFor', () {
     test('follows the phone when no language is picked', () {
       expect(
-        previewLocaleFor(null, const Locale('fr', 'FR')),
+        previewLocaleFor(null, const [Locale('fr', 'FR')]),
         const Locale('fr', 'FR'),
       );
       expect(
-        previewLocaleFor(null, const Locale('en', 'US')),
+        previewLocaleFor(null, const [Locale('en', 'US')]),
         const Locale('en', 'US'),
       );
     });
@@ -106,20 +106,27 @@ void main() {
     test("sends the language the app shows, not the phone's untranslated one",
         () {
       expect(
-        previewLocaleFor(null, const Locale('de', 'DE')),
+        previewLocaleFor(null, const [Locale('de', 'DE')]),
         const Locale('fr', 'DE'),
+      );
+    });
+
+    test('takes the language the app displays from the whole phone list', () {
+      expect(
+        previewLocaleFor(null, const [Locale('de', 'DE'), Locale('en', 'US')]),
+        const Locale('en', 'DE'),
       );
     });
 
     test('keeps the phone country with the picked language', () {
       expect(
-        previewLocaleFor('en', const Locale('fr', 'FR')),
+        previewLocaleFor('en', const [Locale('fr', 'FR')]),
         const Locale('en', 'FR'),
       );
     });
 
     test('has no country when the phone has none', () {
-      expect(previewLocaleFor('hy', const Locale('fr')), const Locale('hy'));
+      expect(previewLocaleFor('hy', const [Locale('fr')]), const Locale('hy'));
     });
   });
 }

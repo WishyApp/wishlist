@@ -44,11 +44,7 @@ class MyApp extends ConsumerWidget {
       ],
       // Null follows the phone, else the language picked in the settings
       locale: ref.watch(appLocaleProvider),
-      supportedLocales: const [
-        Locale('fr'),
-        Locale('en'),
-        Locale('hy'),
-      ],
+      supportedLocales: appSupportedLocales,
       routerConfig: appRouter,
       theme: theme,
     );
