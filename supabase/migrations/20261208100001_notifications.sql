@@ -229,7 +229,7 @@ CREATE TRIGGER notify_friendship_status
 -- A friendship row deleted (request cancelled, friend removed): what is still
 -- to send about it is dropped, a request nobody can find must not ring. Only
 -- pending and failed rows: a row being sent is out of reach. The friend_birthday
--- rows between the two people are deleted, whatever their status.
+-- rows between the two people go: deleted if not sent, emptied (key kept) if sent.
 CREATE OR REPLACE FUNCTION public.skip_friendship_notifications()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -246,9 +246,19 @@ BEGIN
       OR (n.type = 'friend_accepted' AND n.recipient_id = OLD.requester_id
         AND n.dedupe_key = OLD.id::text)
     );
-  -- No longer friends: the birthday dates they were sent go too, any status.
+  -- No longer friends: the birthday dates they were sent go too. Rows not sent
+  -- are deleted; a sent row is emptied (only friend_id stays, for the purge of
+  -- an account) and kept with its key: deleted, the key would be free and
+  -- friends again the same morning the 9-11h job would send the same push twice.
+  UPDATE public.notifications n
+  SET data = jsonb_build_object('friend_id', n.data -> 'friend_id')
+  WHERE n.type = 'friend_birthday' AND n.status = 'sent'
+    AND (
+      (n.recipient_id = OLD.receiver_id AND n.data ->> 'friend_id' = OLD.requester_id::text)
+      OR (n.recipient_id = OLD.requester_id AND n.data ->> 'friend_id' = OLD.receiver_id::text)
+    );
   DELETE FROM public.notifications n
-  WHERE n.type = 'friend_birthday'
+  WHERE n.type = 'friend_birthday' AND n.status <> 'sent'
     AND (
       (n.recipient_id = OLD.receiver_id AND n.data ->> 'friend_id' = OLD.requester_id::text)
       OR (n.recipient_id = OLD.requester_id AND n.data ->> 'friend_id' = OLD.receiver_id::text)
@@ -479,8 +489,10 @@ CREATE TRIGGER purge_notifications_about
   FOR EACH ROW
   EXECUTE FUNCTION public.purge_notifications_about_trigger();
 
--- A birthday removed or changed: the friend_birthday rows (any status) that
--- copied it are deleted, they hold the date.
+-- A birthday removed or changed: the friend_birthday rows that copied it go,
+-- they hold the date. Not sent: deleted. Sent: emptied but kept with their key
+-- (a birthday changed and put back the same morning must not send it twice);
+-- friend_id stays so that the purge of an account still finds them.
 CREATE OR REPLACE FUNCTION public.purge_friend_birthday_notifications()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -488,8 +500,13 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 BEGIN
+  UPDATE public.notifications n
+  SET data = jsonb_build_object('friend_id', n.data -> 'friend_id')
+  WHERE n.type = 'friend_birthday' AND n.status = 'sent'
+    AND n.data ->> 'friend_id' = OLD.profile_id::text;
   DELETE FROM public.notifications n
-  WHERE n.type = 'friend_birthday' AND n.data ->> 'friend_id' = OLD.profile_id::text;
+  WHERE n.type = 'friend_birthday' AND n.status <> 'sent'
+    AND n.data ->> 'friend_id' = OLD.profile_id::text;
   RETURN NULL;
 END $$;
 

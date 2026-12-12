@@ -145,7 +145,7 @@ INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_
   (992207, 'Wish', '', 1, 990207, '00000000-0000-4000-e300-0000000000a3');
 SELECT pg_temp.expect_count('an active list makes H count (B is already queued: only H is new)',
   $q$SELECT public.enqueue_daily_notifications('2026-12-01 08:00+00')$q$, 1);
-SELECT pg_temp.expect_count('H row dated 2026-12-08, keyed by year',
+SELECT pg_temp.expect_count('H row dated 2026-12-08, keyed by the full date',
   $q$SELECT count(*) FROM public.notifications
      WHERE data ->> 'friend_id' = '00000000-0000-4000-e300-0000000000a3'
        AND dedupe_key = '00000000-0000-4000-e300-0000000000a3:2026'$q$, 1);
@@ -208,12 +208,12 @@ INSERT INTO public.device_tokens (token, user_id, platform, locale)
 VALUES ('tok-nd-e', '00000000-0000-4000-e300-0000000000e1', 'ios', 'fr');
 SELECT pg_temp.expect_count('own_birthday_reminder 30 days ahead: one row (E)',
   $q$SELECT public.enqueue_daily_notifications('2026-12-01 08:00+00')$q$, 1);
-SELECT pg_temp.expect_count('own_birthday_reminder: for E, has_wishlist false (JSON boolean), keyed by year',
+SELECT pg_temp.expect_count('own_birthday_reminder: for E, has_wishlist false (JSON boolean), keyed by the full date',
   $q$SELECT count(*) FROM public.notifications
      WHERE recipient_id = '00000000-0000-4000-e300-0000000000e1' AND type = 'own_birthday_reminder'
        AND data = '{"has_wishlist": false}'::jsonb
        AND jsonb_typeof(data -> 'has_wishlist') = 'boolean'
-       AND dedupe_key = '2026' AND status = 'pending'$q$, 1);
+       AND dedupe_key = '2026-12-31' AND status = 'pending'$q$, 1);
 SELECT pg_temp.expect_count('own_birthday_reminder: only E (B is 7 days away, not 30)',
   $q$SELECT count(*) FROM public.notifications WHERE type = 'own_birthday_reminder'$q$, 1);
 SELECT pg_temp.expect_count('own_birthday_reminder: second run is a no-op',
@@ -221,14 +221,47 @@ SELECT pg_temp.expect_count('own_birthday_reminder: second run is a no-op',
 SELECT pg_temp.expect_count('own_birthday_reminder: nothing 29 or 31 days ahead',
   $q$SELECT public.enqueue_daily_notifications('2026-11-30 08:00+00')
      + public.enqueue_daily_notifications('2026-12-02 08:00+00')$q$, 0);
+-- A birthday corrected: the reminder still to send goes, the corrected date
+-- gets its own; one already sent stays, so a date put back is not sent twice.
+UPDATE public.profile_birthdays SET day = 30 WHERE profile_id = '00000000-0000-4000-e300-0000000000e1';
+SELECT pg_temp.expect_count('own_birthday_reminder: birthday changed, the pending reminder is deleted',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id = '00000000-0000-4000-e300-0000000000e1' AND type = 'own_birthday_reminder'$q$, 0);
+UPDATE public.profile_birthdays SET day = 31 WHERE profile_id = '00000000-0000-4000-e300-0000000000e1';
+SELECT pg_temp.expect_count('own_birthday_reminder: birthday put back, the reminder is queued again',
+  $q$SELECT public.enqueue_daily_notifications('2026-12-01 08:00+00')$q$, 1);
+UPDATE public.notifications SET status = 'sent'
+WHERE recipient_id = '00000000-0000-4000-e300-0000000000e1' AND type = 'own_birthday_reminder';
+UPDATE public.profile_birthdays SET day = 30 WHERE profile_id = '00000000-0000-4000-e300-0000000000e1';
+UPDATE public.profile_birthdays SET day = 31 WHERE profile_id = '00000000-0000-4000-e300-0000000000e1';
+SELECT pg_temp.expect_count('own_birthday_reminder: a sent reminder stays, the date put back is not sent twice',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id = '00000000-0000-4000-e300-0000000000e1' AND type = 'own_birthday_reminder' AND status = 'sent'$q$, 1);
+SELECT pg_temp.expect_count('own_birthday_reminder: nothing queued again for the sent date',
+  $q$SELECT public.enqueue_daily_notifications('2026-12-01 08:00+00')$q$, 0);
+-- A corrected date gets its own row: 30 December reminded on 30 November.
+UPDATE public.profile_birthdays SET day = 30 WHERE profile_id = '00000000-0000-4000-e300-0000000000e1';
+SELECT pg_temp.expect_count('own_birthday_reminder: the corrected date is a new key',
+  $q$SELECT public.enqueue_daily_notifications('2026-11-30 08:00+00')$q$, 1);
+-- The birthday removed: the pending one goes, the sent one stays.
+DELETE FROM public.profile_birthdays WHERE profile_id = '00000000-0000-4000-e300-0000000000e1';
+SELECT pg_temp.expect_count('own_birthday_reminder: birthday removed, only the sent reminder is left',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id = '00000000-0000-4000-e300-0000000000e1' AND type = 'own_birthday_reminder'
+       AND dedupe_key = '2026-12-31' AND status = 'sent'$q$, 1);
+SELECT pg_temp.expect_count('own_birthday_reminder: birthday removed, nothing else left',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id = '00000000-0000-4000-e300-0000000000e1' AND type = 'own_birthday_reminder'$q$, 1);
+INSERT INTO public.profile_birthdays (profile_id, month, day) VALUES ('00000000-0000-4000-e300-0000000000e1', 12, 31);
+
 -- Across new year: from 5 December, 30 days ahead is 4 January (C), keyed by
 -- the year of the occurrence (2027).
 SELECT pg_temp.expect_count('own_birthday_reminder across new year: C told on 2026-12-05 for 2027-01-04',
   $q$SELECT public.enqueue_daily_notifications('2026-12-05 08:00+00')$q$, 1);
-SELECT pg_temp.expect_count('own_birthday_reminder across new year: keyed 2027, has_wishlist true (C has a list)',
+SELECT pg_temp.expect_count('own_birthday_reminder across new year: keyed 2027-01-04, has_wishlist true (C has a list)',
   $q$SELECT count(*) FROM public.notifications
      WHERE recipient_id = '00000000-0000-4000-e300-0000000000c1' AND type = 'own_birthday_reminder'
-       AND dedupe_key = '2027' AND data = '{"has_wishlist": true}'::jsonb$q$, 1);
+       AND dedupe_key = '2027-01-04' AND data = '{"has_wishlist": true}'::jsonb$q$, 1);
 -- 29 February: 28 February in a common year (told on 29 January), the 29th in
 -- a leap year (told on 30 January).
 SELECT pg_temp.expect_count('own_birthday_reminder 29 Feb, common year: G told on 2027-01-29',
@@ -321,7 +354,7 @@ SELECT public.enqueue_daily_notifications('2030-12-01 09:15+00');
 SELECT pg_temp.expect_count('own_birthday_reminder: 9:00 missed, the 10:15 Paris run queues it (E, 31 December)',
   $q$SELECT count(*) FROM public.notifications
      WHERE recipient_id = '00000000-0000-4000-e300-0000000000e1' AND type = 'own_birthday_reminder'
-       AND dedupe_key = '2030'$q$, 1);
+       AND dedupe_key = '2030-12-31'$q$, 1);
 
 -- 9. Cron job, scheduled once, hourly.
 SELECT pg_temp.expect_count('cron job daily-notifications, hourly',
