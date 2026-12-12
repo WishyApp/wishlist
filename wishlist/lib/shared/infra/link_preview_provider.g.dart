@@ -66,7 +66,7 @@ final class LinkPreviewDataProvider extends $FunctionalProvider<
   }
 }
 
-String _$linkPreviewDataHash() => r'dd0596f0df8e88c466d0a6940a6b5d4d01baf265';
+String _$linkPreviewDataHash() => r'25eb03dbf82b0420feeb9714fd42c5ff3a91c059';
 
 /// Récupère image + titre pour une URL via l'Edge Function "link-preview".
 
