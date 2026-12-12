@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.119.0';
 import { isAuthorized } from '../refresh-exchange-rates/rates.ts';
 import { dispatch, type ClaimedNotification, type Store } from './dispatch.ts';
-import { clearAccessTokenCache, getAccessToken, isConfigured, sendPush, type ServiceAccount } from './fcm.ts';
+import { clearAccessTokenCache, firebaseProjectId, getAccessToken, isConfigured, sendPush, type ServiceAccount } from './fcm.ts';
 
 console.info('Send push function started');
 
@@ -29,8 +29,12 @@ Deno.serve(async (req)=>{
   }
   // Before any row is claimed: a wrong project_id would send every push to
   // another project, and nothing must be claimed, sent or marked then.
-  if (!isConfigured(account)) {
-    console.error('FIREBASE_SERVICE_ACCOUNT lacks project_id, client_email or private_key');
+  // The project is pinned (FIREBASE_PROJECT_ID overrides the one of the app):
+  // with it proven, a SENDER_ID_MISMATCH is a foreign token, deleted like an
+  // UNREGISTERED one.
+  const expectedProjectId = Deno.env.get('FIREBASE_PROJECT_ID')?.trim() || firebaseProjectId;
+  if (!isConfigured(account, expectedProjectId)) {
+    console.error('FIREBASE_SERVICE_ACCOUNT lacks project_id, client_email or private_key, or is not the project', expectedProjectId);
     return json({ error: 'Push not configured' }, 500);
   }
   const supabaseAdmin = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', {

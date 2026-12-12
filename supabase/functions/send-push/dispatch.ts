@@ -76,30 +76,10 @@ class TimeUp extends Error {}
 /** A new access token could not be had, before anything of this row went out. */
 class TokenFailed extends Error {}
 
-/** FCM answered SENDER_ID_MISMATCH, before anything of this row went out. */
-class Misconfigured extends Error {}
-
-const misconfiguredBody = {
-  error: 'FCM refused the tokens as belonging to another Firebase project: check FIREBASE_SERVICE_ACCOUNT',
-};
-
-/**
- * What the batches of a run share. A SENDER_ID_MISMATCH on a token is the
- * token's own business (anybody can register one from another Firebase
- * project) unless the configuration is wrong for everybody: the tokens that
- * mismatched are only deleted once a send succeeded in the run (the account is
- * then proven good), and the run is stopped when several distinct tokens
- * mismatched and nothing succeeded.
- */
+/** What the batches of a run share: the token is exchanged once per run after a refusal of FCM. */
 interface Shared {
   refreshed: boolean;
-  succeeded: boolean;
-  /** Distinct tokens that mismatched before any success: kept for now. */
-  mismatched: Set<string>;
 }
-
-/** Distinct mismatching tokens, with no success, that stop the run. */
-const mismatchStopThreshold = 3;
 
 /** What the rows of a run share. */
 interface Run {
@@ -137,7 +117,7 @@ export async function dispatch(options: DispatchOptions): Promise<DispatchResult
   const startedAt = now();
   const counts = { claimed: 0, sent: 0, failed: 0, skipped: 0, released: 0 };
   const timeLeft = () => now() - startedAt < maxRunMillis;
-  const shared: Shared = { refreshed: false, succeeded: false, mismatched: new Set() };
+  const shared: Shared = { refreshed: false };
 
   while (timeLeft()) {
     let batch: ClaimedNotification[];
@@ -179,11 +159,6 @@ export async function dispatch(options: DispatchOptions): Promise<DispatchResult
           counts.released += await release(store, batch.slice(i));
           console.info('Push run out of time:', JSON.stringify(counts));
           return { status: 200, body: counts };
-        }
-        if (error instanceof Misconfigured) {
-          counts.released += await release(store, batch.slice(i));
-          console.error('FCM sender id mismatch: run stopped');
-          return { status: 502, body: { ...misconfiguredBody, ...counts } };
         }
         if (error instanceof TokenFailed) {
           counts.released += await release(store, batch.slice(i));
@@ -239,7 +214,6 @@ async function sendRow(run: Run, row: ClaimedNotification): Promise<Outcome> {
         status: 0,
         unregistered: false,
         unauthenticated: false,
-        misconfigured: false,
         // A timeout or a network error: its name only, the message may hold the URL.
         error: error instanceof Error ? error.name : 'network error',
       }));
@@ -269,24 +243,6 @@ async function sendRow(run: Run, row: ClaimedNotification): Promise<Outcome> {
     }
     if (result.ok) {
       delivered.push(device.token);
-      if (!run.shared.succeeded) {
-        // The account is proven good: the tokens kept for a mismatch were foreign.
-        run.shared.succeeded = true;
-        for (const token of run.shared.mismatched) await deleteDeadToken(store, token);
-        run.shared.mismatched.clear();
-      }
-    } else if (result.misconfigured) {
-      errors.push(`${device.platform} ${result.status}`);
-      if (run.shared.succeeded) {
-        await deleteDeadToken(store, device.token);
-      } else {
-        run.shared.mismatched.add(device.token);
-        if (run.shared.mismatched.size >= mismatchStopThreshold) {
-          // Nothing delivered in this run, so nothing of this row went out:
-          // give it back with the rest, no attempt counted, no token deleted.
-          throw new Misconfigured();
-        }
-      }
     } else if (result.unregistered) {
       unregistered += 1;
       await deleteDeadToken(store, device.token);

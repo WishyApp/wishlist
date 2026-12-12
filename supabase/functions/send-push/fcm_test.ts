@@ -4,6 +4,7 @@ import {
   createAssertion,
   fcmRequestBody,
   getAccessToken,
+  firebaseProjectId,
   isConfigured,
   isDeadToken,
   sendPush,
@@ -121,8 +122,8 @@ const fcmError = (code: number, status: string, message: string, errorCode?: str
 Deno.test("isDeadToken: the dead token answers of FCM", () => {
   assertEquals(isDeadToken(404, fcmError(404, "NOT_FOUND", "Requested entity was not found.", "UNREGISTERED")), true);
   assertEquals(isDeadToken(400, fcmError(400, "INVALID_ARGUMENT", "The registration token is not a valid FCM registration token", "INVALID_ARGUMENT")), true);
-  // A sender mismatch is a configuration error, not a dead token: deleting on it would wipe every device.
-  assertEquals(isDeadToken(403, fcmError(403, "PERMISSION_DENIED", "SenderId mismatch", "SENDER_ID_MISMATCH")), false);
+  // The project is pinned (isConfigured): a sender mismatch is a foreign token.
+  assertEquals(isDeadToken(403, fcmError(403, "PERMISSION_DENIED", "SenderId mismatch", "SENDER_ID_MISMATCH")), true);
 });
 
 Deno.test("isDeadToken: other errors keep the token", () => {
@@ -148,14 +149,14 @@ Deno.test("sendPush: a 400 about the registration token is a dead token", async 
   assert(!result.ok && result.unregistered);
 });
 
-Deno.test("sendPush: a 403 SENDER_ID_MISMATCH is a configuration error, never a dead token", async () => {
+Deno.test("sendPush: a 403 SENDER_ID_MISMATCH is a foreign token, deleted like an UNREGISTERED one", async () => {
   const result = await sendPush(
     await testAccount(),
     "access",
     message,
     fakeFetch(403, fcmError(403, "PERMISSION_DENIED", "SenderId mismatch", "SENDER_ID_MISMATCH")),
   );
-  assert(!result.ok && !result.unregistered && result.misconfigured === true);
+  assert(!result.ok && result.unregistered);
 });
 
 Deno.test("sendPush: a 503 keeps the token, the request has a timeout", async () => {
@@ -263,11 +264,19 @@ Deno.test("getAccessToken: a failed exchange is not cached", async () => {
 
 Deno.test("isConfigured: project_id, client_email and private_key must be non-empty strings", () => {
   const ok = { project_id: "p", client_email: "sa@p", private_key: "k" };
+  assertEquals(isConfigured(ok, "p"), true);
+  assertEquals(isConfigured({ ...ok, project_id: "" }, "p"), false);
+  assertEquals(isConfigured({ ...ok, client_email: undefined }, "p"), false);
+  assertEquals(isConfigured({ ...ok, private_key: 7 }, "p"), false);
+  assertEquals(isConfigured({ ...ok, project_id: "  " }, "p"), false);
+  assertEquals(isConfigured(null, "p"), false);
+  assertEquals(isConfigured("x", "p"), false);
+});
+
+Deno.test("isConfigured: the project_id must be the one of the app (default, or the override)", () => {
+  const ok = { project_id: firebaseProjectId, client_email: "sa@p", private_key: "k" };
   assertEquals(isConfigured(ok), true);
-  assertEquals(isConfigured({ ...ok, project_id: "" }), false);
-  assertEquals(isConfigured({ ...ok, client_email: undefined }), false);
-  assertEquals(isConfigured({ ...ok, private_key: 7 }), false);
-  assertEquals(isConfigured({ ...ok, project_id: "  " }), false);
-  assertEquals(isConfigured(null), false);
-  assertEquals(isConfigured("x"), false);
+  assertEquals(isConfigured({ ...ok, project_id: "another-project" }), false);
+  assertEquals(isConfigured({ ...ok, project_id: "another-project" }, "another-project"), true);
+  assertEquals(isConfigured(ok, "another-project"), false);
 });

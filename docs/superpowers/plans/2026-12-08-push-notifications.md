@@ -17,7 +17,7 @@
 - Migrations idempotentes selon `docs/supabase-migrations.md`, jamais modifier une migration mergée, horodatage après la dernière migration de `origin/main` (au 2026-12-08 : `20261206173000`). Fonctions : `SECURITY DEFINER` seulement si nécessaire, `SET search_path = ''`, noms qualifiés `public.`, `REVOKE ALL ... FROM PUBLIC, anon, authenticated` puis les seuls `GRANT` listés.
 - Tables `device_tokens` et `notifications` : RLS activée, aucune policy, aucun grant client. Le service role y accède.
 - Edge Functions déployées par la CI (`supabase.yml`), jamais à la main. `send-push` : `verify_jwt = false`, en-tête `x-cron-secret` comparé au secret `PUSH_SECRET`, comme `refresh-exchange-rates`.
-- Secrets (posés à la main par Tanguy, jamais dans git) : Edge Functions `FIREBASE_SERVICE_ACCOUNT` (JSON dans `~/Devs/Wishy_Important/`) et `PUSH_SECRET` ; Vault `push_secret` (même valeur) ; `project_url` existe déjà dans Vault. Sur dev et prod.
+- Secrets (posés à la main par Tanguy, jamais dans git) : Edge Functions `FIREBASE_SERVICE_ACCOUNT` (JSON dans `~/Devs/Wishy_Important/`) (et, optionnel, `FIREBASE_PROJECT_ID`, le projet attendu : par défaut celui de `google-services.json`) et `PUSH_SECRET` ; Vault `push_secret` (même valeur) ; `project_url` existe déjà dans Vault. Sur dev et prod.
 - Textes des notifs en fr, en, hy, repli en anglais. Toute chaîne de l'app va dans `app_fr.arb`, `app_en.arb` **et** `app_hy.arb`, puis `flutter gen-l10n`.
 - Les six canaux Android, ids figés (partagés entre `send-push` et l'app) : `friends`, `friend_birthdays`, `bookings`, `shared_lists`, `receipt_requests`, `reminders`.
 - Commentaires SQL, TS et Dart en anglais, docs en français. Commits conventionnels, terminés par la ligne `Co-Authored-By` de la session.
