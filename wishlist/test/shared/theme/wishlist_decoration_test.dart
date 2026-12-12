@@ -72,6 +72,11 @@ void main() {
           widget is CustomPaint && widget.painter is SnowflakePatternPainter,
     );
 
+    final snowPaint = find.descendant(
+      of: find.byType(Snowfall),
+      matching: find.byType(CustomPaint),
+    );
+
     testWidgets('paints snowflakes instead of the waves', (tester) async {
       await pump(tester, AppColors.christmas);
 
@@ -86,18 +91,67 @@ void main() {
       expect(find.byType(Snowfall), findsNothing);
     });
 
-    testWidgets('lets it snow for a few seconds, then stops', (tester) async {
+    testWidgets('lets it snow, fades out, then schedules no more frame', (
+      tester,
+    ) async {
       await pump(tester, AppColors.christmas, snowOnOpen: true);
       expect(find.byType(Snowfall), findsOneWidget);
       expect(find.text('Noël'), findsOneWidget);
 
+      await tester.pump();
       await tester.pump(const Duration(seconds: 2));
       expect(tester.binding.hasScheduledFrame, isTrue);
 
-      // Les derniers flocons sortent quelques secondes après la fin de la
-      // neige : ensuite plus rien ne tourne, pumpAndSettle aboutit
-      await tester.pumpAndSettle();
+      // 3 s de neige, puis le fondu : au plus 4 s en tout
+      await tester.pump(
+        const Duration(seconds: 1) +
+            Snowfall.fadeDelay +
+            Snowfall.fadeDuration +
+            const Duration(milliseconds: 100),
+      );
       expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('does not start snowing when the color becomes Christmas', (
+      tester,
+    ) async {
+      await pump(tester, AppColors.blue, snowOnOpen: true);
+      await pump(tester, AppColors.christmas, snowOnOpen: true);
+
+      expect(snowflakePattern, findsOneWidget);
+      expect(find.byType(Snowfall), findsNothing);
+    });
+
+    testWidgets('keeps the app bar content mounted when the color changes', (
+      tester,
+    ) async {
+      await pump(tester, AppColors.blue, snowOnOpen: true);
+      final before = tester.element(find.text('Noël'));
+
+      await pump(tester, AppColors.christmas, snowOnOpen: true);
+      expect(tester.element(find.text('Noël')), same(before));
+
+      await pump(tester, AppColors.green, snowOnOpen: true);
+      expect(tester.element(find.text('Noël')), same(before));
+    });
+
+    testWidgets('stops snowing when animations get reduced mid-snow', (
+      tester,
+    ) async {
+      await pump(tester, AppColors.christmas, snowOnOpen: true);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(snowPaint, findsOneWidget);
+
+      await pump(
+        tester,
+        AppColors.christmas,
+        snowOnOpen: true,
+        reduceMotion: true,
+      );
+      await pump(tester, AppColors.christmas, snowOnOpen: true);
+
+      expect(snowPaint, findsNothing);
     });
 
     testWidgets('does not snow when animations are reduced', (tester) async {

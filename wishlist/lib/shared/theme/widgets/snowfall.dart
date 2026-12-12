@@ -4,13 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 /// Neige qui tombe sur toute la surface du parent pendant [duration], sans
-/// capter les touchers, puis s'arrête.
+/// capter les touchers, puis s'efface.
 ///
-/// Les flocons déjà en l'air finissent leur chute ; plus aucun ne repart du
-/// haut. Une fois le dernier sorti, le [Ticker] s'arrête : plus rien n'est
-/// repeint. La position de chaque flocon se calcule à partir du temps écoulé :
-/// rien n'est reconstruit, seule la couche de neige se repeint, isolée par un
-/// [RepaintBoundary]. Avec « réduire les animations », il ne neige pas.
+/// Plus aucun flocon ne repart du haut après [duration] ; ceux déjà en l'air
+/// continuent leur chute, puis toute la couche s'estompe en [fadeDuration],
+/// [fadeDelay] après la fin de la neige : les flocons encore visibles
+/// disparaissent en fondu plutôt que de traîner. À la fin du fondu le [Ticker]
+/// s'arrête : plus rien n'est repeint. La position de chaque flocon se calcule
+/// à partir du temps écoulé : rien n'est reconstruit, seule la couche de neige
+/// se repeint, isolée par un [RepaintBoundary]. Avec « réduire les
+/// animations », il ne neige pas ; si l'option est activée en cours de route,
+/// la neige s'arrête net.
 class Snowfall extends StatefulWidget {
   const Snowfall({
     super.key,
@@ -19,6 +23,12 @@ class Snowfall extends StatefulWidget {
     this.duration = const Duration(seconds: 3),
   });
 
+  /// Délai entre la fin de la neige et le début du fondu
+  static const Duration fadeDelay = Duration(milliseconds: 400);
+
+  /// Durée du fondu
+  static const Duration fadeDuration = Duration(milliseconds: 600);
+
   final int flakeCount;
 
   /// Graine des positions de départ des flocons
@@ -26,6 +36,9 @@ class Snowfall extends StatefulWidget {
 
   /// Durée pendant laquelle de nouveaux flocons tombent
   final Duration duration;
+
+  /// Durée totale visible : la neige, puis le délai et le fondu
+  Duration get totalDuration => duration + fadeDelay + fadeDuration;
 
   @override
   State<Snowfall> createState() => _SnowfallState();
@@ -37,12 +50,10 @@ class _SnowfallState extends State<Snowfall>
   final ValueNotifier<double> _seconds = ValueNotifier(0);
   late final List<_Flake> _flakes;
 
-  /// Hauteur de la zone de neige, connue au premier layout
-  double? _height;
+  /// La neige est interrompue (animations réduites) : plus rien à peindre
+  bool _finished = false;
 
-  bool _disabled = false;
-
-  double get _snowSeconds => widget.duration.inMicroseconds / 1e6;
+  static double _toSeconds(Duration d) => d.inMicroseconds / 1e6;
 
   @override
   void initState() {
@@ -54,29 +65,23 @@ class _SnowfallState extends State<Snowfall>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _disabled = MediaQuery.disableAnimationsOf(context);
-    if (_disabled) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      // Une neige interrompue ne reprend pas : ses flocons resteraient figés
+      _finished = true;
       _ticker.stop();
-    } else if (!_ticker.isActive && _seconds.value == 0) {
+    } else if (!_finished && !_ticker.isActive && _seconds.value == 0) {
       _ticker.start();
     }
   }
 
   void _onTick(Duration elapsed) {
-    final seconds = elapsed.inMicroseconds / 1e6;
+    final seconds = _toSeconds(elapsed);
+    // Le dernier tick peint la couche entièrement estompée, dans le même
+    // frame : rien d'autre n'est planifié ensuite
     _seconds.value = seconds;
-    final height = _height;
-    if (height != null && seconds > _endTime(height)) {
+    if (seconds >= _toSeconds(widget.totalDuration)) {
       _ticker.stop();
     }
-  }
-
-  /// Instant où le dernier flocon sort par le bas
-  double _endTime(double height) {
-    final travel = _SnowPainter.travel(height);
-    return _flakes
-        .map((flake) => flake.lastExit(travel, _snowSeconds))
-        .reduce(max);
   }
 
   @override
@@ -88,23 +93,20 @@ class _SnowfallState extends State<Snowfall>
 
   @override
   Widget build(BuildContext context) {
-    if (_disabled) {
+    if (_finished) {
       return const SizedBox.shrink();
     }
     return IgnorePointer(
       child: RepaintBoundary(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            _height = constraints.maxHeight;
-            return CustomPaint(
-              size: Size.infinite,
-              painter: _SnowPainter(
-                flakes: _flakes,
-                seconds: _seconds,
-                snowSeconds: _snowSeconds,
-              ),
-            );
-          },
+        child: CustomPaint(
+          size: Size.infinite,
+          painter: _SnowPainter(
+            flakes: _flakes,
+            seconds: _seconds,
+            snowSeconds: _toSeconds(widget.duration),
+            fadeStart: _toSeconds(widget.duration + Snowfall.fadeDelay),
+            fadeSeconds: _toSeconds(Snowfall.fadeDuration),
+          ),
         ),
       ),
     );
@@ -141,12 +143,6 @@ class _Flake {
   /// Nombre de traversées terminées à [t] : 0 pendant la première
   int lap(double travel, double t) => distance(travel, t) ~/ travel;
 
-  /// Instant où le flocon sort pour de bon : à la fin de la traversée en
-  /// cours quand la neige s'arrête
-  double lastExit(double travel, double snowSeconds) {
-    return ((lap(travel, snowSeconds) + 1) * travel - y * travel) / speed;
-  }
-
   static List<_Flake> generate(int count, int seed) {
     final random = Random(seed);
     return List.generate(count, (_) {
@@ -169,6 +165,8 @@ class _SnowPainter extends CustomPainter {
     required this.flakes,
     required this.seconds,
     required this.snowSeconds,
+    required this.fadeStart,
+    required this.fadeSeconds,
   }) : super(repaint: seconds);
 
   /// Un flocon sort par le bas puis revient par le haut, hors du cadre
@@ -180,10 +178,16 @@ class _SnowPainter extends CustomPainter {
   final ValueNotifier<double> seconds;
   final double snowSeconds;
 
+  /// Instant où la couche commence à s'estomper, et durée du fondu
+  final double fadeStart;
+  final double fadeSeconds;
+
   @override
   void paint(Canvas canvas, Size size) {
     final t = seconds.value;
     final travel = _SnowPainter.travel(size.height);
+    // Opacité de la couche : 1 jusqu'au fondu, puis 0 à la fin
+    final fade = (1 - (t - fadeStart) / fadeSeconds).clamp(0.0, 1.0);
     final paint = Paint();
     for (final flake in flakes) {
       // Après la fin de la neige, un flocon sorti ne revient plus
@@ -192,7 +196,7 @@ class _SnowPainter extends CustomPainter {
       }
       final y = flake.distance(travel, t) % travel - _margin;
       final x = flake.x * size.width + sin(flake.phase + t * 1.4) * flake.sway;
-      paint.color = Colors.white.withValues(alpha: flake.opacity);
+      paint.color = Colors.white.withValues(alpha: flake.opacity * fade);
       canvas.drawCircle(Offset(x, y), flake.radius, paint);
     }
   }
@@ -201,6 +205,8 @@ class _SnowPainter extends CustomPainter {
   bool shouldRepaint(_SnowPainter oldDelegate) {
     return !identical(oldDelegate.flakes, flakes) ||
         oldDelegate.seconds != seconds ||
-        oldDelegate.snowSeconds != snowSeconds;
+        oldDelegate.snowSeconds != snowSeconds ||
+        oldDelegate.fadeStart != fadeStart ||
+        oldDelegate.fadeSeconds != fadeSeconds;
   }
 }
