@@ -97,15 +97,21 @@ UPDATE public.wishlists SET deleted_at = now() WHERE id = 992701;
 INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_by) VALUES
   (992801, 'Lamp', '', 1, 992700, '00000000-0000-4000-e700-0000000000a1'),
   (992802, 'Cups', '', 1, 992700, '00000000-0000-4000-e700-0000000000a1'),
-  (992803, 'Book', '', 1, 992700, '00000000-0000-4000-e700-0000000000a1');
+  (992803, 'Book', '', 1, 992700, '00000000-0000-4000-e700-0000000000a1'),
+  (992804, 'Tent', '', 2, 992700, '00000000-0000-4000-e700-0000000000a1');
 INSERT INTO public.wish_taken_by_user (wish_id, user_id, quantity) VALUES
   (992801, '00000000-0000-4000-e700-0000000000b1', 1),
   (992802, '00000000-0000-4000-e700-0000000000b1', 1),
-  (992803, '00000000-0000-4000-e700-0000000000b1', 1);
+  (992803, '00000000-0000-4000-e700-0000000000b1', 1),
+  (992804, '00000000-0000-4000-e700-0000000000b1', 1),
+  (992804, '00000000-0000-4000-e700-0000000000c1', 1);
 INSERT INTO public.receipt_requests
   (booker_id, wish_id, owner_id, booker_pseudo, owner_pseudo, answer, answered_at) VALUES
   ('00000000-0000-4000-e700-0000000000b1', 992801, '00000000-0000-4000-e700-0000000000a1', 'nd_b', 'nd_a', NULL, NULL),
-  ('00000000-0000-4000-e700-0000000000b1', 992803, '00000000-0000-4000-e700-0000000000a1', 'nd_b', 'nd_a', 'not_received', now());
+  ('00000000-0000-4000-e700-0000000000b1', 992803, '00000000-0000-4000-e700-0000000000a1', 'nd_b', 'nd_a', 'not_received', now()),
+  -- Tent: B and C both asked; B was answered, C is waiting.
+  ('00000000-0000-4000-e700-0000000000b1', 992804, '00000000-0000-4000-e700-0000000000a1', 'nd_b', 'nd_a', 'not_received', now()),
+  ('00000000-0000-4000-e700-0000000000c1', 992804, '00000000-0000-4000-e700-0000000000a1', 'nd_c', 'nd_a', NULL, NULL);
 INSERT INTO public.wishlist_collaborators (wishlist_id, user_id, status) VALUES
   (992700, '00000000-0000-4000-e700-0000000000d1', 'pending');
 -- Only the rows of this file below.
@@ -134,8 +140,8 @@ INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, status, 
   ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'due', '{}', 'pending', now() - interval '1 minute', NULL, 0, '{}'),
   ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'sending-stale', '{}', 'sending', now() - interval '1 hour', now() - interval '6 minutes', 0, '{}'),
   ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'failed-2', '{}', 'failed', now() - interval '1 hour', now() - interval '1 hour', 2, '{}'),
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'partly-delivered', '{}', 'failed', now() - interval '1 hour', now() - interval '1 hour', 1, '{nd-a-1}'),
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'all-delivered', '{}', 'failed', now() - interval '1 hour', now() - interval '1 hour', 1, '{nd-a-1,nd-a-2}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'partly-delivered', '{}', 'failed', now() - interval '1 hour', now() - interval '1 hour', 1, ARRAY[public.token_hash('nd-a-1')]),
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'all-delivered', '{}', 'failed', now() - interval '1 hour', now() - interval '1 hour', 1, ARRAY[public.token_hash('nd-a-1'), public.token_hash('nd-a-2')]),
   ('00000000-0000-4000-e700-0000000000b1', 'friend_request', 'no-device', '{}', 'pending', now(), NULL, 0, '{}'),
   ('00000000-0000-4000-e700-0000000000a1', 'collab_wishes_added', 'collab-owner',
    '{"wishlist_id": 992700, "actor_id": "00000000-0000-4000-e700-0000000000c1"}', 'pending', now() - interval '1 minute', NULL, 0, '{}'),
@@ -154,15 +160,26 @@ INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, status, 
   -- A run that died with the row at 2 attempts: the row fails for good, it
   -- would be the 4th send.
   ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'sending-stale-cap', '{}', 'sending', now() - interval '1 hour', now() - interval '6 minutes', 2, '{}'),
-  -- A request waiting is sent; a request gone or answered is skipped.
-  ('00000000-0000-4000-e700-0000000000a1', 'receipt_requested', 'receipt-pending',
+  -- A request waiting is sent; a request gone or answered is skipped. The key
+  -- is '<request id>:<requested_at>', the claim checks that very request.
+  ('00000000-0000-4000-e700-0000000000a1', 'receipt_requested',
+   (SELECT id::text FROM public.receipt_requests WHERE wish_id = 992801) || ':receipt-pending',
    '{"wish_id": 992801, "wishlist_id": 992700, "booker_pseudo": "nd_b", "wish_name": "Lamp"}', 'pending', now() - interval '1 minute', NULL, 0, '{}'),
-  ('00000000-0000-4000-e700-0000000000a1', 'receipt_requested', 'receipt-cancelled',
+  ('00000000-0000-4000-e700-0000000000a1', 'receipt_requested', gen_random_uuid()::text || ':receipt-cancelled',
    '{"wish_id": 992802, "wishlist_id": 992700, "booker_pseudo": "nd_b", "wish_name": "Cups"}', 'pending', now() - interval '1 minute', NULL, 0, '{}'),
-  ('00000000-0000-4000-e700-0000000000a1', 'receipt_requested', 'receipt-answered',
+  ('00000000-0000-4000-e700-0000000000a1', 'receipt_requested',
+   (SELECT id::text FROM public.receipt_requests WHERE wish_id = 992803) || ':receipt-answered',
    '{"wish_id": 992803, "wishlist_id": 992700, "booker_pseudo": "nd_b", "wish_name": "Book"}', 'pending', now() - interval '1 minute', NULL, 0, '{}'),
   ('00000000-0000-4000-e700-0000000000a1', 'receipt_requested', 'receipt-malformed',
    '{"wish_id": "abc"}', 'pending', now() - interval '1 minute', NULL, 0, '{}'),
+  -- Two bookers on one wish: B's request was answered, C's is waiting. B's
+  -- notification is skipped although the wish has a pending request.
+  ('00000000-0000-4000-e700-0000000000a1', 'receipt_requested',
+   (SELECT id::text FROM public.receipt_requests WHERE wish_id = 992804 AND booker_id = '00000000-0000-4000-e700-0000000000b1') || ':receipt-b-answered',
+   '{"wish_id": 992804, "wishlist_id": 992700, "booker_pseudo": "nd_b", "wish_name": "Tent"}', 'pending', now() - interval '1 minute', NULL, 0, '{}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'receipt_requested',
+   (SELECT id::text FROM public.receipt_requests WHERE wish_id = 992804 AND booker_id = '00000000-0000-4000-e700-0000000000c1') || ':receipt-c-pending',
+   '{"wish_id": 992804, "wishlist_id": 992700, "booker_pseudo": "nd_c", "wish_name": "Tent"}', 'pending', now() - interval '1 minute', NULL, 0, '{}'),
   -- Same for an invitation: pending is sent; answered (C is a member) or
   -- cancelled (E has none) is skipped.
   ('00000000-0000-4000-e700-0000000000d1', 'collab_invited', 'invite-pending',
@@ -219,12 +236,12 @@ INSERT INTO claimed SELECT * FROM public.claim_notifications(100);
 RESET ROLE;
 
 SELECT pg_temp.expect_value('claims the due, stale, retryable rows and the members'' collab rows',
-  $q$SELECT string_agg(n.dedupe_key, ',' ORDER BY n.dedupe_key)
+  $q$SELECT string_agg(regexp_replace(n.dedupe_key, '^[0-9a-f-]{36}:', ''), ',' ORDER BY regexp_replace(n.dedupe_key, '^[0-9a-f-]{36}:', ''))
      FROM claimed c JOIN public.notifications n ON n.id = c.id$q$,
-  'birthday-soon,collab-member,collab-owner,due,failed-2,invite-pending,late-23h,partly-delivered,receipt-pending,sending-stale,sending-stale-1');
+  'birthday-soon,collab-member,collab-owner,due,failed-2,invite-pending,late-23h,partly-delivered,receipt-c-pending,receipt-pending,sending-stale,sending-stale-1');
 SELECT pg_temp.expect_count('claimed rows are sending, claimed now, and claimed_at is returned',
   $q$SELECT count(*) FROM claimed c JOIN public.notifications n ON n.id = c.id
-     WHERE n.status = 'sending' AND n.claimed_at = now() AND c.claimed_at = now()$q$, 11);
+     WHERE n.status = 'sending' AND n.claimed_at = now() AND c.claimed_at = now()$q$, 12);
 SELECT pg_temp.expect_value('taking back a stale sending row counts an attempt',
   $q$SELECT attempts::text FROM public.notifications WHERE dedupe_key = 'sending-stale'$q$, '1');
 SELECT pg_temp.expect_value('a stale row at 1 attempt is taken back for its 3rd send',
@@ -281,9 +298,11 @@ SELECT pg_temp.expect_value('collab_wishes_added skipped when the list no longer
   $q$SELECT status::text FROM public.notifications WHERE dedupe_key = 'collab-deleted'$q$, 'skipped');
 
 SELECT pg_temp.expect_value('receipt_requested skipped when the request is gone or answered, or malformed',
-  $q$SELECT string_agg(dedupe_key || ' ' || status::text, ',' ORDER BY dedupe_key) FROM public.notifications
-     WHERE dedupe_key IN ('receipt-pending', 'receipt-cancelled', 'receipt-answered', 'receipt-malformed')$q$,
-  'receipt-answered skipped,receipt-cancelled skipped,receipt-malformed skipped,receipt-pending sending');
+  $q$SELECT string_agg(t || ' ' || status::text, ',' ORDER BY t)
+     FROM (SELECT regexp_replace(dedupe_key, '^[0-9a-f-]{36}:', '') AS t, status FROM public.notifications
+           WHERE type = 'receipt_requested') x
+     WHERE t LIKE 'receipt-%'$q$,
+  'receipt-answered skipped,receipt-b-answered skipped,receipt-c-pending sending,receipt-cancelled skipped,receipt-malformed skipped,receipt-pending sending');
 SELECT pg_temp.expect_value('collab_invited skipped when the invitation is gone or answered',
   $q$SELECT string_agg(dedupe_key || ' ' || status::text, ',' ORDER BY dedupe_key) FROM public.notifications
      WHERE dedupe_key IN ('invite-pending', 'invite-accepted', 'invite-cancelled')$q$,
@@ -313,18 +332,20 @@ SELECT public.skip_notification(c.id, c.claimed_at)
   FROM claimed c JOIN public.notifications n ON n.id = c.id WHERE n.dedupe_key = 'collab-owner';
 RESET ROLE;
 
-SELECT pg_temp.expect_count('finish sent: status, sent_at, delivered_tokens',
+SELECT pg_temp.expect_count('finish sent: status, sent_at, delivered_tokens (hashes)',
   $q$SELECT count(*) FROM public.notifications
      WHERE dedupe_key = 'due' AND status = 'sent' AND sent_at = now()
-       AND delivered_tokens = '{nd-a-1,nd-a-2}' AND attempts = 0 AND last_error IS NULL$q$, 1);
+       AND delivered_tokens = ARRAY(SELECT public.token_hash(t) FROM unnest('{nd-a-1,nd-a-2}'::text[]) AS t ORDER BY 1) AND attempts = 0 AND last_error IS NULL$q$, 1);
+SELECT pg_temp.expect_count('delivered_tokens never holds a raw token',
+  $q$SELECT count(*) FROM public.notifications n, unnest(n.delivered_tokens) AS t WHERE t LIKE 'nd-%'$q$, 0);
 SELECT pg_temp.expect_count('finish sent: delivered_tokens add up',
   $q$SELECT count(*) FROM public.notifications
      WHERE dedupe_key = 'partly-delivered' AND status = 'sent'
-       AND delivered_tokens = '{nd-a-1,nd-a-2}' AND attempts = 1$q$, 1);
+       AND delivered_tokens = ARRAY(SELECT public.token_hash(t) FROM unnest('{nd-a-1,nd-a-2}'::text[]) AS t ORDER BY 1) AND attempts = 1$q$, 1);
 SELECT pg_temp.expect_count('finish failed: status, attempts + 1, last_error, delivered_tokens',
   $q$SELECT count(*) FROM public.notifications
      WHERE dedupe_key = 'sending-stale' AND status = 'failed' AND sent_at IS NULL
-       AND attempts = 2 AND last_error = 'fcm 500' AND delivered_tokens = '{nd-a-1}'$q$, 1);
+       AND attempts = 2 AND last_error = 'fcm 500' AND delivered_tokens = ARRAY(SELECT public.token_hash(t) FROM unnest('{nd-a-1}'::text[]) AS t ORDER BY 1)$q$, 1);
 SELECT pg_temp.expect_count('finish failed on the third attempt',
   $q$SELECT count(*) FROM public.notifications
      WHERE dedupe_key = 'failed-2' AND status = 'failed' AND attempts = 3 AND last_error = 'fcm 503'$q$, 1);
@@ -411,15 +432,61 @@ SELECT pg_temp.expect_value('the failed row was claimed',
   $q$SELECT count(*)::text FROM claimed$q$, '1');
 SELECT public.release_notifications(array_agg(c.id), min(c.claimed_at)) FROM claimed c;
 RESET ROLE;
-SELECT pg_temp.expect_count('released failed row: failed again, attempts and error kept, backoff from its claim',
+SELECT pg_temp.expect_count('released failed row: failed again, attempts and error kept, claimed_at set back by its backoff',
   $q$SELECT count(*) FROM public.notifications
      WHERE dedupe_key = 'release-failed' AND status = 'failed' AND attempts = 1
-       AND last_error = 'fcm 500' AND claimed_at = now()$q$, 1);
+       AND last_error = 'fcm 500' AND claimed_at < now() - interval '5 minutes'$q$, 1);
 SET LOCAL ROLE service_role;
-SELECT pg_temp.expect_count('released failed row is not claimable inside its backoff',
-  $q$SELECT count(*) FROM public.claim_notifications()$q$, 0);
+SELECT pg_temp.expect_count('released failed row is claimable at once, the aborted claim did not restart its backoff',
+  $q$SELECT count(*) FROM public.claim_notifications()$q$, 1);
 RESET ROLE;
 UPDATE public.notifications SET status = 'sent' WHERE dedupe_key = 'release-failed';
+
+-- A backlog of stale rows in front of a live one: 60 rows more than 24 hours
+-- late (older than the live row) are skipped, and the claim goes on to return
+-- the live row in the same call, with a batch of 25.
+INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, send_after)
+SELECT '00000000-0000-4000-e700-0000000000a1', 'friend_request', 'stale-' || i, '{}',
+       now() - interval '30 hours' - i * interval '1 minute'
+FROM generate_series(1, 60) AS i;
+INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, send_after)
+VALUES ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'live-behind-backlog', '{}', now() - interval '1 minute');
+SET LOCAL ROLE service_role;
+TRUNCATE claimed;
+INSERT INTO claimed SELECT * FROM public.claim_notifications(25);
+RESET ROLE;
+SELECT pg_temp.expect_value('the claim goes past a whole batch of skipped rows and returns the live one',
+  $q$SELECT string_agg(n.dedupe_key, ',') FROM claimed c JOIN public.notifications n ON n.id = c.id$q$,
+  'live-behind-backlog');
+SELECT pg_temp.expect_count('the 60 stale rows are skipped',
+  $q$SELECT count(*) FROM public.notifications WHERE dedupe_key LIKE 'stale-%' AND status = 'skipped'$q$, 60);
+UPDATE public.notifications SET status = 'sent' WHERE dedupe_key = 'live-behind-backlog';
+
+-- The loop stops after 40 batches of 25 (1000 rows) so that a call cannot run
+-- for ever: 1100 stale rows in front of a live one, the first call skips 1000
+-- and returns nothing, the next one goes on and returns the live row.
+INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, send_after)
+SELECT '00000000-0000-4000-e700-0000000000a1', 'friend_request', 'cap-stale-' || i, '{}',
+       now() - interval '30 hours' - i * interval '1 minute'
+FROM generate_series(1, 1100) AS i;
+INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, send_after)
+VALUES ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'cap-live', '{}', now() - interval '1 minute');
+SET LOCAL ROLE service_role;
+TRUNCATE claimed;
+INSERT INTO claimed SELECT * FROM public.claim_notifications(25);
+RESET ROLE;
+SELECT pg_temp.expect_count('claim loop cap: the first call returns nothing after 40 batches',
+  $q$SELECT count(*) FROM claimed$q$, 0);
+SELECT pg_temp.expect_count('claim loop cap: exactly 1000 rows were skipped',
+  $q$SELECT count(*) FROM public.notifications WHERE dedupe_key LIKE 'cap-stale-%' AND status = 'skipped'$q$, 1000);
+SET LOCAL ROLE service_role;
+INSERT INTO claimed SELECT * FROM public.claim_notifications(25);
+RESET ROLE;
+SELECT pg_temp.expect_value('claim loop cap: the next call skips the 100 left and returns the live row',
+  $q$SELECT string_agg(n.dedupe_key, ',') FROM claimed c JOIN public.notifications n ON n.id = c.id$q$, 'cap-live');
+SELECT pg_temp.expect_count('claim loop cap: all 1100 stale rows skipped',
+  $q$SELECT count(*) FROM public.notifications WHERE dedupe_key LIKE 'cap-stale-%' AND status = 'skipped'$q$, 1100);
+UPDATE public.notifications SET status = 'sent' WHERE dedupe_key = 'cap-live';
 
 -- 6. Rights of the service role on device_tokens (send-push deletes the
 -- tokens FCM refuses).

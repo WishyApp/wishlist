@@ -1,6 +1,21 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:wishlist/l10n/arb/app_localizations.dart';
 
+/// The ids of the channels below.
+const pushChannelIds = {
+  'friends',
+  'friend_birthdays',
+  'bookings',
+  'shared_lists',
+  'receipt_requests',
+  'reminders',
+};
+
+/// [id] if it is one of ours, else 'friends': an unknown id would create a
+/// channel named after it in the Android settings.
+String pushChannelIdOrDefault(String? id) =>
+    pushChannelIds.contains(id) ? id! : 'friends';
+
 /// The six Android notification channels. Their ids are shared with the
 /// `send-push` Edge Function and must not change.
 List<AndroidNotificationChannel> pushChannels(AppLocalizations l10n) {

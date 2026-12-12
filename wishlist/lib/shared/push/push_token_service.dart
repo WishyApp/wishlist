@@ -25,10 +25,12 @@ class PushTokenService with WidgetsBindingObserver {
     required String Function() locale,
     required String platform,
     Duration unregisterTimeout = const Duration(seconds: 5),
+    Duration syncTimeout = const Duration(seconds: 20),
   })  : _isGranted = isGranted,
         _locale = locale,
         _platform = platform,
-        _unregisterTimeout = unregisterTimeout;
+        _unregisterTimeout = unregisterTimeout,
+        _syncTimeout = syncTimeout;
 
   final FirebaseMessaging _messaging;
   final SupabaseClient _client;
@@ -36,6 +38,7 @@ class PushTokenService with WidgetsBindingObserver {
   final String Function() _locale;
   final String _platform;
   final Duration _unregisterTimeout;
+  final Duration _syncTimeout;
 
   StreamSubscription<AuthState>? _authSubscription;
   StreamSubscription<String>? _tokenSubscription;
@@ -54,6 +57,19 @@ class PushTokenService with WidgetsBindingObserver {
   /// after deleteToken) must not be registered to the leaving account.
   bool _unregistering = false;
 
+  /// Bumped at every sign-in. An unregistration that outlives its timeout
+  /// checks it before touching the server or the token: after a sign-in the
+  /// token belongs to the next account.
+  int _generation = 0;
+
+  /// The [registerIfAllowed] in progress, and whether it was asked again.
+  Future<void>? _running;
+  bool _again = false;
+
+  /// Set when an unregistration gave up on its timeout: the next sign-in
+  /// deletes the local token first.
+  bool _cleanupPending = false;
+
   Future<void> start() async {
     if (_started) {
       return;
@@ -68,8 +84,18 @@ class PushTokenService with WidgetsBindingObserver {
           _unregistering = false;
           // Possibly another account: the server must hear about it.
           _lastRegistered = null;
+          _generation++;
         }
-        if (state.event == AuthChangeEvent.signedIn ||
+        if (state.event == AuthChangeEvent.signedIn && _cleanupPending) {
+          // The previous account's unregistration timed out and was then
+          // skipped (the token is the next one's now): its token is still
+          // live on the server under that account. Drop it before
+          // registering for this one.
+          _cleanupPending = false;
+          unawaited(
+            _deleteLocalToken().then((_) => registerIfAllowed()),
+          );
+        } else if (state.event == AuthChangeEvent.signedIn ||
             state.event == AuthChangeEvent.initialSession) {
           unawaited(registerIfAllowed());
         }
@@ -112,7 +138,38 @@ class PushTokenService with WidgetsBindingObserver {
   /// it is granted, and unregisters it (server and device) when it was
   /// withdrawn since. Called at sign-in, launch, return to the foreground,
   /// token refresh and after our own request.
-  Future<void> registerIfAllowed() async {
+  Future<void> registerIfAllowed() {
+    final running = _running;
+    if (running != null) {
+      // Another call is in the middle of it (a foreground return and our own
+      // request often overlap): never two at once, or both would register,
+      // or both would unregister. The state may have changed since that call
+      // read it, so it runs once more before it is over.
+      _again = true;
+      return running;
+    }
+    return _running = _runSerialised();
+  }
+
+  Future<void> _runSerialised() async {
+    try {
+      do {
+        _again = false;
+        try {
+          // A call that never returns (no timeout on the RPC) must not block
+          // every later one.
+          await _sync().timeout(_syncTimeout);
+        } on TimeoutException catch (e) {
+          debugPrint('The push token sync took too long: $e');
+        }
+      } while (_again);
+    } finally {
+      _running = null;
+    }
+  }
+
+  Future<void> _sync() async {
+    final generation = _generation;
     try {
       if (_unregistering || _client.auth.currentSession == null) {
         return;
@@ -124,6 +181,11 @@ class PushTokenService with WidgetsBindingObserver {
       // ignore: deprecated_member_use
       final token = await _messaging.getToken();
       if (token == null) {
+        return;
+      }
+      // A sign-out may have started during the awaits above (its new token
+      // would be registered to the leaving account).
+      if (_unregistering || _client.auth.currentSession == null) {
         return;
       }
       final locale = _locale();
@@ -138,6 +200,11 @@ class PushTokenService with WidgetsBindingObserver {
           'p_locale': locale,
         },
       );
+      // Another account signed in, or a sign-out started, while the call was
+      // out: what it registered is not this state's to remember.
+      if (generation != _generation || _unregistering) {
+        return;
+      }
       _lastRegistered = (token, locale);
       await _setRegistered(true);
     } catch (e) {
@@ -154,7 +221,7 @@ class PushTokenService with WidgetsBindingObserver {
     }
     // Deleting the token makes Android mint a new one: its refresh comes back
     // here, finds no permission and no flag, and stops.
-    await _unregister().timeout(_unregisterTimeout);
+    await _unregister(_generation).timeout(_unregisterTimeout);
     await _setRegistered(false);
   }
 
@@ -172,8 +239,11 @@ class PushTokenService with WidgetsBindingObserver {
   Future<void> unregister() async {
     _unregistering = true;
     try {
-      await _unregister().timeout(_unregisterTimeout);
+      await _unregister(_generation).timeout(_unregisterTimeout);
       await _setRegistered(false);
+    } on TimeoutException catch (e) {
+      _cleanupPending = true;
+      debugPrint('Could not unregister the push token in time: $e');
     } catch (e) {
       debugPrint('Could not unregister the push token: $e');
     }
@@ -182,31 +252,39 @@ class PushTokenService with WidgetsBindingObserver {
   Future<void> _deleteLocalToken() async {
     try {
       // ignore: deprecated_member_use
-      await _messaging.deleteToken();
+      await _messaging.deleteToken().timeout(_unregisterTimeout);
       await _setRegistered(false);
     } catch (e) {
-      debugPrint('Could not delete the push token after a lost session: $e');
+      debugPrint('Could not delete the push token: $e');
     }
   }
 
-  Future<void> _unregister() async {
+  /// [generation] is the sign-in count when the sign-out started: once it has
+  /// moved on, the timeout has given up on this call and the token may
+  /// already be the next account's, so nothing more is done.
+  Future<void> _unregister(int generation) async {
     // Before any server call: whatever happens next, the token must be
     // registered again, not skipped, if it comes back.
     _lastRegistered = null;
-    // ignore: deprecated_member_use
-    final token = await _messaging.getToken();
-    if (token != null) {
-      try {
-        await _client
-            .rpc('unregister_device_token', params: {'p_token': token});
-      } catch (e) {
-        debugPrint('Could not unregister the push token on the server: $e');
+    try {
+      // ignore: deprecated_member_use
+      final token = await _messaging.getToken();
+      if (token != null && generation == _generation) {
+        try {
+          await _client
+              .rpc('unregister_device_token', params: {'p_token': token});
+        } catch (e) {
+          debugPrint('Could not unregister the push token on the server: $e');
+        }
+      }
+    } finally {
+      // Whatever failed (getToken included), and even if the server call
+      // failed, a new local token makes the old one useless.
+      if (generation == _generation) {
+        // ignore: deprecated_member_use
+        await _messaging.deleteToken();
       }
     }
-    // Even if the server call failed, a new local token makes the old one
-    // useless.
-    // ignore: deprecated_member_use
-    await _messaging.deleteToken();
   }
 
   Future<void> dispose() async {

@@ -16,8 +16,11 @@ class MockFirebaseMessaging extends Mock implements FirebaseMessaging {}
 
 /// An rpc call that succeeds, or fails with [_error].
 class FakeRpc extends Fake implements PostgrestFilterBuilder<dynamic> {
-  FakeRpc({Object? error}) : _error = error;
+  FakeRpc({Object? error, Future<void>? hold})
+      : _error = error,
+        _hold = hold;
   final Object? _error;
+  final Future<void>? _hold;
 
   @override
   Future<R> then<R>(
@@ -25,8 +28,9 @@ class FakeRpc extends Fake implements PostgrestFilterBuilder<dynamic> {
     Function? onError,
   }) {
     final error = _error;
-    final future =
-        error == null ? Future<dynamic>.value() : Future<dynamic>.error(error);
+    final future = error != null
+        ? Future<dynamic>.error(error)
+        : Future<dynamic>.value(_hold);
     return future.then(onValue, onError: onError);
   }
 }
@@ -42,6 +46,8 @@ void main() {
   late PushTokenService service;
   Object? rpcError;
   var granted = true;
+  Completer<bool>? gate;
+  Completer<void>? rpcHold;
 
   void build({String? userId = 'user-a'}) {
     session = FakeAuthSession(userId: userId);
@@ -56,15 +62,19 @@ void main() {
           invocation.namedArguments[#params] as Map<String, dynamic>,
         );
       }
-      return FakeRpc(error: rpcError);
+      return FakeRpc(
+        error: rpcError,
+        hold: name == 'register_device_token' ? rpcHold?.future : null,
+      );
     });
     service = PushTokenService(
       messaging,
       session.client,
-      isGranted: () async => granted,
+      isGranted: () => gate?.future ?? Future.value(granted),
       locale: () => 'fr',
       platform: 'ios',
       unregisterTimeout: const Duration(milliseconds: 50),
+      syncTimeout: const Duration(milliseconds: 50),
     );
     addTearDown(service.dispose);
   }
@@ -74,6 +84,8 @@ void main() {
     registerParams = [];
     rpcError = null;
     granted = true;
+    gate = null;
+    rpcHold = null;
     SharedPreferences.setMockInitialValues({});
     messaging = MockFirebaseMessaging();
     tokenRefresh = StreamController<String>.broadcast();
@@ -423,6 +435,85 @@ void main() {
     expect(calls, isEmpty);
   });
 
+  group('a sync that never returns', () {
+    test('does not block the next one', () async {
+      build();
+      gate = Completer<bool>();
+      await service.registerIfAllowed();
+      expect(registerParams, isEmpty);
+
+      gate = null;
+      await service.registerIfAllowed();
+
+      expect(registerParams, hasLength(1));
+    });
+  });
+
+  test('a registration answered after a sign-in is not remembered', () async {
+    build();
+    rpcHold = Completer<void>();
+    await service.start();
+    await pumpEventQueue();
+    expect(registerParams, hasLength(1));
+
+    // Account B signs in while A's call is still out.
+    session.signIn('user-b');
+    await pumpEventQueue();
+    rpcHold!.complete();
+    await pumpEventQueue();
+
+    // B's own registration was not skipped as "already done".
+    expect(registerParams, hasLength(2));
+  });
+
+  group('one registerIfAllowed at a time', () {
+    test('overlapping calls register once', () async {
+      build();
+      gate = Completer<bool>();
+
+      final first = service.registerIfAllowed();
+      final second = service.registerIfAllowed();
+      await pumpEventQueue();
+      gate!.complete(true);
+      await Future.wait([first, second]);
+
+      expect(registerParams, hasLength(1));
+    });
+
+    test('overlapping withdrawals unregister once', () async {
+      build();
+      await service.registerIfAllowed();
+      calls.clear();
+      granted = false;
+      gate = Completer<bool>();
+
+      final first = service.registerIfAllowed();
+      final second = service.registerIfAllowed();
+      await pumpEventQueue();
+      gate!.complete(false);
+      await Future.wait([first, second]);
+
+      expect(calls, ['unregister_device_token', 'deleteToken']);
+    });
+
+    test('a call made meanwhile still sees the newest state', () async {
+      build();
+      granted = false;
+      gate = Completer<bool>();
+
+      final first = service.registerIfAllowed();
+      await pumpEventQueue();
+      // The permission arrives while the first call waits on the old answer.
+      gate!.complete(false);
+      granted = true;
+      gate = null;
+      final second = service.registerIfAllowed();
+      await Future.wait([first, second]);
+
+      expect(registerParams, hasLength(1));
+    });
+  });
+
   group('isPushPermissionGranted', () {
     NotificationSettings settings(AuthorizationStatus status) =>
         NotificationSettings(
@@ -494,5 +585,69 @@ void main() {
       );
       expect(await check(AuthorizationStatus.denied, isIOS: true), isFalse);
     });
+  });
+
+  test('a getToken failure during sign-out still deletes the local token',
+      () async {
+    build();
+    when(() => messaging.getToken()).thenThrow(Exception('APNs not ready'));
+
+    await service.unregister();
+
+    expect(calls, ['deleteToken']);
+  });
+
+  test('a late unregister does nothing once another account signed in',
+      () async {
+    build();
+    await service.start();
+    await pumpEventQueue();
+    final getToken = Completer<String?>();
+    when(() => messaging.getToken()).thenAnswer((_) => getToken.future);
+    calls.clear();
+
+    // Gives up after the timeout; the token answers only later.
+    await service.unregister();
+    session.signIn('user-b');
+    await pumpEventQueue();
+    calls.clear();
+    getToken.complete('token-1');
+    await pumpEventQueue();
+
+    // Only the next account's own registration: no unregister, no deletion.
+    expect(calls, isNot(contains('unregister_device_token')));
+    expect(calls, isNot(contains('deleteToken')));
+  });
+
+  test('a registration in progress does not outlive the sign-out', () async {
+    build();
+    gate = Completer<bool>();
+
+    final registering = service.registerIfAllowed();
+    await pumpEventQueue();
+    await service.unregister();
+    gate!.complete(true);
+    await registering;
+
+    expect(calls, ['unregister_device_token', 'deleteToken']);
+  });
+
+  test(
+      'a sign-out that timed out deletes the token before the next sign-in '
+      'registers', () async {
+    build();
+    await service.start();
+    await pumpEventQueue();
+    when(() => messaging.getToken())
+        .thenAnswer((_) => Completer<String>().future);
+    await service.unregister();
+    expect(calls, isNot(contains('deleteToken')));
+    when(() => messaging.getToken()).thenAnswer((_) async => 'token-1');
+    calls.clear();
+
+    session.signIn('user-b');
+    await pumpEventQueue();
+
+    expect(calls, ['deleteToken', 'register_device_token']);
   });
 }

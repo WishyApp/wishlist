@@ -130,7 +130,11 @@ class ConsultWishInfoContainer extends ConsumerWidget {
     final bookableQuantity =
         wish.bookableQuantity(receivedQuantity: receivedQuantity);
     if (isWishTakenByMe || bookableQuantity > 1) {
-      await showQuantitySelectionDialog(
+      // This screen is popped along with the dialog: what the offer needs
+      // is kept from the navigator and the container, which outlive it.
+      final navigatorContext = Navigator.of(context).context;
+      final container = ProviderScope.containerOf(context, listen: false);
+      final isNewBooking = await showQuantitySelectionDialog(
         context,
         ref,
         wish: wish,
@@ -138,6 +142,19 @@ class ConsultWishInfoContainer extends ConsumerWidget {
         isModifying: isWishTakenByMe,
         receivedQuantity: receivedQuantity,
       );
+      if (isNewBooking && navigatorContext.mounted) {
+        // The dialog pops this screen right after its confirm handler: wait
+        // for that frame so the sheet is never what gets popped.
+        await WidgetsBinding.instance.endOfFrame;
+        if (!navigatorContext.mounted) {
+          return;
+        }
+        await maybeAskPushPermissionWith(
+          navigatorContext,
+          container,
+          PushAskReason.wishBooked,
+        );
+      }
       return;
     }
 
