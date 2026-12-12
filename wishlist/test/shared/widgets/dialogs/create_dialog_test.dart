@@ -192,5 +192,34 @@ void main() {
         findsOneWidget,
       );
     });
+
+    // The dialog (and its name controller) is gone while the creation runs
+    testWidgets('keeps the typed name when the dialog is dismissed meanwhile',
+        (tester) async {
+      final order = Completer<int>();
+      when(() => service.getNextWishlistOrderByUser(any()))
+          .thenAnswer((_) => order.future);
+      when(
+        () => collaborators.inviteCollaborators(
+          wishlistId: any(named: 'wishlistId'),
+          userIds: any(named: 'userIds'),
+        ),
+      ).thenAnswer((_) async {});
+
+      await createWithFriend(tester);
+      // Tap on the barrier
+      await tester.tapAt(const Offset(2, 2));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+
+      order.complete(0);
+      await tester.pump();
+      await tester.pump();
+
+      final request = verify(() => service.createWishlist(captureAny()))
+          .captured
+          .single as WishlistCreateRequest;
+      expect(request.name, 'Crémaillère');
+    });
   });
 }

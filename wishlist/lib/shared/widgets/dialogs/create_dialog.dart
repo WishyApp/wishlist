@@ -24,6 +24,15 @@ class _CreateDialogContent extends StatefulWidget {
 
 class _CreateDialogContentState extends State<_CreateDialogContent> {
   @override
+  void dispose() {
+    // The controller is created by showCreateDialog for this content alone:
+    // it goes with it, whatever way the dialog closed (the exit animation
+    // still shows the field, so it cannot be disposed any earlier).
+    widget.nameController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
 
@@ -77,6 +86,9 @@ Future<void> showCreateDialog(
     content: _CreateDialogContent(nameController: nameController),
     confirmButtonLabel: l10n.createButton,
     onConfirm: () async {
+      // Before the awaits: the dialog can be dismissed meanwhile, which
+      // disposes the controller
+      final name = nameController.text;
       // Before reading the notifier: nothing listens to this autoDispose
       // provider, which would be disposed while this await is pending
       final order = await container
@@ -85,7 +97,7 @@ Future<void> showCreateDialog(
       final created =
           await container.read(wishlistMutationsProvider.notifier).create(
         WishlistCreateRequest(
-          name: nameController.text,
+          name: name,
           idOwner: userId,
           color: AppColors.getHexValue(AppColors.getRandomColor()),
           order: order,
