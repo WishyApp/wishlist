@@ -45,8 +45,7 @@ ReceiptStatus? watchReceiptStatus(
     final requests = ref.watch(
       pendingReceiptRequestsProvider.select(
         (requests) => [
-          for (final request
-              in requests.valueOrNull ?? const <ReceiptRequest>[])
+          for (final request in requests.value ?? const <ReceiptRequest>[])
             if (request.wishId == wishId) request,
         ].lock,
       ),
@@ -57,7 +56,7 @@ ReceiptStatus? watchReceiptStatus(
   final booking = ref.watch(
     bookedWishesRealtimeProvider.select(
       (bookings) =>
-          bookings.valueOrNull?.where((b) => b.wish.id == wishId).firstOrNull,
+          bookings.value?.where((b) => b.wish.id == wishId).firstOrNull,
     ),
   );
   if (booking == null) {

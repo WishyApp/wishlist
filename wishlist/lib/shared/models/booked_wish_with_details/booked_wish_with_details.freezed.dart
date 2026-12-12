@@ -1,6 +1,6 @@
-// coverage:ignore-file
 // GENERATED CODE - DO NOT MODIFY BY HAND
-// ignore_for_file: type=lint
+// coverage:ignore-file
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'booked_wish_with_details.dart';
@@ -9,149 +9,104 @@ part of 'booked_wish_with_details.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format off
 T _$identity<T>(T value) => value;
-
-final _privateConstructorUsedError = UnsupportedError(
-    'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models');
-
-BookedWishWithDetails _$BookedWishWithDetailsFromJson(
-    Map<String, dynamic> json) {
-  return _BookedWishWithDetails.fromJson(json);
-}
 
 /// @nodoc
 mixin _$BookedWishWithDetails {
-  Wish get wish => throw _privateConstructorUsedError;
+  Wish get wish;
   @JsonKey(name: 'booked_quantity')
-  int get bookedQuantity => throw _privateConstructorUsedError;
+  int get bookedQuantity;
   @JsonKey(name: 'wishlist_name')
-  String get wishlistName => throw _privateConstructorUsedError;
+  String get wishlistName;
   @JsonKey(name: 'owner_pseudo')
-  String get ownerPseudo => throw _privateConstructorUsedError;
+  String get ownerPseudo;
   @JsonKey(name: 'owner_id')
-  String get ownerId => throw _privateConstructorUsedError;
+  String get ownerId;
   @JsonKey(name: 'owner_avatar_url')
-  String? get ownerAvatarUrl => throw _privateConstructorUsedError;
+  String? get ownerAvatarUrl;
 
   /// Quantity of the wish the owner marked as received
   @JsonKey(name: 'received_quantity')
-  int get receivedQuantity => throw _privateConstructorUsedError;
+  int get receivedQuantity;
 
   /// When the owner last changed the received quantity: the moment the
   /// wish became given, for a given one
   @JsonKey(name: 'received_at')
-  DateTime? get receivedAt => throw _privateConstructorUsedError;
+  DateTime? get receivedAt;
 
   /// The request of this booking asking the owner to confirm they received
   /// it, if the current user sent one (set by the repository, not read
   /// from JSON).
   @JsonKey(includeFromJson: false, includeToJson: false)
-  ReceiptRequest? get receiptRequest => throw _privateConstructorUsedError;
-
-  /// Serializes this BookedWishWithDetails to a JSON map.
-  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+  ReceiptRequest? get receiptRequest;
 
   /// Create a copy of BookedWishWithDetails
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
-  $BookedWishWithDetailsCopyWith<BookedWishWithDetails> get copyWith =>
-      throw _privateConstructorUsedError;
-}
-
-/// @nodoc
-abstract class $BookedWishWithDetailsCopyWith<$Res> {
-  factory $BookedWishWithDetailsCopyWith(BookedWishWithDetails value,
-          $Res Function(BookedWishWithDetails) then) =
-      _$BookedWishWithDetailsCopyWithImpl<$Res, BookedWishWithDetails>;
-  @useResult
-  $Res call(
-      {Wish wish,
-      @JsonKey(name: 'booked_quantity') int bookedQuantity,
-      @JsonKey(name: 'wishlist_name') String wishlistName,
-      @JsonKey(name: 'owner_pseudo') String ownerPseudo,
-      @JsonKey(name: 'owner_id') String ownerId,
-      @JsonKey(name: 'owner_avatar_url') String? ownerAvatarUrl,
-      @JsonKey(name: 'received_quantity') int receivedQuantity,
-      @JsonKey(name: 'received_at') DateTime? receivedAt,
-      @JsonKey(includeFromJson: false, includeToJson: false)
-      ReceiptRequest? receiptRequest});
-}
-
-/// @nodoc
-class _$BookedWishWithDetailsCopyWithImpl<$Res,
-        $Val extends BookedWishWithDetails>
-    implements $BookedWishWithDetailsCopyWith<$Res> {
-  _$BookedWishWithDetailsCopyWithImpl(this._value, this._then);
-
-  // ignore: unused_field
-  final $Val _value;
-  // ignore: unused_field
-  final $Res Function($Val) _then;
-
-  /// Create a copy of BookedWishWithDetails
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
+  $BookedWishWithDetailsCopyWith<BookedWishWithDetails> get copyWith =>
+      _$BookedWishWithDetailsCopyWithImpl<BookedWishWithDetails>(
+          this as BookedWishWithDetails, _$identity);
+
+  /// Serializes this BookedWishWithDetails to a JSON map.
+  Map<String, dynamic> toJson();
+
   @override
-  $Res call({
-    Object? wish = null,
-    Object? bookedQuantity = null,
-    Object? wishlistName = null,
-    Object? ownerPseudo = null,
-    Object? ownerId = null,
-    Object? ownerAvatarUrl = freezed,
-    Object? receivedQuantity = null,
-    Object? receivedAt = freezed,
-    Object? receiptRequest = freezed,
-  }) {
-    return _then(_value.copyWith(
-      wish: null == wish
-          ? _value.wish
-          : wish // ignore: cast_nullable_to_non_nullable
-              as Wish,
-      bookedQuantity: null == bookedQuantity
-          ? _value.bookedQuantity
-          : bookedQuantity // ignore: cast_nullable_to_non_nullable
-              as int,
-      wishlistName: null == wishlistName
-          ? _value.wishlistName
-          : wishlistName // ignore: cast_nullable_to_non_nullable
-              as String,
-      ownerPseudo: null == ownerPseudo
-          ? _value.ownerPseudo
-          : ownerPseudo // ignore: cast_nullable_to_non_nullable
-              as String,
-      ownerId: null == ownerId
-          ? _value.ownerId
-          : ownerId // ignore: cast_nullable_to_non_nullable
-              as String,
-      ownerAvatarUrl: freezed == ownerAvatarUrl
-          ? _value.ownerAvatarUrl
-          : ownerAvatarUrl // ignore: cast_nullable_to_non_nullable
-              as String?,
-      receivedQuantity: null == receivedQuantity
-          ? _value.receivedQuantity
-          : receivedQuantity // ignore: cast_nullable_to_non_nullable
-              as int,
-      receivedAt: freezed == receivedAt
-          ? _value.receivedAt
-          : receivedAt // ignore: cast_nullable_to_non_nullable
-              as DateTime?,
-      receiptRequest: freezed == receiptRequest
-          ? _value.receiptRequest
-          : receiptRequest // ignore: cast_nullable_to_non_nullable
-              as ReceiptRequest?,
-    ) as $Val);
+  bool operator ==(Object other) {
+    final _this = this as BookedWishWithDetails;
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is BookedWishWithDetails &&
+            (identical(other.wish, _this.wish) || other.wish == _this.wish) &&
+            (identical(other.bookedQuantity, _this.bookedQuantity) ||
+                other.bookedQuantity == _this.bookedQuantity) &&
+            (identical(other.wishlistName, _this.wishlistName) ||
+                other.wishlistName == _this.wishlistName) &&
+            (identical(other.ownerPseudo, _this.ownerPseudo) ||
+                other.ownerPseudo == _this.ownerPseudo) &&
+            (identical(other.ownerId, _this.ownerId) ||
+                other.ownerId == _this.ownerId) &&
+            (identical(other.ownerAvatarUrl, _this.ownerAvatarUrl) ||
+                other.ownerAvatarUrl == _this.ownerAvatarUrl) &&
+            (identical(other.receivedQuantity, _this.receivedQuantity) ||
+                other.receivedQuantity == _this.receivedQuantity) &&
+            (identical(other.receivedAt, _this.receivedAt) ||
+                other.receivedAt == _this.receivedAt) &&
+            (identical(other.receiptRequest, _this.receiptRequest) ||
+                other.receiptRequest == _this.receiptRequest));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode {
+    final _this = this as BookedWishWithDetails;
+    return Object.hash(
+        runtimeType,
+        _this.wish,
+        _this.bookedQuantity,
+        _this.wishlistName,
+        _this.ownerPseudo,
+        _this.ownerId,
+        _this.ownerAvatarUrl,
+        _this.receivedQuantity,
+        _this.receivedAt,
+        _this.receiptRequest);
+  }
+
+  @override
+  String toString() {
+    final _this = this as BookedWishWithDetails;
+    return 'BookedWishWithDetails(wish: ${_this.wish}, bookedQuantity: ${_this.bookedQuantity}, wishlistName: ${_this.wishlistName}, ownerPseudo: ${_this.ownerPseudo}, ownerId: ${_this.ownerId}, ownerAvatarUrl: ${_this.ownerAvatarUrl}, receivedQuantity: ${_this.receivedQuantity}, receivedAt: ${_this.receivedAt}, receiptRequest: ${_this.receiptRequest})';
   }
 }
 
 /// @nodoc
-abstract class _$$BookedWishWithDetailsImplCopyWith<$Res>
-    implements $BookedWishWithDetailsCopyWith<$Res> {
-  factory _$$BookedWishWithDetailsImplCopyWith(
-          _$BookedWishWithDetailsImpl value,
-          $Res Function(_$BookedWishWithDetailsImpl) then) =
-      __$$BookedWishWithDetailsImplCopyWithImpl<$Res>;
-  @override
+abstract mixin class $BookedWishWithDetailsCopyWith<$Res> {
+  factory $BookedWishWithDetailsCopyWith(BookedWishWithDetails value,
+          $Res Function(BookedWishWithDetails) _then) =
+      _$BookedWishWithDetailsCopyWithImpl;
   @useResult
   $Res call(
       {Wish wish,
@@ -167,13 +122,12 @@ abstract class _$$BookedWishWithDetailsImplCopyWith<$Res>
 }
 
 /// @nodoc
-class __$$BookedWishWithDetailsImplCopyWithImpl<$Res>
-    extends _$BookedWishWithDetailsCopyWithImpl<$Res,
-        _$BookedWishWithDetailsImpl>
-    implements _$$BookedWishWithDetailsImplCopyWith<$Res> {
-  __$$BookedWishWithDetailsImplCopyWithImpl(_$BookedWishWithDetailsImpl _value,
-      $Res Function(_$BookedWishWithDetailsImpl) _then)
-      : super(_value, _then);
+class _$BookedWishWithDetailsCopyWithImpl<$Res>
+    implements $BookedWishWithDetailsCopyWith<$Res> {
+  _$BookedWishWithDetailsCopyWithImpl(this._self, this._then);
+
+  final BookedWishWithDetails _self;
+  final $Res Function(BookedWishWithDetails) _then;
 
   /// Create a copy of BookedWishWithDetails
   /// with the given fields replaced by the non-null parameter values.
@@ -190,51 +144,268 @@ class __$$BookedWishWithDetailsImplCopyWithImpl<$Res>
     Object? receivedAt = freezed,
     Object? receiptRequest = freezed,
   }) {
-    return _then(_$BookedWishWithDetailsImpl(
+    return _then(BookedWishWithDetails(
       wish: null == wish
-          ? _value.wish
+          ? _self.wish
           : wish // ignore: cast_nullable_to_non_nullable
               as Wish,
       bookedQuantity: null == bookedQuantity
-          ? _value.bookedQuantity
+          ? _self.bookedQuantity
           : bookedQuantity // ignore: cast_nullable_to_non_nullable
               as int,
       wishlistName: null == wishlistName
-          ? _value.wishlistName
+          ? _self.wishlistName
           : wishlistName // ignore: cast_nullable_to_non_nullable
               as String,
       ownerPseudo: null == ownerPseudo
-          ? _value.ownerPseudo
+          ? _self.ownerPseudo
           : ownerPseudo // ignore: cast_nullable_to_non_nullable
               as String,
       ownerId: null == ownerId
-          ? _value.ownerId
+          ? _self.ownerId
           : ownerId // ignore: cast_nullable_to_non_nullable
               as String,
       ownerAvatarUrl: freezed == ownerAvatarUrl
-          ? _value.ownerAvatarUrl
+          ? _self.ownerAvatarUrl
           : ownerAvatarUrl // ignore: cast_nullable_to_non_nullable
               as String?,
       receivedQuantity: null == receivedQuantity
-          ? _value.receivedQuantity
+          ? _self.receivedQuantity
           : receivedQuantity // ignore: cast_nullable_to_non_nullable
               as int,
       receivedAt: freezed == receivedAt
-          ? _value.receivedAt
+          ? _self.receivedAt
           : receivedAt // ignore: cast_nullable_to_non_nullable
               as DateTime?,
       receiptRequest: freezed == receiptRequest
-          ? _value.receiptRequest
+          ? _self.receiptRequest
           : receiptRequest // ignore: cast_nullable_to_non_nullable
               as ReceiptRequest?,
     ));
   }
 }
 
+/// Adds pattern-matching-related methods to [BookedWishWithDetails].
+extension BookedWishWithDetailsPatterns on BookedWishWithDetails {
+  /// A variant of `map` that fallback to returning `orElse`.
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case final Subclass value:
+  ///     return ...;
+  ///   case _:
+  ///     return orElse();
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult maybeMap<TResult extends Object?>(
+    TResult Function(_BookedWishWithDetails value)? $default, {
+    required TResult orElse(),
+  }) {
+    final _that = this;
+    switch (_that) {
+      case _BookedWishWithDetails() when $default != null:
+        return $default(_that);
+      case _:
+        return orElse();
+    }
+  }
+
+  /// A `switch`-like method, using callbacks.
+  ///
+  /// Callbacks receives the raw object, upcasted.
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case final Subclass value:
+  ///     return ...;
+  ///   case final Subclass2 value:
+  ///     return ...;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult map<TResult extends Object?>(
+    TResult Function(_BookedWishWithDetails value) $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _BookedWishWithDetails():
+        return $default(_that);
+      case _:
+        throw StateError('Unexpected subclass');
+    }
+  }
+
+  /// A variant of `map` that fallback to returning `null`.
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case final Subclass value:
+  ///     return ...;
+  ///   case _:
+  ///     return null;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult? mapOrNull<TResult extends Object?>(
+    TResult? Function(_BookedWishWithDetails value)? $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _BookedWishWithDetails() when $default != null:
+        return $default(_that);
+      case _:
+        return null;
+    }
+  }
+
+  /// A variant of `when` that fallback to an `orElse` callback.
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case Subclass(:final field):
+  ///     return ...;
+  ///   case _:
+  ///     return orElse();
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult maybeWhen<TResult extends Object?>(
+    TResult Function(
+            Wish wish,
+            @JsonKey(name: 'booked_quantity') int bookedQuantity,
+            @JsonKey(name: 'wishlist_name') String wishlistName,
+            @JsonKey(name: 'owner_pseudo') String ownerPseudo,
+            @JsonKey(name: 'owner_id') String ownerId,
+            @JsonKey(name: 'owner_avatar_url') String? ownerAvatarUrl,
+            @JsonKey(name: 'received_quantity') int receivedQuantity,
+            @JsonKey(name: 'received_at') DateTime? receivedAt,
+            @JsonKey(includeFromJson: false, includeToJson: false)
+            ReceiptRequest? receiptRequest)?
+        $default, {
+    required TResult orElse(),
+  }) {
+    final _that = this;
+    switch (_that) {
+      case _BookedWishWithDetails() when $default != null:
+        return $default(
+            _that.wish,
+            _that.bookedQuantity,
+            _that.wishlistName,
+            _that.ownerPseudo,
+            _that.ownerId,
+            _that.ownerAvatarUrl,
+            _that.receivedQuantity,
+            _that.receivedAt,
+            _that.receiptRequest);
+      case _:
+        return orElse();
+    }
+  }
+
+  /// A `switch`-like method, using callbacks.
+  ///
+  /// As opposed to `map`, this offers destructuring.
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case Subclass(:final field):
+  ///     return ...;
+  ///   case Subclass2(:final field2):
+  ///     return ...;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult when<TResult extends Object?>(
+    TResult Function(
+            Wish wish,
+            @JsonKey(name: 'booked_quantity') int bookedQuantity,
+            @JsonKey(name: 'wishlist_name') String wishlistName,
+            @JsonKey(name: 'owner_pseudo') String ownerPseudo,
+            @JsonKey(name: 'owner_id') String ownerId,
+            @JsonKey(name: 'owner_avatar_url') String? ownerAvatarUrl,
+            @JsonKey(name: 'received_quantity') int receivedQuantity,
+            @JsonKey(name: 'received_at') DateTime? receivedAt,
+            @JsonKey(includeFromJson: false, includeToJson: false)
+            ReceiptRequest? receiptRequest)
+        $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _BookedWishWithDetails():
+        return $default(
+            _that.wish,
+            _that.bookedQuantity,
+            _that.wishlistName,
+            _that.ownerPseudo,
+            _that.ownerId,
+            _that.ownerAvatarUrl,
+            _that.receivedQuantity,
+            _that.receivedAt,
+            _that.receiptRequest);
+      case _:
+        throw StateError('Unexpected subclass');
+    }
+  }
+
+  /// A variant of `when` that fallback to returning `null`
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case Subclass(:final field):
+  ///     return ...;
+  ///   case _:
+  ///     return null;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult? whenOrNull<TResult extends Object?>(
+    TResult? Function(
+            Wish wish,
+            @JsonKey(name: 'booked_quantity') int bookedQuantity,
+            @JsonKey(name: 'wishlist_name') String wishlistName,
+            @JsonKey(name: 'owner_pseudo') String ownerPseudo,
+            @JsonKey(name: 'owner_id') String ownerId,
+            @JsonKey(name: 'owner_avatar_url') String? ownerAvatarUrl,
+            @JsonKey(name: 'received_quantity') int receivedQuantity,
+            @JsonKey(name: 'received_at') DateTime? receivedAt,
+            @JsonKey(includeFromJson: false, includeToJson: false)
+            ReceiptRequest? receiptRequest)?
+        $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _BookedWishWithDetails() when $default != null:
+        return $default(
+            _that.wish,
+            _that.bookedQuantity,
+            _that.wishlistName,
+            _that.ownerPseudo,
+            _that.ownerId,
+            _that.ownerAvatarUrl,
+            _that.receivedQuantity,
+            _that.receivedAt,
+            _that.receiptRequest);
+      case _:
+        return null;
+    }
+  }
+}
+
 /// @nodoc
 @JsonSerializable()
-class _$BookedWishWithDetailsImpl extends _BookedWishWithDetails {
-  const _$BookedWishWithDetailsImpl(
+class _BookedWishWithDetails extends BookedWishWithDetails {
+  const _BookedWishWithDetails(
       {required this.wish,
       @JsonKey(name: 'booked_quantity') required this.bookedQuantity,
       @JsonKey(name: 'wishlist_name') required this.wishlistName,
@@ -246,9 +417,8 @@ class _$BookedWishWithDetailsImpl extends _BookedWishWithDetails {
       @JsonKey(includeFromJson: false, includeToJson: false)
       this.receiptRequest})
       : super._();
-
-  factory _$BookedWishWithDetailsImpl.fromJson(Map<String, dynamic> json) =>
-      _$$BookedWishWithDetailsImplFromJson(json);
+  factory _BookedWishWithDetails.fromJson(Map<String, dynamic> json) =>
+      _$BookedWishWithDetailsFromJson(json);
 
   @override
   final Wish wish;
@@ -286,16 +456,27 @@ class _$BookedWishWithDetailsImpl extends _BookedWishWithDetails {
   @JsonKey(includeFromJson: false, includeToJson: false)
   final ReceiptRequest? receiptRequest;
 
+  /// Create a copy of BookedWishWithDetails
+  /// with the given fields replaced by the non-null parameter values.
   @override
-  String toString() {
-    return 'BookedWishWithDetails(wish: $wish, bookedQuantity: $bookedQuantity, wishlistName: $wishlistName, ownerPseudo: $ownerPseudo, ownerId: $ownerId, ownerAvatarUrl: $ownerAvatarUrl, receivedQuantity: $receivedQuantity, receivedAt: $receivedAt, receiptRequest: $receiptRequest)';
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @pragma('vm:prefer-inline')
+  _$BookedWishWithDetailsCopyWith<_BookedWishWithDetails> get copyWith =>
+      __$BookedWishWithDetailsCopyWithImpl<_BookedWishWithDetails>(
+          this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$BookedWishWithDetailsToJson(
+      this,
+    );
   }
 
   @override
   bool operator ==(Object other) {
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
-            other is _$BookedWishWithDetailsImpl &&
+            other is _BookedWishWithDetails &&
             (identical(other.wish, wish) || other.wish == wish) &&
             (identical(other.bookedQuantity, bookedQuantity) ||
                 other.bookedQuantity == bookedQuantity) &&
@@ -316,92 +497,109 @@ class _$BookedWishWithDetailsImpl extends _BookedWishWithDetails {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      wish,
-      bookedQuantity,
-      wishlistName,
-      ownerPseudo,
-      ownerId,
-      ownerAvatarUrl,
-      receivedQuantity,
-      receivedAt,
-      receiptRequest);
-
-  /// Create a copy of BookedWishWithDetails
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  @override
-  @pragma('vm:prefer-inline')
-  _$$BookedWishWithDetailsImplCopyWith<_$BookedWishWithDetailsImpl>
-      get copyWith => __$$BookedWishWithDetailsImplCopyWithImpl<
-          _$BookedWishWithDetailsImpl>(this, _$identity);
+  int get hashCode {
+    return Object.hash(
+        runtimeType,
+        wish,
+        bookedQuantity,
+        wishlistName,
+        ownerPseudo,
+        ownerId,
+        ownerAvatarUrl,
+        receivedQuantity,
+        receivedAt,
+        receiptRequest);
+  }
 
   @override
-  Map<String, dynamic> toJson() {
-    return _$$BookedWishWithDetailsImplToJson(
-      this,
-    );
+  String toString() {
+    return 'BookedWishWithDetails(wish: $wish, bookedQuantity: $bookedQuantity, wishlistName: $wishlistName, ownerPseudo: $ownerPseudo, ownerId: $ownerId, ownerAvatarUrl: $ownerAvatarUrl, receivedQuantity: $receivedQuantity, receivedAt: $receivedAt, receiptRequest: $receiptRequest)';
   }
 }
 
-abstract class _BookedWishWithDetails extends BookedWishWithDetails {
-  const factory _BookedWishWithDetails(
-      {required final Wish wish,
-      @JsonKey(name: 'booked_quantity') required final int bookedQuantity,
-      @JsonKey(name: 'wishlist_name') required final String wishlistName,
-      @JsonKey(name: 'owner_pseudo') required final String ownerPseudo,
-      @JsonKey(name: 'owner_id') required final String ownerId,
-      @JsonKey(name: 'owner_avatar_url') final String? ownerAvatarUrl,
-      @JsonKey(name: 'received_quantity') final int receivedQuantity,
-      @JsonKey(name: 'received_at') final DateTime? receivedAt,
+/// @nodoc
+abstract mixin class _$BookedWishWithDetailsCopyWith<$Res>
+    implements $BookedWishWithDetailsCopyWith<$Res> {
+  factory _$BookedWishWithDetailsCopyWith(_BookedWishWithDetails value,
+          $Res Function(_BookedWishWithDetails) _then) =
+      __$BookedWishWithDetailsCopyWithImpl;
+  @override
+  @useResult
+  $Res call(
+      {Wish wish,
+      @JsonKey(name: 'booked_quantity') int bookedQuantity,
+      @JsonKey(name: 'wishlist_name') String wishlistName,
+      @JsonKey(name: 'owner_pseudo') String ownerPseudo,
+      @JsonKey(name: 'owner_id') String ownerId,
+      @JsonKey(name: 'owner_avatar_url') String? ownerAvatarUrl,
+      @JsonKey(name: 'received_quantity') int receivedQuantity,
+      @JsonKey(name: 'received_at') DateTime? receivedAt,
       @JsonKey(includeFromJson: false, includeToJson: false)
-      final ReceiptRequest? receiptRequest}) = _$BookedWishWithDetailsImpl;
-  const _BookedWishWithDetails._() : super._();
+      ReceiptRequest? receiptRequest});
+}
 
-  factory _BookedWishWithDetails.fromJson(Map<String, dynamic> json) =
-      _$BookedWishWithDetailsImpl.fromJson;
+/// @nodoc
+class __$BookedWishWithDetailsCopyWithImpl<$Res>
+    implements _$BookedWishWithDetailsCopyWith<$Res> {
+  __$BookedWishWithDetailsCopyWithImpl(this._self, this._then);
 
-  @override
-  Wish get wish;
-  @override
-  @JsonKey(name: 'booked_quantity')
-  int get bookedQuantity;
-  @override
-  @JsonKey(name: 'wishlist_name')
-  String get wishlistName;
-  @override
-  @JsonKey(name: 'owner_pseudo')
-  String get ownerPseudo;
-  @override
-  @JsonKey(name: 'owner_id')
-  String get ownerId;
-  @override
-  @JsonKey(name: 'owner_avatar_url')
-  String? get ownerAvatarUrl;
-
-  /// Quantity of the wish the owner marked as received
-  @override
-  @JsonKey(name: 'received_quantity')
-  int get receivedQuantity;
-
-  /// When the owner last changed the received quantity: the moment the
-  /// wish became given, for a given one
-  @override
-  @JsonKey(name: 'received_at')
-  DateTime? get receivedAt;
-
-  /// The request of this booking asking the owner to confirm they received
-  /// it, if the current user sent one (set by the repository, not read
-  /// from JSON).
-  @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  ReceiptRequest? get receiptRequest;
+  final _BookedWishWithDetails _self;
+  final $Res Function(_BookedWishWithDetails) _then;
 
   /// Create a copy of BookedWishWithDetails
   /// with the given fields replaced by the non-null parameter values.
   @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  _$$BookedWishWithDetailsImplCopyWith<_$BookedWishWithDetailsImpl>
-      get copyWith => throw _privateConstructorUsedError;
+  @pragma('vm:prefer-inline')
+  $Res call({
+    Object? wish = null,
+    Object? bookedQuantity = null,
+    Object? wishlistName = null,
+    Object? ownerPseudo = null,
+    Object? ownerId = null,
+    Object? ownerAvatarUrl = freezed,
+    Object? receivedQuantity = null,
+    Object? receivedAt = freezed,
+    Object? receiptRequest = freezed,
+  }) {
+    return _then(_BookedWishWithDetails(
+      wish: null == wish
+          ? _self.wish
+          : wish // ignore: cast_nullable_to_non_nullable
+              as Wish,
+      bookedQuantity: null == bookedQuantity
+          ? _self.bookedQuantity
+          : bookedQuantity // ignore: cast_nullable_to_non_nullable
+              as int,
+      wishlistName: null == wishlistName
+          ? _self.wishlistName
+          : wishlistName // ignore: cast_nullable_to_non_nullable
+              as String,
+      ownerPseudo: null == ownerPseudo
+          ? _self.ownerPseudo
+          : ownerPseudo // ignore: cast_nullable_to_non_nullable
+              as String,
+      ownerId: null == ownerId
+          ? _self.ownerId
+          : ownerId // ignore: cast_nullable_to_non_nullable
+              as String,
+      ownerAvatarUrl: freezed == ownerAvatarUrl
+          ? _self.ownerAvatarUrl
+          : ownerAvatarUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
+      receivedQuantity: null == receivedQuantity
+          ? _self.receivedQuantity
+          : receivedQuantity // ignore: cast_nullable_to_non_nullable
+              as int,
+      receivedAt: freezed == receivedAt
+          ? _self.receivedAt
+          : receivedAt // ignore: cast_nullable_to_non_nullable
+              as DateTime?,
+      receiptRequest: freezed == receiptRequest
+          ? _self.receiptRequest
+          : receiptRequest // ignore: cast_nullable_to_non_nullable
+              as ReceiptRequest?,
+    ));
+  }
 }
+
+// dart format on

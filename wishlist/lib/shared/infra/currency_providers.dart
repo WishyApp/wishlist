@@ -70,7 +70,7 @@ final viewerCurrencyProvider = Provider.autoDispose<String>((ref) {
   final fallback = defaultCurrencyForCountry(
     ref.watch(deviceCountryCodeProvider),
   );
-  return ref.watch(currentUserCurrencyProvider).valueOrNull ?? fallback;
+  return ref.watch(currentUserCurrencyProvider).value ?? fallback;
 });
 
 /// Sends a failed read of the exchange rates to Sentry as a warning.
@@ -121,17 +121,18 @@ const exchangeRatesRefreshAge = Duration(hours: 6);
 /// kept in the background for days would otherwise keep day-one rates. An
 /// error gives empty rates, never an exception, and the read is tried again
 /// after [currencyRetryDelay].
-final exchangeRatesProvider = FutureProvider<ExchangeRates>((ref) async {
+final FutureProvider<ExchangeRates> exchangeRatesProvider =
+    FutureProvider<ExchangeRates>((ref) async {
   final readAt = clock.now();
+  // Riverpod 3 does not let a provider read itself: the state of this build
+  // (a rebuild disposes the listener and starts over) is kept here.
+  ExchangeRates? loaded;
   final lifecycle = AppLifecycleListener(
     onResume: () {
       // A read in flight (first one or a refresh, whatever the previous
       // value) is left alone: restarting it on every resume would never let
-      // it finish while offline.
-      if (ref.state.isLoading) {
-        return;
-      }
-      final rates = ref.state.valueOrNull;
+      // it finish while offline. Nothing is loaded yet during that read.
+      final rates = loaded;
       if (rates == null) {
         return;
       }
@@ -144,13 +145,13 @@ final exchangeRatesProvider = FutureProvider<ExchangeRates>((ref) async {
   ref.onDispose(lifecycle.dispose);
 
   try {
-    return ExchangeRates(
+    return loaded = ExchangeRates(
       await ref.watch(currencyRepositoryProvider).getExchangeRates(),
     );
   } on Object catch (error, stackTrace) {
     _reportExchangeRatesFailure(error, stackTrace);
     final retry = Timer(currencyRetryDelay, ref.invalidateSelf);
     ref.onDispose(retry.cancel);
-    return ExchangeRates.empty;
+    return loaded = ExchangeRates.empty;
   }
 });

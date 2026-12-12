@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/auth_service.dart';
@@ -39,7 +39,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       });
 
       // Sign out to clear the temporary recovery session
-      await ref.read(authServiceProvider).signOut(context, ref);
+      await ref.read(authServiceProvider).signOut(context);
 
       if (mounted) {
         showAppSnackBar(

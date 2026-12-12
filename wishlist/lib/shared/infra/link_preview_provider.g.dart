@@ -6,169 +6,88 @@ part of 'link_preview_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$linkPreviewDataHash() => r'dd0596f0df8e88c466d0a6940a6b5d4d01baf265';
-
-/// Copied from Dart SDK
-class _SystemHash {
-  _SystemHash._();
-
-  static int combine(int hash, int value) {
-    // ignore: parameter_assignments
-    hash = 0x1fffffff & (hash + value);
-    // ignore: parameter_assignments
-    hash = 0x1fffffff & (hash + ((0x0007ffff & hash) << 10));
-    return hash ^ (hash >> 6);
-  }
-
-  static int finish(int hash) {
-    // ignore: parameter_assignments
-    hash = 0x1fffffff & (hash + ((0x03ffffff & hash) << 3));
-    // ignore: parameter_assignments
-    hash = hash ^ (hash >> 11);
-    return 0x1fffffff & (hash + ((0x00003fff & hash) << 15));
-  }
-}
-
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// ignore_for_file: type=lint, type=warning
 /// Récupère image + titre pour une URL via l'Edge Function "link-preview".
-///
-/// Copied from [linkPreviewData].
+
 @ProviderFor(linkPreviewData)
-const linkPreviewDataProvider = LinkPreviewDataFamily();
+final linkPreviewDataProvider = LinkPreviewDataFamily._();
 
 /// Récupère image + titre pour une URL via l'Edge Function "link-preview".
-///
-/// Copied from [linkPreviewData].
-class LinkPreviewDataFamily extends Family<AsyncValue<LinkPreviewData>> {
+
+final class LinkPreviewDataProvider extends $FunctionalProvider<
+        AsyncValue<LinkPreviewData>, LinkPreviewData, FutureOr<LinkPreviewData>>
+    with $FutureModifier<LinkPreviewData>, $FutureProvider<LinkPreviewData> {
   /// Récupère image + titre pour une URL via l'Edge Function "link-preview".
-  ///
-  /// Copied from [linkPreviewData].
-  const LinkPreviewDataFamily();
-
-  /// Récupère image + titre pour une URL via l'Edge Function "link-preview".
-  ///
-  /// Copied from [linkPreviewData].
-  LinkPreviewDataProvider call(
-    String pageUrl,
-  ) {
-    return LinkPreviewDataProvider(
-      pageUrl,
-    );
-  }
-
-  @override
-  LinkPreviewDataProvider getProviderOverride(
-    covariant LinkPreviewDataProvider provider,
-  ) {
-    return call(
-      provider.pageUrl,
-    );
-  }
-
-  static const Iterable<ProviderOrFamily>? _dependencies = null;
-
-  @override
-  Iterable<ProviderOrFamily>? get dependencies => _dependencies;
-
-  static const Iterable<ProviderOrFamily>? _allTransitiveDependencies = null;
-
-  @override
-  Iterable<ProviderOrFamily>? get allTransitiveDependencies =>
-      _allTransitiveDependencies;
-
-  @override
-  String? get name => r'linkPreviewDataProvider';
-}
-
-/// Récupère image + titre pour une URL via l'Edge Function "link-preview".
-///
-/// Copied from [linkPreviewData].
-class LinkPreviewDataProvider
-    extends AutoDisposeFutureProvider<LinkPreviewData> {
-  /// Récupère image + titre pour une URL via l'Edge Function "link-preview".
-  ///
-  /// Copied from [linkPreviewData].
-  LinkPreviewDataProvider(
-    String pageUrl,
-  ) : this._internal(
-          (ref) => linkPreviewData(
-            ref as LinkPreviewDataRef,
-            pageUrl,
-          ),
-          from: linkPreviewDataProvider,
+  LinkPreviewDataProvider._(
+      {required LinkPreviewDataFamily super.from,
+      required String super.argument})
+      : super(
+          retry: null,
           name: r'linkPreviewDataProvider',
-          debugGetCreateSourceHash:
-              const bool.fromEnvironment('dart.vm.product')
-                  ? null
-                  : _$linkPreviewDataHash,
-          dependencies: LinkPreviewDataFamily._dependencies,
-          allTransitiveDependencies:
-              LinkPreviewDataFamily._allTransitiveDependencies,
-          pageUrl: pageUrl,
+          isAutoDispose: true,
+          dependencies: null,
+          $allTransitiveDependencies: null,
         );
 
-  LinkPreviewDataProvider._internal(
-    super._createNotifier, {
-    required super.name,
-    required super.dependencies,
-    required super.allTransitiveDependencies,
-    required super.debugGetCreateSourceHash,
-    required super.from,
-    required this.pageUrl,
-  }) : super.internal();
-
-  final String pageUrl;
+  @override
+  String debugGetCreateSourceHash() => _$linkPreviewDataHash();
 
   @override
-  Override overrideWith(
-    FutureOr<LinkPreviewData> Function(LinkPreviewDataRef provider) create,
-  ) {
-    return ProviderOverride(
-      origin: this,
-      override: LinkPreviewDataProvider._internal(
-        (ref) => create(ref as LinkPreviewDataRef),
-        from: from,
-        name: null,
-        dependencies: null,
-        allTransitiveDependencies: null,
-        debugGetCreateSourceHash: null,
-        pageUrl: pageUrl,
-      ),
-    );
+  String toString() {
+    return r'linkPreviewDataProvider'
+        ''
+        '($argument)';
   }
 
+  @$internal
   @override
-  AutoDisposeFutureProviderElement<LinkPreviewData> createElement() {
-    return _LinkPreviewDataProviderElement(this);
+  $FutureProviderElement<LinkPreviewData> $createElement(
+          $ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<LinkPreviewData> create(Ref ref) {
+    final argument = this.argument as String;
+    return linkPreviewData(
+      ref,
+      argument,
+    );
   }
 
   @override
   bool operator ==(Object other) {
-    return other is LinkPreviewDataProvider && other.pageUrl == pageUrl;
+    return other is LinkPreviewDataProvider && other.argument == argument;
   }
 
   @override
   int get hashCode {
-    var hash = _SystemHash.combine(0, runtimeType.hashCode);
-    hash = _SystemHash.combine(hash, pageUrl.hashCode);
-
-    return _SystemHash.finish(hash);
+    return argument.hashCode;
   }
 }
 
-@Deprecated('Will be removed in 3.0. Use Ref instead')
-// ignore: unused_element
-mixin LinkPreviewDataRef on AutoDisposeFutureProviderRef<LinkPreviewData> {
-  /// The parameter `pageUrl` of this provider.
-  String get pageUrl;
-}
+String _$linkPreviewDataHash() => r'25eb03dbf82b0420feeb9714fd42c5ff3a91c059';
 
-class _LinkPreviewDataProviderElement
-    extends AutoDisposeFutureProviderElement<LinkPreviewData>
-    with LinkPreviewDataRef {
-  _LinkPreviewDataProviderElement(super.provider);
+/// Récupère image + titre pour une URL via l'Edge Function "link-preview".
+
+final class LinkPreviewDataFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<LinkPreviewData>, String> {
+  LinkPreviewDataFamily._()
+      : super(
+          retry: null,
+          name: r'linkPreviewDataProvider',
+          dependencies: null,
+          $allTransitiveDependencies: null,
+          isAutoDispose: true,
+        );
+
+  /// Récupère image + titre pour une URL via l'Edge Function "link-preview".
+
+  LinkPreviewDataProvider call(
+    String pageUrl,
+  ) =>
+      LinkPreviewDataProvider._(argument: pageUrl, from: this);
 
   @override
-  String get pageUrl => (origin as LinkPreviewDataProvider).pageUrl;
+  String toString() => r'linkPreviewDataProvider';
 }
-// ignore_for_file: type=lint
-// ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member, deprecated_member_use_from_same_package

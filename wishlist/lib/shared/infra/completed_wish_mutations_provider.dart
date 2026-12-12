@@ -1,6 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:riverpod_community_mutation/riverpod_community_mutation.dart';
 import 'package:wishlist/shared/infra/completed_wish_service.dart';
+import 'package:wishlist/shared/infra/mutation/mutation.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 
 part 'completed_wish_mutations_provider.g.dart';

@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:wishlist/l10n/l10n.dart';
+import 'package:wishlist/shared/infra/app_language.dart';
 
 /// The language the app UI uses for [systemLocales], and so the one the
 /// notification texts must use.

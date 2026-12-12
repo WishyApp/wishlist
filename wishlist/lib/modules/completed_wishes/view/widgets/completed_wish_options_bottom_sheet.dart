@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/completed_wishes/view/widgets/uncomplete_wish_bottom_sheet.dart';
 import 'package:wishlist/shared/infra/completed_wish_mutations_provider.dart';
@@ -42,7 +42,7 @@ Future<void> showCompletedWishOptionsBottomSheet(
 
   // The wish as it is now: its date or quantity may have changed on another
   // device while the sheet was open, and the dialogs start from it
-  final completedWishes = ref.read(completedWishesRealtimeProvider).valueOrNull;
+  final completedWishes = ref.read(completedWishesRealtimeProvider).value;
   final current = completedWishes == null
       ? item
       : completedWishes.where((c) => c.wish.id == item.wish.id).firstOrNull;

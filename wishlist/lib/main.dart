@@ -3,12 +3,11 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-
 import 'package:wishlist/app/app.dart';
 import 'package:wishlist/app/config/config.dart';
 import 'package:wishlist/app/config/config_provider.dart';
@@ -18,9 +17,12 @@ import 'package:wishlist/app/config/environment_service.dart';
 import 'package:wishlist/app/dev/store_screenshot_mode.dart';
 import 'package:wishlist/app/navigation/router.dart';
 import 'package:wishlist/firebase_options.dart';
+import 'package:wishlist/shared/infra/app_language.dart';
 import 'package:wishlist/shared/infra/crash_reports_consent.dart';
 import 'package:wishlist/shared/infra/deep_link_navigator.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/sentry_user_sync.dart';
+import 'package:wishlist/shared/infra/supabase_postgrest_options.dart';
 import 'package:wishlist/shared/push/push_messaging.dart';
 import 'package:wishlist/shared/push/push_token_service.dart';
 import 'package:wishlist/shared/utils/sentry_scrub.dart';
@@ -39,6 +41,7 @@ void main() async {
   final config = await Config.load(environment: environment);
 
   final crashReportsConsent = await CrashReportsConsent.load();
+  final appLanguage = await AppLanguageStore.load();
 
   final sentryDsn = config.sentryDsn;
   // Local debug runs never report, even with the dev DSN. A user who turned
@@ -65,6 +68,7 @@ void main() async {
     await Supabase.initialize(
       url: config.supabaseConfig.url,
       publishableKey: config.supabaseConfig.anonKey,
+      postgrestOptions: supabasePostgrestOptions,
     );
 
     // Lives as long as the app, so it is never disposed. Registers the token
@@ -102,10 +106,12 @@ void main() async {
 
     runApp(
       ProviderScope(
+        retry: noRetry,
         overrides: [
           configProvider.overrideWithValue(config),
           environmentProvider.overrideWithValue(environment),
           crashReportsConsentProvider.overrideWithValue(crashReportsConsent),
+          initialAppLanguageProvider.overrideWithValue(appLanguage),
           if (pushTokenService != null)
             pushTokenServiceProvider.overrideWithValue(pushTokenService),
         ],

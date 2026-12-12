@@ -490,6 +490,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsCurrency => 'Currency';
 
   @override
+  String get settingsLanguage => 'Language';
+
+  @override
+  String get settingsLanguagePhone => 'Phone language';
+
+  @override
+  String get languagePickerTitle => 'App language';
+
+  @override
   String get currencyPickerTitle => 'Currency';
 
   @override

@@ -6,7 +6,7 @@ part 'wish_prefill_data.freezed.dart';
 /// Données optionnelles pour préremplir le formulaire de création de Wish.
 /// Utilisé pour le partage (share intent), deep link et futur scan code-barres.
 @freezed
-class WishPrefillData with _$WishPrefillData {
+abstract class WishPrefillData with _$WishPrefillData {
   const factory WishPrefillData({
     String? name,
     String? linkUrl,

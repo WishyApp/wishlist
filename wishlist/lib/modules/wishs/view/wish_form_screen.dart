@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/wishs/view/widgets/wish_form_app_bar.dart';
 import 'package:wishlist/modules/wishs/view/widgets/wish_form_fields.dart';
@@ -26,6 +26,7 @@ import 'package:wishlist/shared/utils/double_extension.dart';
 import 'package:wishlist/shared/utils/link_utils.dart';
 import 'package:wishlist/shared/utils/optional.dart';
 import 'package:wishlist/shared/utils/retry_providers_extension.dart';
+import 'package:wishlist/shared/widgets/app_back_button.dart';
 import 'package:wishlist/shared/widgets/dialogs/confirm_dialog.dart';
 import 'package:wishlist/shared/widgets/error_page_with_back.dart';
 
@@ -274,7 +275,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     if (!_shouldFetchPreview || _previewUrl != link.trim()) {
       return null;
     }
-    return ref.read(linkPreviewDataProvider(_previewUrl!)).valueOrNull;
+    return ref.read(linkPreviewDataProvider(_previewUrl!)).value;
   }
 
   void _onImageSelected(File? imageFile) {
@@ -608,7 +609,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     final previewAsync = _shouldFetchPreview
         ? ref.watch(linkPreviewDataProvider(_previewUrl!))
         : null;
-    final previewData = previewAsync?.valueOrNull;
+    final previewData = previewAsync?.value;
     final imageToDisplay = _selectedImage ?? previewData?.image;
     final isPreviewImageLoading =
         (previewAsync?.isLoading ?? false) && imageToDisplay == null;
@@ -723,7 +724,10 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
       },
       loading: () => Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(backgroundColor: AppColors.background),
+        appBar: AppBar(
+          leading: AppBackButton.implied(context),
+          backgroundColor: AppColors.background,
+        ),
         body: const Center(child: CircularProgressIndicator()),
       ),
       // A wishlist that cannot be seen comes as null, not as a not found error

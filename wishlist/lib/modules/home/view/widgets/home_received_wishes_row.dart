@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/clock_provider.dart';
 import 'package:wishlist/shared/infra/received_wishes_summary_provider.dart';
@@ -41,7 +41,7 @@ class _HomeReceivedWishesRowState extends ConsumerState<HomeReceivedWishesRow> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final summary = ref.watch(receivedWishesSummaryProvider).valueOrNull;
+    final summary = ref.watch(receivedWishesSummaryProvider).value;
     final latest = summary?.latestCompletedAt;
 
     if (summary == null || summary.count == 0 || latest == null) {

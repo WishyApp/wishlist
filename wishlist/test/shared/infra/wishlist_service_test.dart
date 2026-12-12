@@ -2,6 +2,7 @@ import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_repository.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_repository_provider.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_repository.dart';
@@ -15,6 +16,7 @@ import 'package:wishlist/shared/models/wishlist_collaborator/wishlist_collaborat
 
 import '../../fixtures/fake_data.dart';
 import '../../fixtures/mock_supabase.dart';
+import '../../fixtures/override_utils.dart';
 
 class MockWishRepository extends Mock implements WishRepository {}
 
@@ -39,10 +41,11 @@ void main() {
       ).thenAnswer((_) async {});
 
       final container = ProviderContainer(
-        overrides: [
+        retry: noRetry,
+        overrides: lastOverrideWins([
           wishRepositoryProvider.overrideWithValue(wishRepository),
           wishlistRepositoryProvider.overrideWithValue(wishlistRepository),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
       service = container.read(wishlistServiceProvider);
@@ -163,11 +166,12 @@ void main() {
           .thenAnswer((i) async => i.positionalArguments.first as Wishlist);
 
       final container = ProviderContainer(
-        overrides: [
+        retry: noRetry,
+        overrides: lastOverrideWins([
           userServiceProvider.overrideWithValue(userService),
           wishRepositoryProvider.overrideWithValue(MockWishRepository()),
           wishlistRepositoryProvider.overrideWithValue(wishlistRepository),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
       service = container.read(wishlistServiceProvider);
@@ -210,12 +214,13 @@ void main() {
       });
 
       final container = ProviderContainer(
-        overrides: [
+        retry: noRetry,
+        overrides: lastOverrideWins([
           userServiceProvider.overrideWithValue(userService),
           wishRepositoryProvider.overrideWithValue(MockWishRepository()),
           wishlistRepositoryProvider.overrideWithValue(wishlistRepository),
           wishlistStreamRepositoryProvider.overrideWithValue(streamRepository),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
 

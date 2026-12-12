@@ -4,11 +4,12 @@ import 'dart:io';
 import 'package:adaptive_test/adaptive_test.dart';
 import 'package:clock/clock.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/l10n/arb/app_localizations_fr.dart';
 import 'package:wishlist/modules/completed_wishes/view/completed_wishes_screen.dart';
@@ -23,6 +24,7 @@ import 'package:wishlist/modules/wishlists/view/wishlist_screen_display_provider
 import 'package:wishlist/modules/wishlists/view/wishlist_screen_notifier.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/user_completed_wish/user_completed_wish_repository.dart';
 import 'package:wishlist/shared/infra/repositories/user_completed_wish/user_completed_wish_repository_provider.dart';
@@ -1263,7 +1265,7 @@ void main() {
         tester.element(find.byType(WishlistScreen)),
       );
       WishlistStatsCardType tab() =>
-          container.read(wishlistScreenNotifierProvider(2)).statCardSelected;
+          container.read(wishlistScreenProvider(2)).statCardSelected;
       Future<void> swipeToBooked() async {
         await tester.fling(find.byType(PageView), const Offset(-400, 0), 1000);
         await tester.pumpAndSettle();
@@ -1326,7 +1328,7 @@ void main() {
         tester.element(find.byType(WishlistScreen)),
       );
       expect(
-        container.read(wishlistScreenNotifierProvider(2)).isSelectionMode,
+        container.read(wishlistScreenProvider(2)).isSelectionMode,
         isFalse,
       );
     });
@@ -1337,7 +1339,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(WishlistScreen)),
       );
-      final provider = wishlistScreenNotifierProvider(2);
+      final provider = wishlistScreenProvider(2);
 
       await tester.longPress(find.text(fakeWish1.name));
       await tester.pumpAndSettle();
@@ -1376,7 +1378,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(WishlistScreen)),
       );
-      final provider = wishlistScreenNotifierProvider(2);
+      final provider = wishlistScreenProvider(2);
 
       await tester.longPress(find.text(fakeWish1.name));
       await tester.pumpAndSettle();
@@ -1526,7 +1528,7 @@ void main() {
         tester.element(find.byType(WishlistScreen)),
       );
       expect(
-        container.read(wishlistScreenNotifierProvider(2)).selectedWishIds,
+        container.read(wishlistScreenProvider(2)).selectedWishIds,
         isEmpty,
       );
     });
@@ -1712,6 +1714,7 @@ void main() {
       ].toIList(),
     );
     final container = ProviderContainer(
+      retry: noRetry,
       overrides: wishlistScreenOverrides(
         wishlistId: 2,
         wishlist: fakeWishlist2.copyWith(canOwnerSeeTakenWish: true),
@@ -1738,7 +1741,7 @@ void main() {
     addTearDown(container.dispose);
     container
       ..listen(wishlistScreenDisplayProvider(2), (_, __) {})
-      ..listen(wishlistScreenNotifierProvider(2), (_, __) {});
+      ..listen(wishlistScreenProvider(2), (_, __) {});
     await pumpEventQueue();
 
     final display = container.read(wishlistScreenDisplayProvider(2));
@@ -1790,6 +1793,7 @@ void main() {
       required String currentUserId,
     }) async {
       final container = ProviderContainer(
+        retry: noRetry,
         overrides: wishlistScreenOverrides(
           wishlistId: 2,
           wishlist: wishlist,
@@ -1801,7 +1805,7 @@ void main() {
       addTearDown(container.dispose);
       container
         ..listen(wishlistScreenDisplayProvider(2), (_, __) {})
-        ..listen(wishlistScreenNotifierProvider(2), (_, __) {});
+        ..listen(wishlistScreenProvider(2), (_, __) {});
       await pumpEventQueue();
       return container.read(wishlistScreenDisplayProvider(2));
     }
@@ -1833,6 +1837,7 @@ void main() {
 
   test('does not recompute the displayed wishs on selection change', () async {
     final container = ProviderContainer(
+      retry: noRetry,
       overrides: wishlistScreenOverrides(
         wishlistId: 2,
         wishlist: fakeWishlist2,
@@ -1845,13 +1850,13 @@ void main() {
     // Maintient les providers en vie, comme le ferait l'écran
     container
       ..listen(wishlistScreenDisplayProvider(2), (_, __) {})
-      ..listen(wishlistScreenNotifierProvider(2), (_, __) {});
+      ..listen(wishlistScreenProvider(2), (_, __) {});
     await pumpEventQueue();
 
     final display = container.read(wishlistScreenDisplayProvider(2));
     expect(display.all, hasLength(2));
 
-    final notifier = container.read(wishlistScreenNotifierProvider(2).notifier);
+    final notifier = container.read(wishlistScreenProvider(2).notifier);
     notifier
       ..enableSelectionMode(fakeWish1.id)
       ..toggleWishSelection(fakeWish2.id)
@@ -1873,6 +1878,7 @@ void main() {
 
   test('does not keep the screen notifier alive once nobody listens', () async {
     final container = ProviderContainer(
+      retry: noRetry,
       overrides: wishlistScreenOverrides(
         wishlistId: 2,
         wishlist: fakeWishlist2,
@@ -1887,20 +1893,20 @@ void main() {
       (_, __) {},
     );
     final notifierSub = container.listen(
-      wishlistScreenNotifierProvider(2),
+      wishlistScreenProvider(2),
       (_, __) {},
     );
     await pumpEventQueue();
     container
-        .read(wishlistScreenNotifierProvider(2).notifier)
+        .read(wishlistScreenProvider(2).notifier)
         .enableSelectionMode(fakeWish1.id);
 
     displaySub.close();
     notifierSub.close();
     await pumpEventQueue();
 
-    expect(container.exists(wishlistScreenDisplayProvider(2)), isFalse);
-    expect(container.exists(wishlistScreenNotifierProvider(2)), isFalse);
+    expect(container.read(wishlistScreenDisplayProvider(2).exists), isFalse);
+    expect(container.read(wishlistScreenProvider(2).exists), isFalse);
   });
 
   testWidgets('caches the wishlist theme once, outside of build',
@@ -1931,7 +1937,7 @@ void main() {
 
     // Rebuilding the screen does not write the cache again
     container
-        .read(wishlistScreenNotifierProvider(2).notifier)
+        .read(wishlistScreenProvider(2).notifier)
         .enableSelectionMode(fakeWishes.first.id);
     await tester.pumpAndSettle(const Duration(seconds: 1));
     expect(writes, 1);

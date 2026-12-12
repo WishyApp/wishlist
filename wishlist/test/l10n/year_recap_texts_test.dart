@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/arb/app_localizations.dart';
 import 'package:wishlist/modules/year_recap/year_recap_texts.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';

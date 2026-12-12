@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -11,6 +12,7 @@ import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/current_user_profile_provider.dart';
 import 'package:wishlist/shared/infra/friendship_service.dart';
 import 'package:wishlist/shared/infra/friendships_realtime_provider.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/received_wishes_summary_provider.dart';
 import 'package:wishlist/shared/infra/repositories/friendship/friendship_repository_provider.dart';
 import 'package:wishlist/shared/infra/repositories/friendship/friendship_stream_repository.dart';
@@ -36,6 +38,7 @@ import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 
 import '../../fixtures/fake_data.dart';
 import '../../fixtures/mock_supabase.dart';
+import '../../fixtures/override_utils.dart';
 
 class MockFriendshipStreamRepository extends Mock
     implements FriendshipStreamRepository {}
@@ -94,11 +97,12 @@ void main() {
       (i) async => _appUserFor(i.positionalArguments.first as String),
     );
     container = ProviderContainer(
-      overrides: [
+      retry: noRetry,
+      overrides: lastOverrideWins([
         supabaseClientProvider.overrideWithValue(session.client),
         userServiceProvider.overrideWithValue(userService),
         ...overrides,
-      ],
+      ]),
     );
     addTearDown(container.dispose);
   }
@@ -194,7 +198,7 @@ void main() {
       verifyNever(repository.watchCurrentUserAllFriendships);
       final state = container.read(friendshipsRealtimeProvider);
       expect(state.hasError, isFalse);
-      expect(state.valueOrNull?.isEmpty, isTrue);
+      expect(state.value?.isEmpty, isTrue);
       expect(
         await container.read(friendshipsRealtimeProvider.future),
         isNotNull,
@@ -392,7 +396,7 @@ void main() {
 
       final state = container.read(wishlistsRealtimeProvider);
       expect(state.hasError, isFalse);
-      expect(state.valueOrNull, isEmpty);
+      expect(state.value, isEmpty);
       expect(await container.read(wishlistsRealtimeProvider.future), isEmpty);
       verify(() => repository.watchWishlistsByUser(any())).called(1);
     });
@@ -431,7 +435,7 @@ void main() {
       container.listen(bookedWishesRealtimeProvider, (_, __) {});
       await pumpEventQueue();
       expect(
-        container.read(bookedWishesRealtimeProvider).valueOrNull,
+        container.read(bookedWishesRealtimeProvider).value,
         hasLength(1),
       );
 
@@ -440,7 +444,7 @@ void main() {
 
       final state = container.read(bookedWishesRealtimeProvider);
       expect(state.hasError, isFalse);
-      expect(state.valueOrNull, isEmpty);
+      expect(state.value, isEmpty);
       expect(
         await container.read(bookedWishesRealtimeProvider.future),
         isEmpty,
@@ -464,7 +468,7 @@ void main() {
       container.listen(completedWishesRealtimeProvider, (_, __) {});
       await pumpEventQueue();
       expect(
-        container.read(completedWishesRealtimeProvider).valueOrNull,
+        container.read(completedWishesRealtimeProvider).value,
         hasLength(1),
       );
 
@@ -473,7 +477,7 @@ void main() {
 
       final state = container.read(completedWishesRealtimeProvider);
       expect(state.hasError, isFalse);
-      expect(state.valueOrNull, isEmpty);
+      expect(state.value, isEmpty);
       expect(
         await container.read(completedWishesRealtimeProvider.future),
         isEmpty,
@@ -497,7 +501,7 @@ void main() {
       container.listen(receivedWishesSummaryProvider, (_, __) {});
       await pumpEventQueue();
       expect(
-        container.read(receivedWishesSummaryProvider).valueOrNull?.count,
+        container.read(receivedWishesSummaryProvider).value?.count,
         3,
       );
 
@@ -506,7 +510,7 @@ void main() {
 
       final state = container.read(receivedWishesSummaryProvider);
       expect(state.hasError, isFalse);
-      expect(state.valueOrNull?.count, 0);
+      expect(state.value?.count, 0);
     });
   });
 
@@ -559,7 +563,7 @@ void main() {
       }
       await pumpEventQueue();
       for (final p in providers) {
-        expect(container.read(p).valueOrNull, hasLength(1));
+        expect(container.read(p).value, hasLength(1));
       }
 
       session.signOut();
@@ -568,7 +572,7 @@ void main() {
       for (final p in providers) {
         final state = container.read(p);
         expect(state.hasError, isFalse);
-        expect(state.valueOrNull, isEmpty);
+        expect(state.value, isEmpty);
         expect(await container.read(p.future), isEmpty);
       }
     });
@@ -644,7 +648,7 @@ void main() {
 
       final state = container.read(watchCurrentUserProfileProvider);
       expect(state.hasError, isFalse);
-      expect(state.valueOrNull?.id, 'user-a');
+      expect(state.value?.id, 'user-a');
     });
 
     test('stops serving the previous user profile while signed out', () async {
@@ -661,7 +665,7 @@ void main() {
       container.listen(watchCurrentUserProfileProvider, (_, __) {});
       await pumpEventQueue();
       expect(
-        container.read(watchCurrentUserProfileProvider).valueOrNull?.id,
+        container.read(watchCurrentUserProfileProvider).value?.id,
         'user-a',
       );
 
@@ -671,7 +675,7 @@ void main() {
       final state = container.read(watchCurrentUserProfileProvider);
       expect(state.hasError, isFalse);
       expect(state.hasValue, isTrue);
-      expect(state.valueOrNull, isNull);
+      expect(state.value, isNull);
       expect(
         await container.read(watchCurrentUserProfileProvider.future),
         isNull,

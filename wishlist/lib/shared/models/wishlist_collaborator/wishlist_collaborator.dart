@@ -19,7 +19,7 @@ enum WishlistInvitationStatus {
 /// A row of `wishlist_collaborators`: an invitation (pending) or a member
 /// (accepted) of a collaborative wishlist, with their profile.
 @freezed
-class WishlistCollaborator with _$WishlistCollaborator {
+abstract class WishlistCollaborator with _$WishlistCollaborator {
   const factory WishlistCollaborator({
     @JsonKey(name: 'id') required String id,
     @JsonKey(name: 'wishlist_id') required int wishlistId,

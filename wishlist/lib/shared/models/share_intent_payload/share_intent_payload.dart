@@ -7,7 +7,7 @@ part 'share_intent_payload.freezed.dart';
 /// Payload reçu via share intent : prefill (titre, lien, etc.) et chemin vers
 /// l'image partagée si l'app source en envoie une.
 @freezed
-class ShareIntentPayload with _$ShareIntentPayload {
+abstract class ShareIntentPayload with _$ShareIntentPayload {
   const factory ShareIntentPayload({
     WishPrefillData? prefill,
     String? imagePath,
