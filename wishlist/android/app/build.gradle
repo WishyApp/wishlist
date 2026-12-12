@@ -69,6 +69,13 @@ android {
             signingConfig signingConfigs.release
         }
     }
+
+    // AGP 9 lint crashes analysing firebase_core's Kotlin sources
+    // (NoSuchMethodError in JavaDocParser, a lint bug): the release lint pass
+    // would fail every bundleRelease. Lint still runs on demand.
+    lint {
+        checkReleaseBuilds = false
+    }
 }
 
 kotlin {
