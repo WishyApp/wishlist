@@ -60,7 +60,7 @@ final friendBirthdayProvider = Provider.autoDispose.family<Birthday?, String>((
     visibleBirthdaysProvider.select((value) {
       // Riverpod keeps the previous value while reloading, and after an
       // error: it may be the one of the previous user.
-      final data = value.valueOrNull;
+      final data = value.value;
       if (data == null || data.userId != currentUserId) {
         return null;
       }

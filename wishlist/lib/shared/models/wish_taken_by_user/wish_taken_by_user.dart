@@ -4,7 +4,7 @@ part 'wish_taken_by_user.freezed.dart';
 part 'wish_taken_by_user.g.dart';
 
 @freezed
-class WishTakenByUser with _$WishTakenByUser {
+abstract class WishTakenByUser with _$WishTakenByUser {
   const factory WishTakenByUser({
     @JsonKey(name: 'wish_id') required int wishId,
     @JsonKey(name: 'user_id') required String userId,

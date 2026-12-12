@@ -4,7 +4,7 @@ part 'wish_create_request.freezed.dart';
 part 'wish_create_request.g.dart';
 
 @freezed
-class WishCreateRequest with _$WishCreateRequest {
+abstract class WishCreateRequest with _$WishCreateRequest {
   const factory WishCreateRequest({
     @JsonKey(name: 'name') required String name,
     @JsonKey(name: 'description') required String description,

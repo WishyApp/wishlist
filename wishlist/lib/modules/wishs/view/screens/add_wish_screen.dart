@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/share_intent_payload_provider.dart';
 import 'package:wishlist/shared/infra/wishlists_realtime_provider.dart';
@@ -59,8 +59,7 @@ class _AddWishScreenState extends ConsumerState<AddWishScreen> {
   /// l'écran est affiché : `router.go('/add-wish')` vers la même adresse
   /// garde la même page, donc `initState` ne repasse pas.
   void _consumeSharePayload({bool isFirstRead = false}) {
-    final payload =
-        ref.read(shareIntentPayloadNotifierProvider.notifier).consume();
+    final payload = ref.read(shareIntentPayloadProvider.notifier).consume();
     final isEmpty = payload.prefill == null && payload.imagePath == null;
     if (isEmpty && !isFirstRead) {
       // Déjà consommé (montage et écoute simultanés) : garder l'actuel.
@@ -119,7 +118,7 @@ class _AddWishScreenState extends ConsumerState<AddWishScreen> {
     final l10n = context.l10n;
     // Nouveau partage alors que l'écran est déjà affiché : le consommer.
     // En microtâche, car on ne modifie pas un provider pendant qu'il notifie.
-    ref.listen(shareIntentPayloadNotifierProvider, (prev, next) {
+    ref.listen(shareIntentPayloadProvider, (prev, next) {
       if (next.prefill == null && next.imagePath == null) {
         return;
       }

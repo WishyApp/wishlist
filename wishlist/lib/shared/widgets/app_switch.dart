@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 
 /// Interrupteur aux couleurs de l'app : un rond crème de taille fixe sur un

@@ -6,9 +6,9 @@ part of 'year_recap.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$YearRecapLongestAwaitedImpl _$$YearRecapLongestAwaitedImplFromJson(
+_YearRecapLongestAwaited _$YearRecapLongestAwaitedFromJson(
         Map<String, dynamic> json) =>
-    _$YearRecapLongestAwaitedImpl(
+    _YearRecapLongestAwaited(
       wishId: (json['wish_id'] as num).toInt(),
       wishName: json['wish_name'] as String,
       createdOn: DateTime.parse(json['created_on'] as String),
@@ -16,8 +16,8 @@ _$YearRecapLongestAwaitedImpl _$$YearRecapLongestAwaitedImplFromJson(
       days: (json['days'] as num).toInt(),
     );
 
-Map<String, dynamic> _$$YearRecapLongestAwaitedImplToJson(
-        _$YearRecapLongestAwaitedImpl instance) =>
+Map<String, dynamic> _$YearRecapLongestAwaitedToJson(
+        _YearRecapLongestAwaited instance) =>
     <String, dynamic>{
       'wish_id': instance.wishId,
       'wish_name': instance.wishName,
@@ -26,8 +26,8 @@ Map<String, dynamic> _$$YearRecapLongestAwaitedImplToJson(
       'days': instance.days,
     };
 
-_$YearRecapStatsImpl _$$YearRecapStatsImplFromJson(Map<String, dynamic> json) =>
-    _$YearRecapStatsImpl(
+_YearRecapStats _$YearRecapStatsFromJson(Map<String, dynamic> json) =>
+    _YearRecapStats(
       received: (json['received'] as num?)?.toInt() ?? 0,
       offered: (json['offered'] as num?)?.toInt() ?? 0,
       longestAwaited: json['longest_awaited'] == null
@@ -44,8 +44,7 @@ _$YearRecapStatsImpl _$$YearRecapStatsImplFromJson(Map<String, dynamic> json) =>
       receivedOnPartyDay: (json['received_on_party_day'] as num?)?.toInt() ?? 0,
     );
 
-Map<String, dynamic> _$$YearRecapStatsImplToJson(
-        _$YearRecapStatsImpl instance) =>
+Map<String, dynamic> _$YearRecapStatsToJson(_YearRecapStats instance) =>
     <String, dynamic>{
       'received': instance.received,
       'offered': instance.offered,
@@ -59,24 +58,22 @@ Map<String, dynamic> _$$YearRecapStatsImplToJson(
       'received_on_party_day': instance.receivedOnPartyDay,
     };
 
-_$YearRecapProfileImpl _$$YearRecapProfileImplFromJson(
-        Map<String, dynamic> json) =>
-    _$YearRecapProfileImpl(
+_YearRecapProfile _$YearRecapProfileFromJson(Map<String, dynamic> json) =>
+    _YearRecapProfile(
       key: YearRecapProfileKey.fromServerKey(json['key']),
       score: json['score'] as num? ?? 0,
       illustrationPath: json['illustration_path'] as String?,
     );
 
-Map<String, dynamic> _$$YearRecapProfileImplToJson(
-        _$YearRecapProfileImpl instance) =>
+Map<String, dynamic> _$YearRecapProfileToJson(_YearRecapProfile instance) =>
     <String, dynamic>{
       'key': YearRecapProfileKey.toServerKey(instance.key),
       'score': instance.score,
       'illustration_path': instance.illustrationPath,
     };
 
-_$YearRecapDataImpl _$$YearRecapDataImplFromJson(Map<String, dynamic> json) =>
-    _$YearRecapDataImpl(
+_YearRecapData _$YearRecapDataFromJson(Map<String, dynamic> json) =>
+    _YearRecapData(
       year: (json['year'] as num).toInt(),
       stats: YearRecapStats.fromJson(json['stats'] as Map<String, dynamic>),
       profile:
@@ -84,7 +81,7 @@ _$YearRecapDataImpl _$$YearRecapDataImplFromJson(Map<String, dynamic> json) =>
       mostGiftedFriend: json['most_gifted_friend'] as String?,
     );
 
-Map<String, dynamic> _$$YearRecapDataImplToJson(_$YearRecapDataImpl instance) =>
+Map<String, dynamic> _$YearRecapDataToJson(_YearRecapData instance) =>
     <String, dynamic>{
       'year': instance.year,
       'stats': instance.stats,

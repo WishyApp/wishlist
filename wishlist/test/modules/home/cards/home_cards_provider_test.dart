@@ -4,6 +4,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:rxdart/rxdart.dart';
@@ -16,6 +17,7 @@ import 'package:wishlist/shared/infra/clock_provider.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/current_user_birthday_provider.dart';
 import 'package:wishlist/shared/infra/friendships_realtime_provider.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/repositories/booked_wish_removal/booked_wish_removal_repository.dart';
 import 'package:wishlist/shared/infra/repositories/booked_wish_removal/booked_wish_removal_repository_provider.dart';
 import 'package:wishlist/shared/infra/repositories/card_state/card_state_repository.dart';
@@ -47,6 +49,7 @@ import '../../../fixtures/fake_data.dart';
 import '../../../fixtures/fake_providers.dart';
 import '../../../fixtures/fake_year_recap.dart';
 import '../../../fixtures/mock_supabase.dart';
+import '../../../fixtures/override_utils.dart';
 
 class MockHomeCardRepository extends Mock implements HomeCardRepository {}
 
@@ -136,16 +139,15 @@ void main() {
     List<Override> extra = const [],
   }) {
     final container = ProviderContainer(
-      overrides: [
+      retry: noRetry,
+      overrides: lastOverrideWins([
         ...homeScreenOverrides(
           birthdays: birthdays,
           now: at ?? now,
           overrideHomeCards: false,
           bookedWishes: fakeBookedWishes.clear(),
-        ),
-        currentUserBirthdayOverride(birthday: myBirthday),
-        watchCurrentUserProfileOverride(
-          profile: Profile(
+          currentUserBirthday: myBirthday,
+          currentUserProfile: Profile(
             id: fakeCurrentUserId,
             pseudo: 'MonPseudo',
             avatarUrl: hasAvatar ? 'https://example.com/me.png' : null,
@@ -159,7 +161,7 @@ void main() {
           (ref) => Stream.value(const []),
         ),
         ...extra,
-      ],
+      ]),
     );
     addTearDown(container.dispose);
     return container;
@@ -172,13 +174,17 @@ void main() {
     bool hasAvatar = true,
     List<Override> extra = const [],
   }) {
-    return containerFor(
+    final container = containerFor(
       at: at,
       birthdays: birthdays,
       myBirthday: myBirthday,
       hasAvatar: hasAvatar,
       extra: extra,
-    ).read(homeCardsProvider.future);
+    );
+    // Riverpod 3 disposes an auto-dispose provider that is only read, as soon
+    // as nothing listens to it: the screen does, so the test does too.
+    container.listen(homeCardsProvider, (_, __) {});
+    return container.read(homeCardsProvider.future);
   }
 
   Birthday tomorrow({DateTime? from}) {
@@ -693,7 +699,8 @@ void main() {
       wishlistsStream = BehaviorSubject.seeded([fakeWishlist1]);
       addTearDown(wishlistsStream.close);
       container = ProviderContainer(
-        overrides: [
+        retry: noRetry,
+        overrides: lastOverrideWins([
           ...homeScreenOverrides(
             now: now,
             overrideHomeCards: false,
@@ -717,7 +724,7 @@ void main() {
           cardStateRepositoryProvider.overrideWithValue(cardStates),
           friendshipRepositoryProvider.overrideWithValue(friendships),
           bookedWishRemovalRepositoryProvider.overrideWithValue(removals),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
       container.listen(homeCardsProvider, (_, __) {});
@@ -1230,7 +1237,8 @@ void main() {
 
     ProviderContainer containerWithClock(DateTime Function() clock) {
       final container = ProviderContainer(
-        overrides: [
+        retry: noRetry,
+        overrides: lastOverrideWins([
           ...homeScreenOverrides(
             bookedWishes: fakeBookedWishes.clear(),
             overrideHomeCards: false,
@@ -1250,7 +1258,7 @@ void main() {
           cardStateRepositoryProvider.overrideWithValue(cardStates),
           friendshipRepositoryProvider.overrideWithValue(friendships),
           bookedWishRemovalRepositoryProvider.overrideWithValue(removals),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
       listener = container.listen(homeCardsProvider, (_, __) {});
@@ -1354,7 +1362,8 @@ void main() {
       Stream<IList<BookedWishWithDetails>> stream,
     ) {
       final container = ProviderContainer(
-        overrides: [
+        retry: noRetry,
+        overrides: lastOverrideWins([
           ...homeScreenOverrides(now: christmasWeek, overrideHomeCards: false),
           bookedWishesRealtimeProvider.overrideWith((ref) => stream),
           currentUserBirthdayOverride(
@@ -1371,7 +1380,7 @@ void main() {
           cardStateRepositoryProvider.overrideWithValue(cardStates),
           friendshipRepositoryProvider.overrideWithValue(friendships),
           bookedWishRemovalRepositoryProvider.overrideWithValue(removals),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
       container.listen(homeCardsProvider, (_, __) {});
@@ -1428,7 +1437,8 @@ void main() {
       }
     });
     final container = ProviderContainer(
-      overrides: [
+      retry: noRetry,
+      overrides: lastOverrideWins([
         ...homeScreenOverrides(
           now: now,
           bookedWishes: fakeBookedWishes.clear(),
@@ -1446,7 +1456,7 @@ void main() {
         cardStateRepositoryProvider.overrideWithValue(cardStates),
         friendshipRepositoryProvider.overrideWithValue(friendships),
         bookedWishRemovalRepositoryProvider.overrideWithValue(removals),
-      ],
+      ]),
     );
     addTearDown(container.dispose);
     container.listen(homeCardsProvider, (_, __) {});
@@ -1462,7 +1472,8 @@ void main() {
 
   test('the onboarding window is recorded once across recomputes', () async {
     final container = ProviderContainer(
-      overrides: [
+      retry: noRetry,
+      overrides: lastOverrideWins([
         ...homeScreenOverrides(
           now: now,
           bookedWishes: fakeBookedWishes.clear(),
@@ -1480,7 +1491,7 @@ void main() {
         cardStateRepositoryProvider.overrideWithValue(cardStates),
         friendshipRepositoryProvider.overrideWithValue(friendships),
         bookedWishRemovalRepositoryProvider.overrideWithValue(removals),
-      ],
+      ]),
     );
     addTearDown(container.dispose);
     container.listen(homeCardsProvider, (_, __) {});

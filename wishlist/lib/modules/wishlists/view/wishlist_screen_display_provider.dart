@@ -57,17 +57,16 @@ final wishlistScreenDisplayProvider =
     Provider.autoDispose.family<WishlistScreenDisplay, int>((ref, wishlistId) {
   final data = ref.watch(wishlistScreenDataRealtimeProvider(wishlistId));
   final wishSort = ref.watch(
-    wishlistScreenNotifierProvider(wishlistId).select((s) => s.wishSort),
+    wishlistScreenProvider(wishlistId).select((s) => s.wishSort),
   );
   final searchQuery = ref.watch(
-    wishlistScreenNotifierProvider(wishlistId).select((s) => s.searchQuery),
+    wishlistScreenProvider(wishlistId).select((s) => s.searchQuery),
   );
   final currentUserId = ref.watch(currentUserIdProvider);
   final viewerCurrency = ref.watch(viewerCurrencyProvider);
-  final rates =
-      ref.watch(exchangeRatesProvider).valueOrNull ?? ExchangeRates.empty;
+  final rates = ref.watch(exchangeRatesProvider).value ?? ExchangeRates.empty;
 
-  final screenData = data.valueOrNull;
+  final screenData = data.value;
   if (screenData == null) {
     return _emptyDisplay;
   }

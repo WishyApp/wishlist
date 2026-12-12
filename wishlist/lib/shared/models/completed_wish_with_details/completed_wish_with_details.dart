@@ -5,7 +5,7 @@ part 'completed_wish_with_details.freezed.dart';
 part 'completed_wish_with_details.g.dart';
 
 @freezed
-class CompletedWishWithDetails with _$CompletedWishWithDetails {
+abstract class CompletedWishWithDetails with _$CompletedWishWithDetails {
   const factory CompletedWishWithDetails({
     required Wish wish,
     @JsonKey(name: 'from_wishlist_id') required int fromWishlistId,

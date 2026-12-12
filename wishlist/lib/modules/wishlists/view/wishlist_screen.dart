@@ -1,7 +1,7 @@
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:wishlist/app/config/deeplink_config.dart';
 import 'package:wishlist/l10n/l10n.dart';
@@ -89,12 +89,9 @@ class _WishlistScreenContent extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
   ) async {
-    final notifier =
-        ref.read(wishlistScreenNotifierProvider(wishlistId).notifier);
-    final count = ref
-        .read(wishlistScreenNotifierProvider(wishlistId))
-        .selectedWishIds
-        .length;
+    final notifier = ref.read(wishlistScreenProvider(wishlistId).notifier);
+    final count =
+        ref.read(wishlistScreenProvider(wishlistId)).selectedWishIds.length;
     // La sélection a pu se vider entre-temps (wishs supprimés ailleurs)
     if (count == 0) {
       return;
@@ -136,12 +133,9 @@ class _WishlistScreenContent extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
   ) async {
-    final notifier =
-        ref.read(wishlistScreenNotifierProvider(wishlistId).notifier);
-    final count = ref
-        .read(wishlistScreenNotifierProvider(wishlistId))
-        .selectedWishIds
-        .length;
+    final notifier = ref.read(wishlistScreenProvider(wishlistId).notifier);
+    final count =
+        ref.read(wishlistScreenProvider(wishlistId)).selectedWishIds.length;
     // La sélection a pu se vider entre-temps (wishs supprimés ailleurs)
     if (count == 0) {
       return;
@@ -176,18 +170,14 @@ class _WishlistScreenContent extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
   ) async {
-    final notifier =
-        ref.read(wishlistScreenNotifierProvider(wishlistId).notifier);
+    final notifier = ref.read(wishlistScreenProvider(wishlistId).notifier);
     // Lu avant et après le dialog de la date : les wishs ont pu changer
     // pendant qu'il était ouvert
     IList<Wish> readWishs() =>
-        ref
-            .read(wishlistScreenDataRealtimeProvider(wishlistId))
-            .valueOrNull
-            ?.wishs ??
+        ref.read(wishlistScreenDataRealtimeProvider(wishlistId)).value?.wishs ??
         const IListConst([]);
     final selectedIds =
-        ref.read(wishlistScreenNotifierProvider(wishlistId)).selectedWishIds;
+        ref.read(wishlistScreenProvider(wishlistId)).selectedWishIds;
     final selectedWishs =
         readWishs().where((w) => selectedIds.contains(w.id)).toList();
     // La sélection a pu se vider entre-temps (wishs supprimés ailleurs)
@@ -218,10 +208,10 @@ class _WishlistScreenContent extends ConsumerWidget {
     // l'écran n'écoute pas les siennes : elles seraient encore en chargement
     // et la quantité déjà reçue vaudrait 0.
     final ownerId =
-        ref.read(watchWishlistByIdProvider(wishlistId)).valueOrNull?.idOwner;
+        ref.read(watchWishlistByIdProvider(wishlistId)).value?.idOwner;
     final completedWishs = ownerId == null
         ? null
-        : ref.read(completedWishesByUserRealtimeProvider(ownerId)).valueOrNull;
+        : ref.read(completedWishesByUserRealtimeProvider(ownerId)).value;
 
     var completedCount = 0;
     // Chaque wish reçu quitte la liste pendant la boucle : runOnSelection
@@ -310,9 +300,9 @@ class _WishlistScreenContent extends ConsumerWidget {
   /// The streams the screen data is built from. Retrying must re-open them:
   /// invalidating [wishlistScreenDataRealtimeProvider] alone would keep their
   /// errors.
-  List<AutoDisposeStreamProvider<Object?>> _sourceProviders(WidgetRef ref) {
+  List<StreamSource> _sourceProviders(WidgetRef ref) {
     final ownerId =
-        ref.read(watchWishlistByIdProvider(wishlistId)).valueOrNull?.idOwner;
+        ref.read(watchWishlistByIdProvider(wishlistId)).value?.idOwner;
 
     return [
       watchWishlistByIdProvider(wishlistId),
@@ -325,7 +315,7 @@ class _WishlistScreenContent extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.listen(watchWishlistByIdProvider(wishlistId), (previous, next) {
       if (next case AsyncData(value: null)) {
-        final last = previous?.valueOrNull;
+        final last = previous?.value;
         _onWishlistDeleted(
           context,
           wasCollaborator: last != null &&
@@ -338,12 +328,11 @@ class _WishlistScreenContent extends ConsumerWidget {
     // recherche, le tri et la sélection sont watchés par le body et les
     // actions flottantes, sinon tout l'écran se reconstruirait à chaque frappe
     final (isSelectionMode, isSelectionActionRunning) = ref.watch(
-      wishlistScreenNotifierProvider(wishlistId).select(
+      wishlistScreenProvider(wishlistId).select(
         (state) => (state.isSelectionMode, state.isSelectionActionRunning),
       ),
     );
-    final notifier =
-        ref.read(wishlistScreenNotifierProvider(wishlistId).notifier);
+    final notifier = ref.read(wishlistScreenProvider(wishlistId).notifier);
     final isWishlistDeleted = ref.watch(
       watchWishlistByIdProvider(wishlistId).select(
         (wishlist) => switch (wishlist) {

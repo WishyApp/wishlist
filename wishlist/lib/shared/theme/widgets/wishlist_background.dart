@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/shared/theme/widgets/app_wave_pattern.dart';
 import 'package:wishlist/shared/theme/widgets/snowfall.dart';
 import 'package:wishlist/shared/theme/widgets/snowflake_pattern_painter.dart';

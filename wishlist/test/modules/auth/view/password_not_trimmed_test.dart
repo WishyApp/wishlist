@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wishlist/l10n/l10n.dart';
@@ -19,8 +18,6 @@ class _MockAuthService extends Mock implements AuthService {}
 
 class _FakeContext extends Fake implements BuildContext {}
 
-class _FakeRef extends Fake implements WidgetRef {}
-
 /// Passwords are never trimmed: what the user typed is what reaches the
 /// service, otherwise a password with surrounding spaces locks the user out.
 void main() {
@@ -29,7 +26,6 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(_FakeContext());
-    registerFallbackValue(_FakeRef());
   });
 
   late _MockAuthService authService;
@@ -53,7 +49,7 @@ void main() {
       () => authService.resetPassword(newPassword: any(named: 'newPassword')),
     ).thenAnswer((_) async {});
     when(
-      () => authService.signOut(any(), any()),
+      () => authService.signOut(any()),
     ).thenAnswer((_) async {});
     when(
       () => authService.changePassword(

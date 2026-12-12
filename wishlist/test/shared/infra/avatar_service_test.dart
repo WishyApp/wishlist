@@ -8,6 +8,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/avatar_service.dart';
 import 'package:wishlist/shared/infra/clock_provider.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/repositories/avatar/avatar_repository.dart';
 import 'package:wishlist/shared/infra/repositories/avatar/avatar_repository_provider.dart';
 import 'package:wishlist/shared/infra/user_service.dart';
@@ -16,6 +17,7 @@ import 'package:wishlist/shared/models/profile.dart';
 
 import '../../fixtures/fake_data.dart';
 import '../../fixtures/mock_supabase.dart';
+import '../../fixtures/override_utils.dart';
 
 class MockAvatarRepository extends Mock implements AvatarRepository {}
 
@@ -116,11 +118,12 @@ void main() {
       );
 
       final container = ProviderContainer(
-        overrides: [
+        retry: noRetry,
+        overrides: lastOverrideWins([
           userServiceProvider.overrideWithValue(userService),
           avatarRepositoryProvider.overrideWithValue(repository),
           clockProvider.overrideWithValue(() => _now),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
       service = container.read(avatarServiceProvider);

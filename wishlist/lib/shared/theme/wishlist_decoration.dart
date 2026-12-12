@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 
 /// Ce qui est peint sur le fond d'une wishlist : les vagues ton sur ton de

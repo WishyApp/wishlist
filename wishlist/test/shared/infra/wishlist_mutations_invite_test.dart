@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_repository.dart';
 import 'package:wishlist/shared/infra/wishlist_mutations_provider.dart';
@@ -8,6 +9,7 @@ import 'package:wishlist/shared/infra/wishlist_service.dart';
 import 'package:wishlist/shared/models/wishlist/create_request/wishlist_create_request.dart';
 
 import '../../fixtures/fake_data.dart';
+import '../../fixtures/override_utils.dart';
 
 class _MockWishlistService extends Mock implements WishlistService {}
 
@@ -35,10 +37,11 @@ void main() {
     when(() => service.createWishlist(any()))
         .thenAnswer((_) async => fakeWishlist1);
     container = ProviderContainer(
-      overrides: [
+      retry: noRetry,
+      overrides: lastOverrideWins([
         wishlistServiceProvider.overrideWithValue(service),
         wishlistCollaboratorRepositoryProvider.overrideWithValue(collaborators),
-      ],
+      ]),
     );
     addTearDown(container.dispose);
     // Keeps the autoDispose mutation alive during the test

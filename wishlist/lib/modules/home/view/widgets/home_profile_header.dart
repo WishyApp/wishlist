@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
@@ -18,7 +18,7 @@ class HomeProfileHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Default avatar and empty pseudo while loading or on error: the header
     // never blocks the screen behind it.
-    final profile = ref.watch(watchCurrentUserProfileProvider).valueOrNull;
+    final profile = ref.watch(watchCurrentUserProfileProvider).value;
 
     void openEditProfile() => EditProfileRoute().push(context);
 

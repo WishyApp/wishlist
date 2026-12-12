@@ -5,7 +5,7 @@ part 'wishlist_create_request.freezed.dart';
 part 'wishlist_create_request.g.dart';
 
 @freezed
-class WishlistCreateRequest with _$WishlistCreateRequest {
+abstract class WishlistCreateRequest with _$WishlistCreateRequest {
   const factory WishlistCreateRequest({
     @JsonKey(name: 'name') required String name,
     @JsonKey(name: 'id_owner') required String idOwner,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/utils/not_found_error.dart';
 import 'package:wishlist/shared/widgets/error_page_with_back.dart';

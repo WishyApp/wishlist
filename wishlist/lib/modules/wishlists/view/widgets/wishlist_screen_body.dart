@@ -1,6 +1,6 @@
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/modules/wishlists/infra/wishlist_screen_data_realtime_provider.dart';
 import 'package:wishlist/modules/wishlists/view/default_received_day.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_search_bar.dart';
@@ -44,11 +44,11 @@ class WishlistScreenBody extends ConsumerWidget {
     required IList<Wish> wishsToDisplay,
     required WishlistStatsCardType cardType,
   }) {
-    final screenState = ref.read(wishlistScreenNotifierProvider(wishlistId));
+    final screenState = ref.read(wishlistScreenProvider(wishlistId));
 
     if (screenState.isSelectionMode) {
       ref
-          .read(wishlistScreenNotifierProvider(wishlistId).notifier)
+          .read(wishlistScreenProvider(wishlistId).notifier)
           .toggleWishSelection(wish.id);
       return;
     }
@@ -85,7 +85,7 @@ class WishlistScreenBody extends ConsumerWidget {
             pendingReceiptRequestsProvider.select(
               (requests) => <int>{
                 for (final request
-                    in requests.valueOrNull ?? const <ReceiptRequest>[])
+                    in requests.value ?? const <ReceiptRequest>[])
                   request.wishId,
               }.lock,
             ),
@@ -135,9 +135,8 @@ class WishlistScreenBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final screenState = ref.watch(wishlistScreenNotifierProvider(wishlistId));
-    final notifier =
-        ref.read(wishlistScreenNotifierProvider(wishlistId).notifier);
+    final screenState = ref.watch(wishlistScreenProvider(wishlistId));
+    final notifier = ref.read(wishlistScreenProvider(wishlistId).notifier);
 
     final wishlist = wishlistScreenData.wishlist;
 

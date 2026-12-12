@@ -1,7 +1,7 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Neige qui tombe sur toute la surface du parent pendant [duration], sans
 /// capter les touchers, puis s'efface.

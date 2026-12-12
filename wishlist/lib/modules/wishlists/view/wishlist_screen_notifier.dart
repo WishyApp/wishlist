@@ -1,6 +1,6 @@
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
-import 'package:flutter/material.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:wishlist/modules/wishlists/infra/wishlist_screen_data_realtime_provider.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_stats_card.dart';
@@ -15,7 +15,7 @@ part 'wishlist_screen_notifier.freezed.dart';
 part 'wishlist_screen_notifier.g.dart';
 
 @freezed
-class WishlistScreenState with _$WishlistScreenState {
+abstract class WishlistScreenState with _$WishlistScreenState {
   const factory WishlistScreenState({
     @Default(WishlistStatsCardType.pending)
     WishlistStatsCardType statCardSelected,
@@ -75,7 +75,7 @@ class WishlistScreenNotifier extends _$WishlistScreenNotifier {
     ref.listen(
       wishlistScreenDataRealtimeProvider(wishlistId),
       (previous, next) {
-        final data = next.valueOrNull;
+        final data = next.value;
         if (data != null) {
           cacheWishlistTheme(
             data.wishlist.id,
@@ -198,22 +198,31 @@ class WishlistScreenNotifier extends _$WishlistScreenNotifier {
       return 0;
     }
     state = state.copyWith(isSelectionActionRunning: true);
+    // Riverpod 3 throws on a Ref used once its provider is disposed: the
+    // screen can go away mid-batch (wishlist deleted elsewhere, deep link),
+    // and the action reads providers after each await. Kept alive until the
+    // batch is over, so it always runs to the end.
+    final link = ref.keepAlive();
     try {
-      await action(selectedIds);
-      if (!_isDisposed) {
-        exitSelectionMode();
-      }
-      return selectedIds.length;
-    } finally {
-      if (!_isDisposed) {
-        state = state.copyWith(isSelectionActionRunning: false);
-        final data = ref
-            .read(wishlistScreenDataRealtimeProvider(wishlistId))
-            .valueOrNull;
-        if (data != null) {
-          _keepSelectionInWishs(data);
+      try {
+        await action(selectedIds);
+        if (!_isDisposed) {
+          exitSelectionMode();
+        }
+        return selectedIds.length;
+      } finally {
+        if (!_isDisposed) {
+          state = state.copyWith(isSelectionActionRunning: false);
+          final data =
+              ref.read(wishlistScreenDataRealtimeProvider(wishlistId)).value;
+          if (data != null) {
+            _keepSelectionInWishs(data);
+          }
         }
       }
+    } finally {
+      // Whatever happens above, the notifier must not stay alive
+      link.close();
     }
   }
 
@@ -222,7 +231,7 @@ class WishlistScreenNotifier extends _$WishlistScreenNotifier {
         // réseau (et sans échouer si un wish a déjà été supprimé ailleurs).
         final wishs = ref
                 .read(wishlistScreenDataRealtimeProvider(wishlistId))
-                .valueOrNull
+                .value
                 ?.wishs ??
             <Wish>[].lock;
         final iconUrlById = {for (final w in wishs) w.id: w.iconUrl};

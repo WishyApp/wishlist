@@ -1,15 +1,17 @@
 import 'package:adaptive_test/adaptive_test.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/navigation/app_route_observer.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/theme.dart';
 
 import 'fixtures/fake_providers.dart';
+import 'fixtures/override_utils.dart';
 
 extension EnhancedWidgetTester on WidgetTester {
   Widget _addReusableWrapper(
@@ -31,9 +33,7 @@ extension EnhancedWidgetTester on WidgetTester {
 
   List<LocalizationsDelegate<Object?>> get _localizationsDelegates => [
         AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   Locale get _defaultTestLocale => const Locale('fr', 'FR');
@@ -45,8 +45,9 @@ extension EnhancedWidgetTester on WidgetTester {
     Locale? locale,
   }) async {
     final app = ProviderScope(
+      retry: noRetry,
       // Currency first: a test can still override it.
-      overrides: [...currencyOverrides(), ...overrides ?? []],
+      overrides: lastOverrideWins([...currencyOverrides(), ...overrides ?? []]),
       child: _addReusableWrapper(
         MaterialApp(
           debugShowCheckedModeBanner: false,
@@ -56,10 +57,13 @@ extension EnhancedWidgetTester on WidgetTester {
           supportedLocales: AppLocalizations.supportedLocales,
           theme: theme,
           builder: (context, child) {
-            return Scaffold(
-              body: Material(
-                color: Colors.transparent,
-                child: child,
+            // ignore: deprecated_member_use
+            return MaterialUiCompatibilityBridge(
+              child: Scaffold(
+                body: Material(
+                  color: Colors.transparent,
+                  child: child,
+                ),
               ),
             );
           },
@@ -121,11 +125,15 @@ extension EnhancedWidgetTester on WidgetTester {
     );
 
     final app = ProviderScope(
-      overrides: [...currencyOverrides(), ...overrides ?? []],
+      retry: noRetry,
+      overrides: lastOverrideWins([...currencyOverrides(), ...overrides ?? []]),
       child: _addReusableWrapper(
         MaterialApp.router(
           routerConfig: router,
-          builder: builder,
+          // ignore: deprecated_member_use
+          builder: (context, child) => MaterialUiCompatibilityBridge(
+            child: builder?.call(context, child) ?? child!,
+          ),
           locale: _defaultTestLocale,
           localizationsDelegates: _localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
