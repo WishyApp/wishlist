@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/currency/currencies.dart';
 import 'package:wishlist/shared/infra/app_info_provider.dart';
+import 'package:wishlist/shared/infra/app_language.dart';
 import 'package:wishlist/shared/infra/auth_service.dart';
 import 'package:wishlist/shared/infra/crash_reports_consent.dart';
 import 'package:wishlist/shared/infra/currency_providers.dart';
@@ -20,6 +21,7 @@ import 'package:wishlist/shared/utils/app_snackbar.dart';
 import 'package:wishlist/shared/widgets/app_switch.dart';
 import 'package:wishlist/shared/widgets/currency_picker_sheet.dart';
 import 'package:wishlist/shared/widgets/dialogs/confirm_dialog.dart';
+import 'package:wishlist/shared/widgets/language_picker_sheet.dart';
 import 'package:wishlist/shared/widgets/page_layout.dart';
 import 'package:wishlist/shared/widgets/settings_line.dart';
 import 'package:wishlist/shared/widgets/settings_section.dart';
@@ -121,6 +123,23 @@ class SettingsScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _onLanguageTap(BuildContext context, WidgetRef ref) async {
+    // Read before the await: the screen may be gone when the sheet closes
+    final notifier = ref.read(appLanguageProvider.notifier);
+    final picked = await showLanguagePickerSheet(
+      context,
+      selected: ref.read(appLanguageProvider),
+    );
+    switch (picked) {
+      case null:
+        return;
+      case PhoneLanguagePick():
+        await notifier.set(null);
+      case FixedLanguagePick(:final code):
+        await notifier.set(code);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
@@ -131,6 +150,7 @@ class SettingsScreen extends ConsumerWidget {
     // No value while it loads: the line keeps its place, no spinner.
     final currency = ref.watch(currentUserCurrencyProvider).valueOrNull;
     final languageCode = Localizations.localeOf(context).languageCode;
+    final pickedLanguage = ref.watch(appLanguageProvider);
 
     void setCrashReports({required bool enabled}) {
       ref.read(crashReportsEnabledProvider.notifier).set(enabled: enabled);
@@ -158,6 +178,13 @@ class SettingsScreen extends ConsumerWidget {
                     ? null
                     : '${currencyName(currency, languageCode)} ($currency)',
                 onTap: () => _onCurrencyTap(context, ref),
+              ),
+              SettingsLine(
+                title: l10n.settingsLanguage,
+                value: pickedLanguage == null
+                    ? l10n.settingsLanguagePhone
+                    : appLanguageNames[pickedLanguage],
+                onTap: () => _onLanguageTap(context, ref),
               ),
               if (hasPassword)
                 SettingsLine(
