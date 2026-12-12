@@ -1,16 +1,11 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gap/gap.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:wishlist/l10n/l10n.dart';
-import 'package:wishlist/shared/infra/current_user_id_provider.dart';
-import 'package:wishlist/shared/infra/wishlists_realtime_provider.dart';
-import 'package:wishlist/shared/models/wishlist/wishlist.dart';
-import 'package:wishlist/shared/theme/colors.dart';
-import 'package:wishlist/shared/theme/text_styles.dart';
-import 'package:wishlist/shared/widgets/app_bottom_sheet.dart';
-import 'package:wishlist/shared/widgets/dialogs/app_dialog.dart';
-import 'package:wishlist/shared/widgets/wishlist_list_tile.dart';
+import 'package:wishlist/shared/widgets/dialogs/wishlist_picker_dialog.dart';
 
+/// Asks for the wishlist to move wishes of [currentWishlistId] to.
+///
+/// Offers only the user's own wishlists without collaborators, other than the
+/// current one: a wish never enters or leaves a collaborative wishlist.
 Future<void> showMoveWishesDialog(
   BuildContext context, {
   required int currentWishlistId,
@@ -19,268 +14,18 @@ Future<void> showMoveWishesDialog(
   String? dialogTitle,
   String? description,
   String? confirmButtonLabel,
-}) async {
-  final selectedWishlistId = ValueNotifier<int?>(null);
-  final isConfirmEnabled = ValueNotifier<bool>(false);
-  final showConfirmButton = ValueNotifier<bool>(true);
-
-  selectedWishlistId.addListener(() {
-    isConfirmEnabled.value = selectedWishlistId.value != null;
-  });
-
-  await showAppDialog(
+}) {
+  final l10n = context.l10n;
+  return showWishlistPickerDialog(
     context,
-    title: dialogTitle ?? context.l10n.moveWishes,
-    content: _MoveWishesDialogContent(
-      currentWishlistId: currentWishlistId,
-      selectedWishlistId: selectedWishlistId,
-      showConfirmButton: showConfirmButton,
-      description:
-          description ?? context.l10n.selectDestinationWishlist(wishCount),
-    ),
-    confirmButtonLabel: confirmButtonLabel ?? context.l10n.moveButton,
-    isConfirmEnabled: isConfirmEnabled,
-    showConfirmButton: showConfirmButton,
-    onConfirm: () async {
-      if (selectedWishlistId.value != null) {
-        await onConfirm(selectedWishlistId.value!);
-      }
-    },
-    onCancel: () {},
+    title: dialogTitle ?? l10n.moveWishes,
+    description: description ?? l10n.selectDestinationWishlist(wishCount),
+    confirmButtonLabel: confirmButtonLabel ?? l10n.moveButton,
+    emptyText: l10n.noOtherWishlistsAvailable,
+    isEligible: (wishlist, currentUserId) =>
+        wishlist.id != currentWishlistId &&
+        wishlist.isOwnedBy(currentUserId) &&
+        wishlist.collaborators.isEmpty,
+    onConfirm: onConfirm,
   );
-}
-
-class _MoveWishesDialogContent extends ConsumerStatefulWidget {
-  const _MoveWishesDialogContent({
-    required this.currentWishlistId,
-    required this.selectedWishlistId,
-    required this.showConfirmButton,
-    required this.description,
-  });
-
-  final int currentWishlistId;
-  final ValueNotifier<int?> selectedWishlistId;
-  final ValueNotifier<bool> showConfirmButton;
-  final String description;
-
-  @override
-  ConsumerState<_MoveWishesDialogContent> createState() =>
-      _MoveWishesDialogContentState();
-}
-
-class _MoveWishesDialogContentState
-    extends ConsumerState<_MoveWishesDialogContent> {
-  @override
-  void initState() {
-    super.initState();
-    // Updates the dialog's notifiers when the list changes, not while building
-    ref.listenManual(
-      wishlistsRealtimeProvider,
-      (_, next) {
-        _syncWithWishlists(next.value);
-      },
-      fireImmediately: true,
-    );
-  }
-
-  void _syncWithWishlists(List<Wishlist>? wishlists) {
-    if (wishlists == null) {
-      return;
-    }
-    final availableWishlists =
-        wishlists.where((wl) => wl.id != widget.currentWishlistId).toList();
-
-    // Deferred: the notifiers drive dialog widgets built in the same frame
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) {
-        return;
-      }
-      widget.showConfirmButton.value = availableWishlists.isNotEmpty;
-
-      // Présélectionner la wishlist la plus récente
-      if (availableWishlists.isNotEmpty &&
-          widget.selectedWishlistId.value == null) {
-        final mostRecent = availableWishlists.reduce(
-          (a, b) => a.createdAt.isAfter(b.createdAt) ? a : b,
-        );
-        widget.selectedWishlistId.value = mostRecent.id;
-      }
-    });
-  }
-
-  Future<void> _showWishlistBottomSheet(
-    BuildContext context,
-    List<Wishlist> wishlists,
-  ) async {
-    final sortedWishlists = List<Wishlist>.from(wishlists)
-      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-
-    await showAppBottomSheet(
-      context,
-      expandToFillHeight: false,
-      body: ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 400),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                context.l10n.selectWishlist,
-                textAlign: TextAlign.center,
-                style:
-                    AppTextStyles.large.copyWith(fontWeight: FontWeight.bold),
-              ),
-            ),
-            Flexible(
-              child: ListView.builder(
-                shrinkWrap: true,
-                padding: const EdgeInsets.only(bottom: 16),
-                itemCount: sortedWishlists.length,
-                itemBuilder: (context, index) {
-                  return WishlistListTile(
-                    wishlist: sortedWishlists[index],
-                    isSelected: widget.selectedWishlistId.value ==
-                        sortedWishlists[index].id,
-                    onTap: () {
-                      widget.selectedWishlistId.value =
-                          sortedWishlists[index].id;
-                      Navigator.of(context).pop();
-                    },
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final wishlistsAsync = ref.watch(wishlistsRealtimeProvider);
-
-    return wishlistsAsync.when(
-      data: (wishlists) {
-        // Only the user's own wishlists without collaborators: a wish never
-        // enters or leaves a collaborative wishlist
-        final currentUserId = ref.read(currentUserIdProvider);
-        final availableWishlists = wishlists
-            .where(
-              (wl) =>
-                  wl.id != widget.currentWishlistId &&
-                  wl.isOwnedBy(currentUserId) &&
-                  wl.collaborators.isEmpty,
-            )
-            .toList();
-
-        if (availableWishlists.isEmpty) {
-          return Text(
-            l10n.noOtherWishlistsAvailable,
-            style: AppTextStyles.small.copyWith(
-              color: AppColors.makara,
-            ),
-          );
-        }
-
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              widget.description,
-              style: AppTextStyles.small.copyWith(
-                color: AppColors.makara,
-              ),
-            ),
-            const Gap(20),
-            _WishlistSelector(
-              selectedWishlistId: widget.selectedWishlistId,
-              availableWishlists: availableWishlists,
-              onTap: () =>
-                  _showWishlistBottomSheet(context, availableWishlists),
-            ),
-          ],
-        );
-      },
-      loading: () => const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: CircularProgressIndicator(),
-        ),
-      ),
-      error: (error, stack) => Text(
-        l10n.errorLoadingWishlists,
-        style: AppTextStyles.small.copyWith(
-          color: AppColors.makara,
-        ),
-        textAlign: TextAlign.center,
-      ),
-    );
-  }
-}
-
-class _WishlistSelector extends StatelessWidget {
-  const _WishlistSelector({
-    required this.selectedWishlistId,
-    required this.availableWishlists,
-    required this.onTap,
-  });
-
-  final ValueNotifier<int?> selectedWishlistId;
-  final List<Wishlist> availableWishlists;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-
-    return ValueListenableBuilder<int?>(
-      valueListenable: selectedWishlistId,
-      builder: (context, selected, _) {
-        final selectedWishlist = selected != null
-            ? availableWishlists.firstWhere((wl) => wl.id == selected)
-            : null;
-
-        return Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(12),
-            child: Ink(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 16,
-              ),
-              decoration: BoxDecoration(
-                border: Border.all(color: AppColors.gainsboro),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      selectedWishlist?.name ?? l10n.selectWishlist,
-                      style: AppTextStyles.small.copyWith(
-                        color: selectedWishlist != null
-                            ? AppColors.darkGrey
-                            : AppColors.makara,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const Icon(
-                    Icons.arrow_drop_down,
-                    color: AppColors.darkGrey,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
 }

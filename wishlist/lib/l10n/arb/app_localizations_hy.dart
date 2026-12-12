@@ -825,6 +825,20 @@ class AppLocalizationsHy extends AppLocalizations {
   String get noOtherWishlistsAvailable => 'Այլ ցուցակներ չկան';
 
   @override
+  String get addToMyWishes => 'Ավելացնել իմ ցանկություններին';
+
+  @override
+  String get duplicateWish => 'Կրկնօրինակել ցանկությունը';
+
+  @override
+  String get copyWishDescription =>
+      'Ընտրիր ցուցակը, որտեղ ուզում ես ավելացնել այս ցանկությունը։ Պահպանելուց առաջ կարող ես այն փոփոխել։';
+
+  @override
+  String get noWishlistToCopyTo =>
+      'Չունես ցուցակ, որտեղ կարող ես ավելացնել այս ցանկությունը';
+
+  @override
   String get closeButton => 'Փակել';
 
   @override

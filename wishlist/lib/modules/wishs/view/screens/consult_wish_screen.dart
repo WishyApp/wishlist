@@ -3,9 +3,11 @@ import 'package:gap/gap.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/receipt_requests/receipt_request_pill.dart';
+import 'package:wishlist/modules/wishs/view/copy_wish.dart';
 import 'package:wishlist/modules/wishs/view/widgets/consult_wish_back_button.dart';
 import 'package:wishlist/modules/wishs/view/widgets/consult_wish_image.dart';
 import 'package:wishlist/modules/wishs/view/widgets/consult_wish_info_container.dart';
+import 'package:wishlist/modules/wishs/view/widgets/copy_wish_button.dart';
 import 'package:wishlist/modules/wishs/view/widgets/wish_load_error.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
@@ -177,6 +179,10 @@ class _ConsultWishPage extends ConsumerWidget {
         // d'un invité. Après un premier succès, Riverpod conserve la
         // valeur précédente lors d'une erreur de rechargement.
         final isOwnershipKnown = wishlistAsync.hasValue;
+        // Copy into one of my wishlists: my own wish (a duplicate) or someone
+        // else's. Not on read-only screens, nor before knowing which it is.
+        final canCopy =
+            showActions && isOwnershipKnown && currentUserId != null;
         final wishlistThemeAsync =
             ref.watch(wishlistThemeProvider(wishData.wishlistId));
 
@@ -204,10 +210,33 @@ class _ConsultWishPage extends ConsumerWidget {
                                 const ConsultWishBackButton(),
                                 Padding(
                                   padding: const EdgeInsets.only(right: 16),
-                                  child: ReceiptRequestPill(
-                                    wishId: wishData.id,
-                                    isMyWishlist: isMyWishlist,
-                                    enabled: showActions && isOwnershipKnown,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      ReceiptRequestPill(
+                                        wishId: wishData.id,
+                                        isMyWishlist: isMyWishlist,
+                                        enabled:
+                                            showActions && isOwnershipKnown,
+                                        trailingWidth: canCopy
+                                            ? CopyWishButton.footprint + 8
+                                            : 0,
+                                      ),
+                                      if (canCopy) ...[
+                                        const Gap(8),
+                                        CopyWishButton(
+                                          semanticLabel: isMyWishlist
+                                              ? l10n.duplicateWish
+                                              : l10n.addToMyWishes,
+                                          onPressed: () => copyWish(
+                                            context,
+                                            ref,
+                                            wish: wishData,
+                                            isMyWish: isMyWishlist,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                 ),
                               ],

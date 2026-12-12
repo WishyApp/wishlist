@@ -1531,6 +1531,30 @@ abstract class AppLocalizations {
   /// **'Aucune autre wishlist disponible'**
   String get noOtherWishlistsAvailable;
 
+  /// No description provided for @addToMyWishes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter à mes wishs'**
+  String get addToMyWishes;
+
+  /// No description provided for @duplicateWish.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dupliquer le wish'**
+  String get duplicateWish;
+
+  /// No description provided for @copyWishDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sélectionne la wishlist dans laquelle tu veux ajouter ce wish. Tu pourras le modifier avant de l\'enregistrer.'**
+  String get copyWishDescription;
+
+  /// No description provided for @noWishlistToCopyTo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu n\'as aucune wishlist où ajouter ce wish'**
+  String get noWishlistToCopyTo;
+
   /// No description provided for @closeButton.
   ///
   /// In fr, this message translates to:
