@@ -15,35 +15,32 @@ String pushPermissionAskedKeyFor(String? userId) =>
 
 /// Where the user stands, from what the system reports.
 ///
-/// On Android the system cannot tell "never asked" from "refused", and before
-/// Android 13 notifications are on by default without the user having chosen
-/// anything. So there, "granted" also needs [asked]: the user went through our
-/// explanation and accepted it. That is the consent the device token relies
-/// on.
+/// "Granted" also needs [asked], on both platforms: the signed-in account went
+/// through our explanation and accepted it. That is the consent the device
+/// token relies on. The system alone says too little: before Android 13
+/// notifications are on by default, and on an iPhone already authorized by a
+/// previous account the next one has chosen nothing.
 PushPermissionStatus pushPermissionStatusOf(
   AuthorizationStatus authorization, {
   required bool isIOS,
   required bool asked,
 }) {
-  if (isIOS) {
-    return switch (authorization) {
-      AuthorizationStatus.notDetermined => PushPermissionStatus.notAsked,
-      AuthorizationStatus.authorized ||
-      AuthorizationStatus.provisional =>
-        PushPermissionStatus.granted,
-      AuthorizationStatus.denied ||
-      AuthorizationStatus.deniedPermanently =>
-        PushPermissionStatus.denied,
-    };
-  }
-  // The plugin knows it never asked the system (its own record is not
-  // restored by a backup), even if a flag restored from a backup says we did.
-  // Before Android 13 it never answers notDetermined.
+  // The plugin knows it never asked the system (on Android its own record is
+  // not restored by a backup), even if a flag restored from a backup says we
+  // did. Before Android 13 it never answers notDetermined.
   if (authorization == AuthorizationStatus.notDetermined) {
     return PushPermissionStatus.notAsked;
   }
-  if (authorization == AuthorizationStatus.authorized && asked) {
-    return PushPermissionStatus.granted;
+  final authorized = authorization == AuthorizationStatus.authorized ||
+      authorization == AuthorizationStatus.provisional;
+  if (authorized) {
+    // Authorized by the system but not accepted by this account: the offer
+    // is shown, and accepting only has to record it (no system prompt).
+    return asked ? PushPermissionStatus.granted : PushPermissionStatus.notAsked;
   }
-  return asked ? PushPermissionStatus.denied : PushPermissionStatus.notAsked;
+  // iOS asks the system once: a refusal stays a refusal, whatever the flag.
+  // Android cannot tell "never asked" from "refused": the flag does.
+  return isIOS || asked
+      ? PushPermissionStatus.denied
+      : PushPermissionStatus.notAsked;
 }

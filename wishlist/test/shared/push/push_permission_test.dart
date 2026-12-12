@@ -74,8 +74,6 @@ void main() {
   group('status on iOS', () {
     for (final (system, expected) in [
       (AuthorizationStatus.notDetermined, PushPermissionStatus.notAsked),
-      (AuthorizationStatus.authorized, PushPermissionStatus.granted),
-      (AuthorizationStatus.provisional, PushPermissionStatus.granted),
       (AuthorizationStatus.denied, PushPermissionStatus.denied),
     ]) {
       test('$system is $expected', () async {
@@ -83,6 +81,62 @@ void main() {
         expect(await permission.status(), expected);
       });
     }
+
+    for (final system in [
+      AuthorizationStatus.authorized,
+      AuthorizationStatus.provisional,
+    ]) {
+      test('$system and accepted by this account is granted', () async {
+        final permission = await build(
+          isIOS: true,
+          system: system,
+          prefs: {'push_permission_asked:me': true},
+        );
+        expect(await permission.status(), PushPermissionStatus.granted);
+      });
+
+      // A second account on an iPhone already authorized by the first.
+      test('$system but not accepted by this account is notAsked', () async {
+        final permission = await build(isIOS: true, system: system);
+        expect(await permission.status(), PushPermissionStatus.notAsked);
+      });
+
+      test('$system, accepted by another account only, is notAsked', () async {
+        final permission = await build(
+          isIOS: true,
+          system: system,
+          prefs: {'push_permission_asked:someone-else': true},
+        );
+        expect(await permission.status(), PushPermissionStatus.notAsked);
+      });
+    }
+
+    test('denied stays denied whatever the flag', () async {
+      final permission = await build(
+        isIOS: true,
+        system: AuthorizationStatus.denied,
+        prefs: {'push_permission_asked:me': true},
+      );
+      expect(await permission.status(), PushPermissionStatus.denied);
+    });
+
+    test('accepting the offer on an already authorized iPhone registers',
+        () async {
+      var changed = 0;
+      final permission = await build(
+        isIOS: true,
+        system: AuthorizationStatus.authorized,
+        onChanged: () => changed++,
+      );
+      expect(await permission.status(), PushPermissionStatus.notAsked);
+
+      final result = await permission.request();
+
+      // The system prompt is a no-op there; what counts is the record.
+      expect(result, PushPermissionStatus.granted);
+      expect(calls, ['request', 'register']);
+      expect(changed, 1);
+    });
   });
 
   group('status on Android', () {
