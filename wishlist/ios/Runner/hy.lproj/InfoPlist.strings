@@ -1,0 +1,3 @@
+/* Permission prompts shown in Armenian. English fallbacks live in Info.plist. */
+"NSCameraUsageDescription" = "Wishy-ին տեսախցիկն է պետք՝ քո պրոֆիլի կամ ցանկության լուսանկարն անելու համար։";
+"NSPhotoLibraryUsageDescription" = "Wishy-ին քո լուսանկարներն են պետք՝ պրոֆիլի կամ ցանկության լուսանկար ընտրելու համար։";

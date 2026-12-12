@@ -25,6 +25,7 @@ import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/utils/get_wishlist_theme.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
 import 'package:wishlist/shared/utils/retry_providers_extension.dart';
+import 'package:wishlist/shared/widgets/app_back_button.dart';
 import 'package:wishlist/shared/widgets/dialogs/completion_date_dialog.dart';
 import 'package:wishlist/shared/widgets/dialogs/confirm_dialog.dart';
 import 'package:wishlist/shared/widgets/dialogs/quantity_selection_dialog.dart';
@@ -393,7 +394,10 @@ class WishlistScreen extends ConsumerWidget {
         );
       },
       loading: () => Scaffold(
-        appBar: AppBar(backgroundColor: AppColors.background),
+        appBar: AppBar(
+          leading: AppBackButton.implied(context),
+          backgroundColor: AppColors.background,
+        ),
         body: const Center(child: CircularProgressIndicator()),
       ),
       error: (error, stackTrace) => ErrorPageWithBack.failure(

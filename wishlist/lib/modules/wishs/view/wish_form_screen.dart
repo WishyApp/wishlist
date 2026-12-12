@@ -26,6 +26,7 @@ import 'package:wishlist/shared/utils/double_extension.dart';
 import 'package:wishlist/shared/utils/link_utils.dart';
 import 'package:wishlist/shared/utils/optional.dart';
 import 'package:wishlist/shared/utils/retry_providers_extension.dart';
+import 'package:wishlist/shared/widgets/app_back_button.dart';
 import 'package:wishlist/shared/widgets/dialogs/confirm_dialog.dart';
 import 'package:wishlist/shared/widgets/error_page_with_back.dart';
 
@@ -723,7 +724,10 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
       },
       loading: () => Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(backgroundColor: AppColors.background),
+        appBar: AppBar(
+          leading: AppBackButton.implied(context),
+          backgroundColor: AppColors.background,
+        ),
         body: const Center(child: CircularProgressIndicator()),
       ),
       // A wishlist that cannot be seen comes as null, not as a not found error
