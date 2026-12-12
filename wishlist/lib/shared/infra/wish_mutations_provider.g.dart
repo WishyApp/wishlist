@@ -41,7 +41,7 @@ final class WishMutationsProvider
   }
 }
 
-String _$wishMutationsHash() => r'8e24846c2bd35a109c69ca78249c1bfc6ecb6569';
+String _$wishMutationsHash() => r'73100564432cdf1a454fb8b8da27fae501cf0839';
 
 abstract class _$WishMutations extends $Notifier<AsyncUpdate<void>> {
   AsyncUpdate<void> build();

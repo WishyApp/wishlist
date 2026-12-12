@@ -8,6 +8,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/shared/infra/friendship_mutations_provider.dart';
 import 'package:wishlist/shared/infra/friendship_service.dart';
 import 'package:wishlist/shared/infra/no_retry.dart';
+import 'package:wishlist/shared/infra/user_service.dart';
 import 'package:wishlist/shared/infra/wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/wish_service.dart';
 import 'package:wishlist/shared/infra/wishlist_mutations_provider.dart';
@@ -16,6 +17,7 @@ import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/models/wishlist/create_request/wishlist_create_request.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 
+import '../../fixtures/fake_data.dart';
 import '../../fixtures/override_utils.dart';
 
 class MockWishService extends Mock implements WishService {}
@@ -23,6 +25,8 @@ class MockWishService extends Mock implements WishService {}
 class MockWishlistService extends Mock implements WishlistService {}
 
 class MockFriendshipService extends Mock implements FriendshipService {}
+
+class MockUserService extends Mock implements UserService {}
 
 class FakeWish extends Fake implements Wish {}
 
@@ -55,6 +59,33 @@ void main() {
       throwsA(error),
     );
     expect(container.read(wishMutationsProvider).isError, isTrue);
+  });
+
+  test('moving a wish sends the user id read before the first await', () async {
+    final service = MockWishService();
+    final users = MockUserService();
+    when(users.getCurrentUserId).thenReturn('user-1');
+    when(() => service.getWishById(any())).thenAnswer((_) async => fakeWish1);
+    when(() => service.updateWish(any(), updatedBy: any(named: 'updatedBy')))
+        .thenAnswer((_) async => fakeWish1);
+    final container = ProviderContainer(
+      retry: noRetry,
+      overrides: lastOverrideWins([
+        wishServiceProvider.overrideWithValue(service),
+        userServiceProvider.overrideWithValue(users),
+      ]),
+    );
+    addTearDown(container.dispose);
+    container.listen(wishMutationsProvider, (_, __) {});
+
+    await container
+        .read(wishMutationsProvider.notifier)
+        .moveToWishlist(wishId: fakeWish1.id, targetWishlistId: 99);
+
+    final moved = verify(
+      () => service.updateWish(captureAny(), updatedBy: 'user-1'),
+    ).captured.single as Wish;
+    expect(moved.wishlistId, 99);
   });
 
   group('WishlistMutations rethrows the service error', () {
