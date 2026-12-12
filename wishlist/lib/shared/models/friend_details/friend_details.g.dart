@@ -6,8 +6,8 @@ part of 'friend_details.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$FriendDetailsImpl _$$FriendDetailsImplFromJson(Map<String, dynamic> json) =>
-    _$FriendDetailsImpl(
+_FriendDetails _$FriendDetailsFromJson(Map<String, dynamic> json) =>
+    _FriendDetails(
       appUser: AppUser.fromJson(json['app_user'] as Map<String, dynamic>),
       mutualFriends: ISet<AppUser>.fromJson(json['mutual_friends'],
           (value) => AppUser.fromJson(value as Map<String, dynamic>)),
@@ -17,7 +17,7 @@ _$FriendDetailsImpl _$$FriendDetailsImplFromJson(Map<String, dynamic> json) =>
       nbWishs: (json['nb_wishs'] as num).toInt(),
     );
 
-Map<String, dynamic> _$$FriendDetailsImplToJson(_$FriendDetailsImpl instance) =>
+Map<String, dynamic> _$FriendDetailsToJson(_FriendDetails instance) =>
     <String, dynamic>{
       'app_user': instance.appUser,
       'mutual_friends': instance.mutualFriends.toJson(

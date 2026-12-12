@@ -10,7 +10,7 @@ part 'wish.freezed.dart';
 part 'wish.g.dart';
 
 @Freezed(copyWith: false)
-class Wish with _$Wish implements Updatable {
+abstract class Wish with _$Wish implements Updatable {
   const factory Wish({
     @JsonKey(name: 'id') required int id,
     @JsonKey(name: 'created_at') required DateTime createdAt,

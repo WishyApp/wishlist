@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/non_null_extensions/go_true_client_non_null_getter_user_extension.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
@@ -24,6 +24,15 @@ class _CreateDialogContent extends StatefulWidget {
 }
 
 class _CreateDialogContentState extends State<_CreateDialogContent> {
+  @override
+  void dispose() {
+    // The controller is created by showCreateDialog for this content alone:
+    // it goes with it, whatever way the dialog closed (the exit animation
+    // still shows the field, so it cannot be disposed any earlier).
+    widget.nameController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -65,6 +74,10 @@ Future<void> showCreateDialog(
   // Read now: the snackbar outlives the dialog, and can outlive the screen
   final router = GoRouter.maybeOf(context);
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
+  // The caller's WidgetRef throws once its widget is unmounted, which can
+  // happen while the dialog is open or the creation runs (the friend's page
+  // left meanwhile): the providers are read from the container instead.
+  final container = ProviderScope.containerOf(context, listen: false);
 
   var friendInvited = false;
   await showAppDialog(
@@ -75,14 +88,21 @@ Future<void> showCreateDialog(
     content: _CreateDialogContent(nameController: nameController),
     confirmButtonLabel: l10n.createButton,
     onConfirm: () async {
-      final created = await ref.read(wishlistMutationsProvider.notifier).create(
+      // Before the awaits: the dialog can be dismissed meanwhile, which
+      // disposes the controller
+      final name = nameController.text;
+      // Before reading the notifier: nothing listens to this autoDispose
+      // provider, which would be disposed while this await is pending
+      final order = await container
+          .read(wishlistServiceProvider)
+          .getNextWishlistOrderByUser(userId);
+      final created =
+          await container.read(wishlistMutationsProvider.notifier).create(
         WishlistCreateRequest(
-          name: nameController.text,
+          name: name,
           idOwner: userId,
           color: AppColors.getHexValue(AppColors.getRandomColor()),
-          order: await ref
-              .read(wishlistServiceProvider)
-              .getNextWishlistOrderByUser(userId),
+          order: order,
           updatedBy: userId,
         ),
         inviteUserIds: [

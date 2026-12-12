@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
 import 'package:implicitly_animated_list/implicitly_animated_list.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/shared/widgets/entrance_replay.dart';
 
 /// Liste animée : les items présents au premier affichage apparaissent en

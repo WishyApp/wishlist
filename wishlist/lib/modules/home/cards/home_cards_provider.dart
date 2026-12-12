@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:wishlist/modules/home/cards/card_builders.dart';
 import 'package:wishlist/modules/home/cards/card_selection.dart';
 import 'package:wishlist/modules/home/cards/home_card_candidate.dart';
@@ -68,7 +69,7 @@ final homeCardDefinitionsProvider =
 /// The cards of the moment to show on the home screen, most urgent first.
 ///
 /// The slot that shows it must render the previous value while it reloads
-/// (`valueOrNull`, or `skipLoadingOnReload`), so that the pile never blinks.
+/// (`value`, or `skipLoadingOnReload`), so that the pile never blinks.
 /// It only reloads when a slice the cards are built from changes (ids, names,
 /// counts, flags), not on every live event: the full objects are read without
 /// watching them.
@@ -572,5 +573,5 @@ Future<void> _recordOptionalWindow(
 }
 
 T? _valueOf<T>(ProviderListenable<AsyncValue<T>> provider, Ref ref) {
-  return ref.read(provider).valueOrNull;
+  return ref.read(provider).value;
 }

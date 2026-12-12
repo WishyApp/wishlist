@@ -1,4 +1,3 @@
-import 'package:async_value_group/async_value_group.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
@@ -15,7 +14,7 @@ final wishlistScreenDataRealtimeProvider = Provider.autoDispose
     .family<AsyncValue<WishlistScreenData>, int>((ref, wishlistId) {
   final wishlistAsync = ref.watch(watchWishlistByIdProvider(wishlistId));
   final wishs = ref.watch(watchWishsFromWishlistProvider(wishlistId));
-  final wishlist = wishlistAsync.valueOrNull;
+  final wishlist = wishlistAsync.value;
 
   // Une wishlist supprimée ou archivée est gérée par WishlistScreen
   if (wishlist == null) {
@@ -29,18 +28,22 @@ final wishlistScreenDataRealtimeProvider = Provider.autoDispose
   final completedWishes =
       ref.watch(completedWishesByUserRealtimeProvider(wishlist.idOwner));
 
-  // group3 reports loading before errors: a source that failed (timed out)
-  // must not wait for another one still hanging
+  // Loading is reported before data, but errors win over loading: a source
+  // that failed (timed out) must not wait for another one still hanging
   for (final source in [wishlistAsync, wishs, completedWishes]) {
     if (source case AsyncError(:final error, :final stackTrace)) {
       return AsyncError(error, stackTrace);
     }
   }
 
-  return AsyncValueGroup.group3(
-    wishlistAsync.whenData((_) => wishlist),
-    wishs,
-    completedWishes,
+  if (wishlistAsync is AsyncLoading ||
+      wishs is AsyncLoading ||
+      completedWishes is AsyncLoading) {
+    return const AsyncLoading();
+  }
+
+  return AsyncData(
+    (wishlist, wishs.requireValue, completedWishes.requireValue),
   );
 });
 

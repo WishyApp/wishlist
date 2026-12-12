@@ -15,6 +15,9 @@ analyzer:
     - lib/**/*.g.dart
     - lib/**/*.graphql.dart
     - lib/**/*.gassets.dart
+    - build/**
+    - android/**
+    - ios/**
   strong-mode:
     implicit-casts: false
     implicit-dynamic: false

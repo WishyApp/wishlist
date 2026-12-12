@@ -1,7 +1,7 @@
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_settings_card.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
@@ -55,8 +55,8 @@ class WishlistMembersSection extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _MemberRow(
-            pseudo: owner.valueOrNull?.pseudo ?? '',
-            avatarUrl: owner.valueOrNull?.avatarUrl,
+            pseudo: owner.value?.pseudo ?? '',
+            avatarUrl: owner.value?.avatarUrl,
             subtitle: l10n.wishlistOwnerRole,
           ),
           for (final collaborator in collaborators)
@@ -303,7 +303,7 @@ class _InviteFriendsSheetState extends ConsumerState<_InviteFriendsSheet> {
         collaborator.userId,
     };
     final friendsAsync = ref.watch(friendshipsRealtimeProvider);
-    final friends = friendsAsync.valueOrNull?.friends;
+    final friends = friendsAsync.value?.friends;
     final invitable = <AppUser>[
       for (final friend in friends ?? const IListConst<AppUser>([]))
         if (!linked.contains(friend.user.id)) friend,

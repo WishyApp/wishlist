@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/app_wave_pattern.dart';
 import 'package:wishlist/shared/theme/widgets/favourite_button.dart';
+import 'package:wishlist/shared/widgets/app_back_button.dart';
 
 /// AppBar personnalisé pour l'écran de formulaire de wish (création/édition)
 class WishFormAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -33,6 +34,7 @@ class WishFormAppBar extends StatelessWidget implements PreferredSizeWidget {
         rotationAngle: 45,
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
         child: AppBar(
+          leading: AppBackButton.implied(context),
           backgroundColor: Colors.transparent,
           foregroundColor: AppColors.background,
           elevation: 0,

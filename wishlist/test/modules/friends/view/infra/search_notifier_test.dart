@@ -6,12 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/modules/friends/view/infra/search_notifier.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/user_service.dart';
 import 'package:wishlist/shared/models/app_user.dart';
 
 import '../../../../fixtures/fake_data.dart';
 import '../../../../fixtures/fake_providers.dart';
 import '../../../../fixtures/mock_supabase.dart';
+import '../../../../fixtures/override_utils.dart';
 
 void main() {
   late MockUserService userService;
@@ -20,10 +22,11 @@ void main() {
 
   ProviderContainer makeContainer() {
     final container = ProviderContainer(
-      overrides: [
+      retry: noRetry,
+      overrides: lastOverrideWins([
         supabaseClientOverride(),
         userServiceProvider.overrideWithValue(userService),
-      ],
+      ]),
     );
     addTearDown(container.dispose);
     return container;
@@ -52,7 +55,7 @@ void main() {
     // Sheet closed: last listener gone, the autoDispose notifier goes away
     sub.close();
     await container.pump();
-    expect(container.exists(searchProvider), isFalse);
+    expect(container.read(searchProvider.exists), isFalse);
 
     response.complete([fakeFriendAppUser1].toIList());
     await expectLater(search, completes);
@@ -227,7 +230,7 @@ void main() {
           ..flushMicrotasks()
           ..elapse(const Duration(seconds: 1));
 
-        expect(container.exists(searchProvider), isFalse);
+        expect(container.read(searchProvider.exists), isFalse);
         verifyNever(() => userService.searchUsersByEmailOrPseudo(any()));
       });
     });

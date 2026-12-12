@@ -5,7 +5,7 @@ part 'wishlist_invitation.freezed.dart';
 /// An invitation of the current user to a collaborative wishlist, waiting for
 /// an answer.
 @freezed
-class WishlistInvitation with _$WishlistInvitation {
+abstract class WishlistInvitation with _$WishlistInvitation {
   const factory WishlistInvitation({
     required String id,
     required int wishlistId,

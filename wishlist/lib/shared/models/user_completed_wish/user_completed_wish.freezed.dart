@@ -1,6 +1,6 @@
-// coverage:ignore-file
 // GENERATED CODE - DO NOT MODIFY BY HAND
-// ignore_for_file: type=lint
+// coverage:ignore-file
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'user_completed_wish.dart';
@@ -9,113 +9,76 @@ part of 'user_completed_wish.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format off
 T _$identity<T>(T value) => value;
-
-final _privateConstructorUsedError = UnsupportedError(
-    'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models');
-
-UserCompletedWish _$UserCompletedWishFromJson(Map<String, dynamic> json) {
-  return _UserCompletedWish.fromJson(json);
-}
 
 /// @nodoc
 mixin _$UserCompletedWish {
   @JsonKey(name: 'user_id')
-  String get userId => throw _privateConstructorUsedError;
+  String get userId;
   @JsonKey(name: 'wish_id')
-  int get wishId => throw _privateConstructorUsedError;
+  int get wishId;
   @JsonKey(name: 'from_wishlist_id')
-  int get fromWishlistId => throw _privateConstructorUsedError;
+  int get fromWishlistId;
   @JsonKey(name: 'created_at')
-  DateTime get createdAt => throw _privateConstructorUsedError;
+  DateTime get createdAt;
   @JsonKey(name: 'quantity')
-  int get quantity => throw _privateConstructorUsedError;
+  int get quantity;
   @JsonKey(name: 'updated_at')
-  DateTime get updatedAt => throw _privateConstructorUsedError;
-
-  /// Serializes this UserCompletedWish to a JSON map.
-  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+  DateTime get updatedAt;
 
   /// Create a copy of UserCompletedWish
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
-  $UserCompletedWishCopyWith<UserCompletedWish> get copyWith =>
-      throw _privateConstructorUsedError;
-}
-
-/// @nodoc
-abstract class $UserCompletedWishCopyWith<$Res> {
-  factory $UserCompletedWishCopyWith(
-          UserCompletedWish value, $Res Function(UserCompletedWish) then) =
-      _$UserCompletedWishCopyWithImpl<$Res, UserCompletedWish>;
-  @useResult
-  $Res call(
-      {@JsonKey(name: 'user_id') String userId,
-      @JsonKey(name: 'wish_id') int wishId,
-      @JsonKey(name: 'from_wishlist_id') int fromWishlistId,
-      @JsonKey(name: 'created_at') DateTime createdAt,
-      @JsonKey(name: 'quantity') int quantity,
-      @JsonKey(name: 'updated_at') DateTime updatedAt});
-}
-
-/// @nodoc
-class _$UserCompletedWishCopyWithImpl<$Res, $Val extends UserCompletedWish>
-    implements $UserCompletedWishCopyWith<$Res> {
-  _$UserCompletedWishCopyWithImpl(this._value, this._then);
-
-  // ignore: unused_field
-  final $Val _value;
-  // ignore: unused_field
-  final $Res Function($Val) _then;
-
-  /// Create a copy of UserCompletedWish
-  /// with the given fields replaced by the non-null parameter values.
   @pragma('vm:prefer-inline')
+  $UserCompletedWishCopyWith<UserCompletedWish> get copyWith =>
+      _$UserCompletedWishCopyWithImpl<UserCompletedWish>(
+          this as UserCompletedWish, _$identity);
+
+  /// Serializes this UserCompletedWish to a JSON map.
+  Map<String, dynamic> toJson();
+
   @override
-  $Res call({
-    Object? userId = null,
-    Object? wishId = null,
-    Object? fromWishlistId = null,
-    Object? createdAt = null,
-    Object? quantity = null,
-    Object? updatedAt = null,
-  }) {
-    return _then(_value.copyWith(
-      userId: null == userId
-          ? _value.userId
-          : userId // ignore: cast_nullable_to_non_nullable
-              as String,
-      wishId: null == wishId
-          ? _value.wishId
-          : wishId // ignore: cast_nullable_to_non_nullable
-              as int,
-      fromWishlistId: null == fromWishlistId
-          ? _value.fromWishlistId
-          : fromWishlistId // ignore: cast_nullable_to_non_nullable
-              as int,
-      createdAt: null == createdAt
-          ? _value.createdAt
-          : createdAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-      quantity: null == quantity
-          ? _value.quantity
-          : quantity // ignore: cast_nullable_to_non_nullable
-              as int,
-      updatedAt: null == updatedAt
-          ? _value.updatedAt
-          : updatedAt // ignore: cast_nullable_to_non_nullable
-              as DateTime,
-    ) as $Val);
+  bool operator ==(Object other) {
+    final _this = this as UserCompletedWish;
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is UserCompletedWish &&
+            (identical(other.userId, _this.userId) ||
+                other.userId == _this.userId) &&
+            (identical(other.wishId, _this.wishId) ||
+                other.wishId == _this.wishId) &&
+            (identical(other.fromWishlistId, _this.fromWishlistId) ||
+                other.fromWishlistId == _this.fromWishlistId) &&
+            (identical(other.createdAt, _this.createdAt) ||
+                other.createdAt == _this.createdAt) &&
+            (identical(other.quantity, _this.quantity) ||
+                other.quantity == _this.quantity) &&
+            (identical(other.updatedAt, _this.updatedAt) ||
+                other.updatedAt == _this.updatedAt));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode {
+    final _this = this as UserCompletedWish;
+    return Object.hash(runtimeType, _this.userId, _this.wishId,
+        _this.fromWishlistId, _this.createdAt, _this.quantity, _this.updatedAt);
+  }
+
+  @override
+  String toString() {
+    final _this = this as UserCompletedWish;
+    return 'UserCompletedWish(userId: ${_this.userId}, wishId: ${_this.wishId}, fromWishlistId: ${_this.fromWishlistId}, createdAt: ${_this.createdAt}, quantity: ${_this.quantity}, updatedAt: ${_this.updatedAt})';
   }
 }
 
 /// @nodoc
-abstract class _$$UserCompletedWishImplCopyWith<$Res>
-    implements $UserCompletedWishCopyWith<$Res> {
-  factory _$$UserCompletedWishImplCopyWith(_$UserCompletedWishImpl value,
-          $Res Function(_$UserCompletedWishImpl) then) =
-      __$$UserCompletedWishImplCopyWithImpl<$Res>;
-  @override
+abstract mixin class $UserCompletedWishCopyWith<$Res> {
+  factory $UserCompletedWishCopyWith(
+          UserCompletedWish value, $Res Function(UserCompletedWish) _then) =
+      _$UserCompletedWishCopyWithImpl;
   @useResult
   $Res call(
       {@JsonKey(name: 'user_id') String userId,
@@ -127,12 +90,12 @@ abstract class _$$UserCompletedWishImplCopyWith<$Res>
 }
 
 /// @nodoc
-class __$$UserCompletedWishImplCopyWithImpl<$Res>
-    extends _$UserCompletedWishCopyWithImpl<$Res, _$UserCompletedWishImpl>
-    implements _$$UserCompletedWishImplCopyWith<$Res> {
-  __$$UserCompletedWishImplCopyWithImpl(_$UserCompletedWishImpl _value,
-      $Res Function(_$UserCompletedWishImpl) _then)
-      : super(_value, _then);
+class _$UserCompletedWishCopyWithImpl<$Res>
+    implements $UserCompletedWishCopyWith<$Res> {
+  _$UserCompletedWishCopyWithImpl(this._self, this._then);
+
+  final UserCompletedWish _self;
+  final $Res Function(UserCompletedWish) _then;
 
   /// Create a copy of UserCompletedWish
   /// with the given fields replaced by the non-null parameter values.
@@ -146,39 +109,220 @@ class __$$UserCompletedWishImplCopyWithImpl<$Res>
     Object? quantity = null,
     Object? updatedAt = null,
   }) {
-    return _then(_$UserCompletedWishImpl(
+    return _then(UserCompletedWish(
       userId: null == userId
-          ? _value.userId
+          ? _self.userId
           : userId // ignore: cast_nullable_to_non_nullable
               as String,
       wishId: null == wishId
-          ? _value.wishId
+          ? _self.wishId
           : wishId // ignore: cast_nullable_to_non_nullable
               as int,
       fromWishlistId: null == fromWishlistId
-          ? _value.fromWishlistId
+          ? _self.fromWishlistId
           : fromWishlistId // ignore: cast_nullable_to_non_nullable
               as int,
       createdAt: null == createdAt
-          ? _value.createdAt
+          ? _self.createdAt
           : createdAt // ignore: cast_nullable_to_non_nullable
               as DateTime,
       quantity: null == quantity
-          ? _value.quantity
+          ? _self.quantity
           : quantity // ignore: cast_nullable_to_non_nullable
               as int,
       updatedAt: null == updatedAt
-          ? _value.updatedAt
+          ? _self.updatedAt
           : updatedAt // ignore: cast_nullable_to_non_nullable
               as DateTime,
     ));
   }
 }
 
+/// Adds pattern-matching-related methods to [UserCompletedWish].
+extension UserCompletedWishPatterns on UserCompletedWish {
+  /// A variant of `map` that fallback to returning `orElse`.
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case final Subclass value:
+  ///     return ...;
+  ///   case _:
+  ///     return orElse();
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult maybeMap<TResult extends Object?>(
+    TResult Function(_UserCompletedWish value)? $default, {
+    required TResult orElse(),
+  }) {
+    final _that = this;
+    switch (_that) {
+      case _UserCompletedWish() when $default != null:
+        return $default(_that);
+      case _:
+        return orElse();
+    }
+  }
+
+  /// A `switch`-like method, using callbacks.
+  ///
+  /// Callbacks receives the raw object, upcasted.
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case final Subclass value:
+  ///     return ...;
+  ///   case final Subclass2 value:
+  ///     return ...;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult map<TResult extends Object?>(
+    TResult Function(_UserCompletedWish value) $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _UserCompletedWish():
+        return $default(_that);
+      case _:
+        throw StateError('Unexpected subclass');
+    }
+  }
+
+  /// A variant of `map` that fallback to returning `null`.
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case final Subclass value:
+  ///     return ...;
+  ///   case _:
+  ///     return null;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult? mapOrNull<TResult extends Object?>(
+    TResult? Function(_UserCompletedWish value)? $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _UserCompletedWish() when $default != null:
+        return $default(_that);
+      case _:
+        return null;
+    }
+  }
+
+  /// A variant of `when` that fallback to an `orElse` callback.
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case Subclass(:final field):
+  ///     return ...;
+  ///   case _:
+  ///     return orElse();
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult maybeWhen<TResult extends Object?>(
+    TResult Function(
+            @JsonKey(name: 'user_id') String userId,
+            @JsonKey(name: 'wish_id') int wishId,
+            @JsonKey(name: 'from_wishlist_id') int fromWishlistId,
+            @JsonKey(name: 'created_at') DateTime createdAt,
+            @JsonKey(name: 'quantity') int quantity,
+            @JsonKey(name: 'updated_at') DateTime updatedAt)?
+        $default, {
+    required TResult orElse(),
+  }) {
+    final _that = this;
+    switch (_that) {
+      case _UserCompletedWish() when $default != null:
+        return $default(_that.userId, _that.wishId, _that.fromWishlistId,
+            _that.createdAt, _that.quantity, _that.updatedAt);
+      case _:
+        return orElse();
+    }
+  }
+
+  /// A `switch`-like method, using callbacks.
+  ///
+  /// As opposed to `map`, this offers destructuring.
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case Subclass(:final field):
+  ///     return ...;
+  ///   case Subclass2(:final field2):
+  ///     return ...;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult when<TResult extends Object?>(
+    TResult Function(
+            @JsonKey(name: 'user_id') String userId,
+            @JsonKey(name: 'wish_id') int wishId,
+            @JsonKey(name: 'from_wishlist_id') int fromWishlistId,
+            @JsonKey(name: 'created_at') DateTime createdAt,
+            @JsonKey(name: 'quantity') int quantity,
+            @JsonKey(name: 'updated_at') DateTime updatedAt)
+        $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _UserCompletedWish():
+        return $default(_that.userId, _that.wishId, _that.fromWishlistId,
+            _that.createdAt, _that.quantity, _that.updatedAt);
+      case _:
+        throw StateError('Unexpected subclass');
+    }
+  }
+
+  /// A variant of `when` that fallback to returning `null`
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case Subclass(:final field):
+  ///     return ...;
+  ///   case _:
+  ///     return null;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult? whenOrNull<TResult extends Object?>(
+    TResult? Function(
+            @JsonKey(name: 'user_id') String userId,
+            @JsonKey(name: 'wish_id') int wishId,
+            @JsonKey(name: 'from_wishlist_id') int fromWishlistId,
+            @JsonKey(name: 'created_at') DateTime createdAt,
+            @JsonKey(name: 'quantity') int quantity,
+            @JsonKey(name: 'updated_at') DateTime updatedAt)?
+        $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _UserCompletedWish() when $default != null:
+        return $default(_that.userId, _that.wishId, _that.fromWishlistId,
+            _that.createdAt, _that.quantity, _that.updatedAt);
+      case _:
+        return null;
+    }
+  }
+}
+
 /// @nodoc
 @JsonSerializable()
-class _$UserCompletedWishImpl extends _UserCompletedWish {
-  const _$UserCompletedWishImpl(
+class _UserCompletedWish extends UserCompletedWish {
+  const _UserCompletedWish(
       {@JsonKey(name: 'user_id') required this.userId,
       @JsonKey(name: 'wish_id') required this.wishId,
       @JsonKey(name: 'from_wishlist_id') required this.fromWishlistId,
@@ -186,9 +330,8 @@ class _$UserCompletedWishImpl extends _UserCompletedWish {
       @JsonKey(name: 'quantity') required this.quantity,
       @JsonKey(name: 'updated_at') required this.updatedAt})
       : super._();
-
-  factory _$UserCompletedWishImpl.fromJson(Map<String, dynamic> json) =>
-      _$$UserCompletedWishImplFromJson(json);
+  factory _UserCompletedWish.fromJson(Map<String, dynamic> json) =>
+      _$UserCompletedWishFromJson(json);
 
   @override
   @JsonKey(name: 'user_id')
@@ -209,16 +352,26 @@ class _$UserCompletedWishImpl extends _UserCompletedWish {
   @JsonKey(name: 'updated_at')
   final DateTime updatedAt;
 
+  /// Create a copy of UserCompletedWish
+  /// with the given fields replaced by the non-null parameter values.
   @override
-  String toString() {
-    return 'UserCompletedWish(userId: $userId, wishId: $wishId, fromWishlistId: $fromWishlistId, createdAt: $createdAt, quantity: $quantity, updatedAt: $updatedAt)';
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @pragma('vm:prefer-inline')
+  _$UserCompletedWishCopyWith<_UserCompletedWish> get copyWith =>
+      __$UserCompletedWishCopyWithImpl<_UserCompletedWish>(this, _$identity);
+
+  @override
+  Map<String, dynamic> toJson() {
+    return _$UserCompletedWishToJson(
+      this,
+    );
   }
 
   @override
   bool operator ==(Object other) {
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
-            other is _$UserCompletedWishImpl &&
+            other is _UserCompletedWish &&
             (identical(other.userId, userId) || other.userId == userId) &&
             (identical(other.wishId, wishId) || other.wishId == wishId) &&
             (identical(other.fromWishlistId, fromWishlistId) ||
@@ -233,63 +386,81 @@ class _$UserCompletedWishImpl extends _UserCompletedWish {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, userId, wishId, fromWishlistId,
-      createdAt, quantity, updatedAt);
-
-  /// Create a copy of UserCompletedWish
-  /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  @override
-  @pragma('vm:prefer-inline')
-  _$$UserCompletedWishImplCopyWith<_$UserCompletedWishImpl> get copyWith =>
-      __$$UserCompletedWishImplCopyWithImpl<_$UserCompletedWishImpl>(
-          this, _$identity);
+  int get hashCode {
+    return Object.hash(runtimeType, userId, wishId, fromWishlistId, createdAt,
+        quantity, updatedAt);
+  }
 
   @override
-  Map<String, dynamic> toJson() {
-    return _$$UserCompletedWishImplToJson(
-      this,
-    );
+  String toString() {
+    return 'UserCompletedWish(userId: $userId, wishId: $wishId, fromWishlistId: $fromWishlistId, createdAt: $createdAt, quantity: $quantity, updatedAt: $updatedAt)';
   }
 }
 
-abstract class _UserCompletedWish extends UserCompletedWish {
-  const factory _UserCompletedWish(
-          {@JsonKey(name: 'user_id') required final String userId,
-          @JsonKey(name: 'wish_id') required final int wishId,
-          @JsonKey(name: 'from_wishlist_id') required final int fromWishlistId,
-          @JsonKey(name: 'created_at') required final DateTime createdAt,
-          @JsonKey(name: 'quantity') required final int quantity,
-          @JsonKey(name: 'updated_at') required final DateTime updatedAt}) =
-      _$UserCompletedWishImpl;
-  const _UserCompletedWish._() : super._();
+/// @nodoc
+abstract mixin class _$UserCompletedWishCopyWith<$Res>
+    implements $UserCompletedWishCopyWith<$Res> {
+  factory _$UserCompletedWishCopyWith(
+          _UserCompletedWish value, $Res Function(_UserCompletedWish) _then) =
+      __$UserCompletedWishCopyWithImpl;
+  @override
+  @useResult
+  $Res call(
+      {@JsonKey(name: 'user_id') String userId,
+      @JsonKey(name: 'wish_id') int wishId,
+      @JsonKey(name: 'from_wishlist_id') int fromWishlistId,
+      @JsonKey(name: 'created_at') DateTime createdAt,
+      @JsonKey(name: 'quantity') int quantity,
+      @JsonKey(name: 'updated_at') DateTime updatedAt});
+}
 
-  factory _UserCompletedWish.fromJson(Map<String, dynamic> json) =
-      _$UserCompletedWishImpl.fromJson;
+/// @nodoc
+class __$UserCompletedWishCopyWithImpl<$Res>
+    implements _$UserCompletedWishCopyWith<$Res> {
+  __$UserCompletedWishCopyWithImpl(this._self, this._then);
 
-  @override
-  @JsonKey(name: 'user_id')
-  String get userId;
-  @override
-  @JsonKey(name: 'wish_id')
-  int get wishId;
-  @override
-  @JsonKey(name: 'from_wishlist_id')
-  int get fromWishlistId;
-  @override
-  @JsonKey(name: 'created_at')
-  DateTime get createdAt;
-  @override
-  @JsonKey(name: 'quantity')
-  int get quantity;
-  @override
-  @JsonKey(name: 'updated_at')
-  DateTime get updatedAt;
+  final _UserCompletedWish _self;
+  final $Res Function(_UserCompletedWish) _then;
 
   /// Create a copy of UserCompletedWish
   /// with the given fields replaced by the non-null parameter values.
   @override
-  @JsonKey(includeFromJson: false, includeToJson: false)
-  _$$UserCompletedWishImplCopyWith<_$UserCompletedWishImpl> get copyWith =>
-      throw _privateConstructorUsedError;
+  @pragma('vm:prefer-inline')
+  $Res call({
+    Object? userId = null,
+    Object? wishId = null,
+    Object? fromWishlistId = null,
+    Object? createdAt = null,
+    Object? quantity = null,
+    Object? updatedAt = null,
+  }) {
+    return _then(_UserCompletedWish(
+      userId: null == userId
+          ? _self.userId
+          : userId // ignore: cast_nullable_to_non_nullable
+              as String,
+      wishId: null == wishId
+          ? _self.wishId
+          : wishId // ignore: cast_nullable_to_non_nullable
+              as int,
+      fromWishlistId: null == fromWishlistId
+          ? _self.fromWishlistId
+          : fromWishlistId // ignore: cast_nullable_to_non_nullable
+              as int,
+      createdAt: null == createdAt
+          ? _self.createdAt
+          : createdAt // ignore: cast_nullable_to_non_nullable
+              as DateTime,
+      quantity: null == quantity
+          ? _self.quantity
+          : quantity // ignore: cast_nullable_to_non_nullable
+              as int,
+      updatedAt: null == updatedAt
+          ? _self.updatedAt
+          : updatedAt // ignore: cast_nullable_to_non_nullable
+              as DateTime,
+    ));
+  }
 }
+
+// dart format on

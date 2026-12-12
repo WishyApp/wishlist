@@ -482,6 +482,15 @@ class AppLocalizationsHy extends AppLocalizations {
   String get settingsCurrency => 'Արժույթ';
 
   @override
+  String get settingsLanguage => 'Լեզու';
+
+  @override
+  String get settingsLanguagePhone => 'Հեռախոսի լեզուն';
+
+  @override
+  String get languagePickerTitle => 'Հավելվածի լեզուն';
+
+  @override
   String get currencyPickerTitle => 'Արժույթ';
 
   @override

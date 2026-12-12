@@ -64,13 +64,14 @@ class WishlistService {
   Future<IList<Wishlist>?> updateWishlistsOrder(
     IList<Wishlist> wishlists,
   ) async {
+    // Read before the await: Riverpod 3 throws on a Ref used after its
+    // provider was rebuilt.
+    final userId = ref.read(userServiceProvider).getCurrentUserId();
+    final streamRepository = ref.read(wishlistStreamRepositoryProvider);
     await _wishlistRepository.reorderWishlists(
       [for (final wishlist in wishlists) wishlist.id],
     );
-    final userId = ref.read(userServiceProvider).getCurrentUserId();
-    return ref
-        .read(wishlistStreamRepositoryProvider)
-        .reloadWishlistsByUser(userId);
+    return streamRepository.reloadWishlistsByUser(userId);
   }
 
   Future<int> getNextWishlistOrderByUser(String userId) async {

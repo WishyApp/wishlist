@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/app/navigation/app_redirect.dart';
 import 'package:wishlist/l10n/l10n.dart';
@@ -9,6 +10,7 @@ import 'package:wishlist/modules/auth/view/auth_screen.dart';
 import 'package:wishlist/modules/auth/view/pseudo_screen.dart';
 import 'package:wishlist/shared/infra/auth_service.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/non_null_extensions/go_true_client_non_null_getter_user_extension.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 import 'package:wishlist/shared/navigation/authenticated_route.dart';
@@ -20,14 +22,13 @@ import 'package:wishlist/shared/widgets/dialogs/create_dialog.dart';
 import '../../fixtures/fake_data.dart';
 import '../../fixtures/fake_providers.dart';
 import '../../fixtures/mock_supabase.dart';
+import '../../fixtures/override_utils.dart';
 
 const _boundKey = Key('user-bound');
 
 class _MockAuthService extends Mock implements AuthService {}
 
 class _FakeBuildContext extends Fake implements BuildContext {}
-
-class _FakeWidgetRef extends Fake implements WidgetRef {}
 
 /// A user-bound screen like the ones of the app: it follows the user id (so it
 /// rebuilds when the session changes) and reads the user in `build`, which
@@ -58,11 +59,12 @@ Widget _app(
   List<Override> overrides = const [],
 }) {
   return ProviderScope(
-    overrides: [
+    retry: noRetry,
+    overrides: lastOverrideWins([
       configOverride(),
       supabaseClientProvider.overrideWithValue(session.client),
       ...overrides,
-    ],
+    ]),
     child: router != null
         ? MaterialApp.router(
             routerConfig: router,
@@ -82,7 +84,6 @@ Widget _app(
 void main() {
   setUpAll(() {
     registerFallbackValue(_FakeBuildContext());
-    registerFallbackValue(_FakeWidgetRef());
   });
 
   testWidgets(
@@ -286,7 +287,7 @@ void main() {
       );
       addTearDown(session.close);
       final authService = _MockAuthService();
-      when(() => authService.signOut(any(), any()))
+      when(() => authService.signOut(any()))
           .thenAnswer((_) async => session.signOut());
 
       // Same wiring as router.dart
@@ -321,7 +322,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      verify(() => authService.signOut(any(), any())).called(1);
+      verify(() => authService.signOut(any())).called(1);
       expect(
         router.routerDelegate.currentConfiguration.uri.toString(),
         AuthRoute().location,

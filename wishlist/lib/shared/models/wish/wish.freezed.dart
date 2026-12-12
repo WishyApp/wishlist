@@ -1,6 +1,6 @@
-// coverage:ignore-file
 // GENERATED CODE - DO NOT MODIFY BY HAND
-// ignore_for_file: type=lint
+// coverage:ignore-file
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'wish.dart';
@@ -9,59 +9,375 @@ part of 'wish.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format off
 T _$identity<T>(T value) => value;
-
-final _privateConstructorUsedError = UnsupportedError(
-    'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models');
-
-Wish _$WishFromJson(Map<String, dynamic> json) {
-  return _Wish.fromJson(json);
-}
 
 /// @nodoc
 mixin _$Wish {
   @JsonKey(name: 'id')
-  int get id => throw _privateConstructorUsedError;
+  int get id;
   @JsonKey(name: 'created_at')
-  DateTime get createdAt => throw _privateConstructorUsedError;
+  DateTime get createdAt;
   @JsonKey(name: 'name')
-  String get name => throw _privateConstructorUsedError;
+  String get name;
   @JsonKey(name: 'description')
-  String get description => throw _privateConstructorUsedError;
+  String get description;
   @JsonKey(name: 'price')
-  double? get price => throw _privateConstructorUsedError;
+  double? get price;
   @JsonKey(name: 'currency')
-  String get currency => throw _privateConstructorUsedError;
+  String get currency;
   @JsonKey(name: 'link_url')
-  String? get linkUrl => throw _privateConstructorUsedError;
+  String? get linkUrl;
   @JsonKey(name: 'icon_url')
-  String? get iconUrl => throw _privateConstructorUsedError;
+  String? get iconUrl;
   @JsonKey(name: 'is_favourite')
-  bool get isFavourite => throw _privateConstructorUsedError;
+  bool get isFavourite;
   @JsonKey(name: 'quantity')
-  int get quantity => throw _privateConstructorUsedError;
+  int get quantity;
   @JsonKey(name: 'wishlist_id')
-  int get wishlistId => throw _privateConstructorUsedError;
+  int get wishlistId;
   @JsonKey(name: 'updated_by')
-  String get updatedBy => throw _privateConstructorUsedError;
+  String get updatedBy;
   @JsonKey(name: 'updated_at')
-  DateTime get updatedAt => throw _privateConstructorUsedError;
+  DateTime get updatedAt;
 
   /// Who added the wish (set by the server, never sent). Null once that
   /// account is deleted, or from a database that does not have the column.
   @JsonKey(name: 'created_by', includeToJson: false)
-  String? get createdBy => throw _privateConstructorUsedError;
+  String? get createdBy;
   @JsonKey(name: 'taken_by_user', includeToJson: false)
-  IList<WishTakenByUser> get takenByUser => throw _privateConstructorUsedError;
+  IList<WishTakenByUser> get takenByUser;
 
   /// Serializes this Wish to a JSON map.
-  Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
+  Map<String, dynamic> toJson();
+
+  @override
+  bool operator ==(Object other) {
+    final _this = this as Wish;
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is Wish &&
+            (identical(other.id, _this.id) || other.id == _this.id) &&
+            (identical(other.createdAt, _this.createdAt) ||
+                other.createdAt == _this.createdAt) &&
+            (identical(other.name, _this.name) || other.name == _this.name) &&
+            (identical(other.description, _this.description) ||
+                other.description == _this.description) &&
+            (identical(other.price, _this.price) ||
+                other.price == _this.price) &&
+            (identical(other.currency, _this.currency) ||
+                other.currency == _this.currency) &&
+            (identical(other.linkUrl, _this.linkUrl) ||
+                other.linkUrl == _this.linkUrl) &&
+            (identical(other.iconUrl, _this.iconUrl) ||
+                other.iconUrl == _this.iconUrl) &&
+            (identical(other.isFavourite, _this.isFavourite) ||
+                other.isFavourite == _this.isFavourite) &&
+            (identical(other.quantity, _this.quantity) ||
+                other.quantity == _this.quantity) &&
+            (identical(other.wishlistId, _this.wishlistId) ||
+                other.wishlistId == _this.wishlistId) &&
+            (identical(other.updatedBy, _this.updatedBy) ||
+                other.updatedBy == _this.updatedBy) &&
+            (identical(other.updatedAt, _this.updatedAt) ||
+                other.updatedAt == _this.updatedAt) &&
+            (identical(other.createdBy, _this.createdBy) ||
+                other.createdBy == _this.createdBy) &&
+            const DeepCollectionEquality()
+                .equals(other.takenByUser, _this.takenByUser));
+  }
+
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  @override
+  int get hashCode {
+    final _this = this as Wish;
+    return Object.hash(
+        runtimeType,
+        _this.id,
+        _this.createdAt,
+        _this.name,
+        _this.description,
+        _this.price,
+        _this.currency,
+        _this.linkUrl,
+        _this.iconUrl,
+        _this.isFavourite,
+        _this.quantity,
+        _this.wishlistId,
+        _this.updatedBy,
+        _this.updatedAt,
+        _this.createdBy,
+        const DeepCollectionEquality().hash(_this.takenByUser));
+  }
+
+  @override
+  String toString() {
+    final _this = this as Wish;
+    return 'Wish(id: ${_this.id}, createdAt: ${_this.createdAt}, name: ${_this.name}, description: ${_this.description}, price: ${_this.price}, currency: ${_this.currency}, linkUrl: ${_this.linkUrl}, iconUrl: ${_this.iconUrl}, isFavourite: ${_this.isFavourite}, quantity: ${_this.quantity}, wishlistId: ${_this.wishlistId}, updatedBy: ${_this.updatedBy}, updatedAt: ${_this.updatedAt}, createdBy: ${_this.createdBy}, takenByUser: ${_this.takenByUser})';
+  }
+}
+
+/// Adds pattern-matching-related methods to [Wish].
+extension WishPatterns on Wish {
+  /// A variant of `map` that fallback to returning `orElse`.
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case final Subclass value:
+  ///     return ...;
+  ///   case _:
+  ///     return orElse();
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult maybeMap<TResult extends Object?>(
+    TResult Function(_Wish value)? $default, {
+    required TResult orElse(),
+  }) {
+    final _that = this;
+    switch (_that) {
+      case _Wish() when $default != null:
+        return $default(_that);
+      case _:
+        return orElse();
+    }
+  }
+
+  /// A `switch`-like method, using callbacks.
+  ///
+  /// Callbacks receives the raw object, upcasted.
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case final Subclass value:
+  ///     return ...;
+  ///   case final Subclass2 value:
+  ///     return ...;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult map<TResult extends Object?>(
+    TResult Function(_Wish value) $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _Wish():
+        return $default(_that);
+      case _:
+        throw StateError('Unexpected subclass');
+    }
+  }
+
+  /// A variant of `map` that fallback to returning `null`.
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case final Subclass value:
+  ///     return ...;
+  ///   case _:
+  ///     return null;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult? mapOrNull<TResult extends Object?>(
+    TResult? Function(_Wish value)? $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _Wish() when $default != null:
+        return $default(_that);
+      case _:
+        return null;
+    }
+  }
+
+  /// A variant of `when` that fallback to an `orElse` callback.
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case Subclass(:final field):
+  ///     return ...;
+  ///   case _:
+  ///     return orElse();
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult maybeWhen<TResult extends Object?>(
+    TResult Function(
+            @JsonKey(name: 'id') int id,
+            @JsonKey(name: 'created_at') DateTime createdAt,
+            @JsonKey(name: 'name') String name,
+            @JsonKey(name: 'description') String description,
+            @JsonKey(name: 'price') double? price,
+            @JsonKey(name: 'currency') String currency,
+            @JsonKey(name: 'link_url') String? linkUrl,
+            @JsonKey(name: 'icon_url') String? iconUrl,
+            @JsonKey(name: 'is_favourite') bool isFavourite,
+            @JsonKey(name: 'quantity') int quantity,
+            @JsonKey(name: 'wishlist_id') int wishlistId,
+            @JsonKey(name: 'updated_by') String updatedBy,
+            @JsonKey(name: 'updated_at') DateTime updatedAt,
+            @JsonKey(name: 'created_by', includeToJson: false)
+            String? createdBy,
+            @JsonKey(name: 'taken_by_user', includeToJson: false)
+            IList<WishTakenByUser> takenByUser)?
+        $default, {
+    required TResult orElse(),
+  }) {
+    final _that = this;
+    switch (_that) {
+      case _Wish() when $default != null:
+        return $default(
+            _that.id,
+            _that.createdAt,
+            _that.name,
+            _that.description,
+            _that.price,
+            _that.currency,
+            _that.linkUrl,
+            _that.iconUrl,
+            _that.isFavourite,
+            _that.quantity,
+            _that.wishlistId,
+            _that.updatedBy,
+            _that.updatedAt,
+            _that.createdBy,
+            _that.takenByUser);
+      case _:
+        return orElse();
+    }
+  }
+
+  /// A `switch`-like method, using callbacks.
+  ///
+  /// As opposed to `map`, this offers destructuring.
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case Subclass(:final field):
+  ///     return ...;
+  ///   case Subclass2(:final field2):
+  ///     return ...;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult when<TResult extends Object?>(
+    TResult Function(
+            @JsonKey(name: 'id') int id,
+            @JsonKey(name: 'created_at') DateTime createdAt,
+            @JsonKey(name: 'name') String name,
+            @JsonKey(name: 'description') String description,
+            @JsonKey(name: 'price') double? price,
+            @JsonKey(name: 'currency') String currency,
+            @JsonKey(name: 'link_url') String? linkUrl,
+            @JsonKey(name: 'icon_url') String? iconUrl,
+            @JsonKey(name: 'is_favourite') bool isFavourite,
+            @JsonKey(name: 'quantity') int quantity,
+            @JsonKey(name: 'wishlist_id') int wishlistId,
+            @JsonKey(name: 'updated_by') String updatedBy,
+            @JsonKey(name: 'updated_at') DateTime updatedAt,
+            @JsonKey(name: 'created_by', includeToJson: false)
+            String? createdBy,
+            @JsonKey(name: 'taken_by_user', includeToJson: false)
+            IList<WishTakenByUser> takenByUser)
+        $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _Wish():
+        return $default(
+            _that.id,
+            _that.createdAt,
+            _that.name,
+            _that.description,
+            _that.price,
+            _that.currency,
+            _that.linkUrl,
+            _that.iconUrl,
+            _that.isFavourite,
+            _that.quantity,
+            _that.wishlistId,
+            _that.updatedBy,
+            _that.updatedAt,
+            _that.createdBy,
+            _that.takenByUser);
+      case _:
+        throw StateError('Unexpected subclass');
+    }
+  }
+
+  /// A variant of `when` that fallback to returning `null`
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case Subclass(:final field):
+  ///     return ...;
+  ///   case _:
+  ///     return null;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult? whenOrNull<TResult extends Object?>(
+    TResult? Function(
+            @JsonKey(name: 'id') int id,
+            @JsonKey(name: 'created_at') DateTime createdAt,
+            @JsonKey(name: 'name') String name,
+            @JsonKey(name: 'description') String description,
+            @JsonKey(name: 'price') double? price,
+            @JsonKey(name: 'currency') String currency,
+            @JsonKey(name: 'link_url') String? linkUrl,
+            @JsonKey(name: 'icon_url') String? iconUrl,
+            @JsonKey(name: 'is_favourite') bool isFavourite,
+            @JsonKey(name: 'quantity') int quantity,
+            @JsonKey(name: 'wishlist_id') int wishlistId,
+            @JsonKey(name: 'updated_by') String updatedBy,
+            @JsonKey(name: 'updated_at') DateTime updatedAt,
+            @JsonKey(name: 'created_by', includeToJson: false)
+            String? createdBy,
+            @JsonKey(name: 'taken_by_user', includeToJson: false)
+            IList<WishTakenByUser> takenByUser)?
+        $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _Wish() when $default != null:
+        return $default(
+            _that.id,
+            _that.createdAt,
+            _that.name,
+            _that.description,
+            _that.price,
+            _that.currency,
+            _that.linkUrl,
+            _that.iconUrl,
+            _that.isFavourite,
+            _that.quantity,
+            _that.wishlistId,
+            _that.updatedBy,
+            _that.updatedAt,
+            _that.createdBy,
+            _that.takenByUser);
+      case _:
+        return null;
+    }
+  }
 }
 
 /// @nodoc
 @JsonSerializable()
-class _$WishImpl extends _Wish {
-  const _$WishImpl(
+class _Wish extends Wish {
+  const _Wish(
       {@JsonKey(name: 'id') required this.id,
       @JsonKey(name: 'created_at') required this.createdAt,
       @JsonKey(name: 'name') required this.name,
@@ -79,9 +395,7 @@ class _$WishImpl extends _Wish {
       @JsonKey(name: 'taken_by_user', includeToJson: false)
       this.takenByUser = const IListConst([])})
       : super._();
-
-  factory _$WishImpl.fromJson(Map<String, dynamic> json) =>
-      _$$WishImplFromJson(json);
+  factory _Wish.fromJson(Map<String, dynamic> json) => _$WishFromJson(json);
 
   @override
   @JsonKey(name: 'id')
@@ -133,15 +447,17 @@ class _$WishImpl extends _Wish {
   final IList<WishTakenByUser> takenByUser;
 
   @override
-  String toString() {
-    return 'Wish(id: $id, createdAt: $createdAt, name: $name, description: $description, price: $price, currency: $currency, linkUrl: $linkUrl, iconUrl: $iconUrl, isFavourite: $isFavourite, quantity: $quantity, wishlistId: $wishlistId, updatedBy: $updatedBy, updatedAt: $updatedAt, createdBy: $createdBy, takenByUser: $takenByUser)';
+  Map<String, dynamic> toJson() {
+    return _$WishToJson(
+      this,
+    );
   }
 
   @override
   bool operator ==(Object other) {
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
-            other is _$WishImpl &&
+            other is _Wish &&
             (identical(other.id, id) || other.id == id) &&
             (identical(other.createdAt, createdAt) ||
                 other.createdAt == createdAt) &&
@@ -171,101 +487,30 @@ class _$WishImpl extends _Wish {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      id,
-      createdAt,
-      name,
-      description,
-      price,
-      currency,
-      linkUrl,
-      iconUrl,
-      isFavourite,
-      quantity,
-      wishlistId,
-      updatedBy,
-      updatedAt,
-      createdBy,
-      const DeepCollectionEquality().hash(takenByUser));
+  int get hashCode {
+    return Object.hash(
+        runtimeType,
+        id,
+        createdAt,
+        name,
+        description,
+        price,
+        currency,
+        linkUrl,
+        iconUrl,
+        isFavourite,
+        quantity,
+        wishlistId,
+        updatedBy,
+        updatedAt,
+        createdBy,
+        const DeepCollectionEquality().hash(takenByUser));
+  }
 
   @override
-  Map<String, dynamic> toJson() {
-    return _$$WishImplToJson(
-      this,
-    );
+  String toString() {
+    return 'Wish(id: $id, createdAt: $createdAt, name: $name, description: $description, price: $price, currency: $currency, linkUrl: $linkUrl, iconUrl: $iconUrl, isFavourite: $isFavourite, quantity: $quantity, wishlistId: $wishlistId, updatedBy: $updatedBy, updatedAt: $updatedAt, createdBy: $createdBy, takenByUser: $takenByUser)';
   }
 }
 
-abstract class _Wish extends Wish {
-  const factory _Wish(
-      {@JsonKey(name: 'id') required final int id,
-      @JsonKey(name: 'created_at') required final DateTime createdAt,
-      @JsonKey(name: 'name') required final String name,
-      @JsonKey(name: 'description') required final String description,
-      @JsonKey(name: 'price') final double? price,
-      @JsonKey(name: 'currency') final String currency,
-      @JsonKey(name: 'link_url') final String? linkUrl,
-      @JsonKey(name: 'icon_url') final String? iconUrl,
-      @JsonKey(name: 'is_favourite') final bool isFavourite,
-      @JsonKey(name: 'quantity') required final int quantity,
-      @JsonKey(name: 'wishlist_id') required final int wishlistId,
-      @JsonKey(name: 'updated_by') required final String updatedBy,
-      @JsonKey(name: 'updated_at') required final DateTime updatedAt,
-      @JsonKey(name: 'created_by', includeToJson: false)
-      final String? createdBy,
-      @JsonKey(name: 'taken_by_user', includeToJson: false)
-      final IList<WishTakenByUser> takenByUser}) = _$WishImpl;
-  const _Wish._() : super._();
-
-  factory _Wish.fromJson(Map<String, dynamic> json) = _$WishImpl.fromJson;
-
-  @override
-  @JsonKey(name: 'id')
-  int get id;
-  @override
-  @JsonKey(name: 'created_at')
-  DateTime get createdAt;
-  @override
-  @JsonKey(name: 'name')
-  String get name;
-  @override
-  @JsonKey(name: 'description')
-  String get description;
-  @override
-  @JsonKey(name: 'price')
-  double? get price;
-  @override
-  @JsonKey(name: 'currency')
-  String get currency;
-  @override
-  @JsonKey(name: 'link_url')
-  String? get linkUrl;
-  @override
-  @JsonKey(name: 'icon_url')
-  String? get iconUrl;
-  @override
-  @JsonKey(name: 'is_favourite')
-  bool get isFavourite;
-  @override
-  @JsonKey(name: 'quantity')
-  int get quantity;
-  @override
-  @JsonKey(name: 'wishlist_id')
-  int get wishlistId;
-  @override
-  @JsonKey(name: 'updated_by')
-  String get updatedBy;
-  @override
-  @JsonKey(name: 'updated_at')
-  DateTime get updatedAt;
-
-  /// Who added the wish (set by the server, never sent). Null once that
-  /// account is deleted, or from a database that does not have the column.
-  @override
-  @JsonKey(name: 'created_by', includeToJson: false)
-  String? get createdBy;
-  @override
-  @JsonKey(name: 'taken_by_user', includeToJson: false)
-  IList<WishTakenByUser> get takenByUser;
-}
+// dart format on

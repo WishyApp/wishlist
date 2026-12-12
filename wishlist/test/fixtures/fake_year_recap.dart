@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/modules/year_recap/share/year_recap_sharer.dart';
 import 'package:wishlist/shared/infra/repositories/year_recap/year_recap_repository.dart';

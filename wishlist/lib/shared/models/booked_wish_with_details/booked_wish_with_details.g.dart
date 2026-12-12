@@ -6,9 +6,9 @@ part of 'booked_wish_with_details.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$BookedWishWithDetailsImpl _$$BookedWishWithDetailsImplFromJson(
+_BookedWishWithDetails _$BookedWishWithDetailsFromJson(
         Map<String, dynamic> json) =>
-    _$BookedWishWithDetailsImpl(
+    _BookedWishWithDetails(
       wish: Wish.fromJson(json['wish'] as Map<String, dynamic>),
       bookedQuantity: (json['booked_quantity'] as num).toInt(),
       wishlistName: json['wishlist_name'] as String,
@@ -21,8 +21,8 @@ _$BookedWishWithDetailsImpl _$$BookedWishWithDetailsImplFromJson(
           : DateTime.parse(json['received_at'] as String),
     );
 
-Map<String, dynamic> _$$BookedWishWithDetailsImplToJson(
-        _$BookedWishWithDetailsImpl instance) =>
+Map<String, dynamic> _$BookedWishWithDetailsToJson(
+        _BookedWishWithDetails instance) =>
     <String, dynamic>{
       'wish': instance.wish,
       'booked_quantity': instance.bookedQuantity,

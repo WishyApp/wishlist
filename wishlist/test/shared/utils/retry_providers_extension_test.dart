@@ -1,8 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/utils/retry_providers_extension.dart';
 
 void main() {
@@ -37,6 +38,7 @@ void main() {
     reload = Completer<int>();
     await tester.pumpWidget(
       ProviderScope(
+        retry: noRetry,
         child: Consumer(
           builder: (context, ref, _) {
             capturedRef = ref;
@@ -78,7 +80,7 @@ void main() {
 
     expect(healthyBuilds, 1);
     expect(failingBuilds, 2);
-    expect(capturedRef.read(failingProvider).valueOrNull, 2);
+    expect(capturedRef.read(failingProvider).value, 2);
   });
 
   testWidgets('retryFailed does nothing when no provider failed',
@@ -128,6 +130,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        retry: noRetry,
         child: Consumer(
           builder: (context, ref, _) {
             result = ref.isRetryingAny([loadingProvider]);
@@ -168,6 +171,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
+        retry: noRetry,
         child: Consumer(
           builder: (context, widgetRef, _) {
             hostBuilds++;

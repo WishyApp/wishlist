@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pattern_box/pattern_box.dart';
 
 /// Un WavePainter amélioré qui combine rotation et variation d'angle en une

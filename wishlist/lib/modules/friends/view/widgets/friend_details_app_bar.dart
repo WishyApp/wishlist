@@ -1,12 +1,13 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/friendship_mutations_provider.dart';
 import 'package:wishlist/shared/models/app_user.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
+import 'package:wishlist/shared/widgets/app_back_button.dart';
 import 'package:wishlist/shared/widgets/dialogs/confirm_dialog.dart';
 
 enum FriendDetailsAppBarAction { remove }
@@ -75,6 +76,7 @@ class FriendDetailsAppBar extends ConsumerWidget
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: AppBar(
+        leading: AppBackButton.implied(context),
         titleSpacing: 0,
         scrolledUnderElevation: 0,
         backgroundColor: AppColors.background,

@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import 'package:wishlist/shared/infra/app_language.dart';
 import 'package:wishlist/shared/infra/link_preview_client.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 
@@ -20,8 +20,18 @@ Future<LinkPreviewData> linkPreviewData(Ref ref, String pageUrl) async {
   }
   try {
     final client = ref.read(supabaseClientProvider);
-    return await fetchPreviewDataViaEdgeFunction(client, url)
-        .timeout(_edgeFunctionTimeout);
+    // La langue choisie dans l'app, pas seulement celle du téléphone. Lue sans
+    // watch : changer de langue ne doit pas relancer la requête, ni vider un
+    // aperçu déjà chargé.
+    final locale = previewLocaleFor(
+      ref.read(appLanguageProvider),
+      ref.read(deviceLocalesProvider),
+    );
+    return await fetchPreviewDataViaEdgeFunction(
+      client,
+      url,
+      locale: locale,
+    ).timeout(_edgeFunctionTimeout);
   } on TimeoutException {
     if (kDebugMode) {
       debugPrint('[Wishy link_preview] linkPreviewData: timeout');

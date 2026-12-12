@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:gap/gap.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/gen/assets.gen.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/friends/view/widgets/add_friend_bottom_sheet.dart';
@@ -443,10 +443,8 @@ class HomeCardView extends ConsumerWidget {
         illustration: Assets.svg.noWishBoxHat,
       );
     }
-    final count = ref
-        .watch(watchWishsFromWishlistProvider(wishlist.id))
-        .valueOrNull
-        ?.length;
+    final count =
+        ref.watch(watchWishsFromWishlistProvider(wishlist.id)).value?.length;
     return _CardSpec(
       overline: l10n.homeCardChristmasOverline(days),
       // The count is left out while the wishes load, or if they cannot be.

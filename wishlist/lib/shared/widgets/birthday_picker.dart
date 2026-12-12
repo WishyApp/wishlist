@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:wishlist/shared/models/birthday.dart';
 import 'package:wishlist/shared/widgets/wheel_picker_style.dart';

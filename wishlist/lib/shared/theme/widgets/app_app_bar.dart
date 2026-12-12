@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
+import 'package:wishlist/shared/widgets/app_back_button.dart';
 
 class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
   const AppAppBar({
@@ -25,6 +26,7 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
     ];
 
     return AppBar(
+      leading: AppBackButton.implied(context),
       centerTitle: false,
       scrolledUnderElevation: 0,
       backgroundColor: AppColors.background,

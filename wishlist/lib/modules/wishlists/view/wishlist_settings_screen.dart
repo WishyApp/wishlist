@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_color_selector.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_members_section.dart';
@@ -18,6 +18,7 @@ import 'package:wishlist/shared/theme/utils/get_wishlist_theme.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
 import 'package:wishlist/shared/utils/retry_providers_extension.dart';
+import 'package:wishlist/shared/widgets/app_back_button.dart';
 import 'package:wishlist/shared/widgets/app_switch.dart';
 import 'package:wishlist/shared/widgets/dialogs/app_dialog.dart';
 import 'package:wishlist/shared/widgets/error_page_with_back.dart';
@@ -99,7 +100,10 @@ class _WishlistSettingsScreenState
       },
       loading: () => Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(backgroundColor: AppColors.background),
+        appBar: AppBar(
+          leading: AppBackButton.implied(context),
+          backgroundColor: AppColors.background,
+        ),
         body: const Center(child: CircularProgressIndicator()),
       ),
       error: (error, _) => ErrorPageWithBack.failure(

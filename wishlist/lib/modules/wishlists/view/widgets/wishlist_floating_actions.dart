@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_selection_action_bar.dart';
 import 'package:wishlist/modules/wishlists/view/wishlist_screen_notifier.dart';
 import 'package:wishlist/shared/widgets/inert.dart';
@@ -30,7 +30,7 @@ class WishlistFloatingActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final (isSelection, isActionRunning) = ref.watch(
-      wishlistScreenNotifierProvider(wishlistId).select(
+      wishlistScreenProvider(wishlistId).select(
         (state) => (state.isSelectionMode, state.isSelectionActionRunning),
       ),
     );

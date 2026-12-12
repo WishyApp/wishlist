@@ -7,7 +7,7 @@ part 'friend_details.freezed.dart';
 part 'friend_details.g.dart';
 
 @freezed
-class FriendDetails with _$FriendDetails {
+abstract class FriendDetails with _$FriendDetails {
   const factory FriendDetails({
     @JsonKey(name: 'app_user') required AppUser appUser,
     @JsonKey(name: 'mutual_friends') required ISet<AppUser> mutualFriends,

@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/shared/widgets/word_fit_text.dart';
 
 // Les tests utilisent la police Ahem : chaque glyphe fait 1 em de large.

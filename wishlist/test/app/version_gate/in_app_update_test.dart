@@ -1,21 +1,23 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:in_app_update/in_app_update.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:wishlist/app/version_gate/app_version_gate.dart';
 import 'package:wishlist/shared/infra/app_info_provider.dart';
 import 'package:wishlist/shared/infra/app_update_service.dart';
 import 'package:wishlist/shared/infra/in_app_updater.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/repositories/app_version/app_version_repository.dart';
 import 'package:wishlist/shared/infra/repositories/app_version/app_version_repository_provider.dart';
 import 'package:wishlist/shared/models/app_version_policy.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
 
+import '../../fixtures/override_utils.dart';
 import '../../pump_app.dart';
 
 class _FakeUpdater implements InAppUpdater {
@@ -1058,10 +1060,11 @@ void main() {
   group('inAppUpdaterProvider', () {
     InAppUpdater read({required bool enabled, required String? platform}) {
       final container = ProviderContainer(
-        overrides: [
+        retry: noRetry,
+        overrides: lastOverrideWins([
           playInAppUpdatesEnabledProvider.overrideWithValue(enabled),
           appUpdatePlatformProvider.overrideWithValue(platform),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
       return container.read(inAppUpdaterProvider);
