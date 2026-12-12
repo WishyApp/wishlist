@@ -79,6 +79,8 @@ class _ColorSwatch extends StatelessWidget {
       button: true,
       selected: isSelected,
       label: label,
+      // excludeSemantics drops the InkResponse's own tap action
+      onTap: onTap,
       excludeSemantics: true,
       child: InkResponse(
         onTap: onTap,
@@ -92,10 +94,15 @@ class _ColorSwatch extends StatelessWidget {
               decoration: BoxDecoration(
                 color: color,
                 shape: BoxShape.circle,
-                border: isSelected
-                    ? Border.all(color: AppColors.darkGrey, width: 2)
-                    : null,
               ),
+              // Par-dessus l'aperçu : une bordure en décoration décalerait
+              // l'enfant de 2 px à la sélection
+              foregroundDecoration: isSelected
+                  ? BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.darkGrey, width: 2),
+                    )
+                  : null,
               child: ClipOval(
                 child: Stack(
                   fit: StackFit.expand,
