@@ -98,8 +98,15 @@ class WishService {
     // 1. Créer le wish d'abord (sans image)
     final createdWish = await _wishRepository.createWish(wishCreateRequest);
 
-    // 2. Si une image est fournie, l'uploader et mettre à jour le wish
-    if (imageFile != null) {
+    if (imageFile == null) {
+      return createdWish;
+    }
+
+    // 2. Uploader l'image et mettre à jour le wish. Si l'une des deux étapes
+    // échoue, le wish créé est retiré avant de relancer l'erreur : le
+    // formulaire reste ouvert avec l'erreur, et l'enregistrer de nouveau ne
+    // doit pas créer un second wish.
+    try {
       // Upload de l'image (on laisse l'erreur remonter si ça échoue)
       final imagePath = await uploadWishImage(
         imageFile,
@@ -118,9 +125,19 @@ class WishService {
         await _deleteImageAndThumbnailBestEffort(imagePath);
         rethrow;
       }
+    } catch (_) {
+      await _deleteWishBestEffort(createdWish.id);
+      rethrow;
     }
+  }
 
-    return createdWish;
+  /// Best effort: the error that led here is the one reported, not this one.
+  Future<void> _deleteWishBestEffort(int wishId) async {
+    try {
+      await _wishRepository.deleteWish(wishId);
+    } on Object {
+      // The wish stays, without image: as before this cleanup existed.
+    }
   }
 
   /// Met à jour un wish avec gestion optionnelle de l'image
