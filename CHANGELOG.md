@@ -2,6 +2,36 @@
 
 Toutes les modifications notables de ce projet seront documentées dans ce fichier.
 
+## [1.3.0] - 2026-12-12
+
+### Nouvelles fonctionnalités
+
+- **Notifications push** : Wishy prévient quand un ami t'envoie une demande ou l'accepte, quand un wish que tu as réservé est modifié ou supprimé, le jour de l'anniversaire d'un ami, pour une invitation à une liste partagée ou des wishs ajoutés à une liste partagée (regroupés), pour une demande de confirmation de réception et sa réponse. Deux rappels perso : 30 jours avant ton anniversaire, et le 25 novembre pour mettre tes wishlists à jour avant Noël. Toucher la notification ouvre l'écran concerné
+  - L'app demande l'autorisation après une action utile (réservation, demande d'ami, liste créée…), avec une explication avant la fenêtre du système. « Plus tard » la met en pause 7 jours, et une carte sur l'accueil permet de les activer tant qu'elles sont coupées
+  - L'accord est donné par compte : un autre compte sur le même téléphone ne reçoit rien sans le sien
+  - Les textes suivent la langue de l'app
+- **Choix de la langue** : une ligne « Langue » dans Réglages › Général permet de choisir le français, l'anglais ou l'arménien, ou de suivre la langue du téléphone. Le titre des aperçus de lien suit aussi la langue de l'app
+- **Copier un wish** : depuis l'écran d'un wish, « Ajouter à mes wishs » copie le wish de quelqu'un d'autre dans une de tes wishlists, « Dupliquer le wish » copie le tien. Le formulaire s'ouvre pré-rempli et reste modifiable
+- **Thème Noël** : une cinquième couleur de wishlist, rouge avec un motif de flocons à la place des vagues. De la neige tombe quelques secondes sur l'en-tête à l'ouverture de la liste (rien avec « Réduire les animations »)
+
+### Corrections de bugs
+
+- Un appui long sur le bouton retour n'affiche plus de bulle « Retour »
+- Le champ de recherche du choix de devise utilise la police de l'app, et garde sa forme arrondie au focus, à la couleur de la wishlist
+- **iOS** : les demandes d'accès à l'appareil photo et aux photos sont traduites en arménien
+
+### Sécurité et confidentialité
+
+- Politique de confidentialité mise à jour pour les notifications push : jeton de l'appareil, plateforme et langue, journal des envois gardé 90 jours, transfert vers Firebase Cloud Messaging
+- À la déconnexion, le jeton de notification de l'appareil est retiré ; si la déconnexion se fait hors ligne, il l'est au prochain lancement avec une connexion
+
+### Technique
+
+- Flutter 3.50 (Riverpod 3, freezed 3, go_router 18, Android Gradle Plugin 9, paquets Swift sur iOS)
+- **iOS 15 minimum** : les iPhone restés sur iOS 13 ou 14 ne reçoivent plus les mises à jour
+- Les lectures du serveur sont retentées une fois en cas d'échec réseau
+- Notes de version Play au format de la Play Console (une seule saisie, toutes langues)
+
 ## [1.2.0] - 2026-12-06
 
 ### Nouvelles fonctionnalités

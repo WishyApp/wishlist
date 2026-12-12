@@ -1,0 +1,14 @@
+<fr-FR>
+Nouveau dans Wishy 1.3 :
+• Notifications : demandes d'amis, wishs réservés modifiés, anniversaires de tes amis, listes partagées, confirmations de réception
+• Choisis la langue de l'app dans les réglages
+• Ajoute à tes wishlists le wish d'un ami, ou duplique le tien
+• Nouveau thème Noël, avec un peu de neige
+</fr-FR>
+<en-GB>
+New in Wishy 1.3:
+• Notifications: friend requests, changes to wishes you booked, friends' birthdays, shared lists, receipt confirmations
+• Pick the app language in the settings
+• Add a friend's wish to your wishlists, or duplicate your own
+• New Christmas theme, with a little snow
+</en-GB>
