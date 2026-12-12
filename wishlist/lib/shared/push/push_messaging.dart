@@ -9,6 +9,7 @@ import 'package:wishlist/l10n/arb/app_localizations.dart';
 import 'package:wishlist/shared/push/push_channels.dart';
 import 'package:wishlist/shared/push/push_locale.dart';
 import 'package:wishlist/shared/push/push_route.dart';
+import 'package:wishlist/shared/theme/colors.dart';
 
 /// Android channels, display of notifications received while the app is open,
 /// and routing of notification taps.
@@ -85,7 +86,8 @@ class PushMessaging {
         if (notification == null) {
           return;
         }
-        final channelId = notification.android?.channelId;
+        final channelId =
+            pushChannelIdOrDefault(notification.android?.channelId);
         unawaited(
           plugin.show(
             id: message.messageId?.hashCode ??
@@ -94,9 +96,11 @@ class PushMessaging {
             body: notification.body,
             notificationDetails: NotificationDetails(
               android: AndroidNotificationDetails(
-                channelId ?? 'friends',
-                channelId ?? 'friends',
+                channelId,
+                channelId,
                 icon: _androidIcon,
+                // The manifest colour only applies to what FCM displays.
+                color: AppColors.primary,
                 importance: Importance.high,
                 priority: Priority.high,
               ),

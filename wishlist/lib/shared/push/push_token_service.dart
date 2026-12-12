@@ -40,6 +40,11 @@ class PushTokenService with WidgetsBindingObserver {
   /// after deleteToken) must not be registered to the leaving account.
   bool _unregistering = false;
 
+  /// Bumped at every sign-in. An unregistration that outlives its timeout
+  /// checks it before touching the server or the token: after a sign-in the
+  /// token belongs to the next account.
+  int _generation = 0;
+
   Future<void> start() async {
     if (_started) {
       return;
@@ -52,6 +57,7 @@ class PushTokenService with WidgetsBindingObserver {
         // registerIfAllowed checks the session itself.
         if (state.event == AuthChangeEvent.signedIn) {
           _unregistering = false;
+          _generation++;
         }
         if (state.event == AuthChangeEvent.signedIn ||
             state.event == AuthChangeEvent.initialSession) {
@@ -100,6 +106,11 @@ class PushTokenService with WidgetsBindingObserver {
       if (token == null) {
         return;
       }
+      // A sign-out may have started during the awaits above (its new token
+      // would be registered to the leaving account).
+      if (_unregistering || _client.auth.currentSession == null) {
+        return;
+      }
       await _client.rpc(
         'register_device_token',
         params: {
@@ -121,7 +132,7 @@ class PushTokenService with WidgetsBindingObserver {
   Future<void> unregister() async {
     _unregistering = true;
     try {
-      await _unregister().timeout(_unregisterTimeout);
+      await _unregister(_generation).timeout(_unregisterTimeout);
     } catch (e) {
       debugPrint('Could not unregister the push token: $e');
     }
@@ -136,21 +147,29 @@ class PushTokenService with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _unregister() async {
-    // ignore: deprecated_member_use
-    final token = await _messaging.getToken();
-    if (token != null) {
-      try {
-        await _client
-            .rpc('unregister_device_token', params: {'p_token': token});
-      } catch (e) {
-        debugPrint('Could not unregister the push token on the server: $e');
+  /// [generation] is the sign-in count when the sign-out started: once it has
+  /// moved on, the timeout has given up on this call and the token may
+  /// already be the next account's, so nothing more is done.
+  Future<void> _unregister(int generation) async {
+    try {
+      // ignore: deprecated_member_use
+      final token = await _messaging.getToken();
+      if (token != null && generation == _generation) {
+        try {
+          await _client
+              .rpc('unregister_device_token', params: {'p_token': token});
+        } catch (e) {
+          debugPrint('Could not unregister the push token on the server: $e');
+        }
+      }
+    } finally {
+      // Whatever failed (getToken included), and even if the server call
+      // failed, a new local token makes the old one useless.
+      if (generation == _generation) {
+        // ignore: deprecated_member_use
+        await _messaging.deleteToken();
       }
     }
-    // Even if the server call failed, a new local token makes the old one
-    // useless.
-    // ignore: deprecated_member_use
-    await _messaging.deleteToken();
   }
 
   Future<void> dispose() async {

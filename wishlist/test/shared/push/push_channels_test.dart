@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wishlist/l10n/arb/app_localizations.dart';
 import 'package:wishlist/shared/push/push_channels.dart';
+import 'package:wishlist/shared/theme/colors.dart';
 
 void main() {
   test('pushChannels has the six fixed ids', () {
@@ -28,4 +31,25 @@ void main() {
       }
     });
   }
+
+  test('an unknown channel id falls back to friends', () {
+    expect(pushChannelIdOrDefault('promo'), 'friends');
+    expect(pushChannelIdOrDefault(null), 'friends');
+    for (final id in pushChannelIds) {
+      expect(pushChannelIdOrDefault(id), id);
+    }
+  });
+
+  test('the foreground notification colour is the manifest one', () {
+    final colors =
+        File('android/app/src/main/res/values/colors.xml').readAsStringSync();
+    final hex = RegExp('name="notification_color">#([0-9A-Fa-f]{6})<')
+        .firstMatch(colors)!
+        .group(1)!;
+    expect(
+      // ignore: deprecated_member_use
+      AppColors.primary.value & 0xFFFFFF,
+      int.parse(hex, radix: 16),
+    );
+  });
 }

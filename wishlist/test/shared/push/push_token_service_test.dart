@@ -271,4 +271,66 @@ void main() {
 
     expect(calls, isEmpty);
   });
+
+  test('a getToken failure during sign-out still deletes the local token',
+      () async {
+    build();
+    when(() => messaging.getToken()).thenThrow(Exception('APNs not ready'));
+
+    await service.unregister();
+
+    expect(calls, ['deleteToken']);
+  });
+
+  test('a late unregister does nothing once another account signed in',
+      () async {
+    build();
+    await service.start();
+    await pumpEventQueue();
+    final getToken = Completer<String?>();
+    when(() => messaging.getToken()).thenAnswer((_) => getToken.future);
+    calls.clear();
+
+    // Gives up after the timeout; the token answers only later.
+    await service.unregister();
+    session.signIn('user-b');
+    await pumpEventQueue();
+    calls.clear();
+    getToken.complete('token-1');
+    await pumpEventQueue();
+
+    // Only the next account's own registration: no unregister, no deletion.
+    expect(calls, isNot(contains('unregister_device_token')));
+    expect(calls, isNot(contains('deleteToken')));
+  });
+
+  test('a registration in progress does not outlive the sign-out', () async {
+    build();
+    final settings = Completer<NotificationSettings>();
+    when(() => messaging.getNotificationSettings())
+        .thenAnswer((_) => settings.future);
+
+    final registering = service.registerIfAllowed();
+    await pumpEventQueue();
+    await service.unregister();
+    settings.complete(_authorized());
+    await registering;
+
+    expect(calls, ['unregister_device_token', 'deleteToken']);
+  });
 }
+
+NotificationSettings _authorized() => const NotificationSettings(
+      alert: AppleNotificationSetting.enabled,
+      announcement: AppleNotificationSetting.notSupported,
+      authorizationStatus: AuthorizationStatus.authorized,
+      badge: AppleNotificationSetting.enabled,
+      carPlay: AppleNotificationSetting.notSupported,
+      lockScreen: AppleNotificationSetting.enabled,
+      notificationCenter: AppleNotificationSetting.enabled,
+      showPreviews: AppleShowPreviewSetting.always,
+      timeSensitive: AppleNotificationSetting.notSupported,
+      criticalAlert: AppleNotificationSetting.notSupported,
+      sound: AppleNotificationSetting.enabled,
+      providesAppNotificationSettings: AppleNotificationSetting.notSupported,
+    );
