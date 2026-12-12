@@ -49,6 +49,10 @@ void main() async {
   final isSentryEnabled =
       sentryDsn != null && kReleaseMode && crashReportsConsent.isEnabled;
 
+  // Read by the push service before the container exists (it is built with
+  // the service), always after it is assigned.
+  late final ProviderContainer container;
+
   Future<void> startApp() async {
     // Push is a bonus: a Firebase failure (out-of-sync config file, native
     // error) must not keep the user on the launch screen.
@@ -78,11 +82,19 @@ void main() async {
     // sign-out, which AuthService swallows.
     PushTokenService? pushTokenService;
     if (isFirebaseReady) {
-      pushTokenService = createPushTokenService(Supabase.instance.client);
+      pushTokenService = createPushTokenService(
+        Supabase.instance.client,
+        pickedLanguage: () => container.read(appLanguageProvider),
+      );
       unawaited(pushTokenService.start());
 
       // Same navigation entry point as the deep links above.
-      unawaited(PushMessaging.start(navigate: router.go));
+      unawaited(
+        PushMessaging.start(
+          navigate: router.go,
+          pickedLanguage: appLanguage,
+        ),
+      );
     }
 
     if (isSentryEnabled) {
@@ -104,19 +116,28 @@ void main() async {
       ).start(),
     );
 
+    container = ProviderContainer(
+      retry: noRetry,
+      overrides: [
+        configProvider.overrideWithValue(config),
+        environmentProvider.overrideWithValue(environment),
+        crashReportsConsentProvider.overrideWithValue(crashReportsConsent),
+        initialAppLanguageProvider.overrideWithValue(appLanguage),
+        if (pushTokenService != null)
+          pushTokenServiceProvider.overrideWithValue(pushTokenService),
+      ],
+    );
+    // A language picked in the settings changes the language of the push
+    // texts: tell the server (no-op when the locale is the same).
+    if (pushTokenService != null) {
+      final service = pushTokenService;
+      container.listen(
+        appLanguageProvider,
+        (_, __) => unawaited(service.registerIfAllowed()),
+      );
+    }
     runApp(
-      ProviderScope(
-        retry: noRetry,
-        overrides: [
-          configProvider.overrideWithValue(config),
-          environmentProvider.overrideWithValue(environment),
-          crashReportsConsentProvider.overrideWithValue(crashReportsConsent),
-          initialAppLanguageProvider.overrideWithValue(appLanguage),
-          if (pushTokenService != null)
-            pushTokenServiceProvider.overrideWithValue(pushTokenService),
-        ],
-        child: const MyApp(),
-      ),
+      UncontrolledProviderScope(container: container, child: const MyApp()),
     );
   }
 

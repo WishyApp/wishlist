@@ -25,15 +25,19 @@ class PushMessaging {
   /// push problem must not stop the app from starting.
   static Future<void> start({
     required void Function(String location) navigate,
+    String? pickedLanguage,
   }) async {
     try {
-      await _start(navigate);
+      await _start(navigate, pickedLanguage);
     } catch (error) {
       debugPrint('Could not start push messaging: $error');
     }
   }
 
-  static Future<void> _start(void Function(String location) navigate) async {
+  static Future<void> _start(
+    void Function(String location) navigate,
+    String? pickedLanguage,
+  ) async {
     void open(Object? rawRoute) {
       final route = safePushRoute(rawRoute);
       if (route != null) {
@@ -74,7 +78,9 @@ class PushMessaging {
       final android = plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
       final l10n = lookupAppLocalizations(
-        Locale(resolvePushLocale(PlatformDispatcher.instance.locales)),
+        Locale(
+          pushLocaleFor(pickedLanguage, PlatformDispatcher.instance.locales),
+        ),
       );
       for (final channel in pushChannels(l10n)) {
         await android?.createNotificationChannel(channel);

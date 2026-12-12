@@ -25,4 +25,15 @@ void main() {
       'en',
     );
   });
+
+  group('pushLocaleFor', () {
+    test('the language picked in the settings wins over the system', () {
+      expect(pushLocaleFor('hy', [const Locale('fr', 'FR')]), 'hy');
+    });
+
+    test('phone language (null) falls back to the system resolution', () {
+      expect(pushLocaleFor(null, [const Locale('en', 'GB')]), 'en');
+      expect(pushLocaleFor(null, [const Locale('de', 'DE')]), 'fr');
+    });
+  });
 }
