@@ -1,0 +1,6 @@
+Nouveau dans Wishy 1.3 :
+• Notifications : demandes d'amis, wishs réservés modifiés, anniversaires de tes amis, listes partagées, confirmations de réception
+• Choisis la langue de l'app dans les réglages
+• Ajoute à tes wishlists le wish d'un ami, ou duplique le tien
+• Nouveau thème de Noël pour tes wishlists
+• Wishy demande maintenant iOS 15 ou plus
