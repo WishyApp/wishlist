@@ -264,6 +264,35 @@ CREATE TRIGGER skip_friendship_notifications
   FOR EACH ROW
   EXECUTE FUNCTION public.skip_friendship_notifications();
 
+-- A request accepted before its notification went out: the receiver already
+-- knows (they just accepted), a "new request" ring would come late and wrong.
+-- Same rows and same key logic as the delete trigger above: pending and failed
+-- friend_request rows (a revived one included) of that requester.
+CREATE OR REPLACE FUNCTION public.skip_friend_request_on_accept()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  UPDATE public.notifications n
+  SET status = 'skipped'
+  WHERE n.status IN ('pending', 'failed')
+    AND n.type = 'friend_request'
+    AND n.recipient_id = NEW.receiver_id
+    AND n.dedupe_key LIKE NEW.requester_id::text || ':%';
+  RETURN NULL;
+END $$;
+
+REVOKE ALL ON FUNCTION public.skip_friend_request_on_accept() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS skip_friend_request_on_accept ON public.friendships;
+CREATE TRIGGER skip_friend_request_on_accept
+  AFTER UPDATE OF status ON public.friendships
+  FOR EACH ROW
+  WHEN (OLD.status IS DISTINCT FROM 'accepted' AND NEW.status = 'accepted')
+  EXECUTE FUNCTION public.skip_friend_request_on_accept();
+
 -- 5. A wish somebody booked was changed. Reads the log of the wishlist
 -- (wishlist_activities, written for statements with a user behind them): only
 -- an edit of the content of the wish counts (name, description, price,
