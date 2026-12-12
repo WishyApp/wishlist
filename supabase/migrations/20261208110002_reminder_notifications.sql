@@ -11,7 +11,11 @@
 -- rule as friend_birthday (a 29 February birthday falls on 28 February in a
 -- common year).
 --   data:       has_wishlist (JSON boolean)
---   dedupe_key: year of the occurrence
+--   dedupe_key: the full date of the occurrence (ISO). A corrected birthday
+--               is another key, so it gets its own reminder; one sent for a
+--               date stays, so a date changed and put back is not sent twice.
+--               When the birthday changes or is removed the reminders still
+--               to send (pending, failed) are deleted: they name the old date.
 --
 -- christmas_reminder: on 25 November (Paris date), for every profile.
 --   data:       has_wishlist (JSON boolean)
@@ -25,6 +29,37 @@
 -- occasions, kept separate.
 --
 -- Internal: no grant, run by pg_cron as postgres.
+
+-- A birthday changed or removed: the own_birthday_reminder rows not sent yet
+-- (pending, failed) are about a date that is no longer the person's.
+CREATE OR REPLACE FUNCTION public.purge_own_birthday_reminders()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  DELETE FROM public.notifications n
+  WHERE n.type = 'own_birthday_reminder'
+    AND n.recipient_id = OLD.profile_id
+    AND n.status IN ('pending', 'failed');
+  RETURN NULL;
+END $$;
+
+REVOKE ALL ON FUNCTION public.purge_own_birthday_reminders() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS purge_own_birthday_reminders_delete ON public.profile_birthdays;
+CREATE TRIGGER purge_own_birthday_reminders_delete
+  AFTER DELETE ON public.profile_birthdays
+  FOR EACH ROW
+  EXECUTE FUNCTION public.purge_own_birthday_reminders();
+
+DROP TRIGGER IF EXISTS purge_own_birthday_reminders_update ON public.profile_birthdays;
+CREATE TRIGGER purge_own_birthday_reminders_update
+  AFTER UPDATE OF month, day ON public.profile_birthdays
+  FOR EACH ROW
+  WHEN (OLD.month IS DISTINCT FROM NEW.month OR OLD.day IS DISTINCT FROM NEW.day)
+  EXECUTE FUNCTION public.purge_own_birthday_reminders();
 --
 -- Tests: supabase-tests/notifications_daily.sql.
 
@@ -89,7 +124,7 @@ BEGIN
   )
   INSERT INTO public.notifications (recipient_id, type, dedupe_key, data)
   SELECT fr.recipient, 'friend_birthday',
-    fr.profile_id::text || ':' || extract(year FROM fr.occurrence)::int::text,
+    fr.profile_id::text || ':' || to_char(fr.occurrence, 'YYYY-MM-DD'),
     jsonb_build_object(
       'friend_id', fr.profile_id,
       'friend_pseudo', COALESCE(fr.pseudo, ''),
@@ -104,7 +139,7 @@ BEGIN
   -- own_birthday_reminder
   INSERT INTO public.notifications (recipient_id, type, dedupe_key, data)
   SELECT b.profile_id, 'own_birthday_reminder',
-    extract(year FROM o.occurrence)::int::text,
+    to_char(o.occurrence, 'YYYY-MM-DD'),
     jsonb_build_object('has_wishlist', EXISTS (
         SELECT 1
         FROM public.wishlists w
