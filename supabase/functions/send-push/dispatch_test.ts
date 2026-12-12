@@ -322,3 +322,46 @@ Deno.test("dispatch does not retry a 401 with less than 3 s left after the token
   assertEquals(result.body, { claimed: 1, sent: 0, failed: 1, skipped: 0, released: 0 });
   assertEquals(calls[1], "finish 1 true [] android 401");
 });
+
+const mismatch: SendResult = { ok: false, status: 403, unregistered: false, misconfigured: true, error: "SENDER_ID_MISMATCH" };
+
+Deno.test("dispatch: SENDER_ID_MISMATCH stops the run, releases the batch, deletes no token, counts no attempt", async () => {
+  const { store, calls } = fakeStore([[row("1"), row("2")]]);
+  const result = await dispatch({
+    store,
+    account,
+    getAccessToken: () => Promise.resolve("access"),
+    sendPush: () => Promise.resolve(mismatch),
+  });
+  assertEquals(result.status, 502);
+  assertEquals(result.body.claimed, 2);
+  assertEquals(result.body.released, 2);
+  assertEquals(result.body.sent, 0);
+  assertEquals(result.body.failed, 0);
+  assertEquals(calls, ["claim 25", "release [1,2] true"]);
+});
+
+Deno.test("dispatch: SENDER_ID_MISMATCH after a delivery finishes the row with it, releases the rest, deletes nothing", async () => {
+  const { store, calls } = fakeStore([[row("1", ["ok", "bad"]), row("2")]]);
+  const result = await dispatch({
+    store,
+    account,
+    getAccessToken: () => Promise.resolve("access"),
+    sendPush: (a, t, m) => m.token === "bad" ? Promise.resolve(mismatch) : delivered(a, t, m),
+  });
+  assertEquals(result.status, 502);
+  assertEquals(calls, ["claim 25", "finish 1 true [ok] sender id mismatch", "release [2] true"]);
+  assertEquals(result.body.failed, 1);
+  assertEquals(result.body.released, 1);
+});
+
+Deno.test("dispatch: a finish that matched no row is counted as skipped, not sent", async () => {
+  const { store } = fakeStore([[row("1")]], { finish: () => Promise.resolve(false) });
+  const result = await dispatch({
+    store,
+    account,
+    getAccessToken: () => Promise.resolve("access"),
+    sendPush: delivered,
+  });
+  assertEquals(result.body, { claimed: 1, sent: 0, failed: 0, skipped: 1, released: 0 });
+});

@@ -462,6 +462,32 @@ SELECT pg_temp.expect_count('the 60 stale rows are skipped',
   $q$SELECT count(*) FROM public.notifications WHERE dedupe_key LIKE 'stale-%' AND status = 'skipped'$q$, 60);
 UPDATE public.notifications SET status = 'sent' WHERE dedupe_key = 'live-behind-backlog';
 
+-- The loop stops after 40 batches of 25 (1000 rows) so that a call cannot run
+-- for ever: 1100 stale rows in front of a live one, the first call skips 1000
+-- and returns nothing, the next one goes on and returns the live row.
+INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, send_after)
+SELECT '00000000-0000-4000-e700-0000000000a1', 'friend_request', 'cap-stale-' || i, '{}',
+       now() - interval '30 hours' - i * interval '1 minute'
+FROM generate_series(1, 1100) AS i;
+INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, send_after)
+VALUES ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'cap-live', '{}', now() - interval '1 minute');
+SET LOCAL ROLE service_role;
+TRUNCATE claimed;
+INSERT INTO claimed SELECT * FROM public.claim_notifications(25);
+RESET ROLE;
+SELECT pg_temp.expect_count('claim loop cap: the first call returns nothing after 40 batches',
+  $q$SELECT count(*) FROM claimed$q$, 0);
+SELECT pg_temp.expect_count('claim loop cap: exactly 1000 rows were skipped',
+  $q$SELECT count(*) FROM public.notifications WHERE dedupe_key LIKE 'cap-stale-%' AND status = 'skipped'$q$, 1000);
+SET LOCAL ROLE service_role;
+INSERT INTO claimed SELECT * FROM public.claim_notifications(25);
+RESET ROLE;
+SELECT pg_temp.expect_value('claim loop cap: the next call skips the 100 left and returns the live row',
+  $q$SELECT string_agg(n.dedupe_key, ',') FROM claimed c JOIN public.notifications n ON n.id = c.id$q$, 'cap-live');
+SELECT pg_temp.expect_count('claim loop cap: all 1100 stale rows skipped',
+  $q$SELECT count(*) FROM public.notifications WHERE dedupe_key LIKE 'cap-stale-%' AND status = 'skipped'$q$, 1100);
+UPDATE public.notifications SET status = 'sent' WHERE dedupe_key = 'cap-live';
+
 -- 6. Rights of the service role on device_tokens (send-push deletes the
 -- tokens FCM refuses).
 SET LOCAL ROLE service_role;

@@ -165,6 +165,13 @@ export type SendResult =
      * message or the device.
      */
     unauthenticated?: boolean;
+    /**
+     * 403 SENDER_ID_MISMATCH: the token belongs to another Firebase project than
+     * the service account. Not a dead token: with a wrong FIREBASE_SERVICE_ACCOUNT
+     * every device answers it, and deleting the tokens would wipe them all. A
+     * configuration error for the whole run.
+     */
+    misconfigured?: boolean;
     error: string;
   };
 
@@ -172,13 +179,12 @@ export type SendResult =
  * Whether an FCM error means the token will never work again: delete it.
  * UNREGISTERED, 404 with that errorCode (app uninstalled, token rotated), 400 INVALID_ARGUMENT
  * about the registration token itself (not about another field of the
- * message), 403 SENDER_ID_MISMATCH (token of another Firebase project).
+ * message). SENDER_ID_MISMATCH is not one, see isSenderMismatch.
  */
 export function isDeadToken(status: number, body: string): boolean {
   // A 404 alone is not enough: a wrong or missing project_id answers 404 too,
   // and every token would be deleted. Only the FCM errorCode says the token is dead.
   if (body.includes("UNREGISTERED")) return true;
-  if (status === 403) return body.includes("SENDER_ID_MISMATCH");
   if (status === 400 && body.includes("INVALID_ARGUMENT")) {
     let message = body;
     try {
@@ -189,6 +195,11 @@ export function isDeadToken(status: number, body: string): boolean {
     return /registration token/i.test(message) || body.includes('"message.token"');
   }
   return false;
+}
+
+/** Whether FCM answered 403 SENDER_ID_MISMATCH (see SendResult.misconfigured). */
+export function isSenderMismatch(status: number, body: string): boolean {
+  return status === 403 && body.includes("SENDER_ID_MISMATCH");
 }
 
 /**
@@ -240,6 +251,7 @@ export async function sendPush(
     status: response.status,
     unregistered: isDeadToken(response.status, error),
     unauthenticated: isAuthRejected(response.status, error),
+    misconfigured: isSenderMismatch(response.status, error),
     error,
   };
 }

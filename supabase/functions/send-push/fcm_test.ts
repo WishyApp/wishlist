@@ -121,7 +121,8 @@ const fcmError = (code: number, status: string, message: string, errorCode?: str
 Deno.test("isDeadToken: the dead token answers of FCM", () => {
   assertEquals(isDeadToken(404, fcmError(404, "NOT_FOUND", "Requested entity was not found.", "UNREGISTERED")), true);
   assertEquals(isDeadToken(400, fcmError(400, "INVALID_ARGUMENT", "The registration token is not a valid FCM registration token", "INVALID_ARGUMENT")), true);
-  assertEquals(isDeadToken(403, fcmError(403, "PERMISSION_DENIED", "SenderId mismatch", "SENDER_ID_MISMATCH")), true);
+  // A sender mismatch is a configuration error, not a dead token: deleting on it would wipe every device.
+  assertEquals(isDeadToken(403, fcmError(403, "PERMISSION_DENIED", "SenderId mismatch", "SENDER_ID_MISMATCH")), false);
 });
 
 Deno.test("isDeadToken: other errors keep the token", () => {
@@ -147,14 +148,14 @@ Deno.test("sendPush: a 400 about the registration token is a dead token", async 
   assert(!result.ok && result.unregistered);
 });
 
-Deno.test("sendPush: a 403 SENDER_ID_MISMATCH is a dead token", async () => {
+Deno.test("sendPush: a 403 SENDER_ID_MISMATCH is a configuration error, never a dead token", async () => {
   const result = await sendPush(
     await testAccount(),
     "access",
     message,
     fakeFetch(403, fcmError(403, "PERMISSION_DENIED", "SenderId mismatch", "SENDER_ID_MISMATCH")),
   );
-  assert(!result.ok && result.unregistered);
+  assert(!result.ok && !result.unregistered && result.misconfigured === true);
 });
 
 Deno.test("sendPush: a 503 keeps the token, the request has a timeout", async () => {

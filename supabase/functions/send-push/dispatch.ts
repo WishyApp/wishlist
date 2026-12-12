@@ -76,6 +76,13 @@ class TimeUp extends Error {}
 /** A new access token could not be had, before anything of this row went out. */
 class TokenFailed extends Error {}
 
+/** FCM answered SENDER_ID_MISMATCH, before anything of this row went out. */
+class Misconfigured extends Error {}
+
+const misconfiguredBody = {
+  error: 'FCM refused the tokens as belonging to another Firebase project: check FIREBASE_SERVICE_ACCOUNT',
+};
+
 /** What the rows of a run share. */
 interface Run {
   options: DispatchOptions;
@@ -84,6 +91,8 @@ interface Run {
   shared: { refreshed: boolean };
   /** Set when a token refresh failed in the middle of a row: stop the batch. */
   tokenFailed: boolean;
+  /** Set when FCM answered SENDER_ID_MISMATCH in the middle of a row: stop the batch. */
+  misconfigured: boolean;
   timeLeftMillis: () => number;
 }
 
@@ -130,6 +139,7 @@ export async function dispatch(options: DispatchOptions): Promise<DispatchResult
       accessToken: '',
       shared,
       tokenFailed: false,
+      misconfigured: false,
       timeLeftMillis: () => maxRunMillis - (now() - startedAt),
     };
     try {
@@ -155,6 +165,11 @@ export async function dispatch(options: DispatchOptions): Promise<DispatchResult
           console.info('Push run out of time:', JSON.stringify(counts));
           return { status: 200, body: counts };
         }
+        if (error instanceof Misconfigured) {
+          counts.released += await release(store, batch.slice(i));
+          console.error('FCM sender id mismatch: run stopped');
+          return { status: 502, body: { ...misconfiguredBody, ...counts } };
+        }
         if (error instanceof TokenFailed) {
           counts.released += await release(store, batch.slice(i));
           return { status: 502, body: { error: 'Could not get a Google access token', ...counts } };
@@ -162,6 +177,11 @@ export async function dispatch(options: DispatchOptions): Promise<DispatchResult
         // The row stays 'sending': claim_notifications takes it back after 5 minutes.
         console.error('Row failed:', row.type, error instanceof Error ? error.name : 'unknown');
         counts.failed += 1;
+      }
+      if (run.misconfigured) {
+        counts.released += await release(store, batch.slice(i + 1));
+        console.error('FCM sender id mismatch: run stopped');
+        return { status: 502, body: { ...misconfiguredBody, ...counts } };
       }
       if (run.tokenFailed) {
         // The row in progress was finished (failed, tokens kept): do not send
@@ -209,6 +229,7 @@ async function sendRow(run: Run, row: ClaimedNotification): Promise<Outcome> {
         status: 0,
         unregistered: false,
         unauthenticated: false,
+        misconfigured: false,
         // A timeout or a network error: its name only, the message may hold the URL.
         error: error instanceof Error ? error.name : 'network error',
       }));
@@ -235,6 +256,17 @@ async function sendRow(run: Run, row: ClaimedNotification): Promise<Outcome> {
       // The exchange took time: the retry gets what is left, and none if too little.
       const retryMillis = Math.min(maxCallMillis, run.timeLeftMillis());
       if (retryMillis >= minCallMillis) result = await send(run.accessToken, retryMillis);
+    }
+    if (!result.ok && result.misconfigured) {
+      // Neither this token nor the others are to blame: the service account is
+      // from another Firebase project. Delete nothing, count no attempt: give
+      // the row back, or finish it with what already went out and stop the run.
+      if (delivered.length === 0 && errors.length === 0 && unregistered === 0) {
+        throw new Misconfigured();
+      }
+      run.misconfigured = true;
+      errors.push('sender id mismatch');
+      break;
     }
     if (result.ok) {
       delivered.push(device.token);
@@ -267,10 +299,15 @@ async function finish(
   row: ClaimedNotification,
   delivered: string[],
   errorText: string | null,
-): Promise<'sent' | 'failed'> {
+): Promise<Outcome> {
   try {
     const updated = await retryOnce(() => store.finish(row.id, row.claimed_at, delivered, errorText));
-    if (!updated) console.warn('Notification taken back by another run:', row.type);
+    if (!updated) {
+      // The row was skipped or taken back meanwhile (a friend removed, the claim
+      // expired): what we did is not reported as sent nor failed.
+      console.warn('Notification taken back by another run:', row.type);
+      return 'skipped';
+    }
   } catch (error) {
     // The row stays 'sending': taken back after 5 minutes, delivered tokens lost.
     console.error('Error finishing a notification:', errorMessage(error));
