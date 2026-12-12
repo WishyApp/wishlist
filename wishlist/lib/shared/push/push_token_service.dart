@@ -66,9 +66,11 @@ class PushTokenService with WidgetsBindingObserver {
   Future<void>? _running;
   bool _again = false;
 
-  /// Set when an unregistration gave up on its timeout: the next sign-in
-  /// deletes the local token first.
-  bool _cleanupPending = false;
+  /// Set (and kept across launches) when a token may have outlived its
+  /// account: an unregistration or a deletion that failed or timed out. The
+  /// next sign-in or launch deletes the local token first, whoever is signed
+  /// in then and whatever they chose.
+  static const cleanupPendingKey = 'push_cleanup_pending';
 
   Future<void> start() async {
     if (_started) {
@@ -86,18 +88,11 @@ class PushTokenService with WidgetsBindingObserver {
           _lastRegistered = null;
           _generation++;
         }
-        if (state.event == AuthChangeEvent.signedIn && _cleanupPending) {
-          // The previous account's unregistration timed out and was then
-          // skipped (the token is the next one's now): its token is still
-          // live on the server under that account. Drop it before
-          // registering for this one.
-          _cleanupPending = false;
-          unawaited(
-            _deleteLocalToken().then((_) => registerIfAllowed()),
-          );
-        } else if (state.event == AuthChangeEvent.signedIn ||
+        if (state.event == AuthChangeEvent.signedIn ||
             state.event == AuthChangeEvent.initialSession) {
-          unawaited(registerIfAllowed());
+          // The previous account's token may still be live under it: drop it
+          // before registering for this one.
+          unawaited(_cleanUpThenRegister());
         }
         // The session ended without AuthService.signOut (revoked or expired
         // refresh token, password changed elsewhere, global sign-out). No
@@ -178,6 +173,8 @@ class PushTokenService with WidgetsBindingObserver {
         await _unregisterIfWithdrawn();
         return;
       }
+      // FCM is off until now: no Google contact before the user opted in.
+      await _messaging.setAutoInitEnabled(true);
       // ignore: deprecated_member_use
       final token = await _messaging.getToken();
       if (token == null) {
@@ -207,9 +204,15 @@ class PushTokenService with WidgetsBindingObserver {
       }
       _lastRegistered = (token, locale);
       await _setRegistered(true);
+      // The server now has this token under the current account (a token
+      // moves from one account to the next): nothing left to clean up.
+      await _setCleanupPending(false);
     } catch (e) {
-      // Push is a bonus: a failure here (offline, APNs token not ready yet)
-      // is retried on the next token refresh, sign-in or launch.
+      // Push is a bonus: a failure here (offline) is retried on the next
+      // token refresh, sign-in or launch. On iOS the APNs token arrives
+      // asynchronously after setAutoInitEnabled(true), so this first getToken
+      // often fails: the onTokenRefresh listener completes the registration
+      // once the token exists.
       debugPrint('Could not register the push token: $e');
     }
   }
@@ -221,8 +224,19 @@ class PushTokenService with WidgetsBindingObserver {
     }
     // Deleting the token makes Android mint a new one: its refresh comes back
     // here, finds no permission and no flag, and stops.
-    await _unregister(_generation).timeout(_unregisterTimeout);
+    try {
+      await _unregister(_generation).timeout(_unregisterTimeout);
+    } catch (_) {
+      // The token may still be live: the next sign-in or launch deletes it.
+      await _setCleanupPending(true);
+      rethrow;
+    }
     await _setRegistered(false);
+  }
+
+  Future<bool> _isRegistered() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(registeredKey) ?? false;
   }
 
   Future<void> _setRegistered(bool value) async {
@@ -241,20 +255,56 @@ class PushTokenService with WidgetsBindingObserver {
     try {
       await _unregister(_generation).timeout(_unregisterTimeout);
       await _setRegistered(false);
-    } on TimeoutException catch (e) {
-      _cleanupPending = true;
-      debugPrint('Could not unregister the push token in time: $e');
     } catch (e) {
+      // Timeout, offline, anything: the token may still be live, so the next
+      // sign-in or launch deletes it first.
+      await _setCleanupPending(true);
       debugPrint('Could not unregister the push token: $e');
     }
   }
 
-  Future<void> _deleteLocalToken() async {
+  Future<void> _cleanUpThenRegister() async {
+    await _cleanUpIfPending();
+    await registerIfAllowed();
+  }
+
+  /// Deletes the token directly (no getToken, which can fail with FCM off),
+  /// and forgets the pending cleanup only once it worked.
+  Future<void> _cleanUpIfPending() async {
     try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!(prefs.getBool(cleanupPendingKey) ?? false)) {
+        return;
+      }
+      await _deleteLocalToken(force: true);
+    } catch (e) {
+      debugPrint('Could not clean up the push token: $e');
+    }
+  }
+
+  Future<void> _setCleanupPending(bool value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(cleanupPendingKey, value);
+    } catch (e) {
+      debugPrint('Could not save the push cleanup: $e');
+    }
+  }
+
+  /// Without [force], only when FCM was turned on: with it off there is no
+  /// token, and deleting one would contact Google for nothing.
+  Future<void> _deleteLocalToken({bool force = false}) async {
+    try {
+      if (!force && !_messaging.isAutoInitEnabled) {
+        return;
+      }
+      await _messaging.setAutoInitEnabled(false);
       // ignore: deprecated_member_use
       await _messaging.deleteToken().timeout(_unregisterTimeout);
       await _setRegistered(false);
+      await _setCleanupPending(false);
     } catch (e) {
+      await _setCleanupPending(true);
       debugPrint('Could not delete the push token: $e');
     }
   }
@@ -266,6 +316,13 @@ class PushTokenService with WidgetsBindingObserver {
     // Before any server call: whatever happens next, the token must be
     // registered again, not skipped, if it comes back.
     _lastRegistered = null;
+    // FCM never turned on (no consent yet): there is no token to take back,
+    // and asking for one would contact Google.
+    // Unless a token is registered: FCM may be off (an offline sign-out, then
+    // a restart) with the old one still live.
+    if (!_messaging.isAutoInitEnabled && !await _isRegistered()) {
+      return;
+    }
     try {
       // ignore: deprecated_member_use
       final token = await _messaging.getToken();
@@ -281,6 +338,8 @@ class PushTokenService with WidgetsBindingObserver {
       // Whatever failed (getToken included), and even if the server call
       // failed, a new local token makes the old one useless.
       if (generation == _generation) {
+        // Off first, so that no token is minted again behind the deletion.
+        await _messaging.setAutoInitEnabled(false);
         // ignore: deprecated_member_use
         await _messaging.deleteToken();
       }

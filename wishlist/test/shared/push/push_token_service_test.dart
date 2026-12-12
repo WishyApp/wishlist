@@ -48,6 +48,7 @@ void main() {
   var granted = true;
   Completer<bool>? gate;
   Completer<void>? rpcHold;
+  var autoInit = false;
 
   void build({String? userId = 'user-a'}) {
     session = FakeAuthSession(userId: userId);
@@ -80,6 +81,7 @@ void main() {
   }
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     calls = [];
     registerParams = [];
     rpcError = null;
@@ -92,6 +94,12 @@ void main() {
     addTearDown(tokenRefresh.close);
     when(() => messaging.onTokenRefresh).thenAnswer((_) => tokenRefresh.stream);
     when(() => messaging.getToken()).thenAnswer((_) async => 'token-1');
+    // As after a registration: FCM was turned on.
+    autoInit = true;
+    when(() => messaging.isAutoInitEnabled).thenAnswer((_) => autoInit);
+    when(() => messaging.setAutoInitEnabled(any())).thenAnswer((i) async {
+      autoInit = i.positionalArguments.first as bool;
+    });
     when(() => messaging.deleteToken()).thenAnswer((_) async {
       calls.add('deleteToken');
     });
@@ -573,9 +581,25 @@ void main() {
       );
     });
 
-    test('iOS: authorized and provisional are enough', () async {
-      expect(await check(AuthorizationStatus.authorized, isIOS: true), isTrue);
-      expect(await check(AuthorizationStatus.provisional, isIOS: true), isTrue);
+    test('iOS: authorized needs the opt-in of this account too', () async {
+      const accepted = {'push_permission_asked:me': true};
+      expect(await check(AuthorizationStatus.authorized, isIOS: true), isFalse);
+      expect(
+        await check(
+          AuthorizationStatus.authorized,
+          isIOS: true,
+          prefs: accepted,
+        ),
+        isTrue,
+      );
+      expect(
+        await check(
+          AuthorizationStatus.provisional,
+          isIOS: true,
+          prefs: accepted,
+        ),
+        isTrue,
+      );
     });
 
     test('iOS: not determined and denied are not', () async {
@@ -649,5 +673,194 @@ void main() {
     await pumpEventQueue();
 
     expect(calls, ['deleteToken', 'register_device_token']);
+  });
+
+  group('FCM stays off until the user opted in', () {
+    test('is turned on right before the first token request', () async {
+      build();
+      autoInit = false;
+
+      await service.registerIfAllowed();
+
+      verifyInOrder([
+        () => messaging.setAutoInitEnabled(true),
+        () => messaging.getToken(),
+      ]);
+    });
+
+    test('is never turned on, nor asked for a token, without consent',
+        () async {
+      build();
+      autoInit = false;
+      granted = false;
+
+      await service.registerIfAllowed();
+
+      verifyNever(() => messaging.setAutoInitEnabled(any()));
+      verifyNever(() => messaging.getToken());
+    });
+
+    test('a sign-out without a token contacts nothing', () async {
+      build();
+      autoInit = false;
+
+      await service.unregister();
+
+      verifyNever(() => messaging.getToken());
+      verifyNever(() => messaging.deleteToken());
+      expect(calls, isEmpty);
+    });
+
+    test('is turned off, then the token deleted, at sign-out', () async {
+      build();
+
+      await service.unregister();
+
+      verifyInOrder([
+        () => messaging.setAutoInitEnabled(false),
+        () => messaging.deleteToken(),
+      ]);
+      expect(autoInit, isFalse);
+    });
+
+    test('is turned off when the session is lost', () async {
+      build();
+      await service.start();
+      await pumpEventQueue();
+
+      session.signOut();
+      await pumpEventQueue();
+
+      verify(() => messaging.setAutoInitEnabled(false)).called(1);
+      expect(autoInit, isFalse);
+    });
+  });
+
+  test('an offline sign-out deletes the token at the next sign-in', () async {
+    build();
+    await service.start();
+    await pumpEventQueue();
+    rpcError = Exception('offline');
+    when(() => messaging.deleteToken()).thenThrow(Exception('offline'));
+    await service.unregister();
+    rpcError = null;
+    when(() => messaging.deleteToken()).thenAnswer((_) async {
+      calls.add('deleteToken');
+    });
+    calls.clear();
+
+    session.signIn('user-b');
+    await pumpEventQueue();
+
+    expect(calls, ['deleteToken', 'register_device_token']);
+  });
+
+  test('a token left by a failed sign-out is deleted at the next launch',
+      () async {
+    build();
+    await service.start();
+    await pumpEventQueue();
+    rpcError = Exception('offline');
+    when(() => messaging.deleteToken()).thenThrow(Exception('offline'));
+    await service.unregister();
+    await service.dispose();
+
+    // The app restarts: a new service, another account, no consent.
+    rpcError = null;
+    when(() => messaging.deleteToken()).thenAnswer((_) async {
+      calls.add('deleteToken');
+    });
+    granted = false;
+    calls.clear();
+    build(userId: 'user-b');
+    await service.start();
+    await pumpEventQueue();
+
+    expect(calls, ['deleteToken']);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(PushTokenService.cleanupPendingKey), isFalse);
+  });
+
+  test('a registered token is taken back even with FCM off at launch',
+      () async {
+    SharedPreferences.setMockInitialValues({
+      PushTokenService.registeredKey: true,
+    });
+    build(userId: 'user-b');
+    autoInit = false;
+    granted = false;
+
+    await service.registerIfAllowed();
+
+    expect(calls, contains('deleteToken'));
+  });
+
+  test('a failed withdrawal leaves the cleanup pending', () async {
+    build();
+    await service.registerIfAllowed();
+    granted = false;
+    rpcError = Exception('offline');
+    when(() => messaging.deleteToken()).thenThrow(Exception('offline'));
+
+    await service.registerIfAllowed();
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(PushTokenService.cleanupPendingKey), isTrue);
+  });
+
+  test('a failed cleanup stays pending for the next launch', () async {
+    build();
+    await service.start();
+    await pumpEventQueue();
+    when(() => messaging.deleteToken()).thenThrow(Exception('offline'));
+    await service.unregister();
+    // Still offline at the next sign-in: nothing is registered either.
+    rpcError = Exception('offline');
+    session.signIn('user-b');
+    await pumpEventQueue();
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(PushTokenService.cleanupPendingKey), isTrue);
+  });
+
+  test(
+      'on iOS the token refresh completes a registration whose first '
+      'getToken failed (APNs token not ready)', () async {
+    build();
+    when(() => messaging.getToken()).thenThrow(Exception('apns-token-not-set'));
+    await service.start();
+    await pumpEventQueue();
+    expect(registerParams, isEmpty);
+
+    when(() => messaging.getToken()).thenAnswer((_) async => 'token-1');
+    tokenRefresh.add('token-1');
+    await pumpEventQueue();
+
+    expect(registerParams.map((p) => p['p_token']), ['token-1']);
+  });
+
+  test('a successful registration clears the pending cleanup', () async {
+    SharedPreferences.setMockInitialValues({
+      PushTokenService.cleanupPendingKey: true,
+    });
+    build();
+
+    await service.registerIfAllowed();
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(PushTokenService.cleanupPendingKey), isFalse);
+  });
+
+  test('a lost session whose token cannot be deleted stays pending', () async {
+    build();
+    await service.start();
+    await pumpEventQueue();
+    when(() => messaging.deleteToken()).thenThrow(Exception('offline'));
+
+    session.signOut();
+    await pumpEventQueue();
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(PushTokenService.cleanupPendingKey), isTrue);
   });
 }

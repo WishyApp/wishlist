@@ -19,7 +19,9 @@
 -- of the app: a 29 February birthday is celebrated on 28 February in a common
 -- year.
 --   data:       friend_id, friend_pseudo, birthday (ISO date of the occurrence)
---   dedupe_key: friend_id || ':' || year of the occurrence
+--   dedupe_key: friend_id || ':' || ISO date of the occurrence (a corrected
+--               birthday reaches the friends, a date changed and put back does
+--               not send twice)
 --
 -- Internal: no grant, run by pg_cron as postgres.
 --
@@ -86,7 +88,7 @@ BEGIN
   )
   INSERT INTO public.notifications (recipient_id, type, dedupe_key, data)
   SELECT fr.recipient, 'friend_birthday',
-    fr.profile_id::text || ':' || extract(year FROM fr.occurrence)::int::text,
+    fr.profile_id::text || ':' || to_char(fr.occurrence, 'YYYY-MM-DD'),
     jsonb_build_object(
       'friend_id', fr.profile_id,
       'friend_pseudo', COALESCE(fr.pseudo, ''),

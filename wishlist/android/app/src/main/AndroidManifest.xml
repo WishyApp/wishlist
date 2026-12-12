@@ -110,6 +110,12 @@
             android:name="flutterEmbedding"
             android:value="2" />
 
+        <!-- FCM stays off until the user opted in: the app turns it on with
+             setAutoInitEnabled(true) right before the first token request. -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+
         <!-- FCM notifications: monochrome status bar icon tinted with the brand orange -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
