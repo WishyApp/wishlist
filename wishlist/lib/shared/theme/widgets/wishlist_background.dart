@@ -4,6 +4,13 @@ import 'package:wishlist/shared/theme/widgets/snowfall.dart';
 import 'package:wishlist/shared/theme/widgets/snowflake_pattern_painter.dart';
 import 'package:wishlist/shared/theme/wishlist_decoration.dart';
 
+/// Mémoire d'une ouverture d'écran : la neige n'y joue qu'une fois, même si
+/// l'app bar est recréée (écran passé un instant en chargement). Un écran en
+/// crée une à son ouverture ; la rouvrir plus tard en crée une neuve.
+class SnowSession {
+  bool _used = false;
+}
+
 /// Fond d'une wishlist (carte, app bars) : les vagues de [AppWavePattern], ou
 /// le motif de flocons du thème de Noël ([WishlistDecoration]).
 class WishlistBackground extends StatefulWidget {
@@ -17,6 +24,7 @@ class WishlistBackground extends StatefulWidget {
     this.borderRadius,
     this.onTap,
     this.snowOnOpen = false,
+    this.snowSession,
     this.child,
   });
 
@@ -33,6 +41,10 @@ class WishlistBackground extends StatefulWidget {
   /// affichage compte : une wishlist qui prend la couleur de Noël une fois
   /// ouverte (retour des réglages, changement en temps réel) ne neige pas.
   final bool snowOnOpen;
+
+  /// Mémoire de l'ouverture de l'écran, pour ne pas rejouer la neige quand le
+  /// fond est recréé. Sans elle, chaque affichage du fond neige.
+  final SnowSession? snowSession;
   final Widget? child;
 
   @override
@@ -50,7 +62,12 @@ class _WishlistBackgroundState extends State<WishlistBackground> {
   @override
   void initState() {
     super.initState();
-    _snowing = widget.snowOnOpen && _isChristmas();
+    // Le premier affichage du fond de l'ouverture consomme la neige, de
+    // quelque couleur qu'il soit : devenir Noël plus tard ne la déclenche pas
+    final session = widget.snowSession;
+    final first = session == null || !session._used;
+    session?._used = true;
+    _snowing = widget.snowOnOpen && first && _isChristmas();
   }
 
   @override

@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/l10n/arb/app_localizations_fr.dart';
 import 'package:wishlist/modules/completed_wishes/view/completed_wishes_screen.dart';
@@ -40,6 +41,7 @@ import 'package:wishlist/shared/page_layout_empty/page_layout_empty_content.dart
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/providers/wishlist_theme_provider.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
+import 'package:wishlist/shared/theme/widgets/snowfall.dart';
 import 'package:wishlist/shared/utils/wishlist_illustration_extension.dart';
 
 import '../../../fixtures/fake_data.dart';
@@ -272,6 +274,75 @@ void main() {
       expect(find.byIcon(Icons.delete), findsNothing);
     },
   );
+
+  group('Christmas snow', () {
+    testWidgets(
+      'plays once per opening, not after a reload, and again on reopening',
+      (tester) async {
+        final controllers = <StreamController<IList<Wish>>>[];
+        await tester.pumpRouterApp(
+          WishlistRoute(wishlistId: 2).location,
+          overrides: [
+            ...wishlistScreenOverrides(
+              wishlistId: 2,
+              wishlist: fakeWishlist2.copyWith(
+                color: AppColors.getHexValue(AppColors.christmas),
+              ),
+              currentUserId: fakeCurrentUserId,
+            ),
+            ...wishlistScreenOverrides(
+              wishlistId: fakeWishlist1.id,
+              wishlist: fakeWishlist1,
+              currentUserId: fakeCurrentUserId,
+            ),
+            // Each (re)load gets its own stream, fed by the test
+            watchWishsFromWishlistProvider(2).overrideWith((ref) {
+              final controller = StreamController<IList<Wish>>();
+              ref.onDispose(controller.close);
+              controllers.add(controller);
+              return controller.stream;
+            }),
+          ],
+        );
+        await tester.pump();
+        controllers.single.add(fakeWishes.toIList());
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.byType(WishlistAppBar), findsOneWidget);
+        expect(find.byType(Snowfall), findsOneWidget);
+
+        // The snow is over; a source fails, the error page replaces the app
+        // bar, then the data comes back and the app bar is recreated
+        await tester.pumpAndSettle(const Duration(seconds: 1));
+        controllers.single.addError(Exception('boom'));
+        await tester.pump();
+        await tester.pump();
+        expect(find.byType(WishlistAppBar), findsNothing);
+        controllers.single.add(fakeWishes.toIList());
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.byType(WishlistAppBar), findsOneWidget);
+        expect(find.byType(Snowfall), findsNothing);
+
+        // Leaving and reopening the wishlist snows again
+        GoRouter.of(tester.element(find.byType(WishlistScreen))).go(
+          WishlistRoute(wishlistId: fakeWishlist1.id).location,
+        );
+        await tester.pumpAndSettle(const Duration(seconds: 1));
+        expect(find.byType(Snowfall), findsNothing);
+        GoRouter.of(tester.element(find.byType(WishlistScreen))).go(
+          WishlistRoute(wishlistId: 2).location,
+        );
+        await tester.pump(const Duration(milliseconds: 500));
+        await tester.pump(const Duration(milliseconds: 500));
+        controllers.last.add(fakeWishes.toIList());
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.byType(Snowfall), findsOneWidget);
+        await tester.pumpAndSettle(const Duration(seconds: 1));
+      },
+    );
+  });
 
   testWidgets(
     'extends the list container to the bottom edge of the screen',

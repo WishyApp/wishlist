@@ -17,6 +17,7 @@ class WishlistAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.canShareWishlist,
     required this.shareParams,
     required this.onShareError,
+    this.snowSession,
     required this.onSettings,
     this.onShowMembers,
   });
@@ -31,6 +32,10 @@ class WishlistAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   final ShareParams Function() shareParams;
   final ValueChanged<Object> onShareError;
+
+  /// Ouverture de l'écran : la neige de Noël ne rejoue pas si l'app bar est
+  /// recréée pendant un rechargement
+  final SnowSession? snowSession;
   final VoidCallback onSettings;
 
   /// Shows the members of a collaborative wishlist, to a reader who is not
@@ -51,6 +56,7 @@ class WishlistAppBar extends StatelessWidget implements PreferredSizeWidget {
         rotationType: WaveRotationType.fixed,
         rotationAngle: 45,
         snowOnOpen: true,
+        snowSession: snowSession,
         borderRadius: const BorderRadius.vertical(
           bottom: Radius.circular(_borderRadius),
         ),
