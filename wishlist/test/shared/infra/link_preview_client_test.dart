@@ -97,6 +97,18 @@ void main() {
         previewLocaleFor(null, const Locale('fr', 'FR')),
         const Locale('fr', 'FR'),
       );
+      expect(
+        previewLocaleFor(null, const Locale('en', 'US')),
+        const Locale('en', 'US'),
+      );
+    });
+
+    test("sends the language the app shows, not the phone's untranslated one",
+        () {
+      expect(
+        previewLocaleFor(null, const Locale('de', 'DE')),
+        const Locale('fr', 'DE'),
+      );
     });
 
     test('keeps the phone country with the picked language', () {

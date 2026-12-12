@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wishlist/shared/currency/currencies.dart';
+import 'package:wishlist/shared/infra/app_language.dart';
 
 const _browserHeaders = {
   'User-Agent':
@@ -56,14 +57,15 @@ String? previewLocaleTag(Locale locale) {
   return country == null || country.isEmpty ? language : '$language-$country';
 }
 
-/// Locale envoyée à l'Edge Function : la langue choisie dans l'app
-/// ([languageCode], null pour celle du téléphone) avec le pays du téléphone,
-/// pour que les boutiques multilingues répondent dans la langue de l'app.
+/// Locale envoyée à l'Edge Function : la langue que l'app affiche avec le
+/// pays du téléphone, pour que les boutiques multilingues répondent dans la
+/// langue de l'app. [languageCode] est la langue choisie, null pour celle du
+/// téléphone, ramenée à une langue de l'app (le français sinon).
 Locale previewLocaleFor(String? languageCode, Locale deviceLocale) {
-  if (languageCode == null) {
-    return deviceLocale;
-  }
-  return Locale(languageCode, deviceLocale.countryCode);
+  return Locale(
+    languageCode ?? resolveAppLanguage(deviceLocale),
+    deviceLocale.countryCode,
+  );
 }
 
 /// Corps de la requête `link-preview` : l'URL et, si connue, la locale.
@@ -90,7 +92,7 @@ Future<LinkPreviewData> fetchPreviewDataViaEdgeFunction(
     'link-preview',
     body: linkPreviewRequestBody(
       url,
-      locale ?? PlatformDispatcher.instance.locale,
+      locale ?? previewLocaleFor(null, PlatformDispatcher.instance.locale),
     ),
   );
 
