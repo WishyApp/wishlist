@@ -21,6 +21,7 @@ class ReceiptRequestPill extends ConsumerWidget {
     required this.wishId,
     required this.isMyWishlist,
     this.enabled = true,
+    this.trailingWidth = 0,
   });
 
   final int wishId;
@@ -29,8 +30,13 @@ class ReceiptRequestPill extends ConsumerWidget {
   /// False on read-only screens, and while the owner of the wish is unknown.
   final bool enabled;
 
-  /// Leaves room for the back button on the left of the row.
-  static const double _reservedWidth = 104;
+  /// Width taken by the elements after the pill in its row (copy button).
+  final double trailingWidth;
+
+  /// Leaves room for the back button on the left of the row (16 + 48, then a
+  /// gap of 8, as between the pill and the copy button) and for the padding of
+  /// 16 on its right.
+  static const double _reservedWidth = 88;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -80,7 +86,8 @@ class ReceiptRequestPill extends ConsumerWidget {
 
     return ConstrainedBox(
       constraints: BoxConstraints(
-        maxWidth: MediaQuery.sizeOf(context).width - _reservedWidth,
+        maxWidth:
+            MediaQuery.sizeOf(context).width - _reservedWidth - trailingWidth,
       ),
       child: DecoratedBox(
         decoration: BoxDecoration(

@@ -329,6 +329,18 @@
     }
   },
   "noOtherWishlistsAvailable": "Aucune autre wishlist disponible",
+  "addToMyWishes": "Ajouter à mes wishs",
+  "duplicateWish": "Dupliquer le wish",
+  "copyWishDescription": "Sélectionne la wishlist dans laquelle tu veux ajouter ce wish. Tu pourras le modifier avant de l'enregistrer.",
+  "noWishlistToCopyTo": "Tu n'as aucune wishlist où ajouter ce wish",
+  "wishCopiedTo": "Wish ajouté à {wishlist} !",
+  "@wishCopiedTo": {
+    "placeholders": {
+      "wishlist": {
+        "type": "String"
+      }
+    }
+  },
   "closeButton": "Fermer",
   "errorLoadingWishlists": "Erreur lors du chargement des wishlists",
   "wishesMoved": "{count, plural, =1{Wish déplacé avec succès !} other{{count} wishs déplacés avec succès !}}",

@@ -13,6 +13,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wishlist/l10n/arb/app_localizations_fr.dart';
 import 'package:wishlist/modules/wishs/view/screens/consult_wish_screen.dart';
 import 'package:wishlist/modules/wishs/view/widgets/consult_wish_image.dart';
+import 'package:wishlist/modules/wishs/view/widgets/copy_wish_button.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/repositories/user_completed_wish/user_completed_wish_repository.dart';
 import 'package:wishlist/shared/infra/repositories/user_completed_wish/user_completed_wish_repository_provider.dart';
@@ -121,6 +122,52 @@ void main() {
     expect(find.text(fakeWish1.name), findsOneWidget);
     expect(find.byType(PrimaryButton), findsNothing);
     expect(find.text('Modifier'), findsNothing);
+  });
+
+  group('copy button', () {
+    final l10n = AppLocalizationsFr();
+
+    Future<CopyWishButton?> pumpCopyButton(
+      WidgetTester tester, {
+      String? currentUserId,
+      bool showActions = true,
+    }) async {
+      await tester.pumpApp(
+        ConsultWishScreen(
+          wishIds: const [1],
+          initialIndex: 0,
+          showActions: showActions,
+        ),
+        overrides: wishScreenOverrides(
+          wishId: 1,
+          wishlistId: 1,
+          wish: fakeWish1,
+          wishlist: fakeWishlist1,
+          currentUserId: currentUserId,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final finder = find.byType(CopyWishButton);
+      return finder.evaluate().isEmpty ? null : tester.widget(finder);
+    }
+
+    testWidgets('duplicates my own wish', (tester) async {
+      final button = await pumpCopyButton(tester);
+
+      expect(button?.semanticLabel, l10n.duplicateWish);
+    });
+
+    testWidgets("adds someone else's wish to my wishes", (tester) async {
+      final button = await pumpCopyButton(tester, currentUserId: 'someone');
+
+      expect(button?.semanticLabel, l10n.addToMyWishes);
+    });
+
+    testWidgets('is not offered on read-only screens', (tester) async {
+      final button = await pumpCopyButton(tester, showActions: false);
+
+      expect(button, isNull);
+    });
   });
 
   group('receipts of the wishlist owner', () {

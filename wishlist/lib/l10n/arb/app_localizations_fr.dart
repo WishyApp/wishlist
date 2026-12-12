@@ -834,6 +834,25 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noOtherWishlistsAvailable => 'Aucune autre wishlist disponible';
 
   @override
+  String get addToMyWishes => 'Ajouter à mes wishs';
+
+  @override
+  String get duplicateWish => 'Dupliquer le wish';
+
+  @override
+  String get copyWishDescription =>
+      'Sélectionne la wishlist dans laquelle tu veux ajouter ce wish. Tu pourras le modifier avant de l\'enregistrer.';
+
+  @override
+  String get noWishlistToCopyTo =>
+      'Tu n\'as aucune wishlist où ajouter ce wish';
+
+  @override
+  String wishCopiedTo(String wishlist) {
+    return 'Wish ajouté à $wishlist !';
+  }
+
+  @override
   String get closeButton => 'Fermer';
 
   @override

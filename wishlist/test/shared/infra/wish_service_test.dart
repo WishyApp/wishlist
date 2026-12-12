@@ -45,6 +45,7 @@ void main() {
 
     setUp(() {
       repository = MockWishRepository();
+      when(() => repository.deleteWish(any())).thenAnswer((_) async {});
       final userService = MockUserService();
       when(userService.getCurrentUserId).thenReturn('user-1');
 
@@ -442,6 +443,76 @@ void main() {
 
         verify(() => repository.deleteWishImage(newPath)).called(1);
         verify(() => repository.deleteWishImage(newThumb)).called(1);
+        // Saving again must not create a second wish
+        verify(() => repository.deleteWish(fakeWish1.id)).called(1);
+      });
+
+      test('create removes the created wish when the upload fails', () async {
+        when(() => repository.createWish(any()))
+            .thenAnswer((_) async => fakeWish1);
+        when(
+          () => repository.uploadWishImage(
+            userId: any(named: 'userId'),
+            wishId: any(named: 'wishId'),
+            imageData: any(named: 'imageData'),
+            fileName: any(named: 'fileName'),
+          ),
+        ).thenThrow(Exception('upload failed'));
+
+        await expectLater(
+          service.createWishWithImage(
+            wishCreateRequest: const WishCreateRequest(
+              name: 'n',
+              currency: 'EUR',
+              description: 'd',
+              quantity: 1,
+              wishlistId: 1,
+              updatedBy: 'user-1',
+            ),
+            imageFile: file,
+          ),
+          throwsA(
+            isA<Exception>().having(
+              (e) => e.toString(),
+              'message',
+              contains('upload failed'),
+            ),
+          ),
+        );
+
+        verifyNever(() => repository.updateWish(any()));
+        verify(() => repository.deleteWish(fakeWish1.id)).called(1);
+      });
+
+      test('create reports the upload error when removing the wish fails',
+          () async {
+        when(() => repository.createWish(any()))
+            .thenAnswer((_) async => fakeWish1);
+        when(() => repository.updateWish(any()))
+            .thenThrow(Exception('update failed'));
+        when(() => repository.deleteWish(any()))
+            .thenThrow(Exception('delete failed'));
+
+        await expectLater(
+          service.createWishWithImage(
+            wishCreateRequest: const WishCreateRequest(
+              name: 'n',
+              currency: 'EUR',
+              description: 'd',
+              quantity: 1,
+              wishlistId: 1,
+              updatedBy: 'user-1',
+            ),
+            imageFile: file,
+          ),
+          throwsA(
+            isA<Exception>().having(
+              (e) => e.toString(),
+              'message',
+              contains('update failed'),
+            ),
+          ),
+        );
       });
     });
   });
