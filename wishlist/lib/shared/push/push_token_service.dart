@@ -45,6 +45,10 @@ class PushTokenService with WidgetsBindingObserver {
   /// token belongs to the next account.
   int _generation = 0;
 
+  /// Set when an unregistration gave up on its timeout: the next sign-in
+  /// deletes the local token first.
+  bool _cleanupPending = false;
+
   Future<void> start() async {
     if (_started) {
       return;
@@ -59,7 +63,16 @@ class PushTokenService with WidgetsBindingObserver {
           _unregistering = false;
           _generation++;
         }
-        if (state.event == AuthChangeEvent.signedIn ||
+        if (state.event == AuthChangeEvent.signedIn && _cleanupPending) {
+          // The previous account's unregistration timed out and was then
+          // skipped (the token is the next one's now): its token is still
+          // live on the server under that account. Drop it before
+          // registering for this one.
+          _cleanupPending = false;
+          unawaited(
+            _deleteLocalToken().then((_) => registerIfAllowed()),
+          );
+        } else if (state.event == AuthChangeEvent.signedIn ||
             state.event == AuthChangeEvent.initialSession) {
           unawaited(registerIfAllowed());
         }
@@ -133,6 +146,9 @@ class PushTokenService with WidgetsBindingObserver {
     _unregistering = true;
     try {
       await _unregister(_generation).timeout(_unregisterTimeout);
+    } on TimeoutException catch (e) {
+      _cleanupPending = true;
+      debugPrint('Could not unregister the push token in time: $e');
     } catch (e) {
       debugPrint('Could not unregister the push token: $e');
     }
@@ -141,9 +157,9 @@ class PushTokenService with WidgetsBindingObserver {
   Future<void> _deleteLocalToken() async {
     try {
       // ignore: deprecated_member_use
-      await _messaging.deleteToken();
+      await _messaging.deleteToken().timeout(_unregisterTimeout);
     } catch (e) {
-      debugPrint('Could not delete the push token after a lost session: $e');
+      debugPrint('Could not delete the push token: $e');
     }
   }
 

@@ -318,6 +318,25 @@ void main() {
 
     expect(calls, ['unregister_device_token', 'deleteToken']);
   });
+
+  test(
+      'a sign-out that timed out deletes the token before the next sign-in '
+      'registers', () async {
+    build();
+    await service.start();
+    await pumpEventQueue();
+    when(() => messaging.getToken())
+        .thenAnswer((_) => Completer<String>().future);
+    await service.unregister();
+    expect(calls, isNot(contains('deleteToken')));
+    when(() => messaging.getToken()).thenAnswer((_) async => 'token-1');
+    calls.clear();
+
+    session.signIn('user-b');
+    await pumpEventQueue();
+
+    expect(calls, ['deleteToken', 'register_device_token']);
+  });
 }
 
 NotificationSettings _authorized() => const NotificationSettings(
