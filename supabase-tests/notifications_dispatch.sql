@@ -505,6 +505,8 @@ INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, send_aft
   ('00000000-0000-4000-e700-0000000000a1', 'friend_request', '00000000-0000-4000-e700-0000000000b1:2026-12-01', '{}', now() - interval '1 minute'),
   -- request of D: the friendship was accepted meanwhile, skipped
   ('00000000-0000-4000-e700-0000000000a1', 'friend_request', '00000000-0000-4000-e700-0000000000d1:2026-12-01', '{}', now() - interval '1 minute'),
+  -- a key that holds no uuid, skipped without an error
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'not-a-uuid:2026-12-01', '{}', now() - interval '1 minute'),
   -- acceptance by A, told to E: friendship 994002 still accepted, sent
   ('00000000-0000-4000-e700-0000000000e1', 'friend_accepted', '994002', '{}', now() - interval '1 minute'),
   -- the friendship of this one is gone, skipped
@@ -521,7 +523,7 @@ SELECT pg_temp.expect_value('claim: friend_request and friend_accepted are reche
   $q$SELECT string_agg(split_part(dedupe_key, ':', 1) || ' ' || status::text, ',' ORDER BY type, dedupe_key)
      FROM public.notifications
      WHERE type IN ('friend_request', 'friend_accepted')$q$,
-  '00000000-0000-4000-e700-0000000000b1 skipped,00000000-0000-4000-e700-0000000000c1 sending,00000000-0000-4000-e700-0000000000d1 skipped,994002 sending,994003 skipped,994999 skipped,abc skipped');
+  '00000000-0000-4000-e700-0000000000b1 skipped,00000000-0000-4000-e700-0000000000c1 sending,00000000-0000-4000-e700-0000000000d1 skipped,not-a-uuid skipped,994002 sending,994003 skipped,994999 skipped,abc skipped');
 UPDATE public.notifications SET status = 'sent' WHERE type IN ('friend_request', 'friend_accepted');
 
 -- 6. Rights of the service role on device_tokens (send-push deletes the

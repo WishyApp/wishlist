@@ -146,7 +146,9 @@ BEGIN
             -- released: still skipped. The requester is the first part of the key.
             OR (n.type = 'friend_request' AND NOT EXISTS (
                  SELECT 1 FROM public.friendships f
-                 WHERE f.requester_id::text = split_part(n.dedupe_key, ':', 1)
+                 WHERE f.requester_id = CASE WHEN pg_input_is_valid(split_part(n.dedupe_key, ':', 1), 'uuid')
+                                             THEN split_part(n.dedupe_key, ':', 1)::uuid
+                                        END
                    AND f.receiver_id = n.recipient_id
                    AND f.status = 'pending'
                ))
