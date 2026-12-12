@@ -394,15 +394,22 @@ PushTokenService createPushTokenService(
   );
 }
 
+/// Tells the server when the language picked in the settings changes, as the
+/// push texts follow it. A no-op there when the locale is the same.
+ProviderSubscription<String?> listenAppLanguage(
+  ProviderContainer container,
+  PushTokenService service,
+) {
+  return container.listen(
+    appLanguageProvider,
+    (_, __) => unawaited(service.registerIfAllowed()),
+  );
+}
+
 final pushTokenServiceProvider = Provider<PushTokenService>((ref) {
   final service = createPushTokenService(
     ref.watch(supabaseClientProvider),
     pickedLanguage: () => ref.read(appLanguageProvider),
-  );
-  // A new language is told to the server; no-op when the locale is the same.
-  ref.listen(
-    appLanguageProvider,
-    (_, __) => unawaited(service.registerIfAllowed()),
   );
   ref.onDispose(service.dispose);
   return service;
