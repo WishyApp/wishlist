@@ -51,6 +51,9 @@ class WishlistAppBar extends StatelessWidget implements PreferredSizeWidget {
     return PreferredSize(
       preferredSize: preferredSize,
       child: WishlistBackground(
+        // A new session (another wishlist in the same screen State) remounts
+        // the background, whose initState is where it decides to snow
+        key: ObjectKey(snowSession),
         backgroundColor: wishlistTheme.primaryColor,
         preset: WavePreset.appBar,
         rotationType: WaveRotationType.fixed,
