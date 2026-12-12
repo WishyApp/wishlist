@@ -38,8 +38,13 @@
 --
 -- Contract with send-push, keys of notifications.data:
 --   friend_request, friend_accepted: actor_id, actor_pseudo
---   booked_wish_updated:             actor_pseudo, wish_id, wishlist_id, wish_name
---   booked_wish_removed:             owner_pseudo, wish_name, wishlist_name
+--   booked_wish_updated:             actor_id, owner_id, actor_pseudo, wish_id,
+--                                    wishlist_id, wish_name
+--   booked_wish_removed:             owner_id, owner_pseudo, wish_name, wishlist_name
+-- Every row carries the ids of the people its text names (actor_id, friend_id,
+-- owner_id, booker_id): purge_notifications_about finds the rows to delete on
+-- them alone, so that it keeps working once the row that linked them (the log,
+-- a removal, a request, a wishlist) is gone.
 --
 -- Tests: supabase-tests/notifications_friends_bookings.sql.
 
@@ -179,6 +184,22 @@ BEGIN
         NEW.requester_id::text || ':' || public.paris_today()::text,
         jsonb_build_object('actor_id', NEW.requester_id, 'actor_pseudo', COALESCE(v_pseudo, ''))
       );
+      -- Cancelled then sent again the same Paris day: the skipped row of the
+      -- first request holds the key, so the queuing above did nothing. Revive
+      -- it (delivered_tokens kept: a device already rung is not rung twice).
+      IF public.has_device_token(NEW.receiver_id) THEN
+        UPDATE public.notifications n
+        SET status = 'pending',
+            send_after = now(),
+            claimed_at = NULL,
+            attempts = 0,
+            last_error = NULL,
+            data = jsonb_build_object('actor_id', NEW.requester_id, 'actor_pseudo', COALESCE(v_pseudo, ''))
+        WHERE n.recipient_id = NEW.receiver_id
+          AND n.type = 'friend_request'
+          AND n.dedupe_key = NEW.requester_id::text || ':' || public.paris_today()::text
+          AND n.status = 'skipped';
+      END IF;
     END IF;
   ELSIF OLD.status = 'pending' AND NEW.status = 'accepted' THEN
     SELECT COALESCE(p.pseudo, '') INTO v_pseudo
@@ -207,7 +228,8 @@ CREATE TRIGGER notify_friendship_status
 
 -- A friendship row deleted (request cancelled, friend removed): what is still
 -- to send about it is dropped, a request nobody can find must not ring. Only
--- pending and failed rows: a row being sent is out of reach.
+-- pending and failed rows: a row being sent is out of reach. The friend_birthday
+-- rows between the two people are deleted, whatever their status.
 CREATE OR REPLACE FUNCTION public.skip_friendship_notifications()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -223,6 +245,13 @@ BEGIN
         AND n.dedupe_key LIKE OLD.requester_id::text || ':%')
       OR (n.type = 'friend_accepted' AND n.recipient_id = OLD.requester_id
         AND n.dedupe_key = OLD.id::text)
+    );
+  -- No longer friends: the birthday dates they were sent go too, any status.
+  DELETE FROM public.notifications n
+  WHERE n.type = 'friend_birthday'
+    AND (
+      (n.recipient_id = OLD.receiver_id AND n.data ->> 'friend_id' = OLD.requester_id::text)
+      OR (n.recipient_id = OLD.requester_id AND n.data ->> 'friend_id' = OLD.receiver_id::text)
     );
   RETURN NULL;
 END $$;
@@ -308,6 +337,8 @@ BEGIN
   PERFORM public.enqueue_notification(
     t.user_id, 'booked_wish_updated', NEW.id::text,
     jsonb_build_object(
+      'actor_id', NEW.actor_id,
+      'owner_id', wl.id_owner,
       'actor_pseudo', COALESCE(v_pseudo, ''),
       'wish_id', NEW.wish_id,
       'wishlist_id', NEW.wishlist_id,
@@ -356,6 +387,7 @@ BEGIN
   PERFORM public.enqueue_notification(
     NEW.booker_id, 'booked_wish_removed', NEW.id::text,
     jsonb_build_object(
+      'owner_id', NEW.owner_id,
       'owner_pseudo', NEW.owner_pseudo,
       'wish_name', NEW.wish_name,
       'wishlist_name', NEW.wishlist_name
@@ -373,18 +405,13 @@ CREATE TRIGGER notify_booked_wish_removed
   EXECUTE FUNCTION public.notify_booked_wish_removed();
 
 -- 6b. Account deleted: the rows of the other people that carry what it wrote
--- or owned go with it. BEFORE DELETE on profiles, while what links a row to
--- the account (the log, the removals, the wishlists) still exists; the rows are
--- found by:
---   * the ids of the account in data (actor_id, friend_id);
---   * the activity they were queued from (the actor of the activity: edits,
---     invitations, additions);
---   * the removal they announce (booked_wish_removed: owner_pseudo, wish and
---     list names);
---   * the wishlists the account owns (wishlist_id in data: names of its lists
---     and wishes, whoever acted).
--- Deleting the rows first also keeps the activity_id foreign key out of the
--- cascade that deletes the log.
+-- or owned go with it. BEFORE DELETE on profiles. The rows are found on the ids
+-- they carry in data alone (actor_id, friend_id, owner_id, booker_id: see the
+-- contract above), never through a row that links them to the account (the log,
+-- a removal, a request, a wishlist): those can be gone already (a removal purged
+-- after its dismissal, a request cancelled, a list deleted) while the row stays
+-- for 90 days. Deleting the rows first also keeps the activity_id foreign key
+-- out of the cascade that deletes the log.
 CREATE OR REPLACE FUNCTION public.purge_notifications_about(p_user uuid)
 RETURNS void
 LANGUAGE plpgsql
@@ -397,15 +424,8 @@ BEGIN
     AND (
       n.data ->> 'actor_id' = p_user::text
       OR n.data ->> 'friend_id' = p_user::text
-      OR n.activity_id IN (
-        SELECT a.id FROM public.wishlist_activities a WHERE a.actor_id = p_user
-      )
-      OR (n.type = 'booked_wish_removed' AND n.dedupe_key IN (
-        SELECT r.id::text FROM public.booked_wish_removals r WHERE r.owner_id = p_user
-      ))
-      OR n.data ->> 'wishlist_id' IN (
-        SELECT w.id::text FROM public.wishlists w WHERE w.id_owner = p_user
-      )
+      OR n.data ->> 'owner_id' = p_user::text
+      OR n.data ->> 'booker_id' = p_user::text
     );
 END $$;
 

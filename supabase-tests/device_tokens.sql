@@ -177,6 +177,16 @@ SELECT public.register_device_token('cap-5', 'ios', 'en');
 RESET ROLE;
 SELECT pg_temp.expect_value('register: an existing token refreshes without dropping another',
   $q$SELECT count(*)::text FROM public.device_tokens WHERE user_id = '00000000-0000-4000-e000-0000000000d3'$q$, '10');
+-- The token being registered is never the one dropped, even when every other
+-- token ties with it on updated_at and was created later.
+UPDATE public.device_tokens SET updated_at = now(), created_at = now() + interval '1 day'
+WHERE user_id = '00000000-0000-4000-e000-0000000000d3';
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000d3');
+SELECT public.register_device_token('cap-12', 'ios', 'fr');
+RESET ROLE;
+SELECT pg_temp.expect_value('register: the new token survives a tie on every timestamp',
+  $q$SELECT count(*)::text || ' ' || bool_or(token = 'cap-12')::text
+     FROM public.device_tokens WHERE user_id = '00000000-0000-4000-e000-0000000000d3'$q$, '10 true');
 
 SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000d4');
 SELECT pg_temp.expect_error('register: no profile raises a named error',
