@@ -316,6 +316,7 @@
   "duplicateWish": "Duplicate wish",
   "copyWishDescription": "Select the wishlist you want to add this wish to. You can edit it before saving.",
   "noWishlistToCopyTo": "You have no wishlist to add this wish to",
+  "wishCopiedTo": "Wish added to {wishlist}!",
   "closeButton": "Close",
   "errorLoadingWishlists": "Error loading wishlists",
   "wishesMoved": "{count, plural, =1{Wish moved successfully!} other{{count} wishes moved successfully!}}",

@@ -195,6 +195,7 @@ class CreateWishRoute extends AuthenticatedRoute with $CreateWishRoute {
     this.description,
     this.price,
     this.currency,
+    this.isCopy = false,
     this.$extra,
   });
 
@@ -204,6 +205,9 @@ class CreateWishRoute extends AuthenticatedRoute with $CreateWishRoute {
   final String? description;
   final String? price;
   final String? currency;
+
+  /// See [WishFormScreen.isCopy].
+  final bool isCopy;
 
   /// Chemin local de l'image partagée. Passé en `extra` et pas en query
   /// param : un lien profond ne doit pas pouvoir désigner un fichier de l'app.
@@ -223,6 +227,7 @@ class CreateWishRoute extends AuthenticatedRoute with $CreateWishRoute {
       wishlistId: wishlistId,
       prefill: prefill,
       sharedImagePath: $extra,
+      isCopy: isCopy,
     );
   }
 }

@@ -848,6 +848,11 @@ class AppLocalizationsFr extends AppLocalizations {
       'Tu n\'as aucune wishlist où ajouter ce wish';
 
   @override
+  String wishCopiedTo(String wishlist) {
+    return 'Wish ajouté à $wishlist !';
+  }
+
+  @override
   String get closeButton => 'Fermer';
 
   @override

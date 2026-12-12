@@ -1555,6 +1555,12 @@ abstract class AppLocalizations {
   /// **'Tu n\'as aucune wishlist où ajouter ce wish'**
   String get noWishlistToCopyTo;
 
+  /// No description provided for @wishCopiedTo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wish ajouté à {wishlist} !'**
+  String wishCopiedTo(String wishlist);
+
   /// No description provided for @closeButton.
   ///
   /// In fr, this message translates to:

@@ -37,6 +37,7 @@ class WishFormScreen extends ConsumerStatefulWidget {
     this.wish,
     this.prefill,
     this.sharedImagePath,
+    this.isCopy = false,
   });
 
   final int wishlistId;
@@ -45,6 +46,11 @@ class WishFormScreen extends ConsumerStatefulWidget {
 
   /// Image reçue via partage (chemin local), transmise par la route.
   final String? sharedImagePath;
+
+  /// A copy of an existing wish, prefilled with it: its link is not previewed,
+  /// so the copy keeps the image, name and price of the wish, or none, rather
+  /// than those of the product page. A link the user enters instead still is.
+  final bool isCopy;
 
   bool get isEditMode => wish != null;
 
@@ -177,6 +183,9 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   /// True si on est arrivé avec une image partagée (intent) : ne pas appeler
   /// l'Edge Function pour ce formulaire.
   bool _hadPendingSharedImage = false;
+
+  /// The prefilled link of a copy ([WishFormScreen.isCopy]), never previewed.
+  String? _linkNotToPreview;
   FocusNode? _linkFocusNode;
 
   /// L'Edge Function n'est appelée que s'il y a un lien à prévisualiser,
@@ -185,6 +194,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   bool get _shouldFetchPreview =>
       !widget.isEditMode &&
       _previewUrl != null &&
+      _previewUrl != _linkNotToPreview &&
       _selectedImage == null &&
       !_hadPendingSharedImage &&
       _showPreviewImage;
@@ -226,7 +236,12 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
       _isFavourite = false;
 
       final prefillLink = _linkInputController.text;
-      _previewUrl = prefillLink.isEmpty ? null : prefillLink;
+      if (widget.isCopy) {
+        // As _refreshPreviewUrl cleans it when the link field is left
+        _linkNotToPreview = cleanWishLink(prefillLink);
+      } else {
+        _previewUrl = prefillLink.isEmpty ? null : prefillLink;
+      }
       _linkFocusNode = FocusNode();
       _linkFocusNode!.addListener(_onLinkFocusChange);
 
@@ -457,7 +472,8 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
       }
 
       if (mounted) {
-        context.pop();
+        // True: the wish was created, for a screen awaiting the form
+        context.pop(true);
       }
     } catch (e, stackTrace) {
       if (mounted) {

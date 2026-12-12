@@ -1,17 +1,25 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/l10n/arb/app_localizations_fr.dart';
 import 'package:wishlist/modules/wishs/view/copy_wish.dart';
+import 'package:wishlist/shared/infra/repositories/wish/wish_repository.dart';
+import 'package:wishlist/shared/infra/repositories/wish/wish_repository_provider.dart';
 import 'package:wishlist/shared/infra/wishlists_realtime_provider.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/models/wishlist_collaborator/wishlist_collaborator.dart';
+import 'package:wishlist/shared/utils/optional.dart';
 
 import '../../../fixtures/fake_data.dart';
 import '../../../fixtures/fake_providers.dart';
 import '../../../pump_app.dart';
+
+class _MockWishRepository extends Mock implements WishRepository {}
 
 void main() {
   final l10n = AppLocalizationsFr();
@@ -69,6 +77,7 @@ void main() {
     required Wish wish,
     required bool isMyWish,
     required List<Wishlist> wishlists,
+    List<Override> overrides = const [],
   }) async {
     createFormState = null;
     await tester.pumpRouterApp(
@@ -78,6 +87,7 @@ void main() {
         userServiceOverride(userId: fakeCurrentUserId),
         wishlistsRealtimeProvider
             .overrideWith((ref) => Stream.value(wishlists)),
+        ...overrides,
       ],
       routes: [
         GoRoute(
@@ -96,7 +106,21 @@ void main() {
               path: 'wishlist/:wishlistId/create-wish',
               builder: (context, state) {
                 createFormState = state;
-                return const Scaffold(body: Text('create form'));
+                // Like the form: pops true once the wish is created
+                return Scaffold(
+                  body: Column(
+                    children: [
+                      TextButton(
+                        onPressed: () => context.pop(true),
+                        child: const Text('save'),
+                      ),
+                      TextButton(
+                        onPressed: () => context.pop(),
+                        child: const Text('leave'),
+                      ),
+                    ],
+                  ),
+                );
               },
             ),
           ],
@@ -107,6 +131,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> confirm(WidgetTester tester) async {
+    await tester.tap(find.text(l10n.continueButton).last);
+    await tester.pumpAndSettle();
+  }
+
+  bool isFormOpen() => find.text('save').evaluate().isNotEmpty;
+
   testWidgets(
       "adds someone else's wish to a wishlist of mine through the prefilled "
       'creation form', (tester) async {
@@ -116,8 +147,12 @@ void main() {
       isMyWish: false,
       wishlists: [
         wishlist(1, 'Noël'),
-        wishlist(2, 'Coloc',
-            owner: 'julie', myInvitation: WishlistInvitationStatus.accepted),
+        wishlist(
+          2,
+          'Coloc',
+          owner: 'julie',
+          myInvitation: WishlistInvitationStatus.accepted,
+        ),
       ],
     );
 
@@ -126,10 +161,9 @@ void main() {
     // The most recent wishlist I can add to, a collaborative one included
     expect(find.text('Coloc'), findsOneWidget);
 
-    await tester.tap(find.text(l10n.continueButton).last);
-    await tester.pumpAndSettle();
+    await confirm(tester);
 
-    expect(find.text('create form'), findsOneWidget);
+    expect(isFormOpen(), isTrue);
     final state = createFormState!;
     expect(state.pathParameters['wishlistId'], '2');
     expect(state.uri.queryParameters, {
@@ -138,6 +172,8 @@ void main() {
       'description': 'Taille M, en bleu',
       'price': '349.9',
       'currency': 'USD',
+      // The link of the copy is not previewed
+      'is-copy': 'true',
     });
     // No image to pass on
     expect(state.extra, isNull);
@@ -151,8 +187,12 @@ void main() {
       isMyWish: false,
       wishlists: [
         wishlist(1, 'Mine'),
-        wishlist(2, 'Invited to',
-            owner: 'julie', myInvitation: WishlistInvitationStatus.pending),
+        wishlist(
+          2,
+          'Invited to',
+          owner: 'julie',
+          myInvitation: WishlistInvitationStatus.pending,
+        ),
         wishlist(3, 'Of a friend', owner: fakeFriendUserId1),
         wishlist(4, 'Closed', isClosed: true),
       ],
@@ -183,8 +223,7 @@ void main() {
     // Its own wishlist, although another one is more recent
     expect(find.text('Anniversaire'), findsOneWidget);
 
-    await tester.tap(find.text(l10n.continueButton).last);
-    await tester.pumpAndSettle();
+    await confirm(tester);
 
     expect(createFormState!.pathParameters['wishlistId'], '1');
     expect(createFormState!.uri.queryParameters['name'], fakeWish1.name);
@@ -201,7 +240,7 @@ void main() {
     await tester.tap(find.text(l10n.cancelButton).last);
     await tester.pumpAndSettle();
 
-    expect(find.text('create form'), findsNothing);
+    expect(isFormOpen(), isFalse);
     expect(createFormState, isNull);
   });
 
@@ -216,5 +255,128 @@ void main() {
 
     expect(find.text(l10n.noWishlistToCopyTo), findsOneWidget);
     expect(find.text(l10n.continueButton), findsNothing);
+  });
+
+  testWidgets('says where the copy went once it is saved', (tester) async {
+    await pumpCopy(
+      tester,
+      wish: friendWish,
+      isMyWish: false,
+      wishlists: [wishlist(1, 'Noël')],
+    );
+    await confirm(tester);
+
+    await tester.tap(find.text('save'));
+    // Not pumpAndSettle: the snackbar animates until it closes itself
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text(l10n.wishCopiedTo('Noël')), findsOneWidget);
+    // Lets it close
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('says nothing when the form is left without saving',
+      (tester) async {
+    await pumpCopy(
+      tester,
+      wish: friendWish,
+      isMyWish: false,
+      wishlists: [wishlist(1, 'Noël')],
+    );
+    await confirm(tester);
+
+    await tester.tap(find.text('leave'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.wishCopiedTo('Noël')), findsNothing);
+  });
+
+  testWidgets(
+      'passes no currency without a price: the form keeps the currency of '
+      'the user', (tester) async {
+    await pumpCopy(
+      tester,
+      wish: fakeWish2.copyWith(price: const Optional.value(null)),
+      isMyWish: false,
+      wishlists: [wishlist(1, 'Noël')],
+    );
+    await confirm(tester);
+
+    final params = createFormState!.uri.queryParameters;
+    expect(params.containsKey('price'), isFalse);
+    expect(params.containsKey('currency'), isFalse);
+  });
+
+  group('image', () {
+    /// The path the image cache answers for the image, or its error.
+    late Future<String> Function() cachedImagePath;
+    late _MockWishRepository repository;
+    late Directory cacheDir;
+    const imagePath = 'user-1/42/wish_image_1.webp';
+    const imageUrl = 'https://storage.example/$imagePath';
+    final wishWithImage = friendWish.copyWith(iconUrl: imagePath);
+
+    setUp(() {
+      repository = _MockWishRepository();
+      when(() => repository.getWishImageUrl(imagePath)).thenReturn(imageUrl);
+      cacheDir = Directory.systemTemp.createTempSync('copy_wish_test');
+      addTearDown(() => cacheDir.deleteSync(recursive: true));
+    });
+
+    List<Override> imageOverrides() => [
+          wishRepositoryProvider.overrideWithValue(repository),
+          cachedImagePathProvider.overrideWithValue((url) {
+            expect(url, imageUrl);
+            return cachedImagePath();
+          }),
+        ];
+
+    testWidgets('passes a copy of the cached image to the form',
+        (tester) async {
+      final cached = File('${cacheDir.path}/cached.webp')
+        ..writeAsBytesSync([1, 2, 3]);
+      cachedImagePath = () async => cached.path;
+
+      await pumpCopy(
+        tester,
+        wish: wishWithImage,
+        isMyWish: false,
+        wishlists: [wishlist(1, 'Noël')],
+        overrides: imageOverrides(),
+      );
+      await tester.tap(find.text(l10n.continueButton).last);
+      await tester.pump();
+      // The copy of the file is real I/O
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pumpAndSettle();
+
+      final path = createFormState!.extra! as String;
+      addTearDown(() => File(path).deleteSync());
+      // A file of its own, which the cache cannot remove under the form
+      expect(path, isNot(cached.path));
+      expect(path, endsWith('.webp'));
+      expect(File(path).readAsBytesSync(), [1, 2, 3]);
+    });
+
+    testWidgets('opens the form without image when it cannot be fetched',
+        (tester) async {
+      cachedImagePath = () async => throw const HttpException('offline');
+
+      await pumpCopy(
+        tester,
+        wish: wishWithImage,
+        isMyWish: false,
+        wishlists: [wishlist(1, 'Noël')],
+        overrides: imageOverrides(),
+      );
+      await confirm(tester);
+
+      expect(isFormOpen(), isTrue);
+      expect(createFormState!.extra, isNull);
+    });
   });
 }

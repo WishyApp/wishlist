@@ -839,6 +839,11 @@ class AppLocalizationsHy extends AppLocalizations {
       'Չունես ցուցակ, որտեղ կարող ես ավելացնել այս ցանկությունը';
 
   @override
+  String wishCopiedTo(String wishlist) {
+    return 'Ցանկությունն ավելացվեց «$wishlist» ցուցակին։';
+  }
+
+  @override
   String get closeButton => 'Փակել';
 
   @override
