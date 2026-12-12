@@ -275,14 +275,16 @@ SELECT pg_temp.expect_count('wish deleted by its author: count 1, name back to R
      WHERE type = 'collab_wishes_added' AND status = 'pending'
        AND data ->> 'actor_id' = '00000000-0000-4000-e200-0000000000d1'
        AND (data ->> 'count')::int = 1 AND data ->> 'wish_name' = 'Rope'$q$, 3);
--- A wish of an earlier, claimed group does not touch the pending group.
+-- A wish of an earlier group already being sent: that group follows too (a
+-- lost run's row is read again), the pending group of Rope is untouched.
 SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000d1');
 DELETE FROM public.wishs WHERE wishlist_id = 992100 AND name = 'Tent';
 RESET ROLE;
-SELECT pg_temp.expect_count('wish of a claimed group deleted: nothing changes, claimed rows untouched',
+SELECT pg_temp.expect_count('wish of a sending group deleted: the group follows (count 2, Tent gone), the pending one is untouched',
   $q$SELECT count(*) FROM public.notifications
      WHERE type = 'collab_wishes_added' AND data ->> 'actor_id' = '00000000-0000-4000-e200-0000000000d1'
-       AND ((status = 'sending' AND (data ->> 'count')::int = 3)
+       AND ((status = 'sending' AND (data ->> 'count')::int = 2 AND data ->> 'wish_name' = 'Lamp'
+             AND NOT data::text LIKE '%Tent%')
          OR (status = 'pending' AND (data ->> 'count')::int = 1))$q$, 6);
 -- The last wish of the group deleted: skipped. Deleted by the owner, not by
 -- the author.
@@ -421,7 +423,7 @@ SELECT pg_temp.expect_count('setup: the first invitation is skipped',
      WHERE type = 'collab_invited' AND status = 'skipped'
        AND recipient_id = '00000000-0000-4000-e200-0000000000c1'$q$, 1);
 -- A device already rung stays rung: delivered_tokens survives the revival.
-UPDATE public.notifications SET delivered_tokens = '{tok-nc-c}' WHERE type = 'collab_invited';
+UPDATE public.notifications SET delivered_tokens = ARRAY[public.token_hash('tok-nc-c')] WHERE type = 'collab_invited';
 SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
 SELECT public.invite_collaborators(992100, ARRAY['00000000-0000-4000-e200-0000000000c1'::uuid]);
 RESET ROLE;
@@ -433,7 +435,62 @@ SELECT pg_temp.expect_count('invited again: still a single row',
   $q$SELECT count(*) FROM public.notifications WHERE type = 'collab_invited'$q$, 1);
 SELECT pg_temp.expect_value('invited again: pending, delivered_tokens kept, new activity',
   $q$SELECT status::text || ' ' || delivered_tokens::text || ' ' || (activity_id IS NOT NULL)::text
-     FROM public.notifications WHERE type = 'collab_invited'$q$, 'pending {tok-nc-c} true');
+     FROM public.notifications WHERE type = 'collab_invited'$q$,
+  'pending {' || public.token_hash('tok-nc-c') || '} true');
+
+-- 13b. A renamed wish is renamed in the groups; failed and sending groups
+-- follow the deletions too. D is a member of 992100 and has a device.
+DELETE FROM public.notifications;
+SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
+INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_by)
+  VALUES (992020, 'Lmap', '', 1, 992100, '00000000-0000-4000-e200-0000000000b1');
+INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_by)
+  VALUES (992021, 'Cord', '', 1, 992100, '00000000-0000-4000-e200-0000000000b1');
+UPDATE public.wishs SET name = 'Lampe', updated_by = '00000000-0000-4000-e200-0000000000b1'
+WHERE wishlist_id = 992100 AND name = 'Lmap';
+RESET ROLE;
+SELECT pg_temp.expect_count('wish renamed: its name changes in the group, wish_name stays the last wish',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND status = 'pending' AND (data ->> 'count')::int = 2
+       AND data ->> 'wish_name' = 'Cord'
+       AND data -> 'wishes' -> 0 ->> 'name' = 'Lampe' AND NOT data::text LIKE '%Lmap%'$q$, 1);
+SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
+UPDATE public.wishs SET name = 'Corde', updated_by = '00000000-0000-4000-e200-0000000000b1'
+WHERE wishlist_id = 992100 AND name = 'Cord';
+RESET ROLE;
+SELECT pg_temp.expect_count('last wish renamed: wish_name follows',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND data ->> 'wish_name' = 'Corde'$q$, 1);
+UPDATE public.notifications SET status = 'failed', attempts = 1 WHERE type = 'collab_wishes_added';
+DELETE FROM public.wishs WHERE wishlist_id = 992100 AND name = 'Corde';
+SELECT pg_temp.expect_count('failed group: a deleted wish leaves it (count 1, name Lampe), status kept',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND status = 'failed' AND (data ->> 'count')::int = 1
+       AND data ->> 'wish_name' = 'Lampe'$q$, 1);
+DELETE FROM public.wishs WHERE wishlist_id = 992100 AND name = 'Lampe';
+SELECT pg_temp.expect_count('failed group: the last wish deleted, the group is skipped',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND status = 'skipped' AND (data ->> 'count')::int = 0$q$, 1);
+-- A leaving member loses the failed group too (D's group, B adds, D leaves).
+DELETE FROM public.notifications;
+SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
+INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_by)
+  VALUES (992022, 'Hat', '', 1, 992100, '00000000-0000-4000-e200-0000000000b1');
+RESET ROLE;
+UPDATE public.notifications SET status = 'failed', attempts = 1 WHERE type = 'collab_wishes_added';
+SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000d1');
+SELECT public.leave_wishlist(992100);
+RESET ROLE;
+SELECT pg_temp.expect_count('member left: the failed group is skipped too',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'collab_wishes_added' AND status = 'skipped' AND recipient_id = '00000000-0000-4000-e200-0000000000d1'$q$, 1);
+-- D joins again for the next sections.
+SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
+SELECT public.invite_collaborators(992100, ARRAY['00000000-0000-4000-e200-0000000000d1'::uuid]);
+RESET ROLE;
+SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000d1');
+SELECT public.respond_to_invitation(992100, true);
+RESET ROLE;
 
 -- 14. Deleting a wishlist or an account while a pending group holds two wishes
 -- (the cascade deletes the activities in the same statement).
@@ -470,6 +527,16 @@ DELETE FROM auth.users WHERE id = '00000000-0000-4000-e200-0000000000d1';
 SELECT pg_temp.expect_count('member account deleted with a two-wish group pending for them: no error',
   $q$SELECT count(*) FROM public.notifications WHERE recipient_id = '00000000-0000-4000-e200-0000000000d1'$q$, 0);
 
+-- A list deleted, its owner's account deleted later: the group row of C stays
+-- after the list (its activity link cleared) and goes with the owner, found on
+-- owner_id alone.
+SELECT pg_temp.shared_list_with_group(992106, '00000000-0000-4000-e200-0000000000c1');
+DELETE FROM public.wishlists WHERE id = 992106;
+SELECT pg_temp.expect_count('list deleted: the group row of C stays',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id = '00000000-0000-4000-e200-0000000000c1'
+       AND type = 'collab_wishes_added' AND data ->> 'wishlist_id' = '992106'$q$, 1);
+
 SELECT pg_temp.shared_list_with_group(992105, '00000000-0000-4000-e200-0000000000c1');
 SELECT pg_temp.expect_count('setup: a pending group of two wishes for C',
   $q$SELECT count(*) FROM public.notifications
@@ -478,5 +545,9 @@ SELECT pg_temp.expect_count('setup: a pending group of two wishes for C',
 DELETE FROM auth.users WHERE id = '00000000-0000-4000-e200-0000000000b1';
 SELECT pg_temp.expect_count('owner account deleted with a two-wish group pending: no error',
   $q$SELECT count(*) FROM public.wishlists WHERE id_owner = '00000000-0000-4000-e200-0000000000b1'$q$, 0);
+SELECT pg_temp.expect_count('owner account deleted: the row about an already deleted list is gone too',
+  $q$SELECT count(*) FROM public.notifications WHERE data ->> 'wishlist_id' = '992106'$q$, 0);
+SELECT pg_temp.expect_count('owner account deleted: the groups and invitations that carry its pseudo are gone',
+  $q$SELECT count(*) FROM public.notifications WHERE data::text LIKE '%nc_b%' OR data::text LIKE '%Cascade%'$q$, 0);
 
 ROLLBACK;

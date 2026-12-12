@@ -76,12 +76,17 @@ class TimeUp extends Error {}
 /** A new access token could not be had, before anything of this row went out. */
 class TokenFailed extends Error {}
 
+/** What the batches of a run share: the token is exchanged once per run after a refusal of FCM. */
+interface Shared {
+  refreshed: boolean;
+}
+
 /** What the rows of a run share. */
 interface Run {
   options: DispatchOptions;
   accessToken: string;
-  /** True once the token was exchanged after a refusal of FCM: no second try. */
-  refreshed: boolean;
+  /** Shared by the batches: the token is exchanged once per run after a refusal of FCM. */
+  shared: Shared;
   /** Set when a token refresh failed in the middle of a row: stop the batch. */
   tokenFailed: boolean;
   timeLeftMillis: () => number;
@@ -112,6 +117,7 @@ export async function dispatch(options: DispatchOptions): Promise<DispatchResult
   const startedAt = now();
   const counts = { claimed: 0, sent: 0, failed: 0, skipped: 0, released: 0 };
   const timeLeft = () => now() - startedAt < maxRunMillis;
+  const shared: Shared = { refreshed: false };
 
   while (timeLeft()) {
     let batch: ClaimedNotification[];
@@ -127,7 +133,7 @@ export async function dispatch(options: DispatchOptions): Promise<DispatchResult
     const run: Run = {
       options,
       accessToken: '',
-      refreshed: false,
+      shared,
       tokenFailed: false,
       timeLeftMillis: () => maxRunMillis - (now() - startedAt),
     };
@@ -212,11 +218,11 @@ async function sendRow(run: Run, row: ClaimedNotification): Promise<Outcome> {
         error: error instanceof Error ? error.name : 'network error',
       }));
     let result = await send(run.accessToken, timeoutMillis);
-    if (!result.ok && result.unauthenticated && !run.refreshed) {
+    if (!result.ok && result.unauthenticated && !run.shared.refreshed) {
       // FCM refused the access token itself (key rotated or revoked, the
       // cached token is dead): exchange a new one and retry this call once.
       // Refused again, it is an ordinary failure below, counted as an attempt.
-      run.refreshed = true;
+      run.shared.refreshed = true;
       options.invalidateAccessToken?.();
       try {
         run.accessToken = await options.getAccessToken(account);
@@ -239,11 +245,7 @@ async function sendRow(run: Run, row: ClaimedNotification): Promise<Outcome> {
       delivered.push(device.token);
     } else if (result.unregistered) {
       unregistered += 1;
-      try {
-        await store.deleteToken(device.token);
-      } catch (error) {
-        console.error('Error deleting a dead token:', errorMessage(error));
-      }
+      await deleteDeadToken(store, device.token);
     } else {
       // Status only: the FCM error body may echo the token.
       errors.push(`${device.platform} ${result.status}`);
@@ -261,15 +263,28 @@ async function sendRow(run: Run, row: ClaimedNotification): Promise<Outcome> {
   return await finish(store, row, delivered, errors.length > 0 ? errors.join('; ') : null);
 }
 
+async function deleteDeadToken(store: Store, token: string): Promise<void> {
+  try {
+    await store.deleteToken(token);
+  } catch (error) {
+    console.error('Error deleting a dead token:', errorMessage(error));
+  }
+}
+
 async function finish(
   store: Store,
   row: ClaimedNotification,
   delivered: string[],
   errorText: string | null,
-): Promise<'sent' | 'failed'> {
+): Promise<Outcome> {
   try {
     const updated = await retryOnce(() => store.finish(row.id, row.claimed_at, delivered, errorText));
-    if (!updated) console.warn('Notification taken back by another run:', row.type);
+    if (!updated) {
+      // The row was skipped or taken back meanwhile (a friend removed, the claim
+      // expired): what we did is not reported as sent nor failed.
+      console.warn('Notification taken back by another run:', row.type);
+      return 'skipped';
+    }
   } catch (error) {
     // The row stays 'sending': taken back after 5 minutes, delivered tokens lost.
     console.error('Error finishing a notification:', errorMessage(error));

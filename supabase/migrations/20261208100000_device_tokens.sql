@@ -37,6 +37,15 @@ BEGIN
     ALTER TABLE public.device_tokens
       ADD CONSTRAINT device_tokens_locale_check CHECK (locale IN ('fr', 'en', 'hy'));
   END IF;
+  -- An FCM registration token is about 160 characters: 512 leaves room.
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'device_tokens_token_max_length'
+      AND conrelid = 'public.device_tokens'::regclass
+  ) THEN
+    ALTER TABLE public.device_tokens
+      ADD CONSTRAINT device_tokens_token_max_length CHECK (char_length(token) <= 512);
+  END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
     WHERE conname = 'device_tokens_token_not_empty'
@@ -70,6 +79,13 @@ BEGIN
     RAISE EXCEPTION 'not_authenticated' USING ERRCODE = 'insufficient_privilege';
   END IF;
 
+  -- The profile is created at the pseudo step, after sign-up: a call before it
+  -- would fail on the foreign key with a message nobody can read. Named error
+  -- instead of a silent no-op, so that the app does not believe it registered.
+  IF NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = (SELECT auth.uid())) THEN
+    RAISE EXCEPTION 'profile_required';
+  END IF;
+
   INSERT INTO public.device_tokens (token, user_id, platform, locale)
   VALUES (p_token, (SELECT auth.uid()), p_platform, p_locale)
   ON CONFLICT (token) DO UPDATE
@@ -77,6 +93,18 @@ BEGIN
         platform = EXCLUDED.platform,
         locale = EXCLUDED.locale,
         updated_at = now();
+
+  -- At most 10 devices per account (send-push makes one FCM call per token and
+  -- notification): the oldest ones go, never the token just registered.
+  DELETE FROM public.device_tokens d
+  WHERE d.user_id = (SELECT auth.uid())
+    AND d.token NOT IN (
+      SELECT t.token
+      FROM public.device_tokens t
+      WHERE t.user_id = (SELECT auth.uid())
+      ORDER BY (t.token = p_token) DESC, t.updated_at DESC, t.created_at DESC
+      LIMIT 10
+    );
 END $$;
 
 REVOKE ALL ON FUNCTION public.register_device_token(text, text, text)
