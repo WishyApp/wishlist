@@ -423,7 +423,7 @@ SELECT pg_temp.expect_count('setup: the first invitation is skipped',
      WHERE type = 'collab_invited' AND status = 'skipped'
        AND recipient_id = '00000000-0000-4000-e200-0000000000c1'$q$, 1);
 -- A device already rung stays rung: delivered_tokens survives the revival.
-UPDATE public.notifications SET delivered_tokens = '{tok-nc-c}' WHERE type = 'collab_invited';
+UPDATE public.notifications SET delivered_tokens = ARRAY[public.token_hash('tok-nc-c')] WHERE type = 'collab_invited';
 SELECT pg_temp.act_as('00000000-0000-4000-e200-0000000000b1');
 SELECT public.invite_collaborators(992100, ARRAY['00000000-0000-4000-e200-0000000000c1'::uuid]);
 RESET ROLE;
@@ -435,7 +435,8 @@ SELECT pg_temp.expect_count('invited again: still a single row',
   $q$SELECT count(*) FROM public.notifications WHERE type = 'collab_invited'$q$, 1);
 SELECT pg_temp.expect_value('invited again: pending, delivered_tokens kept, new activity',
   $q$SELECT status::text || ' ' || delivered_tokens::text || ' ' || (activity_id IS NOT NULL)::text
-     FROM public.notifications WHERE type = 'collab_invited'$q$, 'pending {tok-nc-c} true');
+     FROM public.notifications WHERE type = 'collab_invited'$q$,
+  'pending {' || public.token_hash('tok-nc-c') || '} true');
 
 -- 13b. A renamed wish is renamed in the groups; failed and sending groups
 -- follow the deletions too. D is a member of 992100 and has a device.
@@ -526,6 +527,16 @@ DELETE FROM auth.users WHERE id = '00000000-0000-4000-e200-0000000000d1';
 SELECT pg_temp.expect_count('member account deleted with a two-wish group pending for them: no error',
   $q$SELECT count(*) FROM public.notifications WHERE recipient_id = '00000000-0000-4000-e200-0000000000d1'$q$, 0);
 
+-- A list deleted, its owner's account deleted later: the group row of C stays
+-- after the list (its activity link cleared) and goes with the owner, found on
+-- owner_id alone.
+SELECT pg_temp.shared_list_with_group(992106, '00000000-0000-4000-e200-0000000000c1');
+DELETE FROM public.wishlists WHERE id = 992106;
+SELECT pg_temp.expect_count('list deleted: the group row of C stays',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id = '00000000-0000-4000-e200-0000000000c1'
+       AND type = 'collab_wishes_added' AND data ->> 'wishlist_id' = '992106'$q$, 1);
+
 SELECT pg_temp.shared_list_with_group(992105, '00000000-0000-4000-e200-0000000000c1');
 SELECT pg_temp.expect_count('setup: a pending group of two wishes for C',
   $q$SELECT count(*) FROM public.notifications
@@ -534,6 +545,8 @@ SELECT pg_temp.expect_count('setup: a pending group of two wishes for C',
 DELETE FROM auth.users WHERE id = '00000000-0000-4000-e200-0000000000b1';
 SELECT pg_temp.expect_count('owner account deleted with a two-wish group pending: no error',
   $q$SELECT count(*) FROM public.wishlists WHERE id_owner = '00000000-0000-4000-e200-0000000000b1'$q$, 0);
+SELECT pg_temp.expect_count('owner account deleted: the row about an already deleted list is gone too',
+  $q$SELECT count(*) FROM public.notifications WHERE data ->> 'wishlist_id' = '992106'$q$, 0);
 SELECT pg_temp.expect_count('owner account deleted: the groups and invitations that carry its pseudo are gone',
   $q$SELECT count(*) FROM public.notifications WHERE data::text LIKE '%nc_b%' OR data::text LIKE '%Cascade%'$q$, 0);
 
