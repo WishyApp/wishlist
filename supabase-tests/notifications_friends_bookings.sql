@@ -532,6 +532,24 @@ SELECT pg_temp.expect_count('birthday removed: only the emptied one is left',
   $q$SELECT count(*) FROM public.notifications WHERE type = 'friend_birthday'$q$, 1);
 DELETE FROM public.notifications WHERE dedupe_key = 'keep';
 
+-- 7e2. A birthday changed while a copy is being sent: emptied, kept.
+INSERT INTO public.profile_birthdays (profile_id, month, day) VALUES ('00000000-0000-4000-e100-0000000000aa', 12, 20);
+INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, status) VALUES
+  ('00000000-0000-4000-e100-0000000000a9', 'friend_birthday', '00000000-0000-4000-e100-0000000000aa:2029',
+   '{"friend_id": "00000000-0000-4000-e100-0000000000aa", "birthday": "2029-12-20"}', 'sending'),
+  ('00000000-0000-4000-e100-0000000000a9', 'friend_birthday', '00000000-0000-4000-e100-0000000000aa:2030',
+   '{"friend_id": "00000000-0000-4000-e100-0000000000aa", "birthday": "2030-12-20"}', 'skipped');
+UPDATE public.profile_birthdays SET day = 22 WHERE profile_id = '00000000-0000-4000-e100-0000000000aa';
+SELECT pg_temp.expect_count('birthday changed: a copy being sent is emptied, a skipped one deleted',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'friend_birthday' AND dedupe_key = '00000000-0000-4000-e100-0000000000aa:2029'
+       AND status = 'sending' AND NOT data ? 'birthday'$q$, 1);
+SELECT pg_temp.expect_count('birthday changed: the skipped copy is gone',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'friend_birthday' AND dedupe_key = '00000000-0000-4000-e100-0000000000aa:2030'$q$, 0);
+DELETE FROM public.notifications WHERE dedupe_key = '00000000-0000-4000-e100-0000000000aa:2029';
+DELETE FROM public.profile_birthdays WHERE profile_id = '00000000-0000-4000-e100-0000000000aa';
+
 -- 7f. A request cancelled then sent again the same day: the skipped row of the
 -- first one is revived (delivered_tokens kept), no second row.
 INSERT INTO public.device_tokens (token, user_id, platform, locale)
@@ -594,10 +612,21 @@ INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, status) 
   ('00000000-0000-4000-e100-0000000000aa', 'friend_birthday', '00000000-0000-4000-e100-0000000000a1:2026',
    '{"friend_id": "00000000-0000-4000-e100-0000000000a1"}', 'pending'),
   ('00000000-0000-4000-e100-0000000000aa', 'friend_birthday', '00000000-0000-4000-e100-0000000000b1:2026',
-   '{"friend_id": "00000000-0000-4000-e100-0000000000b1"}', 'sent');
+   '{"friend_id": "00000000-0000-4000-e100-0000000000b1"}', 'sent'),
+  ('00000000-0000-4000-e100-0000000000a1', 'friend_birthday', '00000000-0000-4000-e100-0000000000aa:2027',
+   '{"friend_id": "00000000-0000-4000-e100-0000000000aa", "friend_pseudo": "nt_j", "birthday": "2027-12-20"}', 'sending'),
+  ('00000000-0000-4000-e100-0000000000aa', 'friend_birthday', '00000000-0000-4000-e100-0000000000a1:2027',
+   '{"friend_id": "00000000-0000-4000-e100-0000000000a1"}', 'skipped'),
+  ('00000000-0000-4000-e100-0000000000aa', 'friend_birthday', '00000000-0000-4000-e100-0000000000a1:2028',
+   '{"friend_id": "00000000-0000-4000-e100-0000000000a1"}', 'failed');
 DELETE FROM public.friendships WHERE id = 990022;
 SELECT pg_temp.expect_count('unfriended: the unsent birthday row is deleted, the sent one emptied with its key, another friend row stays',
-  $q$SELECT count(*) FROM public.notifications WHERE type = 'friend_birthday'$q$, 2);
+  $q$SELECT count(*) FROM public.notifications WHERE type = 'friend_birthday'$q$, 3);
+SELECT pg_temp.expect_count('unfriended: a row being sent is emptied and kept, skipped and failed ones are deleted',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'friend_birthday' AND status = 'sending'
+       AND dedupe_key = '00000000-0000-4000-e100-0000000000aa:2027'
+       AND data = '{"friend_id": "00000000-0000-4000-e100-0000000000aa"}'$q$, 1);
 SELECT pg_temp.expect_count('unfriended: the sent row holds no date nor name any more',
   $q$SELECT count(*) FROM public.notifications
      WHERE type = 'friend_birthday' AND recipient_id = '00000000-0000-4000-e100-0000000000a1'
