@@ -119,14 +119,14 @@ DELETE FROM public.notifications;
 
 -- 1. Rows that are not claimable.
 INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, status, send_after, claimed_at, attempts) VALUES
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'future', '{}', 'pending', now() + interval '5 minutes', NULL, 0),
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'sending-recent', '{}', 'sending', now() - interval '1 hour', now() - interval '4 minutes', 0),
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'failed-3', '{}', 'failed', now() - interval '1 hour', now() - interval '1 hour', 3),
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'future', '{}', 'pending', now() + interval '5 minutes', NULL, 0),
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'sending-recent', '{}', 'sending', now() - interval '1 hour', now() - interval '4 minutes', 0),
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'failed-3', '{}', 'failed', now() - interval '1 hour', now() - interval '1 hour', 3),
   -- Backoff: 5 minutes after a first failure, 25 after a second.
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'failed-1-backoff', '{}', 'failed', now() - interval '1 hour', now() - interval '4 minutes', 1),
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'failed-2-backoff', '{}', 'failed', now() - interval '1 hour', now() - interval '24 minutes', 2),
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'sent', '{}', 'sent', now() - interval '1 hour', now() - interval '1 hour', 0),
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'skipped', '{}', 'skipped', now() - interval '1 hour', now() - interval '1 hour', 0);
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'failed-1-backoff', '{}', 'failed', now() - interval '1 hour', now() - interval '4 minutes', 1),
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'failed-2-backoff', '{}', 'failed', now() - interval '1 hour', now() - interval '24 minutes', 2),
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'sent', '{}', 'sent', now() - interval '1 hour', now() - interval '1 hour', 0),
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'skipped', '{}', 'skipped', now() - interval '1 hour', now() - interval '1 hour', 0);
 
 SELECT pg_temp.expect_value('nothing claimable: the cron predicate is false',
   $q$SELECT public.has_claimable_notifications()::text$q$, 'false');
@@ -137,12 +137,12 @@ SELECT pg_temp.expect_count('no secret: the insert trigger calls nothing',
 
 -- 2. Claimable rows, and rows the claim skips.
 INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, status, send_after, claimed_at, attempts, delivered_tokens) VALUES
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'due', '{}', 'pending', now() - interval '1 minute', NULL, 0, '{}'),
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'sending-stale', '{}', 'sending', now() - interval '1 hour', now() - interval '6 minutes', 0, '{}'),
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'failed-2', '{}', 'failed', now() - interval '1 hour', now() - interval '1 hour', 2, '{}'),
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'partly-delivered', '{}', 'failed', now() - interval '1 hour', now() - interval '1 hour', 1, ARRAY[public.token_hash('nd-a-1')]),
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'all-delivered', '{}', 'failed', now() - interval '1 hour', now() - interval '1 hour', 1, ARRAY[public.token_hash('nd-a-1'), public.token_hash('nd-a-2')]),
-  ('00000000-0000-4000-e700-0000000000b1', 'friend_request', 'no-device', '{}', 'pending', now(), NULL, 0, '{}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'due', '{}', 'pending', now() - interval '1 minute', NULL, 0, '{}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'sending-stale', '{}', 'sending', now() - interval '1 hour', now() - interval '6 minutes', 0, '{}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'failed-2', '{}', 'failed', now() - interval '1 hour', now() - interval '1 hour', 2, '{}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'partly-delivered', '{}', 'failed', now() - interval '1 hour', now() - interval '1 hour', 1, ARRAY[public.token_hash('nd-a-1')]),
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'all-delivered', '{}', 'failed', now() - interval '1 hour', now() - interval '1 hour', 1, ARRAY[public.token_hash('nd-a-1'), public.token_hash('nd-a-2')]),
+  ('00000000-0000-4000-e700-0000000000b1', 'christmas_reminder', 'no-device', '{}', 'pending', now(), NULL, 0, '{}'),
   ('00000000-0000-4000-e700-0000000000a1', 'collab_wishes_added', 'collab-owner',
    '{"wishlist_id": 992700, "actor_id": "00000000-0000-4000-e700-0000000000c1"}', 'pending', now() - interval '1 minute', NULL, 0, '{}'),
   ('00000000-0000-4000-e700-0000000000c1', 'collab_wishes_added', 'collab-member',
@@ -156,10 +156,10 @@ INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, status, 
   ('00000000-0000-4000-e700-0000000000a1', 'collab_wishes_added', 'collab-malformed',
    '{"wishlist_id": "abc", "actor_id": "00000000-0000-4000-e700-0000000000c1"}', 'pending', now() - interval '1 minute', NULL, 0, '{}'),
   -- A run that died with the row at 1 attempt: taken back, its 3rd send.
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'sending-stale-1', '{}', 'sending', now() - interval '1 hour', now() - interval '6 minutes', 1, '{}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'sending-stale-1', '{}', 'sending', now() - interval '1 hour', now() - interval '6 minutes', 1, '{}'),
   -- A run that died with the row at 2 attempts: the row fails for good, it
   -- would be the 4th send.
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'sending-stale-cap', '{}', 'sending', now() - interval '1 hour', now() - interval '6 minutes', 2, '{}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'sending-stale-cap', '{}', 'sending', now() - interval '1 hour', now() - interval '6 minutes', 2, '{}'),
   -- A request waiting is sent; a request gone or answered is skipped. The key
   -- is '<request id>:<requested_at>', the claim checks that very request.
   ('00000000-0000-4000-e700-0000000000a1', 'receipt_requested',
@@ -189,9 +189,9 @@ INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, status, 
   ('00000000-0000-4000-e700-0000000000e1', 'collab_invited', 'invite-cancelled',
    '{"wishlist_id": 992700, "wishlist_name": "Shared", "actor_pseudo": "nd_a"}', 'pending', now() - interval '1 minute', NULL, 0, '{}'),
   -- More than 24 hours late (an outage): skipped, never sent.
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'late-pending', '{}', 'pending', now() - interval '25 hours', NULL, 0, '{}'),
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'late-failed', '{}', 'failed', now() - interval '25 hours', now() - interval '1 hour', 1, '{}'),
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'late-23h', '{}', 'pending', now() - interval '23 hours', NULL, 0, '{}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'late-pending', '{}', 'pending', now() - interval '25 hours', NULL, 0, '{}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'late-failed', '{}', 'failed', now() - interval '25 hours', now() - interval '1 hour', 1, '{}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'late-23h', '{}', 'pending', now() - interval '23 hours', NULL, 0, '{}'),
   -- friend_birthday: skipped once the birthday is past.
   ('00000000-0000-4000-e700-0000000000a1', 'friend_birthday', 'birthday-past',
    jsonb_build_object('friend_id', '00000000-0000-4000-e700-0000000000c1', 'friend_pseudo', 'nd_c',
@@ -401,8 +401,8 @@ RESET ROLE;
 
 -- Release: a run out of time gives back the rows it did not process.
 INSERT INTO public.notifications (recipient_id, type, dedupe_key, data) VALUES
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'release-1', '{}'),
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'release-2', '{}');
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'release-1', '{}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'release-2', '{}');
 SET LOCAL ROLE service_role;
 TRUNCATE claimed;
 INSERT INTO claimed SELECT * FROM public.claim_notifications();
@@ -423,7 +423,7 @@ UPDATE public.notifications SET status = 'sent' WHERE dedupe_key IN ('release-1'
 
 -- A row claimed from failed keeps its backoff when released.
 INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, status, send_after, claimed_at, attempts, last_error) VALUES
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'release-failed', '{}', 'failed',
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'release-failed', '{}', 'failed',
    now() - interval '1 hour', now() - interval '10 minutes', 1, 'fcm 500');
 SET LOCAL ROLE service_role;
 TRUNCATE claimed;
@@ -446,11 +446,11 @@ UPDATE public.notifications SET status = 'sent' WHERE dedupe_key = 'release-fail
 -- late (older than the live row) are skipped, and the claim goes on to return
 -- the live row in the same call, with a batch of 25.
 INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, send_after)
-SELECT '00000000-0000-4000-e700-0000000000a1', 'friend_request', 'stale-' || i, '{}',
+SELECT '00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'stale-' || i, '{}',
        now() - interval '30 hours' - i * interval '1 minute'
 FROM generate_series(1, 60) AS i;
 INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, send_after)
-VALUES ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'live-behind-backlog', '{}', now() - interval '1 minute');
+VALUES ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'live-behind-backlog', '{}', now() - interval '1 minute');
 SET LOCAL ROLE service_role;
 TRUNCATE claimed;
 INSERT INTO claimed SELECT * FROM public.claim_notifications(25);
@@ -466,11 +466,11 @@ UPDATE public.notifications SET status = 'sent' WHERE dedupe_key = 'live-behind-
 -- for ever: 1100 stale rows in front of a live one, the first call skips 1000
 -- and returns nothing, the next one goes on and returns the live row.
 INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, send_after)
-SELECT '00000000-0000-4000-e700-0000000000a1', 'friend_request', 'cap-stale-' || i, '{}',
+SELECT '00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'cap-stale-' || i, '{}',
        now() - interval '30 hours' - i * interval '1 minute'
 FROM generate_series(1, 1100) AS i;
 INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, send_after)
-VALUES ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'cap-live', '{}', now() - interval '1 minute');
+VALUES ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'cap-live', '{}', now() - interval '1 minute');
 SET LOCAL ROLE service_role;
 TRUNCATE claimed;
 INSERT INTO claimed SELECT * FROM public.claim_notifications(25);
@@ -487,6 +487,42 @@ SELECT pg_temp.expect_value('claim loop cap: the next call skips the 100 left an
 SELECT pg_temp.expect_count('claim loop cap: all 1100 stale rows skipped',
   $q$SELECT count(*) FROM public.notifications WHERE dedupe_key LIKE 'cap-stale-%' AND status = 'skipped'$q$, 1100);
 UPDATE public.notifications SET status = 'sent' WHERE dedupe_key = 'cap-live';
+
+-- A friend_request or friend_accepted whose friendship went away (or changed)
+-- while its row was being sent, then released, is skipped by the next claim.
+-- The key of a request is '<requester id>:<day>', of an acceptance the id of
+-- the friendship.
+INSERT INTO public.friendships (id, requester_id, receiver_id, status) VALUES
+  (994001, '00000000-0000-4000-e700-0000000000c1', '00000000-0000-4000-e700-0000000000a1', 'pending'),
+  (994002, '00000000-0000-4000-e700-0000000000e1', '00000000-0000-4000-e700-0000000000a1', 'accepted'),
+  (994003, '00000000-0000-4000-e700-0000000000d1', '00000000-0000-4000-e700-0000000000a1', 'accepted');
+-- The friendship trigger queued the request of C itself: start from the fixtures.
+DELETE FROM public.notifications WHERE type IN ('friend_request', 'friend_accepted');
+INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, send_after) VALUES
+  -- request of C: still pending, sent
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', '00000000-0000-4000-e700-0000000000c1:2026-12-01', '{}', now() - interval '1 minute'),
+  -- request of B: no friendship any more (cancelled), skipped
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', '00000000-0000-4000-e700-0000000000b1:2026-12-01', '{}', now() - interval '1 minute'),
+  -- request of D: the friendship was accepted meanwhile, skipped
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', '00000000-0000-4000-e700-0000000000d1:2026-12-01', '{}', now() - interval '1 minute'),
+  -- acceptance by A, told to E: friendship 994002 still accepted, sent
+  ('00000000-0000-4000-e700-0000000000e1', 'friend_accepted', '994002', '{}', now() - interval '1 minute'),
+  -- the friendship of this one is gone, skipped
+  ('00000000-0000-4000-e700-0000000000e1', 'friend_accepted', '994999', '{}', now() - interval '1 minute'),
+  -- the key is not an id, skipped without an error
+  ('00000000-0000-4000-e700-0000000000e1', 'friend_accepted', 'abc', '{}', now() - interval '1 minute'),
+  -- the friendship is accepted but not the one of this recipient, skipped
+  ('00000000-0000-4000-e700-0000000000e1', 'friend_accepted', '994003', '{}', now() - interval '1 minute');
+SET LOCAL ROLE service_role;
+TRUNCATE claimed;
+INSERT INTO claimed SELECT * FROM public.claim_notifications(100);
+RESET ROLE;
+SELECT pg_temp.expect_value('claim: friend_request and friend_accepted are rechecked against the friendship',
+  $q$SELECT string_agg(split_part(dedupe_key, ':', 1) || ' ' || status::text, ',' ORDER BY type, dedupe_key)
+     FROM public.notifications
+     WHERE type IN ('friend_request', 'friend_accepted')$q$,
+  '00000000-0000-4000-e700-0000000000b1 skipped,00000000-0000-4000-e700-0000000000c1 sending,00000000-0000-4000-e700-0000000000d1 skipped,994002 sending,994003 skipped,994999 skipped,abc skipped');
+UPDATE public.notifications SET status = 'sent' WHERE type IN ('friend_request', 'friend_accepted');
 
 -- 6. Rights of the service role on device_tokens (send-push deletes the
 -- tokens FCM refuses).
@@ -512,7 +548,7 @@ BEGIN
   RAISE EXCEPTION 'broken call';
 END $$;
 INSERT INTO public.notifications (recipient_id, type, dedupe_key, data) VALUES
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'trigger-broken', '{}');
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'trigger-broken', '{}');
 SELECT pg_temp.expect_count('insert trigger: a failing call does not fail the insert',
   $q$SELECT count(*) FROM public.notifications WHERE dedupe_key = 'trigger-broken' AND status = 'pending'$q$, 1);
 SELECT pg_temp.expect_count('insert trigger: a failing call queues nothing',
@@ -523,20 +559,20 @@ BEGIN
 END $$;
 
 INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, send_after) VALUES
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'trigger-later', '{}', now() + interval '10 minutes');
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'trigger-later', '{}', now() + interval '10 minutes');
 SELECT pg_temp.expect_count('insert trigger: a row for later calls nothing',
   $q$SELECT count(*) FROM net.http_request_queue$q$, 0);
 
 INSERT INTO public.notifications (recipient_id, type, dedupe_key, data) VALUES
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'trigger-1', '{}'),
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'trigger-2', '{}');
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'trigger-1', '{}'),
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'trigger-2', '{}');
 SELECT pg_temp.expect_count('insert trigger: one call to send-push per statement, with the secret',
   $q$SELECT count(*) FROM net.http_request_queue
      WHERE method = 'POST' AND url = 'https://nd-project.example/functions/v1/send-push'
        AND headers ->> 'x-cron-secret' = 'nd-push-secret'$q$, 1);
 
 INSERT INTO public.notifications (recipient_id, type, dedupe_key, data) VALUES
-  ('00000000-0000-4000-e700-0000000000a1', 'friend_request', 'trigger-3', '{}');
+  ('00000000-0000-4000-e700-0000000000a1', 'christmas_reminder', 'trigger-3', '{}');
 SELECT pg_temp.expect_count('insert trigger: one call per transaction (sent after the commit)',
   $q$SELECT count(*) FROM net.http_request_queue$q$, 1);
 

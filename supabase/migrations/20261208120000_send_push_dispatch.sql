@@ -142,6 +142,21 @@ BEGIN
                    AND c.user_id = n.recipient_id
                    AND c.status = 'pending'
                ))
+            -- A request cancelled or answered while its row was being sent, then
+            -- released: still skipped. The requester is the first part of the key.
+            OR (n.type = 'friend_request' AND NOT EXISTS (
+                 SELECT 1 FROM public.friendships f
+                 WHERE f.requester_id::text = split_part(n.dedupe_key, ':', 1)
+                   AND f.receiver_id = n.recipient_id
+                   AND f.status = 'pending'
+               ))
+            -- The key is the friendship id: it must still exist, accepted.
+            OR (n.type = 'friend_accepted' AND NOT EXISTS (
+                 SELECT 1 FROM public.friendships f
+                 WHERE f.id = CASE WHEN n.dedupe_key ~ '^\d{1,18}$' THEN n.dedupe_key::bigint END
+                   AND f.requester_id = n.recipient_id
+                   AND f.status = 'accepted'
+               ))
           THEN 'skipped'::public.notification_status
           ELSE 'sending'::public.notification_status
         END,
