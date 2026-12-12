@@ -32,19 +32,27 @@ class SnowflakePatternPainter extends CustomPainter {
       ..strokeWidth = _strokeWidth * scale
       ..strokeCap = StrokeCap.round;
 
-    for (var y = 0.0; y < size.height + tile; y += tile) {
-      for (var x = 0.0; x < size.width + tile; x += tile) {
+    // Le tracé d'une branche ne dépend que du rayon : un par taille de flocon
+    final bigRadius = _radius * scale;
+    final smallRadius = bigRadius * 0.62;
+    final bigBranch = _branch(bigRadius);
+    final smallBranch = _branch(smallRadius);
+
+    // Une tuile qui commence au bord ou au-delà ne montre rien : ses flocons
+    // sont à plus d'un rayon de son coin
+    for (var y = 0.0; y < size.height; y += tile) {
+      for (var x = 0.0; x < size.width; x += tile) {
         _drawSnowflake(
           canvas,
           Offset(x + tile * 0.27, y + tile * 0.3),
-          radius: _radius * scale,
+          branch: bigBranch,
           angle: -0.2,
           paint: stroke,
         );
         _drawSnowflake(
           canvas,
           Offset(x + tile * 0.75, y + tile * 0.74),
-          radius: _radius * scale * 0.62,
+          branch: smallBranch,
           angle: 0.18,
           paint: stroke,
         );
@@ -52,15 +60,9 @@ class SnowflakePatternPainter extends CustomPainter {
     }
   }
 
-  /// Flocon à six branches, chacune avec deux paires de ramures en V
-  static void _drawSnowflake(
-    Canvas canvas,
-    Offset center, {
-    required double radius,
-    required double angle,
-    required Paint paint,
-  }) {
-    final branch = Path()
+  /// Une branche du flocon, avec deux paires de ramures en V
+  static Path _branch(double radius) {
+    return Path()
       ..moveTo(0, 0)
       ..lineTo(radius, 0)
       // Ramures intérieures
@@ -73,7 +75,16 @@ class SnowflakePatternPainter extends CustomPainter {
       ..lineTo(radius * 0.86, -radius * 0.16)
       ..moveTo(radius * 0.7, 0)
       ..lineTo(radius * 0.86, radius * 0.16);
+  }
 
+  /// Flocon à six branches
+  static void _drawSnowflake(
+    Canvas canvas,
+    Offset center, {
+    required Path branch,
+    required double angle,
+    required Paint paint,
+  }) {
     canvas
       ..save()
       ..translate(center.dx, center.dy)
