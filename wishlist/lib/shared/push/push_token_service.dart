@@ -25,10 +25,12 @@ class PushTokenService with WidgetsBindingObserver {
     required String Function() locale,
     required String platform,
     Duration unregisterTimeout = const Duration(seconds: 5),
+    Duration syncTimeout = const Duration(seconds: 20),
   })  : _isGranted = isGranted,
         _locale = locale,
         _platform = platform,
-        _unregisterTimeout = unregisterTimeout;
+        _unregisterTimeout = unregisterTimeout,
+        _syncTimeout = syncTimeout;
 
   final FirebaseMessaging _messaging;
   final SupabaseClient _client;
@@ -36,6 +38,7 @@ class PushTokenService with WidgetsBindingObserver {
   final String Function() _locale;
   final String _platform;
   final Duration _unregisterTimeout;
+  final Duration _syncTimeout;
 
   StreamSubscription<AuthState>? _authSubscription;
   StreamSubscription<String>? _tokenSubscription;
@@ -63,6 +66,10 @@ class PushTokenService with WidgetsBindingObserver {
   Future<void>? _running;
   bool _again = false;
 
+  /// Set when an unregistration gave up on its timeout: the next sign-in
+  /// deletes the local token first.
+  bool _cleanupPending = false;
+
   Future<void> start() async {
     if (_started) {
       return;
@@ -79,7 +86,16 @@ class PushTokenService with WidgetsBindingObserver {
           _lastRegistered = null;
           _generation++;
         }
-        if (state.event == AuthChangeEvent.signedIn ||
+        if (state.event == AuthChangeEvent.signedIn && _cleanupPending) {
+          // The previous account's unregistration timed out and was then
+          // skipped (the token is the next one's now): its token is still
+          // live on the server under that account. Drop it before
+          // registering for this one.
+          _cleanupPending = false;
+          unawaited(
+            _deleteLocalToken().then((_) => registerIfAllowed()),
+          );
+        } else if (state.event == AuthChangeEvent.signedIn ||
             state.event == AuthChangeEvent.initialSession) {
           unawaited(registerIfAllowed());
         }
@@ -139,7 +155,13 @@ class PushTokenService with WidgetsBindingObserver {
     try {
       do {
         _again = false;
-        await _sync();
+        try {
+          // A call that never returns (no timeout on the RPC) must not block
+          // every later one.
+          await _sync().timeout(_syncTimeout);
+        } on TimeoutException catch (e) {
+          debugPrint('The push token sync took too long: $e');
+        }
       } while (_again);
     } finally {
       _running = null;
@@ -147,6 +169,7 @@ class PushTokenService with WidgetsBindingObserver {
   }
 
   Future<void> _sync() async {
+    final generation = _generation;
     try {
       if (_unregistering || _client.auth.currentSession == null) {
         return;
@@ -177,6 +200,11 @@ class PushTokenService with WidgetsBindingObserver {
           'p_locale': locale,
         },
       );
+      // Another account signed in, or a sign-out started, while the call was
+      // out: what it registered is not this state's to remember.
+      if (generation != _generation || _unregistering) {
+        return;
+      }
       _lastRegistered = (token, locale);
       await _setRegistered(true);
     } catch (e) {
@@ -213,6 +241,9 @@ class PushTokenService with WidgetsBindingObserver {
     try {
       await _unregister(_generation).timeout(_unregisterTimeout);
       await _setRegistered(false);
+    } on TimeoutException catch (e) {
+      _cleanupPending = true;
+      debugPrint('Could not unregister the push token in time: $e');
     } catch (e) {
       debugPrint('Could not unregister the push token: $e');
     }
@@ -221,10 +252,10 @@ class PushTokenService with WidgetsBindingObserver {
   Future<void> _deleteLocalToken() async {
     try {
       // ignore: deprecated_member_use
-      await _messaging.deleteToken();
+      await _messaging.deleteToken().timeout(_unregisterTimeout);
       await _setRegistered(false);
     } catch (e) {
-      debugPrint('Could not delete the push token after a lost session: $e');
+      debugPrint('Could not delete the push token: $e');
     }
   }
 

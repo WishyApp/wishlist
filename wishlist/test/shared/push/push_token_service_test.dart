@@ -16,8 +16,11 @@ class MockFirebaseMessaging extends Mock implements FirebaseMessaging {}
 
 /// An rpc call that succeeds, or fails with [_error].
 class FakeRpc extends Fake implements PostgrestFilterBuilder<dynamic> {
-  FakeRpc({Object? error}) : _error = error;
+  FakeRpc({Object? error, Future<void>? hold})
+      : _error = error,
+        _hold = hold;
   final Object? _error;
+  final Future<void>? _hold;
 
   @override
   Future<R> then<R>(
@@ -25,8 +28,9 @@ class FakeRpc extends Fake implements PostgrestFilterBuilder<dynamic> {
     Function? onError,
   }) {
     final error = _error;
-    final future =
-        error == null ? Future<dynamic>.value() : Future<dynamic>.error(error);
+    final future = error != null
+        ? Future<dynamic>.error(error)
+        : Future<dynamic>.value(_hold);
     return future.then(onValue, onError: onError);
   }
 }
@@ -43,6 +47,7 @@ void main() {
   Object? rpcError;
   var granted = true;
   Completer<bool>? gate;
+  Completer<void>? rpcHold;
 
   void build({String? userId = 'user-a'}) {
     session = FakeAuthSession(userId: userId);
@@ -57,7 +62,10 @@ void main() {
           invocation.namedArguments[#params] as Map<String, dynamic>,
         );
       }
-      return FakeRpc(error: rpcError);
+      return FakeRpc(
+        error: rpcError,
+        hold: name == 'register_device_token' ? rpcHold?.future : null,
+      );
     });
     service = PushTokenService(
       messaging,
@@ -66,6 +74,7 @@ void main() {
       locale: () => 'fr',
       platform: 'ios',
       unregisterTimeout: const Duration(milliseconds: 50),
+      syncTimeout: const Duration(milliseconds: 50),
     );
     addTearDown(service.dispose);
   }
@@ -76,6 +85,7 @@ void main() {
     rpcError = null;
     granted = true;
     gate = null;
+    rpcHold = null;
     SharedPreferences.setMockInitialValues({});
     messaging = MockFirebaseMessaging();
     tokenRefresh = StreamController<String>.broadcast();
@@ -425,6 +435,37 @@ void main() {
     expect(calls, isEmpty);
   });
 
+  group('a sync that never returns', () {
+    test('does not block the next one', () async {
+      build();
+      gate = Completer<bool>();
+      await service.registerIfAllowed();
+      expect(registerParams, isEmpty);
+
+      gate = null;
+      await service.registerIfAllowed();
+
+      expect(registerParams, hasLength(1));
+    });
+  });
+
+  test('a registration answered after a sign-in is not remembered', () async {
+    build();
+    rpcHold = Completer<void>();
+    await service.start();
+    await pumpEventQueue();
+    expect(registerParams, hasLength(1));
+
+    // Account B signs in while A's call is still out.
+    session.signIn('user-b');
+    await pumpEventQueue();
+    rpcHold!.complete();
+    await pumpEventQueue();
+
+    // B's own registration was not skipped as "already done".
+    expect(registerParams, hasLength(2));
+  });
+
   group('one registerIfAllowed at a time', () {
     test('overlapping calls register once', () async {
       build();
@@ -589,5 +630,24 @@ void main() {
     await registering;
 
     expect(calls, ['unregister_device_token', 'deleteToken']);
+  });
+
+  test(
+      'a sign-out that timed out deletes the token before the next sign-in '
+      'registers', () async {
+    build();
+    await service.start();
+    await pumpEventQueue();
+    when(() => messaging.getToken())
+        .thenAnswer((_) => Completer<String>().future);
+    await service.unregister();
+    expect(calls, isNot(contains('deleteToken')));
+    when(() => messaging.getToken()).thenAnswer((_) async => 'token-1');
+    calls.clear();
+
+    session.signIn('user-b');
+    await pumpEventQueue();
+
+    expect(calls, ['deleteToken', 'register_device_token']);
   });
 }

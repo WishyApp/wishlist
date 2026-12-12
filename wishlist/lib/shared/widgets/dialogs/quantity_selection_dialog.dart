@@ -264,8 +264,9 @@ Future<bool> showQuantitySelectionDialog(
         wish,
         selectedQuantity,
         isModifying,
+        // Before the pop: the result is read as the dialog closes.
+        onBooked: () => isNewBooking = !isModifying,
       );
-      isNewBooking = !isModifying;
     },
   );
   return isNewBooking;
@@ -276,8 +277,9 @@ Future<void> _handleQuantitySelectionConfirm(
   WidgetRef ref,
   Wish wish,
   int selectedQuantity,
-  bool isModifying,
-) async {
+  bool isModifying, {
+  required VoidCallback onBooked,
+}) async {
   final l10n = context.l10n;
 
   if (isModifying) {
@@ -294,6 +296,7 @@ Future<void> _handleQuantitySelectionConfirm(
         );
   }
 
+  onBooked();
   if (context.mounted) {
     // Closes the dialog; its own layout then pops the wish screen right
     // after we return. No notifications offer here: it would race that pop.
