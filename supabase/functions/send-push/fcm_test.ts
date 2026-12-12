@@ -4,6 +4,7 @@ import {
   createAssertion,
   fcmRequestBody,
   getAccessToken,
+  isConfigured,
   isDeadToken,
   sendPush,
   type ServiceAccount,
@@ -128,6 +129,9 @@ Deno.test("isDeadToken: other errors keep the token", () => {
   assertEquals(isDeadToken(400, fcmError(400, "INVALID_ARGUMENT", "Invalid value at 'message.data[0].value'", "INVALID_ARGUMENT")), false);
   assertEquals(isDeadToken(403, fcmError(403, "PERMISSION_DENIED", "Permission denied")), false);
   assertEquals(isDeadToken(401, fcmError(401, "UNAUTHENTICATED", "Request had invalid authentication credentials.")), false);
+  // A 404 without the UNREGISTERED errorCode (a wrong project_id): the token stays.
+  assertEquals(isDeadToken(404, fcmError(404, "NOT_FOUND", "Requested entity was not found.")), false);
+  assertEquals(isDeadToken(404, "Not Found"), false);
   assertEquals(isDeadToken(429, fcmError(429, "RESOURCE_EXHAUSTED", "Quota exceeded", "QUOTA_EXCEEDED")), false);
   assertEquals(isDeadToken(500, "Internal error"), false);
 });
@@ -254,4 +258,15 @@ Deno.test("getAccessToken: a failed exchange is not cached", async () => {
   assertEquals(await getAccessToken(account, ok), "fresh");
   assertEquals(calls, 1);
   clearAccessTokenCache();
+});
+
+Deno.test("isConfigured: project_id, client_email and private_key must be non-empty strings", () => {
+  const ok = { project_id: "p", client_email: "sa@p", private_key: "k" };
+  assertEquals(isConfigured(ok), true);
+  assertEquals(isConfigured({ ...ok, project_id: "" }), false);
+  assertEquals(isConfigured({ ...ok, client_email: undefined }), false);
+  assertEquals(isConfigured({ ...ok, private_key: 7 }), false);
+  assertEquals(isConfigured({ ...ok, project_id: "  " }), false);
+  assertEquals(isConfigured(null), false);
+  assertEquals(isConfigured("x"), false);
 });

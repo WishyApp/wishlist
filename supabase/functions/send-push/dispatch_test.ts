@@ -178,7 +178,7 @@ Deno.test("dispatch recovers from a dead access token: the cache is dropped, a n
   assertEquals(calls.slice(0, 3), ["claim 25", "finish 1 true [t-1] null", "finish 2 true [t-2] null"]);
 });
 
-Deno.test("dispatch: a persistent 401 is an ordinary failure, attempts counted, one new token per batch", async () => {
+Deno.test("dispatch: a persistent 401 is an ordinary failure, attempts counted, one new token per run", async () => {
   let invalidated = 0;
   const { store, calls } = fakeStore([[row("1"), row("2")]]);
   const result = await dispatch({
@@ -252,7 +252,7 @@ Deno.test("dispatch bounds every FCM call by the time left, and stops a row betw
   ]);
 });
 
-Deno.test("dispatch: the token is exchanged once per batch, a second batch may exchange again", async () => {
+Deno.test("dispatch: the token is exchanged once per run, whatever the number of batches", async () => {
   let invalidated = 0;
   const { store } = fakeStore([[row("1")], [row("2")]]);
   const result = await dispatch({
@@ -264,7 +264,7 @@ Deno.test("dispatch: the token is exchanged once per batch, a second batch may e
     },
     sendPush: () => Promise.resolve(refused),
   });
-  assertEquals(invalidated, 2);
+  assertEquals(invalidated, 1);
   assertEquals(result.body, { claimed: 2, sent: 0, failed: 2, skipped: 0, released: 0 });
 });
 

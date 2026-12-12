@@ -130,6 +130,15 @@ export function clearAccessTokenCache(): void {
   cachedToken = undefined;
 }
 
+/** The three fields of the service account the function needs, all non-empty strings. */
+export function isConfigured(account: unknown): account is ServiceAccount {
+  if (typeof account !== "object" || account === null) return false;
+  const a = account as Record<string, unknown>;
+  return ["project_id", "client_email", "private_key"].every(
+    (key) => typeof a[key] === "string" && (a[key] as string).trim() !== "",
+  );
+}
+
 /** The FCM v1 request body: a visible notification plus type and route as data. */
 export function fcmRequestBody(message: PushMessage) {
   return {
@@ -161,12 +170,14 @@ export type SendResult =
 
 /**
  * Whether an FCM error means the token will never work again: delete it.
- * 404 / UNREGISTERED (app uninstalled, token rotated), 400 INVALID_ARGUMENT
+ * UNREGISTERED, 404 with that errorCode (app uninstalled, token rotated), 400 INVALID_ARGUMENT
  * about the registration token itself (not about another field of the
  * message), 403 SENDER_ID_MISMATCH (token of another Firebase project).
  */
 export function isDeadToken(status: number, body: string): boolean {
-  if (status === 404 || body.includes("UNREGISTERED")) return true;
+  // A 404 alone is not enough: a wrong or missing project_id answers 404 too,
+  // and every token would be deleted. Only the FCM errorCode says the token is dead.
+  if (body.includes("UNREGISTERED")) return true;
   if (status === 403) return body.includes("SENDER_ID_MISMATCH");
   if (status === 400 && body.includes("INVALID_ARGUMENT")) {
     let message = body;

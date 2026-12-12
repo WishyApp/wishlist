@@ -80,8 +80,8 @@ class TokenFailed extends Error {}
 interface Run {
   options: DispatchOptions;
   accessToken: string;
-  /** True once the token was exchanged after a refusal of FCM: no second try. */
-  refreshed: boolean;
+  /** Shared by the batches: the token is exchanged once per run after a refusal of FCM. */
+  shared: { refreshed: boolean };
   /** Set when a token refresh failed in the middle of a row: stop the batch. */
   tokenFailed: boolean;
   timeLeftMillis: () => number;
@@ -112,6 +112,7 @@ export async function dispatch(options: DispatchOptions): Promise<DispatchResult
   const startedAt = now();
   const counts = { claimed: 0, sent: 0, failed: 0, skipped: 0, released: 0 };
   const timeLeft = () => now() - startedAt < maxRunMillis;
+  const shared = { refreshed: false };
 
   while (timeLeft()) {
     let batch: ClaimedNotification[];
@@ -127,7 +128,7 @@ export async function dispatch(options: DispatchOptions): Promise<DispatchResult
     const run: Run = {
       options,
       accessToken: '',
-      refreshed: false,
+      shared,
       tokenFailed: false,
       timeLeftMillis: () => maxRunMillis - (now() - startedAt),
     };
@@ -212,11 +213,11 @@ async function sendRow(run: Run, row: ClaimedNotification): Promise<Outcome> {
         error: error instanceof Error ? error.name : 'network error',
       }));
     let result = await send(run.accessToken, timeoutMillis);
-    if (!result.ok && result.unauthenticated && !run.refreshed) {
+    if (!result.ok && result.unauthenticated && !run.shared.refreshed) {
       // FCM refused the access token itself (key rotated or revoked, the
       // cached token is dead): exchange a new one and retry this call once.
       // Refused again, it is an ordinary failure below, counted as an attempt.
-      run.refreshed = true;
+      run.shared.refreshed = true;
       options.invalidateAccessToken?.();
       try {
         run.accessToken = await options.getAccessToken(account);
