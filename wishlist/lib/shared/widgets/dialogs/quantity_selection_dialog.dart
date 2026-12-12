@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,7 +7,6 @@ import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/completed_wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/wish_taken_by_user_service.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
-import 'package:wishlist/shared/push/push_permission.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
@@ -224,7 +221,11 @@ class _QuantitySelectionDialogContentState
   }
 }
 
-Future<void> showQuantitySelectionDialog(
+/// True when the dialog made a new booking (not a change of quantity): the
+/// caller may then offer the notifications, once the dialog and the screen
+/// behind it are gone. The offer cannot start from here: the dialog pops that
+/// screen right after its confirm handler returns.
+Future<bool> showQuantitySelectionDialog(
   BuildContext context,
   WidgetRef ref, {
   required Wish wish,
@@ -234,11 +235,12 @@ Future<void> showQuantitySelectionDialog(
 }) async {
   final l10n = context.l10n;
   var selectedQuantity = initialQuantity;
+  var isNewBooking = false;
 
   // Utilisation d'une ValueNotifier pour gérer l'état de validation
   final isValidNotifier = ValueNotifier<bool>(true);
 
-  return showAppDialog(
+  await showAppDialog(
     context,
     title: l10n.selectQuantityToGive,
     content: _QuantitySelectionDialogContent(
@@ -263,8 +265,10 @@ Future<void> showQuantitySelectionDialog(
         selectedQuantity,
         isModifying,
       );
+      isNewBooking = !isModifying;
     },
   );
+  return isNewBooking;
 }
 
 Future<void> _handleQuantitySelectionConfirm(
@@ -291,27 +295,14 @@ Future<void> _handleQuantitySelectionConfirm(
   }
 
   if (context.mounted) {
-    // This pop closes the dialog, then the dialog's own layout pops the wish
-    // screen right after we return. The offer keeps the navigator's context
-    // and the container, which outlive both, and is not awaited: waiting for
-    // the user's answer here would delay (and lose) that second pop.
-    final navigatorContext = Navigator.of(context).context;
-    final container = ProviderScope.containerOf(context, listen: false);
+    // Closes the dialog; its own layout then pops the wish screen right
+    // after we return. No notifications offer here: it would race that pop.
     context.pop();
     showAppSnackBar(
       context,
       l10n.wishReservedSuccess,
       type: SnackBarType.success,
     );
-    if (!isModifying) {
-      unawaited(
-        maybeAskPushPermissionWith(
-          navigatorContext,
-          container,
-          PushAskReason.wishBooked,
-        ),
-      );
-    }
   }
 }
 

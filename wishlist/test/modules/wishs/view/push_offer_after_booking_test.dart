@@ -1,5 +1,6 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
@@ -74,6 +75,14 @@ void main() {
       ],
     );
     await tester.pumpAndSettle();
+    // Already loaded, like when the home cards watch them: the offer then
+    // reaches the sheet in very few microtasks, the case that raced the
+    // dialog's own pop.
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MaterialApp)),
+    );
+    await container.read(pushPermissionProvider.future);
+    await container.read(pushPermissionServiceProvider.future);
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
   }

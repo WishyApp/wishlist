@@ -32,8 +32,13 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "sdkInt" -> result.success(Build.VERSION.SDK_INT)
                 "openNotificationSettings" -> {
-                    activity.openNotificationSettings()
-                    result.success(null)
+                    try {
+                        activity.openNotificationSettings()
+                        result.success(null)
+                    } catch (e: Exception) {
+                        // Dart logs it and carries on: nothing else to try.
+                        result.error("UNAVAILABLE", "No settings screen could be opened", e.message)
+                    }
                 }
                 else -> result.notImplemented()
             }
@@ -45,19 +50,21 @@ class MainActivity : FlutterActivity() {
      * popup: when the user switched them off, only the settings can help.
      */
     private fun openNotificationSettings() {
-        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-        } else {
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+        val details = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            // No per-app notification screen before Android 8: the app's
+            // details are the closest.
+            startActivity(details)
+            return
         }
         try {
-            startActivity(intent)
-        } catch (_: ActivityNotFoundException) {
-            // Some devices have no per-app notification screen.
             startActivity(
-                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
             )
+        } catch (_: ActivityNotFoundException) {
+            // Some devices still have no per-app notification screen.
+            startActivity(details)
         }
     }
 
