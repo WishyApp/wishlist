@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:wishlist/shared/infra/mutation/mutation.dart';
+import 'package:wishlist/shared/infra/user_service.dart';
 import 'package:wishlist/shared/infra/wish_service.dart';
 import 'package:wishlist/shared/models/wish/create_request/wish_create_request.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
@@ -89,9 +90,12 @@ class WishMutations extends _$WishMutations with Mutation<void> {
     await mutateAsync(
       () async {
         final service = ref.read(wishServiceProvider);
+        // Read before the first await: updateWish would read the Ref of the
+        // service after it, and Riverpod 3 throws on a stale one.
+        final updatedBy = ref.read(userServiceProvider).getCurrentUserId();
         final wish = await service.getWishById(wishId);
         final updatedWish = wish.copyWith(wishlistId: targetWishlistId);
-        await service.updateWish(updatedWish);
+        await service.updateWish(updatedWish, updatedBy: updatedBy);
       },
     );
   }
