@@ -1,8 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/completed_wishes/view/widgets/completed_wish_image.dart';
 import 'package:wishlist/modules/friends/view/widgets/friend_details_app_bar.dart';
@@ -44,7 +44,7 @@ class FriendDetailsScreen extends ConsumerWidget {
       await ref.read(friendDetailsRealtimeProvider(friendId).future);
     }
 
-    final loadedDetails = friendDetails.valueOrNull;
+    final loadedDetails = friendDetails.value;
 
     // The back button stays available whatever the state of the data
     return Scaffold(
@@ -172,7 +172,7 @@ class _CreateSharedWishlistTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(friendshipStatusProvider(friend.user.id));
-    if (status.valueOrNull != FriendshipStatus.accepted) {
+    if (status.value != FriendshipStatus.accepted) {
       return const SizedBox.shrink();
     }
 

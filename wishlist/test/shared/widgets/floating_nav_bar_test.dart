@@ -1,10 +1,12 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/navigation/floating_nav_bar_navigator.dart';
 import 'package:wishlist/shared/widgets/floating_nav_bar.dart';
 
 import '../../fixtures/fake_providers.dart';
+import '../../fixtures/override_utils.dart';
 import '../../pump_app.dart';
 
 void main() {
@@ -20,7 +22,8 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [friendshipsRealtimeOverride()],
+        retry: noRetry,
+        overrides: lastOverrideWins([friendshipsRealtimeOverride()]),
         child: MaterialApp(
           home: Scaffold(
             body: StatefulBuilder(

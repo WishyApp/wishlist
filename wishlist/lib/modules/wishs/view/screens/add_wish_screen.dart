@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/share_intent_payload_provider.dart';
 import 'package:wishlist/shared/infra/wishlists_realtime_provider.dart';
@@ -10,6 +10,7 @@ import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/utils/retry_providers_extension.dart';
+import 'package:wishlist/shared/widgets/app_back_button.dart';
 import 'package:wishlist/shared/widgets/error_page_with_back.dart';
 import 'package:wishlist/shared/widgets/wishlist_list_tile.dart';
 
@@ -58,8 +59,7 @@ class _AddWishScreenState extends ConsumerState<AddWishScreen> {
   /// l'écran est affiché : `router.go('/add-wish')` vers la même adresse
   /// garde la même page, donc `initState` ne repasse pas.
   void _consumeSharePayload({bool isFirstRead = false}) {
-    final payload =
-        ref.read(shareIntentPayloadNotifierProvider.notifier).consume();
+    final payload = ref.read(shareIntentPayloadProvider.notifier).consume();
     final isEmpty = payload.prefill == null && payload.imagePath == null;
     if (isEmpty && !isFirstRead) {
       // Déjà consommé (montage et écoute simultanés) : garder l'actuel.
@@ -109,10 +109,7 @@ class _AddWishScreenState extends ConsumerState<AddWishScreen> {
   AppBar _buildBackAppBar() {
     return AppBar(
       backgroundColor: AppColors.background,
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back),
-        onPressed: () => context.pop(),
-      ),
+      leading: AppBackButton(onPressed: () => context.pop()),
     );
   }
 
@@ -121,7 +118,7 @@ class _AddWishScreenState extends ConsumerState<AddWishScreen> {
     final l10n = context.l10n;
     // Nouveau partage alors que l'écran est déjà affiché : le consommer.
     // En microtâche, car on ne modifie pas un provider pendant qu'il notifie.
-    ref.listen(shareIntentPayloadNotifierProvider, (prev, next) {
+    ref.listen(shareIntentPayloadProvider, (prev, next) {
       if (next.prefill == null && next.imagePath == null) {
         return;
       }
@@ -206,10 +203,7 @@ class _WishlistSelectionContent extends StatelessWidget {
           style: AppTextStyles.medium.copyWith(color: AppColors.darkGrey),
         ),
         backgroundColor: AppColors.background,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
-        ),
+        leading: AppBackButton(onPressed: () => context.pop()),
       ),
       body: ListView.builder(
         padding: EdgeInsets.fromLTRB(

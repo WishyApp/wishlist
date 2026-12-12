@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wishlist/shared/infra/current_user_email_provider.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 
 import '../../fixtures/mock_supabase.dart';
+import '../../fixtures/override_utils.dart';
 
 void main() {
   late FakeAuthSession session;
@@ -14,7 +16,10 @@ void main() {
     session = FakeAuthSession(userId: userId, email: email);
     addTearDown(session.close);
     container = ProviderContainer(
-      overrides: [supabaseClientProvider.overrideWithValue(session.client)],
+      retry: noRetry,
+      overrides: lastOverrideWins(
+        [supabaseClientProvider.overrideWithValue(session.client)],
+      ),
     );
     addTearDown(container.dispose);
     emitted = [];

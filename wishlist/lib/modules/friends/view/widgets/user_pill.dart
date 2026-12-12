@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/modules/friends/view/widgets/accept_or_decline_friendship_button.dart';
 import 'package:wishlist/modules/friends/view/widgets/ask_friendship_button.dart';
 import 'package:wishlist/modules/friends/view/widgets/base_avatar_pill.dart';

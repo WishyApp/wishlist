@@ -1,9 +1,10 @@
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/modules/wishlists/infra/wishlist_screen_data_realtime_provider.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/repositories/user_completed_wish/user_completed_wish_stream_repository.dart';
 import 'package:wishlist/shared/infra/repositories/user_completed_wish/user_completed_wish_stream_repository_provider.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_stream_repository.dart';
@@ -16,6 +17,7 @@ import 'package:wishlist/shared/theme/providers/wishlist_theme_provider.dart';
 
 import '../../../fixtures/fake_data.dart';
 import '../../../fixtures/mock_supabase.dart';
+import '../../../fixtures/override_utils.dart';
 
 class _MockWishlistStreamRepository extends Mock
     implements WishlistStreamRepository {}
@@ -45,13 +47,14 @@ void main() {
     when(() => completedRepository.watchCompletedWishesByUser(any()))
         .thenAnswer((_) => Stream.value(const IListConst([])));
     container = ProviderContainer(
-      overrides: [
+      retry: noRetry,
+      overrides: lastOverrideWins([
         supabaseClientProvider.overrideWithValue(session.client),
         wishlistStreamRepositoryProvider.overrideWithValue(wishlistRepository),
         wishStreamRepositoryProvider.overrideWithValue(wishRepository),
         userCompletedWishStreamRepositoryProvider
             .overrideWithValue(completedRepository),
-      ],
+      ]),
     );
     addTearDown(container.dispose);
   });
@@ -68,8 +71,11 @@ void main() {
     subscription.close();
     await pumpEventQueue();
 
-    expect(container.exists(wishlistScreenDataRealtimeProvider(1)), isFalse);
-    expect(container.exists(watchWishlistByIdProvider(1)), isFalse);
+    expect(
+      container.read(wishlistScreenDataRealtimeProvider(1).exists),
+      isFalse,
+    );
+    expect(container.read(watchWishlistByIdProvider(1).exists), isFalse);
   });
 
   test('wishlistThemeProvider releases its stream when unused', () async {
@@ -80,8 +86,8 @@ void main() {
     subscription.close();
     await pumpEventQueue();
 
-    expect(container.exists(wishlistThemeProvider(1)), isFalse);
-    expect(container.exists(watchWishlistByIdProvider(1)), isFalse);
+    expect(container.read(wishlistThemeProvider(1).exists), isFalse);
+    expect(container.read(watchWishlistByIdProvider(1).exists), isFalse);
   });
 
   test('wishlistThemeCacheProvider is reset when the user changes', () async {

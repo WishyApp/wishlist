@@ -6,9 +6,8 @@ part of 'wish_create_request.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$WishCreateRequestImpl _$$WishCreateRequestImplFromJson(
-        Map<String, dynamic> json) =>
-    _$WishCreateRequestImpl(
+_WishCreateRequest _$WishCreateRequestFromJson(Map<String, dynamic> json) =>
+    _WishCreateRequest(
       name: json['name'] as String,
       description: json['description'] as String,
       price: (json['price'] as num?)?.toDouble(),
@@ -21,8 +20,7 @@ _$WishCreateRequestImpl _$$WishCreateRequestImplFromJson(
       updatedBy: json['updated_by'] as String,
     );
 
-Map<String, dynamic> _$$WishCreateRequestImplToJson(
-        _$WishCreateRequestImpl instance) =>
+Map<String, dynamic> _$WishCreateRequestToJson(_WishCreateRequest instance) =>
     <String, dynamic>{
       'name': instance.name,
       'description': instance.description,

@@ -1,4 +1,16 @@
+// $FunctionalProvider and $FutureModifier are the types the generated
+// providers extend (riverpod_annotation exports them for that); there is no
+// other common type for generated and hand written stream providers.
+// ignore_for_file: invalid_use_of_internal_member
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart'
+    show $FunctionalProvider, $FutureModifier;
+
+/// Any stream provider, generated (`@riverpod`) or hand written: since
+/// Riverpod 3 they no longer share the public `StreamProvider` type.
+typedef StreamSource
+    = $FunctionalProvider<AsyncValue<Object?>, Object?, Stream<Object?>>;
 
 /// Retry of the data sources a screen is built from.
 ///
@@ -20,7 +32,7 @@ extension RetryProvidersExtension on WidgetRef {
   /// Completes with the first failure when a retried provider fails again, so
   /// callers that must not let it escape have to catch it.
   Future<void> retryFailed(
-    Iterable<AutoDisposeStreamProvider<Object?>> providers,
+    Iterable<StreamSource> providers,
   ) async {
     final failed = providers.where((provider) => read(provider).hasError);
     // Materialized: re-opening a provider must not change which ones are
@@ -29,7 +41,9 @@ extension RetryProvidersExtension on WidgetRef {
 
     toRetry.forEach(invalidate);
     await Future.wait(
-      toRetry.map((provider) => read(provider.future)),
+      toRetry.map(
+        (provider) => read((provider as $FutureModifier<Object?>).future),
+      ),
     );
   }
 
@@ -38,7 +52,7 @@ extension RetryProvidersExtension on WidgetRef {
   /// A failed provider reloads as a loading state that still holds its error,
   /// which tells a retry apart from a first load (loading without error).
   /// Watches the providers, so it must be called from a build method.
-  bool isRetryingAny(Iterable<AutoDisposeStreamProvider<Object?>> providers) {
+  bool isRetryingAny(Iterable<StreamSource> providers) {
     // Every provider is watched (no short-circuit), so that the widget keeps
     // listening to all of them whatever the first results are
     return providers

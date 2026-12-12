@@ -23,8 +23,7 @@ void main() {
     );
     final container =
         ProviderScope.containerOf(tester.element(find.byType(AddWishScreen)));
-    final notifier =
-        container.read(shareIntentPayloadNotifierProvider.notifier);
+    final notifier = container.read(shareIntentPayloadProvider.notifier);
 
     // 1er partage, lu au montage.
     notifier.setPayload(
@@ -41,7 +40,7 @@ void main() {
 
     expect(find.byType(AddWishScreen), findsOneWidget);
     expect(
-      container.read(shareIntentPayloadNotifierProvider),
+      container.read(shareIntentPayloadProvider),
       const ShareIntentPayload(),
       reason: 'le 2e partage doit être consommé, pas laissé en attente',
     );

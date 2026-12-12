@@ -1,10 +1,11 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/arb/app_localizations_fr.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
+import 'package:wishlist/shared/widgets/app_back_button.dart';
 import 'package:wishlist/shared/widgets/error_page_with_back.dart';
 
 import '../../pump_app.dart';
@@ -55,9 +56,10 @@ void main() {
       ),
     );
 
-    expect(find.byType(BackButton), findsNothing);
+    // Root route: only the explicit button can be there.
+    expect(find.byType(AppBackButton), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.tap(find.byType(AppBackButton));
 
     expect(backs, 1);
   });

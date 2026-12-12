@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/shared/currency/exchange_rates.dart';
 import 'package:wishlist/shared/currency/price_total.dart';
 import 'package:wishlist/shared/infra/currency_providers.dart';
@@ -44,7 +44,7 @@ class BookedWishesStats extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final viewerCurrency = ref.watch(viewerCurrencyProvider);
-    final rates = ref.watch(exchangeRatesProvider).valueOrNull;
+    final rates = ref.watch(exchangeRatesProvider).value;
     final totalBudget = _totalBudget(viewerCurrency, rates);
 
     return Container(

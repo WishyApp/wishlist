@@ -6,14 +6,13 @@ part of 'friendship.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$FriendshipImpl _$$FriendshipImplFromJson(Map<String, dynamic> json) =>
-    _$FriendshipImpl(
+_Friendship _$FriendshipFromJson(Map<String, dynamic> json) => _Friendship(
       status: $enumDecode(_$FriendshipStatusEnumMap, json['status']),
       requesterId: json['requester_id'] as String,
       receiverId: json['receiver_id'] as String,
     );
 
-Map<String, dynamic> _$$FriendshipImplToJson(_$FriendshipImpl instance) =>
+Map<String, dynamic> _$FriendshipToJson(_Friendship instance) =>
     <String, dynamic>{
       'status': _$FriendshipStatusEnumMap[instance.status]!,
       'requester_id': instance.requesterId,

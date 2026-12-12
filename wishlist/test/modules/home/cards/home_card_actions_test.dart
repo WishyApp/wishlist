@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/modules/home/cards/home_card_actions.dart';
 import 'package:wishlist/modules/home/cards/home_card_candidate.dart';
 import 'package:wishlist/modules/home/cards/home_cards_provider.dart';
 import 'package:wishlist/modules/home/cards/stale_cards_day_store.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/repositories/booked_wish_removal/booked_wish_removal_repository.dart';
 import 'package:wishlist/shared/infra/repositories/booked_wish_removal/booked_wish_removal_repository_provider.dart';
 import 'package:wishlist/shared/infra/repositories/card_state/card_state_repository.dart';
@@ -19,6 +21,7 @@ import 'package:wishlist/shared/models/home_card_definition.dart';
 import '../../../fixtures/fake_data.dart';
 import '../../../fixtures/fake_providers.dart';
 import '../../../fixtures/lifecycle.dart';
+import '../../../fixtures/override_utils.dart';
 
 class MockCardStateRepository extends Mock implements CardStateRepository {}
 
@@ -105,7 +108,8 @@ void main() {
   }) {
     fakeAsync((async) {
       final container = ProviderContainer(
-        overrides: [
+        retry: noRetry,
+        overrides: lastOverrideWins([
           ...extra,
           clockOverride(now),
           cardStateRepositoryProvider.overrideWithValue(cardStates),
@@ -126,11 +130,14 @@ void main() {
                 d.key: d,
             },
           ),
-        ],
+        ]),
       );
       container
         ..listen(homeCardActionsProvider, (_, __) {})
-        ..listen(homeCardDefinitionsProvider, (_, __) {});
+        ..listen(homeCardDefinitionsProvider, (_, __) {})
+        // The home screen listens to the cards: an invalidated provider that
+        // nobody listens to is no longer rebuilt in Riverpod 3.
+        ..listen(homeCardsProvider, (_, __) {});
       async.flushMicrotasks();
       body(async, container.read(homeCardActionsProvider.notifier), container);
       container.dispose();
@@ -253,7 +260,8 @@ void main() {
   test('leaving the screen sends what is waiting at once', () {
     fakeAsync((async) {
       final container = ProviderContainer(
-        overrides: [
+        retry: noRetry,
+        overrides: lastOverrideWins([
           clockOverride(now),
           cardStateRepositoryProvider.overrideWithValue(cardStates),
           bookedWishRemovalRepositoryProvider.overrideWithValue(removals),
@@ -261,7 +269,7 @@ void main() {
           homeCardDefinitionsProvider.overrideWith(
             (ref) async => {'home_stack': def('home_stack', 0)},
           ),
-        ],
+        ]),
       );
       final subscription =
           container.listen(homeCardActionsProvider, (_, __) {});

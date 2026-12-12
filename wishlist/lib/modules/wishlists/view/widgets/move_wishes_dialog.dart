@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/wishlists_realtime_provider.dart';
@@ -77,7 +77,7 @@ class _MoveWishesDialogContentState
     ref.listenManual(
       wishlistsRealtimeProvider,
       (_, next) {
-        _syncWithWishlists(next.valueOrNull);
+        _syncWithWishlists(next.value);
       },
       fireImmediately: true,
     );

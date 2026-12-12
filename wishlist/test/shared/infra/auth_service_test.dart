@@ -1,9 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -661,7 +660,7 @@ void main() {
         'providers': ['google'],
       });
 
-      await service.signOut(_FakeContext(), _FakeRef());
+      await service.signOut(_FakeContext());
 
       verify(() => auth.signOut()).called(1);
       verify(() => socialSignIn.signOutOfGoogle(config)).called(1);
@@ -672,7 +671,7 @@ void main() {
         'providers': ['email'],
       });
 
-      await service.signOut(_FakeContext(), _FakeRef());
+      await service.signOut(_FakeContext());
 
       verifyNever(() => socialSignIn.signOutOfGoogle(any()));
     });
@@ -684,7 +683,7 @@ void main() {
       when(() => socialSignIn.signOutOfGoogle(config))
           .thenThrow(Exception('Play services missing'));
 
-      await service.signOut(_FakeContext(), _FakeRef());
+      await service.signOut(_FakeContext());
 
       verify(() => auth.signOut()).called(1);
     });
@@ -704,7 +703,7 @@ void main() {
         unregisterPushToken: () async => order.add('unregister'),
       );
 
-      await withPush.signOut(_FakeContext(), _FakeRef());
+      await withPush.signOut(_FakeContext());
 
       expect(order, ['unregister', 'signOut']);
     });
@@ -720,7 +719,7 @@ void main() {
         unregisterPushToken: () async => throw Exception('boom'),
       );
 
-      await withPush.signOut(_FakeContext(), _FakeRef());
+      await withPush.signOut(_FakeContext());
 
       verify(() => auth.signOut()).called(1);
     });
@@ -728,5 +727,3 @@ void main() {
 }
 
 class _FakeContext extends Fake implements BuildContext {}
-
-class _FakeRef extends Fake implements WidgetRef {}

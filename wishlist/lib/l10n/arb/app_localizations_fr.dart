@@ -491,6 +491,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsCurrency => 'Devise';
 
   @override
+  String get settingsLanguage => 'Langue';
+
+  @override
+  String get settingsLanguagePhone => 'Langue du téléphone';
+
+  @override
+  String get languagePickerTitle => 'Langue de l\'app';
+
+  @override
   String get currencyPickerTitle => 'Devise';
 
   @override

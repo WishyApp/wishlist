@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:wishlist/shared/widgets/wheel_picker_style.dart';
 
 /// Three wheels, day, month and year (in the order of the locale), to pick a

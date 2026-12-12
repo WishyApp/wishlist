@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/modules/wishs/view/widgets/consult_box_shadow.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 
@@ -26,7 +26,12 @@ class ConsultWishBackButton extends StatelessWidget {
               backgroundColor: AppColors.background,
               foregroundColor: AppColors.darkGrey,
             ),
-            icon: const Icon(Icons.keyboard_arrow_left, size: 32),
+            icon: Icon(
+              Icons.keyboard_arrow_left,
+              size: 32,
+              semanticLabel:
+                  MaterialLocalizations.of(context).backButtonTooltip,
+            ),
           ),
         ),
       ),

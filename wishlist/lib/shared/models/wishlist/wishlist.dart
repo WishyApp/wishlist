@@ -6,7 +6,7 @@ part 'wishlist.freezed.dart';
 part 'wishlist.g.dart';
 
 @Freezed(copyWith: false)
-class Wishlist with _$Wishlist implements Updatable {
+abstract class Wishlist with _$Wishlist implements Updatable {
   const factory Wishlist({
     @JsonKey(name: 'id') required int id,
     @JsonKey(name: 'created_at') required DateTime createdAt,

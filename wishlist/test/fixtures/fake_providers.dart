@@ -1,5 +1,6 @@
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:wishlist/app/config/config.dart';
 import 'package:wishlist/app/config/config_provider.dart';
 import 'package:wishlist/modules/home/cards/home_card_candidate.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/widgets/password_strength_indicator.dart';
 import 'package:wishlist/shared/widgets/text_form_fields/validators/password_validator.dart';
