@@ -111,10 +111,12 @@ BEGIN
           WHEN n.status = 'sending' AND n.attempts >= 2
           THEN 'failed'::public.notification_status
           WHEN n.send_after < now() - interval '24 hours'
+            -- A birthday that is past, missing or invalid (a row emptied by an
+            -- unfriending is skipped at once, this is the belt and braces).
             OR (n.type = 'friend_birthday'
-                AND CASE WHEN pg_input_is_valid(n.data ->> 'birthday', 'date')
-                         THEN (n.data ->> 'birthday')::date
-                    END < public.paris_today())
+                AND COALESCE(CASE WHEN pg_input_is_valid(n.data ->> 'birthday', 'date')
+                                  THEN (n.data ->> 'birthday')::date
+                             END < public.paris_today(), true))
             OR NOT EXISTS (
                  SELECT 1 FROM public.device_tokens d
                  WHERE d.user_id = n.recipient_id

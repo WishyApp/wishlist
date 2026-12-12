@@ -526,6 +526,43 @@ SELECT pg_temp.expect_value('claim: friend_request and friend_accepted are reche
   '00000000-0000-4000-e700-0000000000b1 skipped,00000000-0000-4000-e700-0000000000c1 sending,00000000-0000-4000-e700-0000000000d1 skipped,not-a-uuid skipped,994002 sending,994003 skipped,994999 skipped,abc skipped');
 UPDATE public.notifications SET status = 'sent' WHERE type IN ('friend_request', 'friend_accepted');
 
+-- A friend_birthday row with no birthday (emptied, or malformed) is never
+-- sent. One emptied while being sent: the in-flight finish returns false, the
+-- row is not claimed again, its key stays held.
+INSERT INTO public.profile_birthdays (profile_id, month, day) VALUES ('00000000-0000-4000-e700-0000000000c1', 12, 20);
+INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, send_after) VALUES
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_birthday', '00000000-0000-4000-e700-0000000000c1:inflight',
+   jsonb_build_object('friend_id', '00000000-0000-4000-e700-0000000000c1', 'friend_pseudo', 'nd_c',
+                      'birthday', public.paris_today() + 7), now() - interval '1 minute'),
+  ('00000000-0000-4000-e700-0000000000a1', 'friend_birthday', 'bd-no-date',
+   '{"friend_id": "00000000-0000-4000-e700-0000000000c1"}', now() - interval '1 minute');
+SET LOCAL ROLE service_role;
+TRUNCATE claimed;
+INSERT INTO claimed SELECT * FROM public.claim_notifications(100);
+RESET ROLE;
+SELECT pg_temp.expect_value('friend_birthday: one with a date is claimed, one without is skipped',
+  $q$SELECT string_agg(split_part(dedupe_key, ':', 2) || coalesce(nullif(dedupe_key, 'bd-no-date'), 'x') || ' ' || status::text, ',' ORDER BY dedupe_key)
+     FROM public.notifications WHERE dedupe_key IN ('bd-no-date', '00000000-0000-4000-e700-0000000000c1:inflight')$q$,
+  'inflight00000000-0000-4000-e700-0000000000c1:inflight sending,x skipped');
+-- The friend corrects the birthday while the row is being sent.
+UPDATE public.profile_birthdays SET day = 21 WHERE profile_id = '00000000-0000-4000-e700-0000000000c1';
+SELECT pg_temp.expect_value('birthday changed in flight: the row is emptied and skipped, its key kept',
+  $q$SELECT status::text || ' ' || (NOT data ? 'birthday')::text FROM public.notifications
+     WHERE dedupe_key = '00000000-0000-4000-e700-0000000000c1:inflight'$q$, 'skipped true');
+SET LOCAL ROLE service_role;
+SELECT pg_temp.expect_value('the in-flight finish (an error) matches nothing',
+  $q$SELECT public.finish_notification(c.id, c.claimed_at, '{}', 'fcm 500')::text
+     FROM claimed c JOIN public.notifications n ON n.id = c.id
+     WHERE n.dedupe_key = '00000000-0000-4000-e700-0000000000c1:inflight'$q$, 'false');
+TRUNCATE claimed;
+INSERT INTO claimed SELECT * FROM public.claim_notifications(100);
+RESET ROLE;
+SELECT pg_temp.expect_count('the next claim does not return it', $q$SELECT count(*) FROM claimed$q$, 0);
+SELECT pg_temp.expect_count('its key is still held',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE dedupe_key = '00000000-0000-4000-e700-0000000000c1:inflight' AND status = 'skipped'$q$, 1);
+DELETE FROM public.profile_birthdays WHERE profile_id = '00000000-0000-4000-e700-0000000000c1';
+
 -- 6. Rights of the service role on device_tokens (send-push deletes the
 -- tokens FCM refuses).
 SET LOCAL ROLE service_role;
