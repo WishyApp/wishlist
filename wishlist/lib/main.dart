@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:app_links/app_links.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,12 +16,15 @@ import 'package:wishlist/app/config/environment_provider.dart';
 import 'package:wishlist/app/config/environment_service.dart';
 import 'package:wishlist/app/dev/store_screenshot_mode.dart';
 import 'package:wishlist/app/navigation/router.dart';
+import 'package:wishlist/firebase_options.dart';
 import 'package:wishlist/shared/infra/app_language.dart';
 import 'package:wishlist/shared/infra/crash_reports_consent.dart';
 import 'package:wishlist/shared/infra/deep_link_navigator.dart';
 import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/sentry_user_sync.dart';
 import 'package:wishlist/shared/infra/supabase_postgrest_options.dart';
+import 'package:wishlist/shared/push/push_messaging.dart';
+import 'package:wishlist/shared/push/push_token_service.dart';
 import 'package:wishlist/shared/utils/sentry_scrub.dart';
 
 void main() async {
@@ -46,11 +50,40 @@ void main() async {
       sentryDsn != null && kReleaseMode && crashReportsConsent.isEnabled;
 
   Future<void> startApp() async {
+    // Push is a bonus: a Firebase failure (out-of-sync config file, native
+    // error) must not keep the user on the launch screen.
+    var isFirebaseReady = false;
+    try {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+      isFirebaseReady = true;
+    } catch (error, stackTrace) {
+      debugPrint('Could not initialize Firebase: $error');
+      if (isSentryEnabled) {
+        unawaited(Sentry.captureException(error, stackTrace: stackTrace));
+      }
+    }
+
     await Supabase.initialize(
       url: config.supabaseConfig.url,
       publishableKey: config.supabaseConfig.anonKey,
       postgrestOptions: supabasePostgrestOptions,
     );
+
+    // Lives as long as the app, so it is never disposed. Registers the token
+    // only once the notification permission is granted. Shared with the
+    // providers so that sign-out unregisters this very instance. Without
+    // Firebase there is no instance: the provider's default then fails on
+    // sign-out, which AuthService swallows.
+    PushTokenService? pushTokenService;
+    if (isFirebaseReady) {
+      pushTokenService = createPushTokenService(Supabase.instance.client);
+      unawaited(pushTokenService.start());
+
+      // Same navigation entry point as the deep links above.
+      unawaited(PushMessaging.start(navigate: router.go));
+    }
 
     if (isSentryEnabled) {
       // Lives as long as the app, so it is never disposed.
@@ -79,6 +112,8 @@ void main() async {
           environmentProvider.overrideWithValue(environment),
           crashReportsConsentProvider.overrideWithValue(crashReportsConsent),
           initialAppLanguageProvider.overrideWithValue(appLanguage),
+          if (pushTokenService != null)
+            pushTokenServiceProvider.overrideWithValue(pushTokenService),
         ],
         child: const MyApp(),
       ),

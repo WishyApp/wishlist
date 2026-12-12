@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 	<dict>
+		<!-- FCM stays off until the user opted in: the app turns it on with
+		     setAutoInitEnabled(true) right before the first token request. -->
+		<key>FirebaseMessagingAutoInitEnabled</key>
+		<false/>
 		<key>AppGroupId</key>
 		<string>$(CUSTOM_GROUP_ID)</string>
 		<key>CFBundleDevelopmentRegion</key>
@@ -108,5 +112,9 @@
 		<string>This app needs access to camera to take profile pictures.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
 		<string>This app needs access to photo library to select profile pictures.</string>
+		<key>UIBackgroundModes</key>
+		<array>
+			<string>remote-notification</string>
+		</array>
 	</dict>
 </plist>

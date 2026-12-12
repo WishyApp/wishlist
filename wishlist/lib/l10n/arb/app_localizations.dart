@@ -2874,6 +2874,78 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Confirmation de réception demandée'**
   String get wishReceiptRequestBadge;
+
+  /// No description provided for @pushChannelFriendsName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Amis'**
+  String get pushChannelFriendsName;
+
+  /// No description provided for @pushChannelFriendsDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demandes d\'amis et nouveaux amis'**
+  String get pushChannelFriendsDescription;
+
+  /// No description provided for @pushChannelFriendBirthdaysName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Anniversaires'**
+  String get pushChannelFriendBirthdaysName;
+
+  /// No description provided for @pushChannelFriendBirthdaysDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les anniversaires de tes amis'**
+  String get pushChannelFriendBirthdaysDescription;
+
+  /// No description provided for @pushChannelBookingsName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réservations'**
+  String get pushChannelBookingsName;
+
+  /// No description provided for @pushChannelBookingsDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réservations liées à tes wishs'**
+  String get pushChannelBookingsDescription;
+
+  /// No description provided for @pushChannelSharedListsName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Listes partagées'**
+  String get pushChannelSharedListsName;
+
+  /// No description provided for @pushChannelSharedListsDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Invitations et ajouts dans les listes partagées'**
+  String get pushChannelSharedListsDescription;
+
+  /// No description provided for @pushChannelReceiptRequestsName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmations de réception'**
+  String get pushChannelReceiptRequestsName;
+
+  /// No description provided for @pushChannelReceiptRequestsDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demandes de confirmation de réception d\'un cadeau'**
+  String get pushChannelReceiptRequestsDescription;
+
+  /// No description provided for @pushChannelRemindersName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rappels'**
+  String get pushChannelRemindersName;
+
+  /// No description provided for @pushChannelRemindersDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rappels pour ne pas oublier un cadeau'**
+  String get pushChannelRemindersDescription;
 }
 
 class _AppLocalizationsDelegate

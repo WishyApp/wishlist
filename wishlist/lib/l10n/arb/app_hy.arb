@@ -463,5 +463,17 @@
   "receiptSheetWaitingNoPseudo": "Սպասում ենք պատասխանի",
   "bookedWishReceiptPending": "Հարցումն ուղարկված է",
   "bookedWishReceiptNotYet": "Դեռ չի ստացվել",
-  "wishReceiptRequestBadge": "Խնդրվել է ստացման հաստատում"
+  "wishReceiptRequestBadge": "Խնդրվել է ստացման հաստատում",
+  "pushChannelFriendsName": "Ընկերներ",
+  "pushChannelFriendsDescription": "Ընկերության հարցումներ և նոր ընկերներ",
+  "pushChannelFriendBirthdaysName": "Ծննդյան օրեր",
+  "pushChannelFriendBirthdaysDescription": "Ընկերներիդ ծննդյան օրերը",
+  "pushChannelBookingsName": "Ամրագրումներ",
+  "pushChannelBookingsDescription": "Քո ցանկություններին վերաբերող ամրագրումներ",
+  "pushChannelSharedListsName": "Համատեղ ցուցակներ",
+  "pushChannelSharedListsDescription": "Հրավերներ և ավելացումներ համատեղ ցուցակներում",
+  "pushChannelReceiptRequestsName": "Ստացման հաստատումներ",
+  "pushChannelReceiptRequestsDescription": "Նվերի ստացումը հաստատելու հարցումներ",
+  "pushChannelRemindersName": "Հիշեցումներ",
+  "pushChannelRemindersDescription": "Հիշեցումներ, որ նվերը չմոռանաս"
 }
