@@ -255,7 +255,7 @@ SELECT pg_temp.expect_count('own_birthday_reminder: birthday removed, nothing el
 INSERT INTO public.profile_birthdays (profile_id, month, day) VALUES ('00000000-0000-4000-e300-0000000000e1', 12, 31);
 
 -- Across new year: from 5 December, 30 days ahead is 4 January (C), keyed by
--- the year of the occurrence (2027).
+-- the date of the occurrence (2027-01-04).
 SELECT pg_temp.expect_count('own_birthday_reminder across new year: C told on 2026-12-05 for 2027-01-04',
   $q$SELECT public.enqueue_daily_notifications('2026-12-05 08:00+00')$q$, 1);
 SELECT pg_temp.expect_count('own_birthday_reminder across new year: keyed 2027-01-04, has_wishlist true (C has a list)',
