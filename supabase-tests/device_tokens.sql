@@ -148,6 +148,41 @@ SELECT pg_temp.expect_state('register: rejects an empty token',
   $q$SELECT public.register_device_token('', 'ios', 'fr')$q$, '23514');
 RESET ROLE;
 
+-- 5b. Length of a token, number of tokens per account, account without profile.
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000d1');
+SELECT pg_temp.expect_state('register: rejects a token over 512 characters',
+  $q$SELECT public.register_device_token(repeat('x', 513), 'ios', 'fr')$q$, '23514');
+SELECT public.register_device_token(repeat('x', 512), 'ios', 'fr');
+RESET ROLE;
+SELECT pg_temp.expect_value('register: a token of 512 characters is accepted',
+  $q$SELECT count(*)::text FROM public.device_tokens WHERE char_length(token) = 512$q$, '1');
+
+INSERT INTO auth.users (id) VALUES ('00000000-0000-4000-e000-0000000000d3'), ('00000000-0000-4000-e000-0000000000d4');
+INSERT INTO public.profiles (id, pseudo) VALUES ('00000000-0000-4000-e000-0000000000d3', 'dt_c');
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000d3');
+SELECT public.register_device_token('cap-' || i, 'ios', 'fr') FROM generate_series(1, 10) AS i;
+RESET ROLE;
+-- cap-1 is the oldest, cap-10 the newest.
+UPDATE public.device_tokens SET updated_at = now() - (11 - split_part(token, '-', 2)::int) * interval '1 hour'
+WHERE token LIKE 'cap-%';
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000d3');
+SELECT public.register_device_token('cap-11', 'ios', 'fr');
+RESET ROLE;
+SELECT pg_temp.expect_value('register: at most 10 tokens per account, the oldest goes',
+  $q$SELECT count(*)::text || ' ' || bool_and(token <> 'cap-1')::text || ' ' || bool_or(token = 'cap-11')::text
+     FROM public.device_tokens WHERE user_id = '00000000-0000-4000-e000-0000000000d3'$q$, '10 true true');
+-- Registering again an existing token does not drop anything.
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000d3');
+SELECT public.register_device_token('cap-5', 'ios', 'en');
+RESET ROLE;
+SELECT pg_temp.expect_value('register: an existing token refreshes without dropping another',
+  $q$SELECT count(*)::text FROM public.device_tokens WHERE user_id = '00000000-0000-4000-e000-0000000000d3'$q$, '10');
+
+SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000000d4');
+SELECT pg_temp.expect_error('register: no profile raises a named error',
+  $q$SELECT public.register_device_token('nop', 'ios', 'fr')$q$, 'profile_required');
+RESET ROLE;
+
 -- 6. Access.
 SELECT pg_temp.act_as_anon();
 SELECT pg_temp.expect_denied('anon cannot execute register',
@@ -170,6 +205,6 @@ SELECT pg_temp.expect_value('account deletion removes the tokens',
   $q$SELECT count(*)::text FROM public.device_tokens WHERE user_id = '00000000-0000-4000-e000-0000000000d1'$q$,
   '0');
 SELECT pg_temp.expect_value('account deletion keeps the tokens of others',
-  $q$SELECT count(*)::text FROM public.device_tokens$q$, '1');
+  $q$SELECT count(*)::text FROM public.device_tokens WHERE user_id = '00000000-0000-4000-e000-0000000000d2'$q$, '1');
 
 ROLLBACK;
