@@ -204,6 +204,9 @@ class PushTokenService with WidgetsBindingObserver {
       }
       _lastRegistered = (token, locale);
       await _setRegistered(true);
+      // The server now has this token under the current account (a token
+      // moves from one account to the next): nothing left to clean up.
+      await _setCleanupPending(false);
     } catch (e) {
       // Push is a bonus: a failure here (offline) is retried on the next
       // token refresh, sign-in or launch. On iOS the APNs token arrives

@@ -795,12 +795,27 @@ void main() {
     expect(calls, contains('deleteToken'));
   });
 
+  test('a failed withdrawal leaves the cleanup pending', () async {
+    build();
+    await service.registerIfAllowed();
+    granted = false;
+    rpcError = Exception('offline');
+    when(() => messaging.deleteToken()).thenThrow(Exception('offline'));
+
+    await service.registerIfAllowed();
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(PushTokenService.cleanupPendingKey), isTrue);
+  });
+
   test('a failed cleanup stays pending for the next launch', () async {
     build();
     await service.start();
     await pumpEventQueue();
     when(() => messaging.deleteToken()).thenThrow(Exception('offline'));
     await service.unregister();
+    // Still offline at the next sign-in: nothing is registered either.
+    rpcError = Exception('offline');
     session.signIn('user-b');
     await pumpEventQueue();
 
@@ -822,5 +837,30 @@ void main() {
     await pumpEventQueue();
 
     expect(registerParams.map((p) => p['p_token']), ['token-1']);
+  });
+
+  test('a successful registration clears the pending cleanup', () async {
+    SharedPreferences.setMockInitialValues({
+      PushTokenService.cleanupPendingKey: true,
+    });
+    build();
+
+    await service.registerIfAllowed();
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(PushTokenService.cleanupPendingKey), isFalse);
+  });
+
+  test('a lost session whose token cannot be deleted stays pending', () async {
+    build();
+    await service.start();
+    await pumpEventQueue();
+    when(() => messaging.deleteToken()).thenThrow(Exception('offline'));
+
+    session.signOut();
+    await pumpEventQueue();
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(PushTokenService.cleanupPendingKey), isTrue);
   });
 }
