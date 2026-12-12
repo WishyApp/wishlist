@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/modules/booked_wishes/view/widgets/booked_wishes_stats.dart';
 import 'package:wishlist/shared/currency/exchange_rates.dart';
 import 'package:wishlist/shared/infra/currency_providers.dart';

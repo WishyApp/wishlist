@@ -47,13 +47,13 @@ abstract class _$WishMutations extends $Notifier<AsyncUpdate<void>> {
   AsyncUpdate<void> build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<AsyncUpdate<void>, AsyncUpdate<void>>;
     final element = ref.element as $ClassProviderElement<
         AnyNotifier<AsyncUpdate<void>, AsyncUpdate<void>>,
         AsyncUpdate<void>,
         Object?,
         Object?>;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }

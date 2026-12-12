@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'completed_wish_with_details.dart';
@@ -9,6 +9,7 @@ part of 'completed_wish_with_details.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -60,54 +61,60 @@ mixin _$CompletedWishWithDetails {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as CompletedWishWithDetails;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is CompletedWishWithDetails &&
-            (identical(other.wish, wish) || other.wish == wish) &&
-            (identical(other.fromWishlistId, fromWishlistId) ||
-                other.fromWishlistId == fromWishlistId) &&
-            (identical(other.fromWishlistName, fromWishlistName) ||
-                other.fromWishlistName == fromWishlistName) &&
-            (identical(other.ownerPseudo, ownerPseudo) ||
-                other.ownerPseudo == ownerPseudo) &&
-            (identical(other.ownerId, ownerId) || other.ownerId == ownerId) &&
-            (identical(other.ownerAvatarUrl, ownerAvatarUrl) ||
-                other.ownerAvatarUrl == ownerAvatarUrl) &&
-            (identical(other.completedAt, completedAt) ||
-                other.completedAt == completedAt) &&
-            (identical(other.quantity, quantity) ||
-                other.quantity == quantity) &&
-            (identical(other.completedBy, completedBy) ||
-                other.completedBy == completedBy) &&
+            (identical(other.wish, _this.wish) || other.wish == _this.wish) &&
+            (identical(other.fromWishlistId, _this.fromWishlistId) ||
+                other.fromWishlistId == _this.fromWishlistId) &&
+            (identical(other.fromWishlistName, _this.fromWishlistName) ||
+                other.fromWishlistName == _this.fromWishlistName) &&
+            (identical(other.ownerPseudo, _this.ownerPseudo) ||
+                other.ownerPseudo == _this.ownerPseudo) &&
+            (identical(other.ownerId, _this.ownerId) ||
+                other.ownerId == _this.ownerId) &&
+            (identical(other.ownerAvatarUrl, _this.ownerAvatarUrl) ||
+                other.ownerAvatarUrl == _this.ownerAvatarUrl) &&
+            (identical(other.completedAt, _this.completedAt) ||
+                other.completedAt == _this.completedAt) &&
+            (identical(other.quantity, _this.quantity) ||
+                other.quantity == _this.quantity) &&
+            (identical(other.completedBy, _this.completedBy) ||
+                other.completedBy == _this.completedBy) &&
             (identical(other.isFromCollaborativeWishlist,
-                    isFromCollaborativeWishlist) ||
+                    _this.isFromCollaborativeWishlist) ||
                 other.isFromCollaborativeWishlist ==
-                    isFromCollaborativeWishlist) &&
+                    _this.isFromCollaborativeWishlist) &&
             (identical(other.isFromWishlistWithCollaborators,
-                    isFromWishlistWithCollaborators) ||
+                    _this.isFromWishlistWithCollaborators) ||
                 other.isFromWishlistWithCollaborators ==
-                    isFromWishlistWithCollaborators));
+                    _this.isFromWishlistWithCollaborators));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      wish,
-      fromWishlistId,
-      fromWishlistName,
-      ownerPseudo,
-      ownerId,
-      ownerAvatarUrl,
-      completedAt,
-      quantity,
-      completedBy,
-      isFromCollaborativeWishlist,
-      isFromWishlistWithCollaborators);
+  int get hashCode {
+    final _this = this as CompletedWishWithDetails;
+    return Object.hash(
+        runtimeType,
+        _this.wish,
+        _this.fromWishlistId,
+        _this.fromWishlistName,
+        _this.ownerPseudo,
+        _this.ownerId,
+        _this.ownerAvatarUrl,
+        _this.completedAt,
+        _this.quantity,
+        _this.completedBy,
+        _this.isFromCollaborativeWishlist,
+        _this.isFromWishlistWithCollaborators);
+  }
 
   @override
   String toString() {
-    return 'CompletedWishWithDetails(wish: $wish, fromWishlistId: $fromWishlistId, fromWishlistName: $fromWishlistName, ownerPseudo: $ownerPseudo, ownerId: $ownerId, ownerAvatarUrl: $ownerAvatarUrl, completedAt: $completedAt, quantity: $quantity, completedBy: $completedBy, isFromCollaborativeWishlist: $isFromCollaborativeWishlist, isFromWishlistWithCollaborators: $isFromWishlistWithCollaborators)';
+    final _this = this as CompletedWishWithDetails;
+    return 'CompletedWishWithDetails(wish: ${_this.wish}, fromWishlistId: ${_this.fromWishlistId}, fromWishlistName: ${_this.fromWishlistName}, ownerPseudo: ${_this.ownerPseudo}, ownerId: ${_this.ownerId}, ownerAvatarUrl: ${_this.ownerAvatarUrl}, completedAt: ${_this.completedAt}, quantity: ${_this.quantity}, completedBy: ${_this.completedBy}, isFromCollaborativeWishlist: ${_this.isFromCollaborativeWishlist}, isFromWishlistWithCollaborators: ${_this.isFromWishlistWithCollaborators})';
   }
 }
 
@@ -158,7 +165,7 @@ class _$CompletedWishWithDetailsCopyWithImpl<$Res>
     Object? isFromCollaborativeWishlist = null,
     Object? isFromWishlistWithCollaborators = null,
   }) {
-    return _then(_self.copyWith(
+    return _then(CompletedWishWithDetails(
       wish: null == wish
           ? _self.wish
           : wish // ignore: cast_nullable_to_non_nullable
@@ -553,19 +560,21 @@ class _CompletedWishWithDetails extends CompletedWishWithDetails {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      wish,
-      fromWishlistId,
-      fromWishlistName,
-      ownerPseudo,
-      ownerId,
-      ownerAvatarUrl,
-      completedAt,
-      quantity,
-      completedBy,
-      isFromCollaborativeWishlist,
-      isFromWishlistWithCollaborators);
+  int get hashCode {
+    return Object.hash(
+        runtimeType,
+        wish,
+        fromWishlistId,
+        fromWishlistName,
+        ownerPseudo,
+        ownerId,
+        ownerAvatarUrl,
+        completedAt,
+        quantity,
+        completedBy,
+        isFromCollaborativeWishlist,
+        isFromWishlistWithCollaborators);
+  }
 
   @override
   String toString() {

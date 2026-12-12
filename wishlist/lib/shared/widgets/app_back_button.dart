@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Flutter's [BackButton] without the "Back" tooltip it shows on a long
 /// press. [TooltipVisibility] also drops the tooltip from the semantics tree,

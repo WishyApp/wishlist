@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'year_recap.dart';
@@ -9,6 +9,7 @@ part of 'year_recap.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -37,27 +38,33 @@ mixin _$YearRecapLongestAwaited {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as YearRecapLongestAwaited;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is YearRecapLongestAwaited &&
-            (identical(other.wishId, wishId) || other.wishId == wishId) &&
-            (identical(other.wishName, wishName) ||
-                other.wishName == wishName) &&
-            (identical(other.createdOn, createdOn) ||
-                other.createdOn == createdOn) &&
-            (identical(other.completedOn, completedOn) ||
-                other.completedOn == completedOn) &&
-            (identical(other.days, days) || other.days == days));
+            (identical(other.wishId, _this.wishId) ||
+                other.wishId == _this.wishId) &&
+            (identical(other.wishName, _this.wishName) ||
+                other.wishName == _this.wishName) &&
+            (identical(other.createdOn, _this.createdOn) ||
+                other.createdOn == _this.createdOn) &&
+            (identical(other.completedOn, _this.completedOn) ||
+                other.completedOn == _this.completedOn) &&
+            (identical(other.days, _this.days) || other.days == _this.days));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode =>
-      Object.hash(runtimeType, wishId, wishName, createdOn, completedOn, days);
+  int get hashCode {
+    final _this = this as YearRecapLongestAwaited;
+    return Object.hash(runtimeType, _this.wishId, _this.wishName,
+        _this.createdOn, _this.completedOn, _this.days);
+  }
 
   @override
   String toString() {
-    return 'YearRecapLongestAwaited(wishId: $wishId, wishName: $wishName, createdOn: $createdOn, completedOn: $completedOn, days: $days)';
+    final _this = this as YearRecapLongestAwaited;
+    return 'YearRecapLongestAwaited(wishId: ${_this.wishId}, wishName: ${_this.wishName}, createdOn: ${_this.createdOn}, completedOn: ${_this.completedOn}, days: ${_this.days})';
   }
 }
 
@@ -94,7 +101,7 @@ class _$YearRecapLongestAwaitedCopyWithImpl<$Res>
     Object? completedOn = null,
     Object? days = null,
   }) {
-    return _then(_self.copyWith(
+    return _then(YearRecapLongestAwaited(
       wishId: null == wishId
           ? _self.wishId
           : wishId // ignore: cast_nullable_to_non_nullable
@@ -357,8 +364,10 @@ class _YearRecapLongestAwaited implements YearRecapLongestAwaited {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode =>
-      Object.hash(runtimeType, wishId, wishName, createdOn, completedOn, days);
+  int get hashCode {
+    return Object.hash(
+        runtimeType, wishId, wishName, createdOn, completedOn, days);
+  }
 
   @override
   String toString() {
@@ -460,48 +469,55 @@ mixin _$YearRecapStats {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as YearRecapStats;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is YearRecapStats &&
-            (identical(other.received, received) ||
-                other.received == received) &&
-            (identical(other.offered, offered) || other.offered == offered) &&
-            (identical(other.longestAwaited, longestAwaited) ||
-                other.longestAwaited == longestAwaited) &&
-            (identical(other.wishesAdded, wishesAdded) ||
-                other.wishesAdded == wishesAdded) &&
-            (identical(other.newFriends, newFriends) ||
-                other.newFriends == newFriends) &&
-            (identical(other.maxOfferedSameFriend, maxOfferedSameFriend) ||
-                other.maxOfferedSameFriend == maxOfferedSameFriend) &&
-            (identical(other.lastMinuteBookings, lastMinuteBookings) ||
-                other.lastMinuteBookings == lastMinuteBookings) &&
-            (identical(other.bookingsTotal, bookingsTotal) ||
-                other.bookingsTotal == bookingsTotal) &&
-            (identical(other.lastMinuteShare, lastMinuteShare) ||
-                other.lastMinuteShare == lastMinuteShare) &&
-            (identical(other.receivedOnPartyDay, receivedOnPartyDay) ||
-                other.receivedOnPartyDay == receivedOnPartyDay));
+            (identical(other.received, _this.received) ||
+                other.received == _this.received) &&
+            (identical(other.offered, _this.offered) ||
+                other.offered == _this.offered) &&
+            (identical(other.longestAwaited, _this.longestAwaited) ||
+                other.longestAwaited == _this.longestAwaited) &&
+            (identical(other.wishesAdded, _this.wishesAdded) ||
+                other.wishesAdded == _this.wishesAdded) &&
+            (identical(other.newFriends, _this.newFriends) ||
+                other.newFriends == _this.newFriends) &&
+            (identical(
+                    other.maxOfferedSameFriend, _this.maxOfferedSameFriend) ||
+                other.maxOfferedSameFriend == _this.maxOfferedSameFriend) &&
+            (identical(other.lastMinuteBookings, _this.lastMinuteBookings) ||
+                other.lastMinuteBookings == _this.lastMinuteBookings) &&
+            (identical(other.bookingsTotal, _this.bookingsTotal) ||
+                other.bookingsTotal == _this.bookingsTotal) &&
+            (identical(other.lastMinuteShare, _this.lastMinuteShare) ||
+                other.lastMinuteShare == _this.lastMinuteShare) &&
+            (identical(other.receivedOnPartyDay, _this.receivedOnPartyDay) ||
+                other.receivedOnPartyDay == _this.receivedOnPartyDay));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      received,
-      offered,
-      longestAwaited,
-      wishesAdded,
-      newFriends,
-      maxOfferedSameFriend,
-      lastMinuteBookings,
-      bookingsTotal,
-      lastMinuteShare,
-      receivedOnPartyDay);
+  int get hashCode {
+    final _this = this as YearRecapStats;
+    return Object.hash(
+        runtimeType,
+        _this.received,
+        _this.offered,
+        _this.longestAwaited,
+        _this.wishesAdded,
+        _this.newFriends,
+        _this.maxOfferedSameFriend,
+        _this.lastMinuteBookings,
+        _this.bookingsTotal,
+        _this.lastMinuteShare,
+        _this.receivedOnPartyDay);
+  }
 
   @override
   String toString() {
-    return 'YearRecapStats(received: $received, offered: $offered, longestAwaited: $longestAwaited, wishesAdded: $wishesAdded, newFriends: $newFriends, maxOfferedSameFriend: $maxOfferedSameFriend, lastMinuteBookings: $lastMinuteBookings, bookingsTotal: $bookingsTotal, lastMinuteShare: $lastMinuteShare, receivedOnPartyDay: $receivedOnPartyDay)';
+    final _this = this as YearRecapStats;
+    return 'YearRecapStats(received: ${_this.received}, offered: ${_this.offered}, longestAwaited: ${_this.longestAwaited}, wishesAdded: ${_this.wishesAdded}, newFriends: ${_this.newFriends}, maxOfferedSameFriend: ${_this.maxOfferedSameFriend}, lastMinuteBookings: ${_this.lastMinuteBookings}, bookingsTotal: ${_this.bookingsTotal}, lastMinuteShare: ${_this.lastMinuteShare}, receivedOnPartyDay: ${_this.receivedOnPartyDay})';
   }
 }
 
@@ -550,7 +566,7 @@ class _$YearRecapStatsCopyWithImpl<$Res>
     Object? lastMinuteShare = null,
     Object? receivedOnPartyDay = null,
   }) {
-    return _then(_self.copyWith(
+    return _then(YearRecapStats(
       received: null == received
           ? _self.received
           : received // ignore: cast_nullable_to_non_nullable
@@ -924,18 +940,20 @@ class _YearRecapStats implements YearRecapStats {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      received,
-      offered,
-      longestAwaited,
-      wishesAdded,
-      newFriends,
-      maxOfferedSameFriend,
-      lastMinuteBookings,
-      bookingsTotal,
-      lastMinuteShare,
-      receivedOnPartyDay);
+  int get hashCode {
+    return Object.hash(
+        runtimeType,
+        received,
+        offered,
+        longestAwaited,
+        wishesAdded,
+        newFriends,
+        maxOfferedSameFriend,
+        lastMinuteBookings,
+        bookingsTotal,
+        lastMinuteShare,
+        receivedOnPartyDay);
+  }
 
   @override
   String toString() {
@@ -1077,22 +1095,29 @@ mixin _$YearRecapProfile {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as YearRecapProfile;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is YearRecapProfile &&
-            (identical(other.key, key) || other.key == key) &&
-            (identical(other.score, score) || other.score == score) &&
-            (identical(other.illustrationPath, illustrationPath) ||
-                other.illustrationPath == illustrationPath));
+            (identical(other.key, _this.key) || other.key == _this.key) &&
+            (identical(other.score, _this.score) ||
+                other.score == _this.score) &&
+            (identical(other.illustrationPath, _this.illustrationPath) ||
+                other.illustrationPath == _this.illustrationPath));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, key, score, illustrationPath);
+  int get hashCode {
+    final _this = this as YearRecapProfile;
+    return Object.hash(
+        runtimeType, _this.key, _this.score, _this.illustrationPath);
+  }
 
   @override
   String toString() {
-    return 'YearRecapProfile(key: $key, score: $score, illustrationPath: $illustrationPath)';
+    final _this = this as YearRecapProfile;
+    return 'YearRecapProfile(key: ${_this.key}, score: ${_this.score}, illustrationPath: ${_this.illustrationPath})';
   }
 }
 
@@ -1128,7 +1153,7 @@ class _$YearRecapProfileCopyWithImpl<$Res>
     Object? score = null,
     Object? illustrationPath = freezed,
   }) {
-    return _then(_self.copyWith(
+    return _then(YearRecapProfile(
       key: null == key
           ? _self.key
           : key // ignore: cast_nullable_to_non_nullable
@@ -1379,7 +1404,9 @@ class _YearRecapProfile implements YearRecapProfile {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, key, score, illustrationPath);
+  int get hashCode {
+    return Object.hash(runtimeType, key, score, illustrationPath);
+  }
 
   @override
   String toString() {
@@ -1462,24 +1489,31 @@ mixin _$YearRecapData {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as YearRecapData;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is YearRecapData &&
-            (identical(other.year, year) || other.year == year) &&
-            (identical(other.stats, stats) || other.stats == stats) &&
-            (identical(other.profile, profile) || other.profile == profile) &&
-            (identical(other.mostGiftedFriend, mostGiftedFriend) ||
-                other.mostGiftedFriend == mostGiftedFriend));
+            (identical(other.year, _this.year) || other.year == _this.year) &&
+            (identical(other.stats, _this.stats) ||
+                other.stats == _this.stats) &&
+            (identical(other.profile, _this.profile) ||
+                other.profile == _this.profile) &&
+            (identical(other.mostGiftedFriend, _this.mostGiftedFriend) ||
+                other.mostGiftedFriend == _this.mostGiftedFriend));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode =>
-      Object.hash(runtimeType, year, stats, profile, mostGiftedFriend);
+  int get hashCode {
+    final _this = this as YearRecapData;
+    return Object.hash(runtimeType, _this.year, _this.stats, _this.profile,
+        _this.mostGiftedFriend);
+  }
 
   @override
   String toString() {
-    return 'YearRecapData(year: $year, stats: $stats, profile: $profile, mostGiftedFriend: $mostGiftedFriend)';
+    final _this = this as YearRecapData;
+    return 'YearRecapData(year: ${_this.year}, stats: ${_this.stats}, profile: ${_this.profile}, mostGiftedFriend: ${_this.mostGiftedFriend})';
   }
 }
 
@@ -1517,7 +1551,7 @@ class _$YearRecapDataCopyWithImpl<$Res>
     Object? profile = null,
     Object? mostGiftedFriend = freezed,
   }) {
-    return _then(_self.copyWith(
+    return _then(YearRecapData(
       year: null == year
           ? _self.year
           : year // ignore: cast_nullable_to_non_nullable
@@ -1777,8 +1811,9 @@ class _YearRecapData implements YearRecapData {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode =>
-      Object.hash(runtimeType, year, stats, profile, mostGiftedFriend);
+  int get hashCode {
+    return Object.hash(runtimeType, year, stats, profile, mostGiftedFriend);
+  }
 
   @override
   String toString() {

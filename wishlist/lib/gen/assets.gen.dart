@@ -87,9 +87,7 @@ class $AssetsSvgGen {
       ];
 }
 
-class Assets {
-  const Assets._();
-
+abstract final class Assets {
   static const $AssetsLogoGen logo = $AssetsLogoGen();
   static const $AssetsSvgGen svg = $AssetsSvgGen();
   static const $EnvGen env = $EnvGen();

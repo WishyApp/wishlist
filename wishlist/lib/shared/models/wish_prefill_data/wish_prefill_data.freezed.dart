@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'wish_prefill_data.dart';
@@ -9,6 +9,7 @@ part of 'wish_prefill_data.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -32,25 +33,32 @@ mixin _$WishPrefillData {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as WishPrefillData;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is WishPrefillData &&
-            (identical(other.name, name) || other.name == name) &&
-            (identical(other.linkUrl, linkUrl) || other.linkUrl == linkUrl) &&
-            (identical(other.description, description) ||
-                other.description == description) &&
-            (identical(other.price, price) || other.price == price) &&
-            (identical(other.currency, currency) ||
-                other.currency == currency));
+            (identical(other.name, _this.name) || other.name == _this.name) &&
+            (identical(other.linkUrl, _this.linkUrl) ||
+                other.linkUrl == _this.linkUrl) &&
+            (identical(other.description, _this.description) ||
+                other.description == _this.description) &&
+            (identical(other.price, _this.price) ||
+                other.price == _this.price) &&
+            (identical(other.currency, _this.currency) ||
+                other.currency == _this.currency));
   }
 
   @override
-  int get hashCode =>
-      Object.hash(runtimeType, name, linkUrl, description, price, currency);
+  int get hashCode {
+    final _this = this as WishPrefillData;
+    return Object.hash(runtimeType, _this.name, _this.linkUrl,
+        _this.description, _this.price, _this.currency);
+  }
 
   @override
   String toString() {
-    return 'WishPrefillData(name: $name, linkUrl: $linkUrl, description: $description, price: $price, currency: $currency)';
+    final _this = this as WishPrefillData;
+    return 'WishPrefillData(name: ${_this.name}, linkUrl: ${_this.linkUrl}, description: ${_this.description}, price: ${_this.price}, currency: ${_this.currency})';
   }
 }
 
@@ -87,7 +95,7 @@ class _$WishPrefillDataCopyWithImpl<$Res>
     Object? price = freezed,
     Object? currency = freezed,
   }) {
-    return _then(_self.copyWith(
+    return _then(WishPrefillData(
       name: freezed == name
           ? _self.name
           : name // ignore: cast_nullable_to_non_nullable
@@ -321,8 +329,10 @@ class _WishPrefillData extends WishPrefillData {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(runtimeType, name, linkUrl, description, price, currency);
+  int get hashCode {
+    return Object.hash(
+        runtimeType, name, linkUrl, description, price, currency);
+  }
 
   @override
   String toString() {

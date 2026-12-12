@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'wishlist_screen_notifier.dart';
@@ -9,6 +9,7 @@ part of 'wishlist_screen_notifier.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -35,37 +36,43 @@ mixin _$WishlistScreenState {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as WishlistScreenState;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is WishlistScreenState &&
-            (identical(other.statCardSelected, statCardSelected) ||
-                other.statCardSelected == statCardSelected) &&
-            (identical(other.wishSort, wishSort) ||
-                other.wishSort == wishSort) &&
-            (identical(other.searchQuery, searchQuery) ||
-                other.searchQuery == searchQuery) &&
-            (identical(other.isSelectionMode, isSelectionMode) ||
-                other.isSelectionMode == isSelectionMode) &&
+            (identical(other.statCardSelected, _this.statCardSelected) ||
+                other.statCardSelected == _this.statCardSelected) &&
+            (identical(other.wishSort, _this.wishSort) ||
+                other.wishSort == _this.wishSort) &&
+            (identical(other.searchQuery, _this.searchQuery) ||
+                other.searchQuery == _this.searchQuery) &&
+            (identical(other.isSelectionMode, _this.isSelectionMode) ||
+                other.isSelectionMode == _this.isSelectionMode) &&
             const DeepCollectionEquality()
-                .equals(other.selectedWishIds, selectedWishIds) &&
-            (identical(
-                    other.isSelectionActionRunning, isSelectionActionRunning) ||
-                other.isSelectionActionRunning == isSelectionActionRunning));
+                .equals(other.selectedWishIds, _this.selectedWishIds) &&
+            (identical(other.isSelectionActionRunning,
+                    _this.isSelectionActionRunning) ||
+                other.isSelectionActionRunning ==
+                    _this.isSelectionActionRunning));
   }
 
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      statCardSelected,
-      wishSort,
-      searchQuery,
-      isSelectionMode,
-      const DeepCollectionEquality().hash(selectedWishIds),
-      isSelectionActionRunning);
+  int get hashCode {
+    final _this = this as WishlistScreenState;
+    return Object.hash(
+        runtimeType,
+        _this.statCardSelected,
+        _this.wishSort,
+        _this.searchQuery,
+        _this.isSelectionMode,
+        const DeepCollectionEquality().hash(_this.selectedWishIds),
+        _this.isSelectionActionRunning);
+  }
 
   @override
   String toString() {
-    return 'WishlistScreenState(statCardSelected: $statCardSelected, wishSort: $wishSort, searchQuery: $searchQuery, isSelectionMode: $isSelectionMode, selectedWishIds: $selectedWishIds, isSelectionActionRunning: $isSelectionActionRunning)';
+    final _this = this as WishlistScreenState;
+    return 'WishlistScreenState(statCardSelected: ${_this.statCardSelected}, wishSort: ${_this.wishSort}, searchQuery: ${_this.searchQuery}, isSelectionMode: ${_this.isSelectionMode}, selectedWishIds: ${_this.selectedWishIds}, isSelectionActionRunning: ${_this.isSelectionActionRunning})';
   }
 }
 
@@ -104,7 +111,7 @@ class _$WishlistScreenStateCopyWithImpl<$Res>
     Object? selectedWishIds = null,
     Object? isSelectionActionRunning = null,
   }) {
-    return _then(_self.copyWith(
+    return _then(WishlistScreenState(
       statCardSelected: null == statCardSelected
           ? _self.statCardSelected
           : statCardSelected // ignore: cast_nullable_to_non_nullable
@@ -338,7 +345,7 @@ class _WishlistScreenState implements WishlistScreenState {
           type: WishSortType.favorite, order: SortOrder.descending),
       this.searchQuery = '',
       this.isSelectionMode = false,
-      final Set<int> selectedWishIds = const <int>{},
+      Set<int> selectedWishIds = const <int>{},
       this.isSelectionActionRunning = false})
       : _selectedWishIds = selectedWishIds;
 
@@ -393,21 +400,23 @@ class _WishlistScreenState implements WishlistScreenState {
             (identical(other.isSelectionMode, isSelectionMode) ||
                 other.isSelectionMode == isSelectionMode) &&
             const DeepCollectionEquality()
-                .equals(other._selectedWishIds, _selectedWishIds) &&
+                .equals(other.selectedWishIds, _selectedWishIds) &&
             (identical(
                     other.isSelectionActionRunning, isSelectionActionRunning) ||
                 other.isSelectionActionRunning == isSelectionActionRunning));
   }
 
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      statCardSelected,
-      wishSort,
-      searchQuery,
-      isSelectionMode,
-      const DeepCollectionEquality().hash(_selectedWishIds),
-      isSelectionActionRunning);
+  int get hashCode {
+    return Object.hash(
+        runtimeType,
+        statCardSelected,
+        wishSort,
+        searchQuery,
+        isSelectionMode,
+        const DeepCollectionEquality().hash(_selectedWishIds),
+        isSelectionActionRunning);
+  }
 
   @override
   String toString() {

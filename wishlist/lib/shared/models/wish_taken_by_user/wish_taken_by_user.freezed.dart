@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'wish_taken_by_user.dart';
@@ -9,6 +9,7 @@ part of 'wish_taken_by_user.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -23,7 +24,7 @@ mixin _$WishTakenByUser {
   @JsonKey(name: 'created_at')
   DateTime get createdAt;
   @JsonKey(name: 'updated_at')
-  DateTime get updatedAt; // Données du profil (chargées via un join)
+  DateTime get updatedAt;
   @JsonKey(name: 'user_pseudo', includeToJson: false)
   String? get userPseudo;
   @JsonKey(name: 'user_avatar_url', includeToJson: false)
@@ -42,31 +43,45 @@ mixin _$WishTakenByUser {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as WishTakenByUser;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is WishTakenByUser &&
-            (identical(other.wishId, wishId) || other.wishId == wishId) &&
-            (identical(other.userId, userId) || other.userId == userId) &&
-            (identical(other.quantity, quantity) ||
-                other.quantity == quantity) &&
-            (identical(other.createdAt, createdAt) ||
-                other.createdAt == createdAt) &&
-            (identical(other.updatedAt, updatedAt) ||
-                other.updatedAt == updatedAt) &&
-            (identical(other.userPseudo, userPseudo) ||
-                other.userPseudo == userPseudo) &&
-            (identical(other.userAvatarUrl, userAvatarUrl) ||
-                other.userAvatarUrl == userAvatarUrl));
+            (identical(other.wishId, _this.wishId) ||
+                other.wishId == _this.wishId) &&
+            (identical(other.userId, _this.userId) ||
+                other.userId == _this.userId) &&
+            (identical(other.quantity, _this.quantity) ||
+                other.quantity == _this.quantity) &&
+            (identical(other.createdAt, _this.createdAt) ||
+                other.createdAt == _this.createdAt) &&
+            (identical(other.updatedAt, _this.updatedAt) ||
+                other.updatedAt == _this.updatedAt) &&
+            (identical(other.userPseudo, _this.userPseudo) ||
+                other.userPseudo == _this.userPseudo) &&
+            (identical(other.userAvatarUrl, _this.userAvatarUrl) ||
+                other.userAvatarUrl == _this.userAvatarUrl));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, wishId, userId, quantity,
-      createdAt, updatedAt, userPseudo, userAvatarUrl);
+  int get hashCode {
+    final _this = this as WishTakenByUser;
+    return Object.hash(
+        runtimeType,
+        _this.wishId,
+        _this.userId,
+        _this.quantity,
+        _this.createdAt,
+        _this.updatedAt,
+        _this.userPseudo,
+        _this.userAvatarUrl);
+  }
 
   @override
   String toString() {
-    return 'WishTakenByUser(wishId: $wishId, userId: $userId, quantity: $quantity, createdAt: $createdAt, updatedAt: $updatedAt, userPseudo: $userPseudo, userAvatarUrl: $userAvatarUrl)';
+    final _this = this as WishTakenByUser;
+    return 'WishTakenByUser(wishId: ${_this.wishId}, userId: ${_this.userId}, quantity: ${_this.quantity}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt}, userPseudo: ${_this.userPseudo}, userAvatarUrl: ${_this.userAvatarUrl})';
   }
 }
 
@@ -108,7 +123,7 @@ class _$WishTakenByUserCopyWithImpl<$Res>
     Object? userPseudo = freezed,
     Object? userAvatarUrl = freezed,
   }) {
-    return _then(_self.copyWith(
+    return _then(WishTakenByUser(
       wishId: null == wishId
           ? _self.wishId
           : wishId // ignore: cast_nullable_to_non_nullable
@@ -380,7 +395,6 @@ class _WishTakenByUser extends WishTakenByUser {
   @override
   @JsonKey(name: 'updated_at')
   final DateTime updatedAt;
-// Données du profil (chargées via un join)
   @override
   @JsonKey(name: 'user_pseudo', includeToJson: false)
   final String? userPseudo;
@@ -424,8 +438,10 @@ class _WishTakenByUser extends WishTakenByUser {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, wishId, userId, quantity,
-      createdAt, updatedAt, userPseudo, userAvatarUrl);
+  int get hashCode {
+    return Object.hash(runtimeType, wishId, userId, quantity, createdAt,
+        updatedAt, userPseudo, userAvatarUrl);
+  }
 
   @override
   String toString() {

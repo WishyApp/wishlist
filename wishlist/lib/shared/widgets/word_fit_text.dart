@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Texte qui réduit sa taille de police pour que son mot le plus long tienne
 /// sur une seule ligne (un mot composé peut toujours passer à la ligne après

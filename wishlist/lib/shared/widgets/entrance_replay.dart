@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/shared/navigation/home_tab_visibility.dart';
 
 /// Plays again the entrance of an item (fade, and slide or scale) when the

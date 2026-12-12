@@ -51,7 +51,7 @@ export 'async_update.dart';
 /// BPMN representation of a typical mutation:
 ///
 /// ![](https://pbs.twimg.com/media/FczFdlfXwAIcCw9?format=jpg&name=small)
-mixin Mutation<TData> on $Notifier<AsyncUpdate<TData>> {
+mixin Mutation<TData> on AnyNotifier<AsyncUpdate<TData>, AsyncUpdate<TData>> {
   /// Method that execute a mutation callback and update the state.
   ///
   /// eg:

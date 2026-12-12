@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/shared/currency/exchange_rates.dart';
 import 'package:wishlist/shared/currency/price_total.dart';
 import 'package:wishlist/shared/infra/currency_providers.dart';

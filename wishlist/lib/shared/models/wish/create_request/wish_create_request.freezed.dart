@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'wish_create_request.dart';
@@ -9,6 +9,7 @@ part of 'wish_create_request.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -48,35 +49,53 @@ mixin _$WishCreateRequest {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as WishCreateRequest;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is WishCreateRequest &&
-            (identical(other.name, name) || other.name == name) &&
-            (identical(other.description, description) ||
-                other.description == description) &&
-            (identical(other.price, price) || other.price == price) &&
-            (identical(other.currency, currency) ||
-                other.currency == currency) &&
-            (identical(other.linkUrl, linkUrl) || other.linkUrl == linkUrl) &&
-            (identical(other.iconUrl, iconUrl) || other.iconUrl == iconUrl) &&
-            (identical(other.isFavourite, isFavourite) ||
-                other.isFavourite == isFavourite) &&
-            (identical(other.quantity, quantity) ||
-                other.quantity == quantity) &&
-            (identical(other.wishlistId, wishlistId) ||
-                other.wishlistId == wishlistId) &&
-            (identical(other.updatedBy, updatedBy) ||
-                other.updatedBy == updatedBy));
+            (identical(other.name, _this.name) || other.name == _this.name) &&
+            (identical(other.description, _this.description) ||
+                other.description == _this.description) &&
+            (identical(other.price, _this.price) ||
+                other.price == _this.price) &&
+            (identical(other.currency, _this.currency) ||
+                other.currency == _this.currency) &&
+            (identical(other.linkUrl, _this.linkUrl) ||
+                other.linkUrl == _this.linkUrl) &&
+            (identical(other.iconUrl, _this.iconUrl) ||
+                other.iconUrl == _this.iconUrl) &&
+            (identical(other.isFavourite, _this.isFavourite) ||
+                other.isFavourite == _this.isFavourite) &&
+            (identical(other.quantity, _this.quantity) ||
+                other.quantity == _this.quantity) &&
+            (identical(other.wishlistId, _this.wishlistId) ||
+                other.wishlistId == _this.wishlistId) &&
+            (identical(other.updatedBy, _this.updatedBy) ||
+                other.updatedBy == _this.updatedBy));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, name, description, price,
-      currency, linkUrl, iconUrl, isFavourite, quantity, wishlistId, updatedBy);
+  int get hashCode {
+    final _this = this as WishCreateRequest;
+    return Object.hash(
+        runtimeType,
+        _this.name,
+        _this.description,
+        _this.price,
+        _this.currency,
+        _this.linkUrl,
+        _this.iconUrl,
+        _this.isFavourite,
+        _this.quantity,
+        _this.wishlistId,
+        _this.updatedBy);
+  }
 
   @override
   String toString() {
-    return 'WishCreateRequest(name: $name, description: $description, price: $price, currency: $currency, linkUrl: $linkUrl, iconUrl: $iconUrl, isFavourite: $isFavourite, quantity: $quantity, wishlistId: $wishlistId, updatedBy: $updatedBy)';
+    final _this = this as WishCreateRequest;
+    return 'WishCreateRequest(name: ${_this.name}, description: ${_this.description}, price: ${_this.price}, currency: ${_this.currency}, linkUrl: ${_this.linkUrl}, iconUrl: ${_this.iconUrl}, isFavourite: ${_this.isFavourite}, quantity: ${_this.quantity}, wishlistId: ${_this.wishlistId}, updatedBy: ${_this.updatedBy})';
   }
 }
 
@@ -123,7 +142,7 @@ class _$WishCreateRequestCopyWithImpl<$Res>
     Object? wishlistId = null,
     Object? updatedBy = null,
   }) {
-    return _then(_self.copyWith(
+    return _then(WishCreateRequest(
       name: null == name
           ? _self.name
           : name // ignore: cast_nullable_to_non_nullable
@@ -477,8 +496,10 @@ class _WishCreateRequest extends WishCreateRequest {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, name, description, price,
-      currency, linkUrl, iconUrl, isFavourite, quantity, wishlistId, updatedBy);
+  int get hashCode {
+    return Object.hash(runtimeType, name, description, price, currency, linkUrl,
+        iconUrl, isFavourite, quantity, wishlistId, updatedBy);
+  }
 
   @override
   String toString() {

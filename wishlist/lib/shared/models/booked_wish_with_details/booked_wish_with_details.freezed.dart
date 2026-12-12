@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'booked_wish_with_details.dart';
@@ -9,6 +9,7 @@ part of 'booked_wish_with_details.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -54,44 +55,50 @@ mixin _$BookedWishWithDetails {
 
   @override
   bool operator ==(Object other) {
+    final _this = this as BookedWishWithDetails;
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is BookedWishWithDetails &&
-            (identical(other.wish, wish) || other.wish == wish) &&
-            (identical(other.bookedQuantity, bookedQuantity) ||
-                other.bookedQuantity == bookedQuantity) &&
-            (identical(other.wishlistName, wishlistName) ||
-                other.wishlistName == wishlistName) &&
-            (identical(other.ownerPseudo, ownerPseudo) ||
-                other.ownerPseudo == ownerPseudo) &&
-            (identical(other.ownerId, ownerId) || other.ownerId == ownerId) &&
-            (identical(other.ownerAvatarUrl, ownerAvatarUrl) ||
-                other.ownerAvatarUrl == ownerAvatarUrl) &&
-            (identical(other.receivedQuantity, receivedQuantity) ||
-                other.receivedQuantity == receivedQuantity) &&
-            (identical(other.receivedAt, receivedAt) ||
-                other.receivedAt == receivedAt) &&
-            (identical(other.receiptRequest, receiptRequest) ||
-                other.receiptRequest == receiptRequest));
+            (identical(other.wish, _this.wish) || other.wish == _this.wish) &&
+            (identical(other.bookedQuantity, _this.bookedQuantity) ||
+                other.bookedQuantity == _this.bookedQuantity) &&
+            (identical(other.wishlistName, _this.wishlistName) ||
+                other.wishlistName == _this.wishlistName) &&
+            (identical(other.ownerPseudo, _this.ownerPseudo) ||
+                other.ownerPseudo == _this.ownerPseudo) &&
+            (identical(other.ownerId, _this.ownerId) ||
+                other.ownerId == _this.ownerId) &&
+            (identical(other.ownerAvatarUrl, _this.ownerAvatarUrl) ||
+                other.ownerAvatarUrl == _this.ownerAvatarUrl) &&
+            (identical(other.receivedQuantity, _this.receivedQuantity) ||
+                other.receivedQuantity == _this.receivedQuantity) &&
+            (identical(other.receivedAt, _this.receivedAt) ||
+                other.receivedAt == _this.receivedAt) &&
+            (identical(other.receiptRequest, _this.receiptRequest) ||
+                other.receiptRequest == _this.receiptRequest));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      wish,
-      bookedQuantity,
-      wishlistName,
-      ownerPseudo,
-      ownerId,
-      ownerAvatarUrl,
-      receivedQuantity,
-      receivedAt,
-      receiptRequest);
+  int get hashCode {
+    final _this = this as BookedWishWithDetails;
+    return Object.hash(
+        runtimeType,
+        _this.wish,
+        _this.bookedQuantity,
+        _this.wishlistName,
+        _this.ownerPseudo,
+        _this.ownerId,
+        _this.ownerAvatarUrl,
+        _this.receivedQuantity,
+        _this.receivedAt,
+        _this.receiptRequest);
+  }
 
   @override
   String toString() {
-    return 'BookedWishWithDetails(wish: $wish, bookedQuantity: $bookedQuantity, wishlistName: $wishlistName, ownerPseudo: $ownerPseudo, ownerId: $ownerId, ownerAvatarUrl: $ownerAvatarUrl, receivedQuantity: $receivedQuantity, receivedAt: $receivedAt, receiptRequest: $receiptRequest)';
+    final _this = this as BookedWishWithDetails;
+    return 'BookedWishWithDetails(wish: ${_this.wish}, bookedQuantity: ${_this.bookedQuantity}, wishlistName: ${_this.wishlistName}, ownerPseudo: ${_this.ownerPseudo}, ownerId: ${_this.ownerId}, ownerAvatarUrl: ${_this.ownerAvatarUrl}, receivedQuantity: ${_this.receivedQuantity}, receivedAt: ${_this.receivedAt}, receiptRequest: ${_this.receiptRequest})';
   }
 }
 
@@ -137,7 +144,7 @@ class _$BookedWishWithDetailsCopyWithImpl<$Res>
     Object? receivedAt = freezed,
     Object? receiptRequest = freezed,
   }) {
-    return _then(_self.copyWith(
+    return _then(BookedWishWithDetails(
       wish: null == wish
           ? _self.wish
           : wish // ignore: cast_nullable_to_non_nullable
@@ -490,17 +497,19 @@ class _BookedWishWithDetails extends BookedWishWithDetails {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      wish,
-      bookedQuantity,
-      wishlistName,
-      ownerPseudo,
-      ownerId,
-      ownerAvatarUrl,
-      receivedQuantity,
-      receivedAt,
-      receiptRequest);
+  int get hashCode {
+    return Object.hash(
+        runtimeType,
+        wish,
+        bookedQuantity,
+        wishlistName,
+        ownerPseudo,
+        ownerId,
+        ownerAvatarUrl,
+        receivedQuantity,
+        receivedAt,
+        receiptRequest);
+  }
 
   @override
   String toString() {

@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/modules/receipt_requests/receipt_request_pill.dart';
 import 'package:wishlist/shared/infra/booked_wishes_realtime_provider.dart';

@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:like_button/like_button.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 
 /// Wrapper réutilisable autour de `LikeButton` utilisé dans l'app.

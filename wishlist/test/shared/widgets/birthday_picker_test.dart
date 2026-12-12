@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wishlist/shared/models/birthday.dart';
 import 'package:wishlist/shared/widgets/birthday_picker.dart';
