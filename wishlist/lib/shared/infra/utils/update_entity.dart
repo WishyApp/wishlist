@@ -11,9 +11,11 @@ abstract class Updatable {
 Future<T> updateEntity<T extends Updatable>(
   T entity,
   Ref ref,
-  Future<T> Function(T updatedEntity) updateFunction,
-) async {
-  final updatedBy = ref.read(userServiceProvider).getCurrentUserId();
+  Future<T> Function(T updatedEntity) updateFunction, {
+  // For a caller that already awaited: the Ref may be dead by then
+  String? updatedBy,
+}) async {
+  updatedBy ??= ref.read(userServiceProvider).getCurrentUserId();
   final updatedAt = DateTime.now();
 
   final updatedEntity = entity.copyWith(

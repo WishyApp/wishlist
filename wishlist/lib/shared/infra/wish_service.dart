@@ -31,13 +31,17 @@ class WishService {
     return _wishRepository.createWish(wishCreateRequest);
   }
 
+  /// [updatedBy]: the current user, for a caller that already awaited (the
+  /// Ref is then not read).
   Future<Wish> updateWish(
-    Wish wishToUpdate,
-  ) async {
+    Wish wishToUpdate, {
+    String? updatedBy,
+  }) async {
     return updateEntity(
       wishToUpdate,
       ref,
       _wishRepository.updateWish,
+      updatedBy: updatedBy,
     );
   }
 
@@ -106,7 +110,10 @@ class WishService {
       // Mise à jour du wish avec l'URL de l'image. Si elle échoue, les images
       // uploadées seraient orphelines : on les nettoie avant de relancer.
       try {
-        return await updateWish(createdWish.copyWith(iconUrl: imagePath));
+        return await updateWish(
+          createdWish.copyWith(iconUrl: imagePath),
+          updatedBy: currentUserId,
+        );
       } catch (_) {
         await _deleteImageAndThumbnailBestEffort(imagePath);
         rethrow;
@@ -161,7 +168,10 @@ class WishService {
       // image.
       final Wish updatedWish;
       try {
-        updatedWish = await updateWish(wish.copyWith(iconUrl: imagePath));
+        updatedWish = await updateWish(
+          wish.copyWith(iconUrl: imagePath),
+          updatedBy: currentUserId,
+        );
       } catch (_) {
         await _deleteImageAndThumbnailBestEffort(imagePath);
         rethrow;
