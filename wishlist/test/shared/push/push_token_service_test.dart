@@ -42,6 +42,7 @@ void main() {
   late PushTokenService service;
   Object? rpcError;
   var granted = true;
+  Completer<bool>? gate;
 
   void build({String? userId = 'user-a'}) {
     session = FakeAuthSession(userId: userId);
@@ -61,7 +62,7 @@ void main() {
     service = PushTokenService(
       messaging,
       session.client,
-      isGranted: () async => granted,
+      isGranted: () => gate?.future ?? Future.value(granted),
       locale: () => 'fr',
       platform: 'ios',
       unregisterTimeout: const Duration(milliseconds: 50),
@@ -74,6 +75,7 @@ void main() {
     registerParams = [];
     rpcError = null;
     granted = true;
+    gate = null;
     SharedPreferences.setMockInitialValues({});
     messaging = MockFirebaseMessaging();
     tokenRefresh = StreamController<String>.broadcast();
@@ -423,6 +425,54 @@ void main() {
     expect(calls, isEmpty);
   });
 
+  group('one registerIfAllowed at a time', () {
+    test('overlapping calls register once', () async {
+      build();
+      gate = Completer<bool>();
+
+      final first = service.registerIfAllowed();
+      final second = service.registerIfAllowed();
+      await pumpEventQueue();
+      gate!.complete(true);
+      await Future.wait([first, second]);
+
+      expect(registerParams, hasLength(1));
+    });
+
+    test('overlapping withdrawals unregister once', () async {
+      build();
+      await service.registerIfAllowed();
+      calls.clear();
+      granted = false;
+      gate = Completer<bool>();
+
+      final first = service.registerIfAllowed();
+      final second = service.registerIfAllowed();
+      await pumpEventQueue();
+      gate!.complete(false);
+      await Future.wait([first, second]);
+
+      expect(calls, ['unregister_device_token', 'deleteToken']);
+    });
+
+    test('a call made meanwhile still sees the newest state', () async {
+      build();
+      granted = false;
+      gate = Completer<bool>();
+
+      final first = service.registerIfAllowed();
+      await pumpEventQueue();
+      // The permission arrives while the first call waits on the old answer.
+      gate!.complete(false);
+      granted = true;
+      gate = null;
+      final second = service.registerIfAllowed();
+      await Future.wait([first, second]);
+
+      expect(registerParams, hasLength(1));
+    });
+  });
+
   group('isPushPermissionGranted', () {
     NotificationSettings settings(AuthorizationStatus status) =>
         NotificationSettings(
@@ -494,5 +544,50 @@ void main() {
       );
       expect(await check(AuthorizationStatus.denied, isIOS: true), isFalse);
     });
+  });
+
+  test('a getToken failure during sign-out still deletes the local token',
+      () async {
+    build();
+    when(() => messaging.getToken()).thenThrow(Exception('APNs not ready'));
+
+    await service.unregister();
+
+    expect(calls, ['deleteToken']);
+  });
+
+  test('a late unregister does nothing once another account signed in',
+      () async {
+    build();
+    await service.start();
+    await pumpEventQueue();
+    final getToken = Completer<String?>();
+    when(() => messaging.getToken()).thenAnswer((_) => getToken.future);
+    calls.clear();
+
+    // Gives up after the timeout; the token answers only later.
+    await service.unregister();
+    session.signIn('user-b');
+    await pumpEventQueue();
+    calls.clear();
+    getToken.complete('token-1');
+    await pumpEventQueue();
+
+    // Only the next account's own registration: no unregister, no deletion.
+    expect(calls, isNot(contains('unregister_device_token')));
+    expect(calls, isNot(contains('deleteToken')));
+  });
+
+  test('a registration in progress does not outlive the sign-out', () async {
+    build();
+    gate = Completer<bool>();
+
+    final registering = service.registerIfAllowed();
+    await pumpEventQueue();
+    await service.unregister();
+    gate!.complete(true);
+    await registering;
+
+    expect(calls, ['unregister_device_token', 'deleteToken']);
   });
 }
