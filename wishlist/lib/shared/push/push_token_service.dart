@@ -6,6 +6,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 import 'package:wishlist/shared/push/push_locale.dart';
@@ -45,9 +46,11 @@ class PushTokenService with WidgetsBindingObserver {
   /// token belongs to the next account.
   int _generation = 0;
 
-  /// Set when an unregistration gave up on its timeout: the next sign-in
-  /// deletes the local token first.
-  bool _cleanupPending = false;
+  /// Set (and kept across launches) when a token may have outlived its
+  /// account: an unregistration or a deletion that failed or timed out. The
+  /// next sign-in or launch deletes the local token first, whoever is signed
+  /// in then and whatever they chose.
+  static const cleanupPendingKey = 'push_cleanup_pending';
 
   Future<void> start() async {
     if (_started) {
@@ -63,18 +66,11 @@ class PushTokenService with WidgetsBindingObserver {
           _unregistering = false;
           _generation++;
         }
-        if (state.event == AuthChangeEvent.signedIn && _cleanupPending) {
-          // The previous account's unregistration timed out and was then
-          // skipped (the token is the next one's now): its token is still
-          // live on the server under that account. Drop it before
-          // registering for this one.
-          _cleanupPending = false;
-          unawaited(
-            _deleteLocalToken(force: true).then((_) => registerIfAllowed()),
-          );
-        } else if (state.event == AuthChangeEvent.signedIn ||
+        if (state.event == AuthChangeEvent.signedIn ||
             state.event == AuthChangeEvent.initialSession) {
-          unawaited(registerIfAllowed());
+          // The previous account's token may still be live under it: drop it
+          // before registering for this one.
+          unawaited(_cleanUpThenRegister());
         }
         // The session ended without AuthService.signOut (revoked or expired
         // refresh token, password changed elsewhere, global sign-out). No
@@ -135,8 +131,11 @@ class PushTokenService with WidgetsBindingObserver {
         },
       );
     } catch (e) {
-      // Push is a bonus: a failure here (offline, APNs token not ready yet)
-      // is retried on the next token refresh, sign-in or launch.
+      // Push is a bonus: a failure here (offline) is retried on the next
+      // token refresh, sign-in or launch. On iOS the APNs token arrives
+      // asynchronously after setAutoInitEnabled(true), so this first getToken
+      // often fails: the onTokenRefresh listener completes the registration
+      // once the token exists.
       debugPrint('Could not register the push token: $e');
     }
   }
@@ -150,9 +149,37 @@ class PushTokenService with WidgetsBindingObserver {
       await _unregister(_generation).timeout(_unregisterTimeout);
     } catch (e) {
       // Timeout, offline, anything: the token may still be live, so the next
-      // sign-in deletes it first.
-      _cleanupPending = true;
+      // sign-in or launch deletes it first.
+      await _setCleanupPending(true);
       debugPrint('Could not unregister the push token: $e');
+    }
+  }
+
+  Future<void> _cleanUpThenRegister() async {
+    await _cleanUpIfPending();
+    await registerIfAllowed();
+  }
+
+  /// Deletes the token directly (no getToken, which can fail with FCM off),
+  /// and forgets the pending cleanup only once it worked.
+  Future<void> _cleanUpIfPending() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!(prefs.getBool(cleanupPendingKey) ?? false)) {
+        return;
+      }
+      await _deleteLocalToken(force: true);
+    } catch (e) {
+      debugPrint('Could not clean up the push token: $e');
+    }
+  }
+
+  Future<void> _setCleanupPending(bool value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(cleanupPendingKey, value);
+    } catch (e) {
+      debugPrint('Could not save the push cleanup: $e');
     }
   }
 
@@ -166,7 +193,9 @@ class PushTokenService with WidgetsBindingObserver {
       await _messaging.setAutoInitEnabled(false);
       // ignore: deprecated_member_use
       await _messaging.deleteToken().timeout(_unregisterTimeout);
+      await _setCleanupPending(false);
     } catch (e) {
+      await _setCleanupPending(true);
       debugPrint('Could not delete the push token: $e');
     }
   }
