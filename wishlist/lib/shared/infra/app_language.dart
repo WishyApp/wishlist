@@ -1,7 +1,6 @@
 import 'dart:async';
-import 'dart:ui';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wishlist/l10n/arb/app_localizations.dart';
@@ -67,11 +66,10 @@ class AppLanguageNotifier extends Notifier<String?> {
   @override
   String? build() => ref.watch(initialAppLanguageProvider);
 
-  /// Applied at once, then saved for the next launches.
+  /// Applied at once, then saved for the next launches. Saved even when the
+  /// language does not change: the save may have failed before, and picking
+  /// the same language again retries it.
   Future<void> set(String? code) async {
-    if (code == state) {
-      return;
-    }
     state = code;
     await AppLanguageStore.save(code);
   }
@@ -83,8 +81,29 @@ final appLocaleProvider = Provider<Locale?>((ref) {
   return code == null ? null : Locale(code);
 });
 
-/// The phone's locale. Auto disposed, so it is read again at each use (the
-/// phone's language can change while the app runs).
-final deviceLocaleProvider = Provider.autoDispose<Locale>(
-  (ref) => PlatformDispatcher.instance.locale,
-);
+/// The language the app displays when none is picked: the phone's if the app
+/// is translated into it, else French, the first of `supportedLocales`, as
+/// `MaterialApp` resolves it.
+String resolveAppLanguage(Locale deviceLocale) {
+  final codes = appLanguageCodes;
+  return codes.contains(deviceLocale.languageCode)
+      ? deviceLocale.languageCode
+      : codes.first;
+}
+
+/// The phone's locale, read again when the phone's language changes.
+final deviceLocaleProvider = Provider<Locale>((ref) {
+  final observer = _DeviceLocaleObserver(ref.invalidateSelf);
+  WidgetsBinding.instance.addObserver(observer);
+  ref.onDispose(() => WidgetsBinding.instance.removeObserver(observer));
+  return WidgetsBinding.instance.platformDispatcher.locale;
+});
+
+class _DeviceLocaleObserver with WidgetsBindingObserver {
+  _DeviceLocaleObserver(this._onChanged);
+
+  final VoidCallback _onChanged;
+
+  @override
+  void didChangeLocales(List<Locale>? locales) => _onChanged();
+}

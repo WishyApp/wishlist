@@ -2,6 +2,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// Transitive dependency of shared_preferences, to fake a failing store
+// ignore: depend_on_referenced_packages
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 import 'package:wishlist/l10n/arb/app_localizations.dart';
 import 'package:wishlist/shared/infra/app_language.dart';
 
@@ -69,4 +72,70 @@ void main() {
       expect(await AppLanguageStore.load(), 'hy');
     });
   });
+
+  group('resolveAppLanguage', () {
+    test('keeps a language the app is translated into', () {
+      expect(resolveAppLanguage(const Locale('en', 'US')), 'en');
+      expect(resolveAppLanguage(const Locale('hy')), 'hy');
+    });
+
+    test('falls back to French', () {
+      expect(resolveAppLanguage(const Locale('de', 'DE')), 'fr');
+    });
+  });
+
+  group('deviceLocaleProvider', () {
+    testWidgets('is read again when the phone language changes', (
+      tester,
+    ) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      tester.platformDispatcher.localeTestValue = const Locale('fr', 'FR');
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+      expect(container.read(deviceLocaleProvider), const Locale('fr', 'FR'));
+
+      tester.platformDispatcher.localeTestValue = const Locale('en', 'GB');
+      await tester.pump();
+
+      expect(container.read(deviceLocaleProvider), const Locale('en', 'GB'));
+
+      // Riverpod's rebuild timer must be over before the test ends
+      container.dispose();
+      await tester.pump(const Duration(seconds: 1));
+    });
+  });
+
+  group('failing store', () {
+    test('saves again when the same language is picked after a failure',
+        () async {
+      final store = _FlakyStore();
+      SharedPreferencesStorePlatform.instance = store;
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      await container.read(appLanguageProvider.notifier).set('en');
+      expect(container.read(appLanguageProvider), 'en');
+      expect(store.writes, 1);
+      expect(await store.getAll(), isEmpty);
+
+      store.failing = false;
+      await container.read(appLanguageProvider.notifier).set('en');
+
+      expect(store.writes, 2);
+      expect(await store.getAll(), {'flutter.app_language': 'en'});
+    });
+  });
+}
+
+class _FlakyStore extends InMemorySharedPreferencesStore {
+  _FlakyStore() : super.empty();
+
+  bool failing = true;
+  int writes = 0;
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    writes++;
+    return failing ? false : super.setValue(valueType, key, value);
+  }
 }
