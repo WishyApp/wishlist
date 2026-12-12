@@ -204,20 +204,24 @@ class WishlistScreenNotifier extends _$WishlistScreenNotifier {
     // batch is over, so it always runs to the end.
     final link = ref.keepAlive();
     try {
-      await action(selectedIds);
-      if (!_isDisposed) {
-        exitSelectionMode();
-      }
-      return selectedIds.length;
-    } finally {
-      if (!_isDisposed) {
-        state = state.copyWith(isSelectionActionRunning: false);
-        final data =
-            ref.read(wishlistScreenDataRealtimeProvider(wishlistId)).value;
-        if (data != null) {
-          _keepSelectionInWishs(data);
+      try {
+        await action(selectedIds);
+        if (!_isDisposed) {
+          exitSelectionMode();
+        }
+        return selectedIds.length;
+      } finally {
+        if (!_isDisposed) {
+          state = state.copyWith(isSelectionActionRunning: false);
+          final data =
+              ref.read(wishlistScreenDataRealtimeProvider(wishlistId)).value;
+          if (data != null) {
+            _keepSelectionInWishs(data);
+          }
         }
       }
+    } finally {
+      // Whatever happens above, the notifier must not stay alive
       link.close();
     }
   }
