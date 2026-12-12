@@ -16,15 +16,18 @@
 -- each answer rings once and a retry rings again.
 --
 -- A request that is deleted (cancel_receipt_request, withdrawn when the list is
--- archived, wish deleted) takes its pending receipt_requested with it: skipped,
--- so the owner is not told about a request they cannot find. A notification
--- send-push has claimed is out of reach (send-push checks again when it claims,
+-- archived, wish deleted, an answer "received" undone) takes its pending or
+-- failed receipt_requested and receipt_confirmed with it: skipped, so nobody is
+-- told about a request or a confirmation they cannot find. A notification
+-- send-push is sending is out of reach (send-push checks again when it claims,
 -- see 20261208120000).
 --
 -- Contract with send-push, keys of notifications.data (ids are JSON values,
 -- data ->> gives the plain text):
---   receipt_requested:  booker_pseudo, wish_id, wishlist_id, wish_name
---   receipt_confirmed:  owner_pseudo, wish_id, wishlist_id, wish_name
+--   receipt_requested:  booker_id, owner_id, booker_pseudo, wish_id, wishlist_id,
+--                       wish_name
+--   receipt_confirmed:  booker_id, owner_id, owner_pseudo, wish_id, wishlist_id,
+--                       wish_name
 -- The pseudos come from the row: the owner may not read the booker's profile.
 --
 -- Tests: supabase-tests/notifications_receipts.sql.
@@ -48,6 +51,8 @@ BEGIN
       NEW.owner_id, 'receipt_requested',
       NEW.id::text || ':' || NEW.requested_at::text,
       jsonb_build_object(
+        'booker_id', NEW.booker_id,
+        'owner_id', NEW.owner_id,
         'booker_pseudo', COALESCE(NEW.booker_pseudo, ''),
         'wish_id', NEW.wish_id,
         'wishlist_id', v_wishlist_id,
@@ -64,6 +69,8 @@ BEGIN
       NEW.booker_id, 'receipt_confirmed',
       NEW.id::text || ':' || NEW.answered_at::text,
       jsonb_build_object(
+        'booker_id', NEW.booker_id,
+        'owner_id', NEW.owner_id,
         'owner_pseudo', COALESCE(NEW.owner_pseudo, ''),
         'wish_id', NEW.wish_id,
         'wishlist_id', v_wishlist_id,
@@ -98,12 +105,16 @@ AS $$
 BEGIN
   -- dedupe_key is '<request id>:<requested_at>'. Ids are uuids: no LIKE
   -- wildcard in them.
+  -- receipt_confirmed: the same key format, '<request id>:<answered_at>', for
+  -- the booker.
   UPDATE public.notifications n
   SET status = 'skipped'
-  WHERE n.recipient_id = OLD.owner_id
-    AND n.type = 'receipt_requested'
-    AND n.status = 'pending'
-    AND n.dedupe_key LIKE OLD.id::text || ':%';
+  WHERE n.status IN ('pending', 'failed')
+    AND n.dedupe_key LIKE OLD.id::text || ':%'
+    AND (
+      (n.type = 'receipt_requested' AND n.recipient_id = OLD.owner_id)
+      OR (n.type = 'receipt_confirmed' AND n.recipient_id = OLD.booker_id)
+    );
   RETURN NULL;
 END $$;
 

@@ -12,6 +12,11 @@
 --     at most 3 times (the claim from pending, then two takes back). The take
 --     back that would be the 4th send, attempts + 1 reaching 3 with the row
 --     still sending, makes it failed instead.
+-- When a whole batch is marked skipped or failed there is nothing to return,
+-- and a run that stopped there would leave a backlog of stale rows in front of
+-- the live ones: the claim goes on, a batch after the other (at most 40 a call),
+-- until it has rows to send or nothing left to mark.
+--
 -- It marks them sending with claimed_at = now() in one statement, the rows
 -- locked with FOR UPDATE SKIP LOCKED: the call of the insert trigger and the
 -- one of the cron, running at the same time, never take the same row. FCM is
@@ -33,9 +38,11 @@
 --     or whose wishlist_id is not a number. A member removed during the 10
 --     minutes of grouping must not get the names of the wishes of a list they
 --     no longer read;
---   * a receipt_requested row whose request is gone or answered: no pending
---     receipt_requests row for data.wish_id and the recipient (the booker
---     cancelled, or the list was archived: the owner would find no request);
+--   * a receipt_requested row whose request is gone or answered: the request
+--     of the notification (the id in front of the dedupe_key, '<request
+--     id>:<requested_at>') is no longer a pending request of the recipient
+--     (the booker cancelled, or the list was archived: the owner would find no
+--     request). Not any request of the wish: it can have one per booker;
 --   * a collab_invited row whose invitation is gone or answered: no pending
 --     wishlist_collaborators row for data.wishlist_id and the recipient.
 --   The triggers of 20261208110000 and 20261208110001 skip these rows as soon
@@ -47,8 +54,9 @@
 -- process go back to pending with release_notifications, for the next run.
 --
 -- Devices. tokens lists the devices of the recipient not in delivered_tokens.
--- finish_notification adds the tokens that got the push to delivered_tokens:
--- a retry only goes to the devices that did not get it.
+-- finish_notification adds the tokens that got the push to delivered_tokens,
+-- as SHA-256 hashes (token_hash): a retry only goes to the devices that did not
+-- get it, and the log never keeps a raw token for its 90 days.
 --
 -- Calls of send-push, through pg_net, with the URL and the secret read from
 -- Vault (project_url, push_secret), as refresh-exchange-rates does. When one
@@ -90,8 +98,13 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
 AS $$
+DECLARE
+  v_marked integer;
+  v_ids uuid[];
+  v_batches integer := 0;
 BEGIN
-  RETURN QUERY
+  LOOP
+  v_batches := v_batches + 1;
   WITH claimed AS (
     UPDATE public.notifications n
     SET status = CASE
@@ -105,7 +118,7 @@ BEGIN
             OR NOT EXISTS (
                  SELECT 1 FROM public.device_tokens d
                  WHERE d.user_id = n.recipient_id
-                   AND d.token <> ALL (n.delivered_tokens)
+                   AND public.token_hash(d.token) <> ALL (n.delivered_tokens)
                )
             OR (n.type = 'collab_wishes_added' AND NOT EXISTS (
                  SELECT 1 FROM public.wishlists wl
@@ -117,9 +130,7 @@ BEGIN
                ))
             OR (n.type = 'receipt_requested' AND NOT EXISTS (
                  SELECT 1 FROM public.receipt_requests r
-                 WHERE r.wish_id = CASE WHEN (n.data ->> 'wish_id') ~ '^\d{1,18}$'
-                                        THEN (n.data ->> 'wish_id')::bigint
-                                   END
+                 WHERE r.id::text = split_part(n.dedupe_key, ':', 1)
                    AND r.owner_id = n.recipient_id
                    AND r.answer IS NULL
                ))
@@ -155,22 +166,32 @@ BEGIN
     )
     RETURNING n.id, n.type, n.data, n.status, n.recipient_id, n.delivered_tokens, n.claimed_at
   )
-  SELECT
-    cl.id,
-    cl.type,
-    cl.data,
-    (
-      SELECT jsonb_agg(
-               jsonb_build_object('token', d.token, 'platform', d.platform, 'locale', d.locale)
-               ORDER BY d.token
-             )
-      FROM public.device_tokens d
-      WHERE d.user_id = cl.recipient_id
-        AND d.token <> ALL (cl.delivered_tokens)
-    ),
-    cl.claimed_at
-  FROM claimed cl
-  WHERE cl.status = 'sending';
+  SELECT count(*), array_agg(c.id) FILTER (WHERE c.status = 'sending')
+  INTO v_marked, v_ids
+  FROM claimed c;
+
+  IF COALESCE(array_length(v_ids, 1), 0) > 0 OR v_marked = 0 OR v_batches >= 40 THEN
+    RETURN QUERY
+    SELECT
+      n.id,
+      n.type,
+      n.data,
+      (
+        SELECT jsonb_agg(
+                 jsonb_build_object('token', d.token, 'platform', d.platform, 'locale', d.locale)
+                 ORDER BY d.token
+               )
+        FROM public.device_tokens d
+        WHERE d.user_id = n.recipient_id
+          AND public.token_hash(d.token) <> ALL (n.delivered_tokens)
+      ),
+      n.claimed_at
+    FROM public.notifications n
+    WHERE n.id = ANY (COALESCE(v_ids, '{}'))
+    ORDER BY n.send_after;
+    RETURN;
+  END IF;
+  END LOOP;
 END $$;
 
 -- 2. End of a send. p_delivered: the tokens that got the push this time.
@@ -192,7 +213,10 @@ BEGIN
   UPDATE public.notifications n
   SET delivered_tokens = ARRAY(
         SELECT DISTINCT t
-        FROM unnest(n.delivered_tokens || COALESCE(p_delivered, '{}')) AS t
+        FROM unnest(
+          n.delivered_tokens
+          || ARRAY(SELECT public.token_hash(d) FROM unnest(COALESCE(p_delivered, '{}')) AS d)
+        ) AS t
         ORDER BY t
       ),
       status = CASE WHEN p_error IS NULL THEN 'sent' ELSE 'failed' END::public.notification_status,
@@ -225,8 +249,9 @@ END $$;
 -- Rows claimed by a run that ran out of time before sending them: given back
 -- for the next run, without counting an attempt. A row that already has
 -- attempts was claimed from failed (or taken back): it goes back to failed,
--- claimed_at kept, so that its backoff goes on instead of being lost; the
--- others go back to pending. Returns the number of rows released.
+-- immediately claimable (claimed_at set back by its whole backoff), not
+-- waiting again a backoff that the aborted claim had restarted; the others go
+-- back to pending. Returns the number of rows released.
 CREATE OR REPLACE FUNCTION public.release_notifications(p_ids uuid[], p_claimed_at timestamptz)
 RETURNS integer
 LANGUAGE plpgsql
@@ -238,7 +263,9 @@ DECLARE
 BEGIN
   UPDATE public.notifications n
   SET status = CASE WHEN n.attempts > 0 THEN 'failed' ELSE 'pending' END::public.notification_status,
-      claimed_at = CASE WHEN n.attempts > 0 THEN n.claimed_at END
+      claimed_at = CASE WHEN n.attempts > 0
+        THEN now() - interval '1 minute' * power(5, n.attempts) - interval '1 second'
+      END
   WHERE n.id = ANY (p_ids)
     AND n.status = 'sending'
     AND n.claimed_at = p_claimed_at;

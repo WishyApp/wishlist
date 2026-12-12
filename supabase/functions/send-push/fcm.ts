@@ -130,6 +130,26 @@ export function clearAccessTokenCache(): void {
   cachedToken = undefined;
 }
 
+/**
+ * The Firebase project of the app (project_id of google-services.json and
+ * GoogleService-Info.plist). Overridden by the optional FIREBASE_PROJECT_ID.
+ */
+export const firebaseProjectId = "stellar-vista-431308-t4";
+
+/**
+ * The three fields of the service account the function needs, all non-empty
+ * strings, and a project_id that is the one of the app. Pinning the project is
+ * what makes a 403 SENDER_ID_MISMATCH mean a foreign token (any user can
+ * register one) and never a wrong configuration.
+ */
+export function isConfigured(account: unknown, expectedProjectId: string = firebaseProjectId): account is ServiceAccount {
+  if (typeof account !== "object" || account === null) return false;
+  const a = account as Record<string, unknown>;
+  return ["project_id", "client_email", "private_key"].every(
+    (key) => typeof a[key] === "string" && (a[key] as string).trim() !== "",
+  ) && (a.project_id as string).trim() === expectedProjectId;
+}
+
 /** The FCM v1 request body: a visible notification plus type and route as data. */
 export function fcmRequestBody(message: PushMessage) {
   return {
@@ -161,12 +181,15 @@ export type SendResult =
 
 /**
  * Whether an FCM error means the token will never work again: delete it.
- * 404 / UNREGISTERED (app uninstalled, token rotated), 400 INVALID_ARGUMENT
+ * UNREGISTERED, 404 with that errorCode (app uninstalled, token rotated), 400 INVALID_ARGUMENT
  * about the registration token itself (not about another field of the
- * message), 403 SENDER_ID_MISMATCH (token of another Firebase project).
+ * message), 403 SENDER_ID_MISMATCH (a token of another Firebase project: the
+ * service account is pinned to ours, see isConfigured, so it is foreign).
  */
 export function isDeadToken(status: number, body: string): boolean {
-  if (status === 404 || body.includes("UNREGISTERED")) return true;
+  // A 404 alone is not enough: a wrong or missing project_id answers 404 too,
+  // and every token would be deleted. Only the FCM errorCode says the token is dead.
+  if (body.includes("UNREGISTERED")) return true;
   if (status === 403) return body.includes("SENDER_ID_MISMATCH");
   if (status === 400 && body.includes("INVALID_ARGUMENT")) {
     let message = body;

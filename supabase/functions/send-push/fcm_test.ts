@@ -4,6 +4,8 @@ import {
   createAssertion,
   fcmRequestBody,
   getAccessToken,
+  firebaseProjectId,
+  isConfigured,
   isDeadToken,
   sendPush,
   type ServiceAccount,
@@ -120,6 +122,7 @@ const fcmError = (code: number, status: string, message: string, errorCode?: str
 Deno.test("isDeadToken: the dead token answers of FCM", () => {
   assertEquals(isDeadToken(404, fcmError(404, "NOT_FOUND", "Requested entity was not found.", "UNREGISTERED")), true);
   assertEquals(isDeadToken(400, fcmError(400, "INVALID_ARGUMENT", "The registration token is not a valid FCM registration token", "INVALID_ARGUMENT")), true);
+  // The project is pinned (isConfigured): a sender mismatch is a foreign token.
   assertEquals(isDeadToken(403, fcmError(403, "PERMISSION_DENIED", "SenderId mismatch", "SENDER_ID_MISMATCH")), true);
 });
 
@@ -128,6 +131,9 @@ Deno.test("isDeadToken: other errors keep the token", () => {
   assertEquals(isDeadToken(400, fcmError(400, "INVALID_ARGUMENT", "Invalid value at 'message.data[0].value'", "INVALID_ARGUMENT")), false);
   assertEquals(isDeadToken(403, fcmError(403, "PERMISSION_DENIED", "Permission denied")), false);
   assertEquals(isDeadToken(401, fcmError(401, "UNAUTHENTICATED", "Request had invalid authentication credentials.")), false);
+  // A 404 without the UNREGISTERED errorCode (a wrong project_id): the token stays.
+  assertEquals(isDeadToken(404, fcmError(404, "NOT_FOUND", "Requested entity was not found.")), false);
+  assertEquals(isDeadToken(404, "Not Found"), false);
   assertEquals(isDeadToken(429, fcmError(429, "RESOURCE_EXHAUSTED", "Quota exceeded", "QUOTA_EXCEEDED")), false);
   assertEquals(isDeadToken(500, "Internal error"), false);
 });
@@ -143,7 +149,7 @@ Deno.test("sendPush: a 400 about the registration token is a dead token", async 
   assert(!result.ok && result.unregistered);
 });
 
-Deno.test("sendPush: a 403 SENDER_ID_MISMATCH is a dead token", async () => {
+Deno.test("sendPush: a 403 SENDER_ID_MISMATCH is a foreign token, deleted like an UNREGISTERED one", async () => {
   const result = await sendPush(
     await testAccount(),
     "access",
@@ -254,4 +260,23 @@ Deno.test("getAccessToken: a failed exchange is not cached", async () => {
   assertEquals(await getAccessToken(account, ok), "fresh");
   assertEquals(calls, 1);
   clearAccessTokenCache();
+});
+
+Deno.test("isConfigured: project_id, client_email and private_key must be non-empty strings", () => {
+  const ok = { project_id: "p", client_email: "sa@p", private_key: "k" };
+  assertEquals(isConfigured(ok, "p"), true);
+  assertEquals(isConfigured({ ...ok, project_id: "" }, "p"), false);
+  assertEquals(isConfigured({ ...ok, client_email: undefined }, "p"), false);
+  assertEquals(isConfigured({ ...ok, private_key: 7 }, "p"), false);
+  assertEquals(isConfigured({ ...ok, project_id: "  " }, "p"), false);
+  assertEquals(isConfigured(null, "p"), false);
+  assertEquals(isConfigured("x", "p"), false);
+});
+
+Deno.test("isConfigured: the project_id must be the one of the app (default, or the override)", () => {
+  const ok = { project_id: firebaseProjectId, client_email: "sa@p", private_key: "k" };
+  assertEquals(isConfigured(ok), true);
+  assertEquals(isConfigured({ ...ok, project_id: "another-project" }), false);
+  assertEquals(isConfigured({ ...ok, project_id: "another-project" }, "another-project"), true);
+  assertEquals(isConfigured(ok, "another-project"), false);
 });

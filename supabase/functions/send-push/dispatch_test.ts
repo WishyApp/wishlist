@@ -178,7 +178,7 @@ Deno.test("dispatch recovers from a dead access token: the cache is dropped, a n
   assertEquals(calls.slice(0, 3), ["claim 25", "finish 1 true [t-1] null", "finish 2 true [t-2] null"]);
 });
 
-Deno.test("dispatch: a persistent 401 is an ordinary failure, attempts counted, one new token per batch", async () => {
+Deno.test("dispatch: a persistent 401 is an ordinary failure, attempts counted, one new token per run", async () => {
   let invalidated = 0;
   const { store, calls } = fakeStore([[row("1"), row("2")]]);
   const result = await dispatch({
@@ -252,7 +252,7 @@ Deno.test("dispatch bounds every FCM call by the time left, and stops a row betw
   ]);
 });
 
-Deno.test("dispatch: the token is exchanged once per batch, a second batch may exchange again", async () => {
+Deno.test("dispatch: the token is exchanged once per run, whatever the number of batches", async () => {
   let invalidated = 0;
   const { store } = fakeStore([[row("1")], [row("2")]]);
   const result = await dispatch({
@@ -264,7 +264,7 @@ Deno.test("dispatch: the token is exchanged once per batch, a second batch may e
     },
     sendPush: () => Promise.resolve(refused),
   });
-  assertEquals(invalidated, 2);
+  assertEquals(invalidated, 1);
   assertEquals(result.body, { claimed: 2, sent: 0, failed: 2, skipped: 0, released: 0 });
 });
 
@@ -321,4 +321,38 @@ Deno.test("dispatch does not retry a 401 with less than 3 s left after the token
   assertEquals(sends, 1);
   assertEquals(result.body, { claimed: 1, sent: 0, failed: 1, skipped: 0, released: 0 });
   assertEquals(calls[1], "finish 1 true [] android 401");
+});
+
+const foreignToken: SendResult = { ok: false, status: 403, unregistered: true, error: "SENDER_ID_MISMATCH" };
+
+Deno.test("dispatch: a first row of 3 foreign tokens does not stall the next rows, the foreign tokens are deleted", async () => {
+  const { store, calls } = fakeStore([[row("1", ["foreign-1", "foreign-2", "foreign-3"]), row("2"), row("3")]]);
+  const result = await dispatch({
+    store,
+    account,
+    getAccessToken: () => Promise.resolve("access"),
+    sendPush: (a, t, m) => m.token.startsWith("foreign") ? Promise.resolve(foreignToken) : delivered(a, t, m),
+  });
+  assertEquals(result.status, 200);
+  assertEquals(result.body, { claimed: 3, sent: 2, failed: 0, skipped: 1, released: 0 });
+  assertEquals(calls.slice(0, 7), [
+    "claim 25",
+    "delete foreign-1",
+    "delete foreign-2",
+    "delete foreign-3",
+    "skip 1 true",
+    "finish 2 true [t-2] null",
+    "finish 3 true [t-3] null",
+  ]);
+});
+
+Deno.test("dispatch: a finish that matched no row is counted as skipped, not sent", async () => {
+  const { store } = fakeStore([[row("1")]], { finish: () => Promise.resolve(false) });
+  const result = await dispatch({
+    store,
+    account,
+    getAccessToken: () => Promise.resolve("access"),
+    sendPush: delivered,
+  });
+  assertEquals(result.body, { claimed: 1, sent: 0, failed: 0, skipped: 1, released: 0 });
 });
