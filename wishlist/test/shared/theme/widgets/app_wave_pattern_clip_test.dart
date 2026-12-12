@@ -6,8 +6,10 @@ import 'package:wishlist/modules/friends/view/widgets/base_avatar_pill.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_app_bar.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_settings_app_bar.dart';
 import 'package:wishlist/modules/wishs/view/widgets/wish_form_app_bar.dart';
+import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/widgets/app_wave_pattern.dart';
 import 'package:wishlist/shared/theme/widgets/enhanced_wave_painter.dart';
+import 'package:wishlist/shared/theme/widgets/snowflake_pattern_painter.dart';
 import 'package:wishlist/shared/widgets/wishlist_card.dart';
 
 import '../../../fixtures/fake_data.dart';
@@ -20,7 +22,10 @@ import '../../../pump_app.dart';
 /// Le motif ne doit être découpé que par un seul clip, celui de la forme.
 void main() {
   final wavePaint = find.byWidgetPredicate(
-    (widget) => widget is CustomPaint && widget.painter is EnhancedWavePainter,
+    (widget) =>
+        widget is CustomPaint &&
+        (widget.painter is EnhancedWavePainter ||
+            widget.painter is SnowflakePatternPainter),
   );
 
   /// Les clips actifs entre le motif et le render object de [root] inclus.
@@ -109,77 +114,82 @@ void main() {
       expect((clips.single as RenderClipRRect).borderRadius, radius);
     }
 
-    testWidgets('WishlistAppBar', (tester) async {
-      await tester.pumpApp(
-        Scaffold(
-          appBar: WishlistAppBar(
-            title: 'Noël',
-            wishlistTheme: ThemeData(),
-            isMyWishlist: true,
-            canShareWishlist: true,
-            shareParams: () => ShareParams(text: 'Noël'),
-            onShareError: (_) {},
-            onSettings: () {},
+    for (final (name, color) in [
+      ('(waves)', Colors.blue),
+      ('(snowflakes)', AppColors.christmas),
+    ]) {
+      testWidgets('WishlistAppBar $name', (tester) async {
+        await tester.pumpApp(
+          Scaffold(
+            appBar: WishlistAppBar(
+              title: 'Noël',
+              wishlistTheme: ThemeData(primaryColor: color),
+              isMyWishlist: true,
+              canShareWishlist: true,
+              shareParams: () => ShareParams(text: 'Noël'),
+              onShareError: (_) {},
+              onSettings: () {},
+            ),
           ),
-        ),
-      );
-      expectSingleRoundedClip(
-        tester,
-        find.byType(WishlistAppBar),
-        appBarRadius,
-      );
-    });
+        );
+        expectSingleRoundedClip(
+          tester,
+          find.byType(WishlistAppBar),
+          appBarRadius,
+        );
+      });
 
-    testWidgets('WishlistSettingsAppBar', (tester) async {
-      await tester.pumpApp(
-        const Scaffold(
-          appBar: WishlistSettingsAppBar(
-            wishlistName: 'Noël',
-            backgroundColor: Colors.blue,
+      testWidgets('WishlistSettingsAppBar $name', (tester) async {
+        await tester.pumpApp(
+          Scaffold(
+            appBar: WishlistSettingsAppBar(
+              wishlistName: 'Noël',
+              backgroundColor: color,
+            ),
           ),
-        ),
-      );
-      expectSingleRoundedClip(
-        tester,
-        find.byType(WishlistSettingsAppBar),
-        appBarRadius,
-      );
-    });
+        );
+        expectSingleRoundedClip(
+          tester,
+          find.byType(WishlistSettingsAppBar),
+          appBarRadius,
+        );
+      });
 
-    testWidgets('WishFormAppBar', (tester) async {
-      await tester.pumpApp(
-        Scaffold(
-          appBar: WishFormAppBar(
-            title: 'Vélo',
-            backgroundColor: Colors.blue,
-            isFavourite: false,
-            onFavouriteTap: ({required isLiked}) async => !isLiked,
+      testWidgets('WishFormAppBar $name', (tester) async {
+        await tester.pumpApp(
+          Scaffold(
+            appBar: WishFormAppBar(
+              title: 'Vélo',
+              backgroundColor: color,
+              isFavourite: false,
+              onFavouriteTap: ({required isLiked}) async => !isLiked,
+            ),
           ),
-        ),
-      );
-      expectSingleRoundedClip(
-        tester,
-        find.byType(WishFormAppBar),
-        appBarRadius,
-      );
-    });
+        );
+        expectSingleRoundedClip(
+          tester,
+          find.byType(WishFormAppBar),
+          appBarRadius,
+        );
+      });
 
-    testWidgets('WishlistCard', (tester) async {
-      await tester.pumpApp(
-        Center(
-          child: SizedBox.square(
-            dimension: 180,
-            child: WishlistCard(wishlist: fakeWishlist1, color: Colors.blue),
+      testWidgets('WishlistCard $name', (tester) async {
+        await tester.pumpApp(
+          Center(
+            child: SizedBox.square(
+              dimension: 180,
+              child: WishlistCard(wishlist: fakeWishlist1, color: color),
+            ),
           ),
-        ),
-        overrides: [supabaseClientOverride(userId: fakeCurrentUserId)],
-      );
-      expectSingleRoundedClip(
-        tester,
-        find.byType(WishlistCard),
-        BorderRadius.circular(36),
-      );
-    });
+          overrides: [supabaseClientOverride(userId: fakeCurrentUserId)],
+        );
+        expectSingleRoundedClip(
+          tester,
+          find.byType(WishlistCard),
+          BorderRadius.circular(36),
+        );
+      });
+    }
 
     testWidgets('BaseAvatarPill', (tester) async {
       await tester.pumpApp(

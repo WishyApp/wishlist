@@ -1101,6 +1101,9 @@ class AppLocalizationsHy extends AppLocalizations {
   String get colorGreen => 'Կանաչ';
 
   @override
+  String get colorChristmas => 'Սուրբ Ծնունդ';
+
+  @override
   String get publicWishlistLabel => 'Հանրային ցուցակ';
 
   @override

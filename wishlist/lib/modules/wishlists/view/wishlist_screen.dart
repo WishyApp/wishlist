@@ -23,6 +23,7 @@ import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/utils/get_wishlist_theme.dart';
+import 'package:wishlist/shared/theme/widgets/wishlist_background.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
 import 'package:wishlist/shared/utils/retry_providers_extension.dart';
 import 'package:wishlist/shared/widgets/app_back_button.dart';
@@ -31,7 +32,7 @@ import 'package:wishlist/shared/widgets/dialogs/confirm_dialog.dart';
 import 'package:wishlist/shared/widgets/dialogs/quantity_selection_dialog.dart';
 import 'package:wishlist/shared/widgets/error_page_with_back.dart';
 
-class WishlistScreen extends ConsumerWidget {
+class WishlistScreen extends StatefulWidget {
   const WishlistScreen({
     super.key,
     required this.wishlistId,
@@ -42,6 +43,46 @@ class WishlistScreen extends ConsumerWidget {
 
   /// The party day the list was opened for (after-party card): proposed by
   /// default as received date.
+  final DateTime? receivedOn;
+
+  @override
+  State<WishlistScreen> createState() => _WishlistScreenState();
+}
+
+/// Holds the snow of one opening of the screen: it stays mounted when the
+/// content swaps to its loading scaffold and back, so a reload does not make
+/// it snow again, while reopening the wishlist does.
+class _WishlistScreenState extends State<WishlistScreen> {
+  SnowSession _snowSession = SnowSession();
+
+  @override
+  void didUpdateWidget(WishlistScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The router can reuse this State for another wishlist: a new opening
+    if (oldWidget.wishlistId != widget.wishlistId) {
+      _snowSession = SnowSession();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _WishlistScreenContent(
+      wishlistId: widget.wishlistId,
+      receivedOn: widget.receivedOn,
+      snowSession: _snowSession,
+    );
+  }
+}
+
+class _WishlistScreenContent extends ConsumerWidget {
+  const _WishlistScreenContent({
+    required this.wishlistId,
+    required this.receivedOn,
+    required this.snowSession,
+  });
+
+  final SnowSession snowSession;
+  final int wishlistId;
   final DateTime? receivedOn;
 
   Future<void> _deleteSelectedWishs(
@@ -344,6 +385,7 @@ class WishlistScreen extends ConsumerWidget {
                   appBar: WishlistAppBar(
                     title: wishlist.name,
                     wishlistTheme: wishlistTheme,
+                    snowSession: snowSession,
                     isMyWishlist: isMyWishlist,
                     canShareWishlist: canShareWishlist,
                     // Members know each other: the button is for the

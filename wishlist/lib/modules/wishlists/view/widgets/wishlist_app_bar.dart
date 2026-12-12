@@ -4,6 +4,7 @@ import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/app_wave_pattern.dart';
+import 'package:wishlist/shared/theme/widgets/wishlist_background.dart';
 import 'package:wishlist/shared/widgets/app_back_button.dart';
 import 'package:wishlist/shared/widgets/share_icon_button.dart';
 
@@ -16,6 +17,7 @@ class WishlistAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.canShareWishlist,
     required this.shareParams,
     required this.onShareError,
+    this.snowSession,
     required this.onSettings,
     this.onShowMembers,
   });
@@ -30,6 +32,10 @@ class WishlistAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   final ShareParams Function() shareParams;
   final ValueChanged<Object> onShareError;
+
+  /// Ouverture de l'écran : la neige de Noël ne rejoue pas si l'app bar est
+  /// recréée pendant un rechargement
+  final SnowSession? snowSession;
   final VoidCallback onSettings;
 
   /// Shows the members of a collaborative wishlist, to a reader who is not
@@ -44,11 +50,16 @@ class WishlistAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return PreferredSize(
       preferredSize: preferredSize,
-      child: AppWavePattern(
+      child: WishlistBackground(
+        // A new session (another wishlist in the same screen State) remounts
+        // the background, whose initState is where it decides to snow
+        key: ObjectKey(snowSession),
         backgroundColor: wishlistTheme.primaryColor,
         preset: WavePreset.appBar,
         rotationType: WaveRotationType.fixed,
         rotationAngle: 45,
+        snowOnOpen: true,
+        snowSession: snowSession,
         borderRadius: const BorderRadius.vertical(
           bottom: Radius.circular(_borderRadius),
         ),

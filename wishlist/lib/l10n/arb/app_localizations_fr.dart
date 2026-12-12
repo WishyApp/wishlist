@@ -1132,6 +1132,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get colorGreen => 'Vert';
 
   @override
+  String get colorChristmas => 'Noël';
+
+  @override
   String get publicWishlistLabel => 'Wishlist publique';
 
   @override
