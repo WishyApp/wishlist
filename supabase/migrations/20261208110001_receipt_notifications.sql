@@ -24,8 +24,10 @@
 --
 -- Contract with send-push, keys of notifications.data (ids are JSON values,
 -- data ->> gives the plain text):
---   receipt_requested:  booker_pseudo, wish_id, wishlist_id, wish_name
---   receipt_confirmed:  owner_pseudo, wish_id, wishlist_id, wish_name
+--   receipt_requested:  booker_id, owner_id, booker_pseudo, wish_id, wishlist_id,
+--                       wish_name
+--   receipt_confirmed:  booker_id, owner_id, owner_pseudo, wish_id, wishlist_id,
+--                       wish_name
 -- The pseudos come from the row: the owner may not read the booker's profile.
 --
 -- Tests: supabase-tests/notifications_receipts.sql.
@@ -49,6 +51,8 @@ BEGIN
       NEW.owner_id, 'receipt_requested',
       NEW.id::text || ':' || NEW.requested_at::text,
       jsonb_build_object(
+        'booker_id', NEW.booker_id,
+        'owner_id', NEW.owner_id,
         'booker_pseudo', COALESCE(NEW.booker_pseudo, ''),
         'wish_id', NEW.wish_id,
         'wishlist_id', v_wishlist_id,
@@ -65,6 +69,8 @@ BEGIN
       NEW.booker_id, 'receipt_confirmed',
       NEW.id::text || ':' || NEW.answered_at::text,
       jsonb_build_object(
+        'booker_id', NEW.booker_id,
+        'owner_id', NEW.owner_id,
         'owner_pseudo', COALESCE(NEW.owner_pseudo, ''),
         'wish_id', NEW.wish_id,
         'wishlist_id', v_wishlist_id,
@@ -119,37 +125,3 @@ CREATE TRIGGER skip_receipt_requested_on_delete
   AFTER DELETE ON public.receipt_requests
   FOR EACH ROW
   EXECUTE FUNCTION public.skip_receipt_requested_on_delete();
-
--- Account deleted: the receipt rows of the other people that carry the pseudo
--- or the wish name of the account go too (see purge_notifications_about in
--- 20261208100001, redefined here with the receipt requests of the account).
-CREATE OR REPLACE FUNCTION public.purge_notifications_about(p_user uuid)
-RETURNS void
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-BEGIN
-  DELETE FROM public.notifications n
-  WHERE n.recipient_id <> p_user
-    AND (
-      n.data ->> 'actor_id' = p_user::text
-      OR n.data ->> 'friend_id' = p_user::text
-      OR n.activity_id IN (
-        SELECT a.id FROM public.wishlist_activities a WHERE a.actor_id = p_user
-      )
-      OR (n.type = 'booked_wish_removed' AND n.dedupe_key IN (
-        SELECT r.id::text FROM public.booked_wish_removals r WHERE r.owner_id = p_user
-      ))
-      OR n.data ->> 'wishlist_id' IN (
-        SELECT w.id::text FROM public.wishlists w WHERE w.id_owner = p_user
-      )
-      OR (n.type IN ('receipt_requested', 'receipt_confirmed')
-          AND split_part(n.dedupe_key, ':', 1) IN (
-            SELECT q.id::text FROM public.receipt_requests q
-            WHERE q.booker_id = p_user OR q.owner_id = p_user
-          ))
-    );
-END $$;
-
-REVOKE ALL ON FUNCTION public.purge_notifications_about(uuid) FROM PUBLIC, anon, authenticated;

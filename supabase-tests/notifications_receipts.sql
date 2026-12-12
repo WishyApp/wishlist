@@ -253,6 +253,21 @@ SELECT pg_temp.expect_count('request deleted: the pending receipt_confirmed is s
   $q$SELECT count(*) FROM public.notifications
      WHERE type = 'receipt_confirmed' AND status = 'skipped'$q$, 1);
 
+-- 7b. A cancelled request leaves its skipped receipt_confirmed behind: it goes
+-- with the booker's account, found on booker_id alone (the request is gone).
+SELECT pg_temp.expect_count('setup: the skipped receipt_confirmed carries the ids',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'receipt_confirmed' AND status = 'skipped'
+       AND data ->> 'booker_id' = '00000000-0000-4000-e300-0000000000a2'
+       AND data ->> 'owner_id' = '00000000-0000-4000-e300-0000000000a1'$q$, 1);
+INSERT INTO auth.users (id) VALUES ('00000000-0000-4000-e300-0000000000a4');
+INSERT INTO public.profiles (id, pseudo) VALUES ('00000000-0000-4000-e300-0000000000a4', 'nr_d');
+UPDATE public.notifications SET data = data || '{"booker_id": "00000000-0000-4000-e300-0000000000a4"}'
+WHERE type = 'receipt_confirmed';
+DELETE FROM auth.users WHERE id = '00000000-0000-4000-e300-0000000000a4';
+SELECT pg_temp.expect_count('booker account deleted: its row survives its cancelled request no more',
+  $q$SELECT count(*) FROM public.notifications WHERE type = 'receipt_confirmed'$q$, 0);
+
 -- 8. Account deleted: the receipt rows of the others that carry its pseudo go.
 DELETE FROM public.notifications;
 SELECT pg_temp.act_as('00000000-0000-4000-e300-0000000000a2');

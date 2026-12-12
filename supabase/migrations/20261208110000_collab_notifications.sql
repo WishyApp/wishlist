@@ -34,9 +34,11 @@
 --
 -- Contract with send-push, keys of notifications.data (ids are JSON values,
 -- data ->> gives the plain text):
---   collab_invited:             actor_pseudo, wishlist_id, wishlist_name
---   collab_invitation_accepted: actor_id, actor_pseudo, wishlist_id, wishlist_name
---   collab_wishes_added:        actor_id, actor_pseudo, wishlist_id,
+--   collab_invited:             actor_id, owner_id, actor_pseudo, wishlist_id,
+--                               wishlist_name
+--   collab_invitation_accepted: actor_id, owner_id, actor_pseudo, wishlist_id,
+--                               wishlist_name
+--   collab_wishes_added:        actor_id, owner_id, actor_pseudo, wishlist_id,
 --                               wishlist_name, count, wish_name
 --                               (and wishes, [{id, name}], for the bookkeeping
 --                               above: not read by send-push)
@@ -245,6 +247,8 @@ BEGIN
       NEW.target_user_id, 'collab_invited',
       NEW.wishlist_id::text || ':' || public.paris_today()::text,
       jsonb_build_object(
+        'actor_id', NEW.actor_id,
+        'owner_id', v_owner,
         'actor_pseudo', COALESCE(v_pseudo, ''),
         'wishlist_id', NEW.wishlist_id,
         'wishlist_name', COALESCE(v_wishlist_name, '')
@@ -263,6 +267,8 @@ BEGIN
           last_error = NULL,
           activity_id = NEW.id,
           data = jsonb_build_object(
+            'actor_id', NEW.actor_id,
+            'owner_id', v_owner,
             'actor_pseudo', COALESCE(v_pseudo, ''),
             'wishlist_id', NEW.wishlist_id,
             'wishlist_name', COALESCE(v_wishlist_name, '')
@@ -278,6 +284,8 @@ BEGIN
       v_owner, 'collab_invitation_accepted', NEW.id::text,
       jsonb_build_object(
         'actor_id', NEW.actor_id,
+        'actor_id', NEW.actor_id,
+        'owner_id', v_owner,
         'actor_pseudo', COALESCE(v_pseudo, ''),
         'wishlist_id', NEW.wishlist_id,
         'wishlist_name', COALESCE(v_wishlist_name, '')
@@ -325,6 +333,7 @@ BEGIN
           v_recipient, 'collab_wishes_added', NEW.id,
           jsonb_build_object(
             'actor_id', NEW.actor_id,
+            'owner_id', v_owner,
             'actor_pseudo', COALESCE(v_pseudo, ''),
             'wishlist_id', NEW.wishlist_id,
             'wishlist_name', COALESCE(v_wishlist_name, ''),
