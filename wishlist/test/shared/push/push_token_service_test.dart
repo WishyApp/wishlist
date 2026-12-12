@@ -55,6 +55,7 @@ void main() {
   late List<Map<String, dynamic>> registerParams;
   late PushTokenService service;
   Object? rpcError;
+  var autoInit = false;
 
   void build({String? userId = 'user-a'}) {
     session = FakeAuthSession(userId: userId);
@@ -90,6 +91,12 @@ void main() {
     addTearDown(tokenRefresh.close);
     when(() => messaging.onTokenRefresh).thenAnswer((_) => tokenRefresh.stream);
     when(() => messaging.getToken()).thenAnswer((_) async => 'token-1');
+    // As after a registration: FCM was turned on.
+    autoInit = true;
+    when(() => messaging.isAutoInitEnabled).thenAnswer((_) => autoInit);
+    when(() => messaging.setAutoInitEnabled(any())).thenAnswer((i) async {
+      autoInit = i.positionalArguments.first as bool;
+    });
     when(() => messaging.deleteToken()).thenAnswer((_) async {
       calls.add('deleteToken');
     });
@@ -337,12 +344,98 @@ void main() {
 
     expect(calls, ['deleteToken', 'register_device_token']);
   });
+
+  group('FCM stays off until the user opted in', () {
+    test('is turned on right before the first token request', () async {
+      build();
+      autoInit = false;
+
+      await service.registerIfAllowed();
+
+      verifyInOrder([
+        () => messaging.setAutoInitEnabled(true),
+        () => messaging.getToken(),
+      ]);
+    });
+
+    test('is never turned on, nor asked for a token, without consent',
+        () async {
+      build();
+      autoInit = false;
+      when(() => messaging.getNotificationSettings()).thenAnswer(
+        (_) async => _authorizedWith(AuthorizationStatus.denied),
+      );
+
+      await service.registerIfAllowed();
+
+      verifyNever(() => messaging.setAutoInitEnabled(any()));
+      verifyNever(() => messaging.getToken());
+    });
+
+    test('a sign-out without a token contacts nothing', () async {
+      build();
+      autoInit = false;
+
+      await service.unregister();
+
+      verifyNever(() => messaging.getToken());
+      verifyNever(() => messaging.deleteToken());
+      expect(calls, isEmpty);
+    });
+
+    test('is turned off, then the token deleted, at sign-out', () async {
+      build();
+
+      await service.unregister();
+
+      verifyInOrder([
+        () => messaging.setAutoInitEnabled(false),
+        () => messaging.deleteToken(),
+      ]);
+      expect(autoInit, isFalse);
+    });
+
+    test('is turned off when the session is lost', () async {
+      build();
+      await service.start();
+      await pumpEventQueue();
+
+      session.signOut();
+      await pumpEventQueue();
+
+      verify(() => messaging.setAutoInitEnabled(false)).called(1);
+      expect(autoInit, isFalse);
+    });
+  });
+
+  test('an offline sign-out deletes the token at the next sign-in', () async {
+    build();
+    await service.start();
+    await pumpEventQueue();
+    rpcError = Exception('offline');
+    when(() => messaging.deleteToken()).thenThrow(Exception('offline'));
+    await service.unregister();
+    rpcError = null;
+    when(() => messaging.deleteToken()).thenAnswer((_) async {
+      calls.add('deleteToken');
+    });
+    calls.clear();
+
+    session.signIn('user-b');
+    await pumpEventQueue();
+
+    expect(calls, ['deleteToken', 'register_device_token']);
+  });
 }
 
-NotificationSettings _authorized() => const NotificationSettings(
+NotificationSettings _authorized() =>
+    _authorizedWith(AuthorizationStatus.authorized);
+
+NotificationSettings _authorizedWith(AuthorizationStatus status) =>
+    NotificationSettings(
       alert: AppleNotificationSetting.enabled,
       announcement: AppleNotificationSetting.notSupported,
-      authorizationStatus: AuthorizationStatus.authorized,
+      authorizationStatus: status,
       badge: AppleNotificationSetting.enabled,
       carPlay: AppleNotificationSetting.notSupported,
       lockScreen: AppleNotificationSetting.enabled,

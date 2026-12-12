@@ -70,7 +70,7 @@ class PushTokenService with WidgetsBindingObserver {
           // registering for this one.
           _cleanupPending = false;
           unawaited(
-            _deleteLocalToken().then((_) => registerIfAllowed()),
+            _deleteLocalToken(force: true).then((_) => registerIfAllowed()),
           );
         } else if (state.event == AuthChangeEvent.signedIn ||
             state.event == AuthChangeEvent.initialSession) {
@@ -114,6 +114,8 @@ class PushTokenService with WidgetsBindingObserver {
           status != AuthorizationStatus.provisional) {
         return;
       }
+      // FCM is off until now: no Google contact before the user opted in.
+      await _messaging.setAutoInitEnabled(true);
       // ignore: deprecated_member_use
       final token = await _messaging.getToken();
       if (token == null) {
@@ -146,16 +148,22 @@ class PushTokenService with WidgetsBindingObserver {
     _unregistering = true;
     try {
       await _unregister(_generation).timeout(_unregisterTimeout);
-    } on TimeoutException catch (e) {
-      _cleanupPending = true;
-      debugPrint('Could not unregister the push token in time: $e');
     } catch (e) {
+      // Timeout, offline, anything: the token may still be live, so the next
+      // sign-in deletes it first.
+      _cleanupPending = true;
       debugPrint('Could not unregister the push token: $e');
     }
   }
 
-  Future<void> _deleteLocalToken() async {
+  /// Without [force], only when FCM was turned on: with it off there is no
+  /// token, and deleting one would contact Google for nothing.
+  Future<void> _deleteLocalToken({bool force = false}) async {
     try {
+      if (!force && !_messaging.isAutoInitEnabled) {
+        return;
+      }
+      await _messaging.setAutoInitEnabled(false);
       // ignore: deprecated_member_use
       await _messaging.deleteToken().timeout(_unregisterTimeout);
     } catch (e) {
@@ -167,6 +175,11 @@ class PushTokenService with WidgetsBindingObserver {
   /// moved on, the timeout has given up on this call and the token may
   /// already be the next account's, so nothing more is done.
   Future<void> _unregister(int generation) async {
+    // FCM never turned on (no consent yet): there is no token to take back,
+    // and asking for one would contact Google.
+    if (!_messaging.isAutoInitEnabled) {
+      return;
+    }
     try {
       // ignore: deprecated_member_use
       final token = await _messaging.getToken();
@@ -182,6 +195,8 @@ class PushTokenService with WidgetsBindingObserver {
       // Whatever failed (getToken included), and even if the server call
       // failed, a new local token makes the old one useless.
       if (generation == _generation) {
+        // Off first, so that no token is minted again behind the deletion.
+        await _messaging.setAutoInitEnabled(false);
         // ignore: deprecated_member_use
         await _messaging.deleteToken();
       }
