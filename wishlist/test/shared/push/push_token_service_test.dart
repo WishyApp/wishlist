@@ -81,6 +81,7 @@ void main() {
   }
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     calls = [];
     registerParams = [];
     rpcError = null;
@@ -752,5 +753,74 @@ void main() {
     await pumpEventQueue();
 
     expect(calls, ['deleteToken', 'register_device_token']);
+  });
+
+  test('a token left by a failed sign-out is deleted at the next launch',
+      () async {
+    build();
+    await service.start();
+    await pumpEventQueue();
+    rpcError = Exception('offline');
+    when(() => messaging.deleteToken()).thenThrow(Exception('offline'));
+    await service.unregister();
+    await service.dispose();
+
+    // The app restarts: a new service, another account, no consent.
+    rpcError = null;
+    when(() => messaging.deleteToken()).thenAnswer((_) async {
+      calls.add('deleteToken');
+    });
+    granted = false;
+    calls.clear();
+    build(userId: 'user-b');
+    await service.start();
+    await pumpEventQueue();
+
+    expect(calls, ['deleteToken']);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(PushTokenService.cleanupPendingKey), isFalse);
+  });
+
+  test('a registered token is taken back even with FCM off at launch',
+      () async {
+    SharedPreferences.setMockInitialValues({
+      PushTokenService.registeredKey: true,
+    });
+    build(userId: 'user-b');
+    autoInit = false;
+    granted = false;
+
+    await service.registerIfAllowed();
+
+    expect(calls, contains('deleteToken'));
+  });
+
+  test('a failed cleanup stays pending for the next launch', () async {
+    build();
+    await service.start();
+    await pumpEventQueue();
+    when(() => messaging.deleteToken()).thenThrow(Exception('offline'));
+    await service.unregister();
+    session.signIn('user-b');
+    await pumpEventQueue();
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(PushTokenService.cleanupPendingKey), isTrue);
+  });
+
+  test(
+      'on iOS the token refresh completes a registration whose first '
+      'getToken failed (APNs token not ready)', () async {
+    build();
+    when(() => messaging.getToken()).thenThrow(Exception('apns-token-not-set'));
+    await service.start();
+    await pumpEventQueue();
+    expect(registerParams, isEmpty);
+
+    when(() => messaging.getToken()).thenAnswer((_) async => 'token-1');
+    tokenRefresh.add('token-1');
+    await pumpEventQueue();
+
+    expect(registerParams.map((p) => p['p_token']), ['token-1']);
   });
 }

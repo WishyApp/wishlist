@@ -111,10 +111,12 @@ BEGIN
           WHEN n.status = 'sending' AND n.attempts >= 2
           THEN 'failed'::public.notification_status
           WHEN n.send_after < now() - interval '24 hours'
+            -- A birthday that is past, missing or invalid (a row emptied by an
+            -- unfriending is skipped at once, this is the belt and braces).
             OR (n.type = 'friend_birthday'
-                AND CASE WHEN pg_input_is_valid(n.data ->> 'birthday', 'date')
-                         THEN (n.data ->> 'birthday')::date
-                    END < public.paris_today())
+                AND COALESCE(CASE WHEN pg_input_is_valid(n.data ->> 'birthday', 'date')
+                                  THEN (n.data ->> 'birthday')::date
+                             END < public.paris_today(), true))
             OR NOT EXISTS (
                  SELECT 1 FROM public.device_tokens d
                  WHERE d.user_id = n.recipient_id
@@ -141,6 +143,23 @@ BEGIN
                                        END
                    AND c.user_id = n.recipient_id
                    AND c.status = 'pending'
+               ))
+            -- A request cancelled or answered while its row was being sent, then
+            -- released: still skipped. The requester is the first part of the key.
+            OR (n.type = 'friend_request' AND NOT EXISTS (
+                 SELECT 1 FROM public.friendships f
+                 WHERE f.requester_id = CASE WHEN pg_input_is_valid(split_part(n.dedupe_key, ':', 1), 'uuid')
+                                             THEN split_part(n.dedupe_key, ':', 1)::uuid
+                                        END
+                   AND f.receiver_id = n.recipient_id
+                   AND f.status = 'pending'
+               ))
+            -- The key is the friendship id: it must still exist, accepted.
+            OR (n.type = 'friend_accepted' AND NOT EXISTS (
+                 SELECT 1 FROM public.friendships f
+                 WHERE f.id = CASE WHEN n.dedupe_key ~ '^\d{1,18}$' THEN n.dedupe_key::bigint END
+                   AND f.requester_id = n.recipient_id
+                   AND f.status = 'accepted'
                ))
           THEN 'skipped'::public.notification_status
           ELSE 'sending'::public.notification_status
