@@ -276,7 +276,7 @@ class _InviteFriendsSheetState extends ConsumerState<_InviteFriendsSheet> {
       if (mounted) {
         widget.onInvited([
           for (final friend
-              in ref.read(friendshipsRealtimeProvider).valueOrNull?.friends ??
+              in ref.read(friendshipsRealtimeProvider).value?.friends ??
                   const IListConst<AppUser>([]))
             if (invitedIds.contains(friend.user.id)) friend,
         ]);
