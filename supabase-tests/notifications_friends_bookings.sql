@@ -310,6 +310,22 @@ DELETE FROM public.wish_taken_by_user
 WHERE wish_id = 991002 AND user_id = '00000000-0000-4000-e100-0000000000b1';
 DELETE FROM public.notifications WHERE type = 'booked_wish_updated' AND data ->> 'wish_id' = '991002';
 
+-- A move is not an edit: an activity whose fields carry wishlist_id (what
+-- restore_completed_wish writes) notifies nobody, quantity or not.
+INSERT INTO public.wishlist_activities (wishlist_id, actor_id, action, wish_id, metadata)
+VALUES (990100, '00000000-0000-4000-e100-0000000000b1', 'wish_updated', 991002,
+        '{"wish_name": "Vase", "fields": ["quantity", "wishlist_id"]}');
+SELECT pg_temp.expect_count('booked_wish_updated: nothing when the fields carry wishlist_id',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'booked_wish_updated' AND data ->> 'wish_id' = '991002'$q$, 0);
+INSERT INTO public.wishlist_activities (wishlist_id, actor_id, action, wish_id, metadata)
+VALUES (990100, '00000000-0000-4000-e100-0000000000b1', 'wish_updated', 991002,
+        '{"wish_name": "Vase", "fields": ["quantity"]}');
+SELECT pg_temp.expect_count('booked_wish_updated: the same edit without the move notifies',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'booked_wish_updated' AND data ->> 'wish_id' = '991002'$q$, 2);
+DELETE FROM public.notifications WHERE type = 'booked_wish_updated' AND data ->> 'wish_id' = '991002';
+
 -- A closed list does not filter (decision of the owner of the app).
 UPDATE public.wishlists SET is_closed = true WHERE id = 990100;
 SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000b1');
@@ -398,6 +414,115 @@ SELECT public.enqueue_notification('00000000-0000-4000-e100-0000000000f1', 'chri
 SELECT pg_temp.expect_count('with a token the row is queued',
   $q$SELECT count(*) FROM public.notifications WHERE recipient_id = '00000000-0000-4000-e100-0000000000f1'$q$, 1);
 DELETE FROM public.notifications WHERE recipient_id = '00000000-0000-4000-e100-0000000000f1';
+
+-- 7c. A cancelled request, or a friend removed, takes its pending notification
+-- (pending or failed; a row being sent is out of reach).
+DELETE FROM public.friendships
+WHERE requester_id = '00000000-0000-4000-e100-0000000000a1' AND receiver_id = '00000000-0000-4000-e100-0000000000f1';
+DELETE FROM public.notifications WHERE recipient_id = '00000000-0000-4000-e100-0000000000f1';
+INSERT INTO public.friendships (id, requester_id, receiver_id, status) VALUES
+  (990010, '00000000-0000-4000-e100-0000000000a1', '00000000-0000-4000-e100-0000000000f1', 'pending');
+SELECT pg_temp.expect_count('setup: F has a pending friend_request',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id = '00000000-0000-4000-e100-0000000000f1' AND type = 'friend_request' AND status = 'pending'$q$, 1);
+UPDATE public.notifications SET status = 'failed' WHERE recipient_id = '00000000-0000-4000-e100-0000000000f1';
+DELETE FROM public.friendships WHERE id = 990010;
+SELECT pg_temp.expect_count('friendship deleted: the failed friend_request is skipped',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id = '00000000-0000-4000-e100-0000000000f1' AND type = 'friend_request' AND status = 'skipped'$q$, 1);
+INSERT INTO public.friendships (id, requester_id, receiver_id, status) VALUES
+  (990011, '00000000-0000-4000-e100-0000000000a1', '00000000-0000-4000-e100-0000000000f1', 'pending');
+UPDATE public.notifications SET status = 'sending'
+WHERE recipient_id = '00000000-0000-4000-e100-0000000000f1' AND dedupe_key LIKE '%:%' AND status = 'skipped';
+DELETE FROM public.friendships WHERE id = 990011;
+SELECT pg_temp.expect_count('friendship deleted: a row already being sent is left alone',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id = '00000000-0000-4000-e100-0000000000f1' AND status = 'sending'$q$, 1);
+-- friend_accepted: A asked F, F accepted, then unfriends before A is told.
+DELETE FROM public.notifications WHERE recipient_id IN
+  ('00000000-0000-4000-e100-0000000000a1', '00000000-0000-4000-e100-0000000000f1');
+INSERT INTO public.friendships (id, requester_id, receiver_id, status) VALUES
+  (990012, '00000000-0000-4000-e100-0000000000a1', '00000000-0000-4000-e100-0000000000f1', 'pending');
+UPDATE public.friendships SET status = 'accepted' WHERE id = 990012;
+SELECT pg_temp.expect_count('setup: A has a pending friend_accepted',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id = '00000000-0000-4000-e100-0000000000a1' AND type = 'friend_accepted' AND status = 'pending'$q$, 1);
+DELETE FROM public.friendships WHERE id = 990012;
+SELECT pg_temp.expect_count('friend removed: the pending friend_accepted is skipped',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id = '00000000-0000-4000-e100-0000000000a1' AND type = 'friend_accepted' AND status = 'skipped'$q$, 1);
+DELETE FROM public.device_tokens WHERE token = 'tok-f';
+DELETE FROM public.notifications WHERE recipient_id IN
+  ('00000000-0000-4000-e100-0000000000a1', '00000000-0000-4000-e100-0000000000f1');
+
+-- 7d. Account deleted: what the other people hold about it goes. G owns a
+-- list with a wish booked by H, is friend of H and I. H and I have a device.
+INSERT INTO auth.users (id) VALUES
+  ('00000000-0000-4000-e100-0000000000a7'), ('00000000-0000-4000-e100-0000000000a8'), ('00000000-0000-4000-e100-0000000000a9');
+INSERT INTO public.profiles (id, pseudo) VALUES
+  ('00000000-0000-4000-e100-0000000000a7', 'nt_g'), ('00000000-0000-4000-e100-0000000000a8', 'nt_h'), ('00000000-0000-4000-e100-0000000000a9', 'nt_i');
+INSERT INTO public.device_tokens (token, user_id, platform, locale) VALUES
+  ('tok-h', '00000000-0000-4000-e100-0000000000a8', 'ios', 'fr'), ('tok-i', '00000000-0000-4000-e100-0000000000a9', 'ios', 'fr');
+INSERT INTO public.friendships (requester_id, receiver_id, status) VALUES
+  ('00000000-0000-4000-e100-0000000000a7', '00000000-0000-4000-e100-0000000000a8', 'accepted'),
+  ('00000000-0000-4000-e100-0000000000a7', '00000000-0000-4000-e100-0000000000a9', 'accepted');
+INSERT INTO public.wishlists (id, name, id_owner, color, updated_by, visibility) VALUES
+  (990150, 'G list', '00000000-0000-4000-e100-0000000000a7', '#FFFFFF', '00000000-0000-4000-e100-0000000000a7', 'public');
+INSERT INTO public.wishs (id, name, description, quantity, wishlist_id, updated_by) VALUES
+  (991501, 'G gift', '', 2, 990150, '00000000-0000-4000-e100-0000000000a7');
+SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000a8');
+INSERT INTO public.wish_taken_by_user (wish_id, user_id, quantity) VALUES (991501, '00000000-0000-4000-e100-0000000000a8', 1);
+RESET ROLE;
+-- G edits the wish (booked_wish_updated for H), a friend request from G to I
+-- (made by hand: the pair is already friends), a birthday copy for I, then
+-- deletes the wish (booked_wish_removed for H).
+SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000a7');
+UPDATE public.wishs SET price = 5, updated_by = '00000000-0000-4000-e100-0000000000a7' WHERE id = 991501;
+RESET ROLE;
+SELECT public.enqueue_notification('00000000-0000-4000-e100-0000000000a9', 'friend_request', '00000000-0000-4000-e100-0000000000a7:x',
+  '{"actor_id": "00000000-0000-4000-e100-0000000000a7", "actor_pseudo": "nt_g"}');
+SELECT public.enqueue_notification('00000000-0000-4000-e100-0000000000a9', 'friend_birthday', '00000000-0000-4000-e100-0000000000a7:2026',
+  '{"friend_id": "00000000-0000-4000-e100-0000000000a7", "friend_pseudo": "nt_g", "birthday": "2026-12-20"}');
+SELECT pg_temp.act_as('00000000-0000-4000-e100-0000000000a7');
+DELETE FROM public.wishs WHERE id = 991501;
+RESET ROLE;
+-- A row about somebody else stays.
+SELECT public.enqueue_notification('00000000-0000-4000-e100-0000000000a9', 'friend_request', 'keep',
+  '{"actor_id": "00000000-0000-4000-e100-0000000000a8", "actor_pseudo": "nt_h"}');
+SELECT pg_temp.expect_count('setup: H and I hold 3 rows about G (updated, removed, request) + birthday',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id IN ('00000000-0000-4000-e100-0000000000a8', '00000000-0000-4000-e100-0000000000a9')
+       AND dedupe_key <> 'keep'$q$, 4);
+DELETE FROM auth.users WHERE id = '00000000-0000-4000-e100-0000000000a7';
+SELECT pg_temp.expect_count('account deleted: nothing about it stays in the rows of H and I',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id IN ('00000000-0000-4000-e100-0000000000a8', '00000000-0000-4000-e100-0000000000a9')
+       AND dedupe_key <> 'keep'$q$, 0);
+SELECT pg_temp.expect_count('account deleted: a row about another person stays',
+  $q$SELECT count(*) FROM public.notifications WHERE dedupe_key = 'keep'$q$, 1);
+SELECT pg_temp.expect_count('account deleted: no pseudo of G left anywhere in the log',
+  $q$SELECT count(*) FROM public.notifications WHERE data::text LIKE '%nt_g%' OR data::text LIKE '%G gift%' OR data::text LIKE '%G list%'$q$, 0);
+
+-- 7e. A birthday removed or changed: the copies in the friends' rows go.
+INSERT INTO auth.users (id) VALUES ('00000000-0000-4000-e100-0000000000aa');
+INSERT INTO public.profiles (id, pseudo) VALUES ('00000000-0000-4000-e100-0000000000aa', 'nt_j');
+INSERT INTO public.profile_birthdays (profile_id, month, day) VALUES ('00000000-0000-4000-e100-0000000000aa', 12, 20);
+INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, status) VALUES
+  ('00000000-0000-4000-e100-0000000000a9', 'friend_birthday', '00000000-0000-4000-e100-0000000000aa:2026',
+   '{"friend_id": "00000000-0000-4000-e100-0000000000aa", "birthday": "2026-12-20"}', 'sent');
+UPDATE public.profile_birthdays SET day = 21 WHERE profile_id = '00000000-0000-4000-e100-0000000000aa';
+SELECT pg_temp.expect_count('birthday changed: the friend_birthday copies are deleted',
+  $q$SELECT count(*) FROM public.notifications WHERE type = 'friend_birthday'$q$, 0);
+INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, status) VALUES
+  ('00000000-0000-4000-e100-0000000000a9', 'friend_birthday', '00000000-0000-4000-e100-0000000000aa:2026',
+   '{"friend_id": "00000000-0000-4000-e100-0000000000aa", "birthday": "2026-12-21"}', 'failed');
+UPDATE public.profile_birthdays SET day = 21 WHERE profile_id = '00000000-0000-4000-e100-0000000000aa';
+SELECT pg_temp.expect_count('birthday rewritten with the same value: the copy stays',
+  $q$SELECT count(*) FROM public.notifications WHERE type = 'friend_birthday'$q$, 1);
+DELETE FROM public.profile_birthdays WHERE profile_id = '00000000-0000-4000-e100-0000000000aa';
+SELECT pg_temp.expect_count('birthday removed: the friend_birthday copies are deleted, any status',
+  $q$SELECT count(*) FROM public.notifications WHERE type = 'friend_birthday'$q$, 0);
+DELETE FROM public.notifications WHERE dedupe_key = 'keep';
 
 -- 8. Account deletion removes the queue of the person.
 DELETE FROM public.profiles WHERE id = '00000000-0000-4000-e100-0000000000e1';

@@ -24,6 +24,14 @@
 -- and the log would keep names for 90 days for nothing. A person who enables
 -- notifications later only gets what happens from then on.
 --
+-- Data minimisation: the rows hold names and ids of other people, so they
+-- follow what the privacy policy says. When an account is deleted, the rows of
+-- the OTHER people that carry its pseudo, ids, wish or list names are deleted
+-- (purge_notifications_about, BEFORE DELETE on profiles); when a birthday is
+-- removed or changed, the friend_birthday rows that copied it are deleted. The
+-- delivered_tokens column holds a SHA-256 hash of each token (token_hash), never
+-- the token itself.
+--
 -- Retention: every row is purged 90 days after its creation, whatever its
 -- status (pg_cron, every night). A row still pending or failed by then will
 -- never be sent (send-push skips rows more than 24 hours late).
@@ -96,6 +104,20 @@ CREATE INDEX IF NOT EXISTS notifications_activity_id_idx
 
 ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.notifications FROM PUBLIC, anon, authenticated;
+
+-- SHA-256 (hex) of a device token: what delivered_tokens keeps, so that raw FCM
+-- tokens do not stay 90 days in the log. Compared with the hash of
+-- device_tokens.token wherever delivered_tokens is read.
+CREATE OR REPLACE FUNCTION public.token_hash(p_token text)
+RETURNS text
+LANGUAGE sql
+IMMUTABLE
+SET search_path = ''
+AS $$
+  SELECT encode(sha256(convert_to(p_token, 'UTF8')), 'hex');
+$$;
+
+REVOKE ALL ON FUNCTION public.token_hash(text) FROM PUBLIC, anon, authenticated;
 
 -- 3. Queuing. Internal: no grant. The SECURITY DEFINER triggers and the
 -- postgres jobs call it as the owner.
@@ -183,6 +205,36 @@ CREATE TRIGGER notify_friendship_status
   FOR EACH ROW
   EXECUTE FUNCTION public.notify_friendship_event();
 
+-- A friendship row deleted (request cancelled, friend removed): what is still
+-- to send about it is dropped, a request nobody can find must not ring. Only
+-- pending and failed rows: a row being sent is out of reach.
+CREATE OR REPLACE FUNCTION public.skip_friendship_notifications()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  UPDATE public.notifications n
+  SET status = 'skipped'
+  WHERE n.status IN ('pending', 'failed')
+    AND (
+      (n.type = 'friend_request' AND n.recipient_id = OLD.receiver_id
+        AND n.dedupe_key LIKE OLD.requester_id::text || ':%')
+      OR (n.type = 'friend_accepted' AND n.recipient_id = OLD.requester_id
+        AND n.dedupe_key = OLD.id::text)
+    );
+  RETURN NULL;
+END $$;
+
+REVOKE ALL ON FUNCTION public.skip_friendship_notifications() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS skip_friendship_notifications ON public.friendships;
+CREATE TRIGGER skip_friendship_notifications
+  AFTER DELETE ON public.friendships
+  FOR EACH ROW
+  EXECUTE FUNCTION public.skip_friendship_notifications();
+
 -- 5. A wish somebody booked was changed. Reads the log of the wishlist
 -- (wishlist_activities, written for statements with a user behind them): only
 -- an edit of the content of the wish counts (name, description, price,
@@ -237,6 +289,16 @@ BEGIN
        WHERE f.name = ANY (ARRAY['name', 'description', 'price', 'currency',
                                  'link_url', 'icon_url', 'quantity'])
      ) THEN
+    RETURN NULL;
+  END IF;
+
+  -- A move (wishlist_id among the fields) is not an edit, even when it
+  -- carries a quantity change: restore_completed_wish brings a wish back to a
+  -- list and raises its quantity to what was booked and received.
+  IF EXISTS (
+    SELECT 1 FROM jsonb_array_elements_text(NEW.metadata -> 'fields') AS f(name)
+    WHERE f.name = 'wishlist_id'
+  ) THEN
     RETURN NULL;
   END IF;
 
@@ -309,6 +371,93 @@ CREATE TRIGGER notify_booked_wish_removed
   AFTER INSERT ON public.booked_wish_removals
   FOR EACH ROW
   EXECUTE FUNCTION public.notify_booked_wish_removed();
+
+-- 6b. Account deleted: the rows of the other people that carry what it wrote
+-- or owned go with it. BEFORE DELETE on profiles, while what links a row to
+-- the account (the log, the removals, the wishlists) still exists; the rows are
+-- found by:
+--   * the ids of the account in data (actor_id, friend_id);
+--   * the activity they were queued from (the actor of the activity: edits,
+--     invitations, additions);
+--   * the removal they announce (booked_wish_removed: owner_pseudo, wish and
+--     list names);
+--   * the wishlists the account owns (wishlist_id in data: names of its lists
+--     and wishes, whoever acted).
+-- Deleting the rows first also keeps the activity_id foreign key out of the
+-- cascade that deletes the log.
+CREATE OR REPLACE FUNCTION public.purge_notifications_about(p_user uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  DELETE FROM public.notifications n
+  WHERE n.recipient_id <> p_user
+    AND (
+      n.data ->> 'actor_id' = p_user::text
+      OR n.data ->> 'friend_id' = p_user::text
+      OR n.activity_id IN (
+        SELECT a.id FROM public.wishlist_activities a WHERE a.actor_id = p_user
+      )
+      OR (n.type = 'booked_wish_removed' AND n.dedupe_key IN (
+        SELECT r.id::text FROM public.booked_wish_removals r WHERE r.owner_id = p_user
+      ))
+      OR n.data ->> 'wishlist_id' IN (
+        SELECT w.id::text FROM public.wishlists w WHERE w.id_owner = p_user
+      )
+    );
+END $$;
+
+REVOKE ALL ON FUNCTION public.purge_notifications_about(uuid) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.purge_notifications_about_trigger()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  PERFORM public.purge_notifications_about(OLD.id);
+  RETURN OLD;
+END $$;
+
+REVOKE ALL ON FUNCTION public.purge_notifications_about_trigger() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS purge_notifications_about ON public.profiles;
+CREATE TRIGGER purge_notifications_about
+  BEFORE DELETE ON public.profiles
+  FOR EACH ROW
+  EXECUTE FUNCTION public.purge_notifications_about_trigger();
+
+-- A birthday removed or changed: the friend_birthday rows (any status) that
+-- copied it are deleted, they hold the date.
+CREATE OR REPLACE FUNCTION public.purge_friend_birthday_notifications()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  DELETE FROM public.notifications n
+  WHERE n.type = 'friend_birthday' AND n.data ->> 'friend_id' = OLD.profile_id::text;
+  RETURN NULL;
+END $$;
+
+REVOKE ALL ON FUNCTION public.purge_friend_birthday_notifications() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS purge_friend_birthday_notifications_delete ON public.profile_birthdays;
+CREATE TRIGGER purge_friend_birthday_notifications_delete
+  AFTER DELETE ON public.profile_birthdays
+  FOR EACH ROW
+  EXECUTE FUNCTION public.purge_friend_birthday_notifications();
+
+DROP TRIGGER IF EXISTS purge_friend_birthday_notifications_update ON public.profile_birthdays;
+CREATE TRIGGER purge_friend_birthday_notifications_update
+  AFTER UPDATE OF month, day ON public.profile_birthdays
+  FOR EACH ROW
+  WHEN (OLD.month IS DISTINCT FROM NEW.month OR OLD.day IS DISTINCT FROM NEW.day)
+  EXECUTE FUNCTION public.purge_friend_birthday_notifications();
 
 -- 7. Purge. Same model as purge_dismissed_booked_wish_removals: internal, run
 -- by pg_cron as postgres. Every row older than 90 days goes, whatever its
