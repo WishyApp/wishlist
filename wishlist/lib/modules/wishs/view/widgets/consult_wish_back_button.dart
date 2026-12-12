@@ -26,7 +26,12 @@ class ConsultWishBackButton extends StatelessWidget {
               backgroundColor: AppColors.background,
               foregroundColor: AppColors.darkGrey,
             ),
-            icon: const Icon(Icons.keyboard_arrow_left, size: 32),
+            icon: Icon(
+              Icons.keyboard_arrow_left,
+              size: 32,
+              semanticLabel:
+                  MaterialLocalizations.of(context).backButtonTooltip,
+            ),
           ),
         ),
       ),

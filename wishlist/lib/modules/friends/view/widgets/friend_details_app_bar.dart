@@ -7,6 +7,7 @@ import 'package:wishlist/shared/models/app_user.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
+import 'package:wishlist/shared/widgets/app_back_button.dart';
 import 'package:wishlist/shared/widgets/dialogs/confirm_dialog.dart';
 
 enum FriendDetailsAppBarAction { remove }
@@ -75,6 +76,7 @@ class FriendDetailsAppBar extends ConsumerWidget
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: AppBar(
+        leading: AppBackButton.implied(context),
         titleSpacing: 0,
         scrolledUnderElevation: 0,
         backgroundColor: AppColors.background,

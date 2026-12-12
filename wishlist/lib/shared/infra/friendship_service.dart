@@ -15,26 +15,29 @@ class FriendshipService {
   final Ref ref;
 
   Future<ISet<AppUser>> getCurrentUserFriends() async {
+    final userService = ref.read(userServiceProvider);
     final friendsIds = await _friendshipRepository.getCurrentUserFriendsIds();
-    return _getFriendsByFriendsIds(friendsIds);
+    return _getFriendsByFriendsIds(friendsIds, userService);
   }
 
   Future<ISet<AppUser>> getCurrentUserPendingFriends() async {
+    // Riverpod 3 throws on a Ref used after its provider was rebuilt: the
+    // services are read before the first await.
+    final userService = ref.read(userServiceProvider);
     final pendingFriendsIds =
         await _friendshipRepository.getCurrentUserPendingFriendsIds();
     final pendingFriends = await Future.wait(
-      pendingFriendsIds
-          .map((id) => ref.read(userServiceProvider).getAppUserById(id)),
+      pendingFriendsIds.map(userService.getAppUserById),
     );
     return pendingFriends.toISet();
   }
 
   Future<ISet<AppUser>> getCurrentUserRequestedFriends() async {
+    final userService = ref.read(userServiceProvider);
     final requestedFriendsIds =
         await _friendshipRepository.getCurrentUserRequestedFriendsIds();
     final requestedFriends = await Future.wait(
-      requestedFriendsIds
-          .map((id) => ref.read(userServiceProvider).getAppUserById(id)),
+      requestedFriendsIds.map(userService.getAppUserById),
     );
     return requestedFriends.toISet();
   }
@@ -65,29 +68,36 @@ class FriendshipService {
     return _friendshipRepository.removeFriendshipWith(userId);
   }
 
-  Future<ISet<AppUser>> _getFriendsByFriendsIds(ISet<String> friendsIds) async {
-    final friends = await Future.wait(
-      friendsIds.map((id) => ref.read(userServiceProvider).getAppUserById(id)),
-    );
+  Future<ISet<AppUser>> _getFriendsByFriendsIds(
+    ISet<String> friendsIds,
+    UserService userService,
+  ) async {
+    final friends =
+        await Future.wait(friendsIds.map(userService.getAppUserById));
     return friends.toISet();
   }
 
-  Future<ISet<AppUser>> _getMutualFriends(String userId) async {
+  Future<ISet<AppUser>> _getMutualFriends(
+    String userId,
+    UserService userService,
+  ) async {
     final mutualFriendsIds =
         await _friendshipRepository.getMutualFriendsIds(userId);
-    return _getFriendsByFriendsIds(mutualFriendsIds);
+    return _getFriendsByFriendsIds(mutualFriendsIds, userService);
   }
 
   Future<FriendDetails> getFriendDetails(String userId) async {
-    final appUser = await ref.read(userServiceProvider).getAppUserById(userId);
-    final mutualFriends = await _getMutualFriends(userId);
-    final publicWishlists = await ref
-        .read(wishlistServiceProvider)
-        .getPublicWishlistsByUser(userId);
-    final nbWishlists =
-        await ref.read(wishlistServiceProvider).getNbWishlistsByUser(userId);
-    final nbWishs =
-        await ref.read(wishServiceProvider).getNbWishsByUser(userId);
+    // Read before the first await, see getCurrentUserPendingFriends
+    final userService = ref.read(userServiceProvider);
+    final wishlistService = ref.read(wishlistServiceProvider);
+    final wishService = ref.read(wishServiceProvider);
+
+    final appUser = await userService.getAppUserById(userId);
+    final mutualFriends = await _getMutualFriends(userId, userService);
+    final publicWishlists =
+        await wishlistService.getPublicWishlistsByUser(userId);
+    final nbWishlists = await wishlistService.getNbWishlistsByUser(userId);
+    final nbWishs = await wishService.getNbWishsByUser(userId);
 
     return FriendDetails(
       appUser: appUser,

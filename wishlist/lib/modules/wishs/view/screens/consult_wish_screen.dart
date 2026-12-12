@@ -15,6 +15,7 @@ import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/providers/wishlist_theme_provider.dart';
 import 'package:wishlist/shared/utils/retry_providers_extension.dart';
+import 'package:wishlist/shared/widgets/app_back_button.dart';
 
 enum WishQuantityDisplay { total, pending, booked, myBooked, completed }
 
@@ -238,7 +239,7 @@ class _ConsultWishPage extends ConsumerWidget {
               ),
             );
           },
-          loading: _loadingScaffold,
+          loading: () => _loadingScaffold(context),
           error: (error, _) => WishLoadError(
             error: error,
             onRetry: () =>
@@ -253,14 +254,17 @@ class _ConsultWishPage extends ConsumerWidget {
         onRetry: () => ref.retryFailed(_sourceProviders(wishId, null)),
         isRetrying: ref.isRetryingAny(_sourceProviders(wishId, null)),
       ),
-      loading: _loadingScaffold,
+      loading: () => _loadingScaffold(context),
     );
   }
 
-  Widget _loadingScaffold() {
+  Widget _loadingScaffold(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.gainsboro,
-      appBar: AppBar(backgroundColor: AppColors.gainsboro),
+      appBar: AppBar(
+        leading: AppBackButton.implied(context),
+        backgroundColor: AppColors.gainsboro,
+      ),
       body: const Center(child: CircularProgressIndicator()),
     );
   }

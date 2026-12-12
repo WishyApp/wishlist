@@ -60,7 +60,7 @@ final class WishlistScreenNotifierProvider
 }
 
 String _$wishlistScreenNotifierHash() =>
-    r'cd5c1ea92f7550135014bf0afa56246a85ab9586';
+    r'1a1f61d193ee1f726ec37c5bb706be54b12189d7';
 
 final class WishlistScreenNotifierFamily extends $Family
     with

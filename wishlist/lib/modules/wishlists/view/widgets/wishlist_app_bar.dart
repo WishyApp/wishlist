@@ -4,6 +4,7 @@ import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/app_wave_pattern.dart';
+import 'package:wishlist/shared/widgets/app_back_button.dart';
 import 'package:wishlist/shared/widgets/share_icon_button.dart';
 
 class WishlistAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -52,6 +53,7 @@ class WishlistAppBar extends StatelessWidget implements PreferredSizeWidget {
           bottom: Radius.circular(_borderRadius),
         ),
         child: AppBar(
+          leading: AppBackButton.implied(context),
           backgroundColor: Colors.transparent,
           actions: [
             if (onShowMembers != null)

@@ -86,13 +86,22 @@ class WishService {
     required WishCreateRequest wishCreateRequest,
     File? imageFile,
   }) async {
+    // Lu avant le premier await : Riverpod 3 lève une exception sur un Ref
+    // utilisé après la reconstruction de son provider.
+    final currentUserId = imageFile == null
+        ? null
+        : ref.read(userServiceProvider).getCurrentUserId();
     // 1. Créer le wish d'abord (sans image)
     final createdWish = await _wishRepository.createWish(wishCreateRequest);
 
     // 2. Si une image est fournie, l'uploader et mettre à jour le wish
     if (imageFile != null) {
       // Upload de l'image (on laisse l'erreur remonter si ça échoue)
-      final imagePath = await uploadWishImage(imageFile, createdWish.id);
+      final imagePath = await uploadWishImage(
+        imageFile,
+        createdWish.id,
+        currentUserId: currentUserId,
+      );
 
       // Mise à jour du wish avec l'URL de l'image. Si elle échoue, les images
       // uploadées seraient orphelines : on les nettoie avant de relancer.
@@ -117,6 +126,10 @@ class WishService {
     bool deleteImage = false,
   }) async {
     final iconUrl = wish.iconUrl;
+    // Lu avant le premier await, voir createWishWithImage
+    final currentUserId = imageFile == null
+        ? null
+        : ref.read(userServiceProvider).getCurrentUserId();
 
     if (deleteImage && imageFile == null) {
       // Mise à jour du wish avec iconUrl vide (équivalent à null) d'abord :
@@ -137,7 +150,11 @@ class WishService {
     if (imageFile != null) {
       // 1. Upload de la nouvelle image (l'ancienne reste intacte tant que le
       // wish n'est pas à jour)
-      final imagePath = await uploadWishImage(imageFile, wish.id);
+      final imagePath = await uploadWishImage(
+        imageFile,
+        wish.id,
+        currentUserId: currentUserId,
+      );
 
       // 2. Mise à jour du wish avec la nouvelle URL. Si elle échoue, on retire
       // les fichiers qu'on vient d'uploader et le wish garde son ancienne
@@ -161,9 +178,14 @@ class WishService {
     return updateWish(wish);
   }
 
-  /// Upload une image pour un wish
-  Future<String> uploadWishImage(File imageFile, int wishId) async {
-    final currentUserId = ref.read(userServiceProvider).getCurrentUserId();
+  /// Upload une image pour un wish. [currentUserId] : à fournir quand
+  /// l'appelant est déjà passé par un await (voir [createWishWithImage]).
+  Future<String> uploadWishImage(
+    File imageFile,
+    int wishId, {
+    String? currentUserId,
+  }) async {
+    currentUserId ??= ref.read(userServiceProvider).getCurrentUserId();
 
     // Compression de l'image principale
     final processedImageData = await _processImage(imageFile);

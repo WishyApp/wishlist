@@ -125,6 +125,36 @@ void main() {
       verifyNever(() => repository.getWishById(any()));
       expect(container.read(provider).isSelectionMode, isFalse);
     });
+    test('deletes every selected wish when the screen goes away mid-batch',
+        () async {
+      final container = buildContainer([
+        wishWith(1, ''),
+        wishWith(2, ''),
+        wishWith(3, ''),
+      ]);
+      final provider = wishlistScreenProvider(1);
+      // The screen: it listens, then goes away during the batch
+      final screen = container.listen(provider, (_, __) {});
+      final firstDelete = Completer<void>();
+      when(() => repository.deleteWish(1))
+          .thenAnswer((_) => firstDelete.future);
+
+      final notifier = container.read(provider.notifier)
+        ..enableSelectionMode(1)
+        ..toggleWishSelection(2)
+        ..toggleWishSelection(3);
+      final deletion = notifier.deleteSelectedWishs();
+      await Future<void>.delayed(Duration.zero);
+
+      screen.close();
+      await Future<void>.delayed(Duration.zero);
+      firstDelete.complete();
+      await deletion;
+
+      for (final id in [1, 2, 3]) {
+        verify(() => repository.deleteWish(id)).called(1);
+      }
+    });
   });
 
   group('WishlistScreenNotifier selection', () {
