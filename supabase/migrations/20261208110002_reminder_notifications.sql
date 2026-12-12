@@ -124,7 +124,7 @@ BEGIN
   )
   INSERT INTO public.notifications (recipient_id, type, dedupe_key, data)
   SELECT fr.recipient, 'friend_birthday',
-    fr.profile_id::text || ':' || extract(year FROM fr.occurrence)::int::text,
+    fr.profile_id::text || ':' || fr.occurrence::text,
     jsonb_build_object(
       'friend_id', fr.profile_id,
       'friend_pseudo', COALESCE(fr.pseudo, ''),
