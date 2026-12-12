@@ -1,10 +1,14 @@
 import 'package:flutter/widgets.dart';
 import 'package:wishlist/shared/infra/app_language.dart';
 
-/// The language of the push texts: the one picked in the settings when set
-/// ([picked], a supported code), else the phone's, like the app UI.
+/// The language of the push texts: the one picked in the settings when set,
+/// else the phone's, like the app UI.
+///
+/// [picked] is resolved against the supported list too, as `MaterialApp`
+/// does: a stored code the app cannot display (or the server would reject)
+/// falls back like the UI instead of reaching `register_device_token`.
 String pushLocaleFor(String? picked, List<Locale> systemLocales) =>
-    picked ?? resolvePushLocale(systemLocales);
+    resolvePushLocale(picked == null ? systemLocales : [Locale(picked)]);
 
 /// The language the app UI uses for [systemLocales], and so the one the
 /// notification texts must use.
