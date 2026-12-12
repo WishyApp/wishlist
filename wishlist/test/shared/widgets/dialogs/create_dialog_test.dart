@@ -162,5 +162,35 @@ void main() {
 
       expect(find.text('the new wishlist'), findsOneWidget);
     });
+
+    // The WidgetRef of the page is dead by then: the creation must not read it
+    testWidgets('is still created when the page is left during the order read',
+        (tester) async {
+      final order = Completer<int>();
+      when(() => service.getNextWishlistOrderByUser(any()))
+          .thenAnswer((_) => order.future);
+      when(
+        () => collaborators.inviteCollaborators(
+          wishlistId: any(named: 'wishlistId'),
+          userIds: any(named: 'userIds'),
+        ),
+      ).thenAnswer((_) async {});
+
+      await createWithFriend(tester);
+      GoRouter.of(tester.element(find.text('create'))).go('/elsewhere');
+      await tester.pumpAndSettle();
+      expect(find.text('create'), findsNothing);
+
+      order.complete(0);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      verify(() => service.createWishlist(any())).called(1);
+      expect(
+        find.text(l10n.sharedWishlistCreated(fakeFriendProfile1.pseudo)),
+        findsOneWidget,
+      );
+    });
   });
 }

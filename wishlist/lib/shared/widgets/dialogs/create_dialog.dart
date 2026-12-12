@@ -64,6 +64,10 @@ Future<void> showCreateDialog(
   // Read now: the snackbar outlives the dialog, and can outlive the screen
   final router = GoRouter.maybeOf(context);
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
+  // The caller's WidgetRef throws once its widget is unmounted, which can
+  // happen while the dialog is open or the creation runs (the friend's page
+  // left meanwhile): the providers are read from the container instead.
+  final container = ProviderScope.containerOf(context, listen: false);
 
   return showAppDialog(
     context,
@@ -75,10 +79,11 @@ Future<void> showCreateDialog(
     onConfirm: () async {
       // Before reading the notifier: nothing listens to this autoDispose
       // provider, which would be disposed while this await is pending
-      final order = await ref
+      final order = await container
           .read(wishlistServiceProvider)
           .getNextWishlistOrderByUser(userId);
-      final created = await ref.read(wishlistMutationsProvider.notifier).create(
+      final created =
+          await container.read(wishlistMutationsProvider.notifier).create(
         WishlistCreateRequest(
           name: nameController.text,
           idOwner: userId,

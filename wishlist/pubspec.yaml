@@ -51,8 +51,6 @@ dependencies:
   flutter_cache_manager: ^3.3.1
   flutter_dotenv: ^5.1.0
   flutter_image_compress: ^2.3.0
-  flutter_localizations:
-    sdk: flutter
   flutter_riverpod: ^3.0.0
   flutter_staggered_animations: ^1.1.1
   flutter_svg: ^2.0.10+1
@@ -65,6 +63,7 @@ dependencies:
   image_picker: ^1.1.2
   implicitly_animated_list: ^2.3.0
   in_app_update: ^4.2.5
+  # Pinned through material_ui, which depends on flutter_localizations
   intl: any
   json_annotation: ^4.9.0
   like_button: ^2.0.5
