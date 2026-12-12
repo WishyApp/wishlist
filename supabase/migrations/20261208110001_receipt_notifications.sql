@@ -16,9 +16,10 @@
 -- each answer rings once and a retry rings again.
 --
 -- A request that is deleted (cancel_receipt_request, withdrawn when the list is
--- archived, wish deleted) takes its pending receipt_requested with it: skipped,
--- so the owner is not told about a request they cannot find. A notification
--- send-push has claimed is out of reach (send-push checks again when it claims,
+-- archived, wish deleted, an answer "received" undone) takes its pending or
+-- failed receipt_requested and receipt_confirmed with it: skipped, so nobody is
+-- told about a request or a confirmation they cannot find. A notification
+-- send-push is sending is out of reach (send-push checks again when it claims,
 -- see 20261208120000).
 --
 -- Contract with send-push, keys of notifications.data (ids are JSON values,
@@ -98,12 +99,16 @@ AS $$
 BEGIN
   -- dedupe_key is '<request id>:<requested_at>'. Ids are uuids: no LIKE
   -- wildcard in them.
+  -- receipt_confirmed: the same key format, '<request id>:<answered_at>', for
+  -- the booker.
   UPDATE public.notifications n
   SET status = 'skipped'
-  WHERE n.recipient_id = OLD.owner_id
-    AND n.type = 'receipt_requested'
-    AND n.status = 'pending'
-    AND n.dedupe_key LIKE OLD.id::text || ':%';
+  WHERE n.status IN ('pending', 'failed')
+    AND n.dedupe_key LIKE OLD.id::text || ':%'
+    AND (
+      (n.type = 'receipt_requested' AND n.recipient_id = OLD.owner_id)
+      OR (n.type = 'receipt_confirmed' AND n.recipient_id = OLD.booker_id)
+    );
   RETURN NULL;
 END $$;
 
@@ -114,3 +119,37 @@ CREATE TRIGGER skip_receipt_requested_on_delete
   AFTER DELETE ON public.receipt_requests
   FOR EACH ROW
   EXECUTE FUNCTION public.skip_receipt_requested_on_delete();
+
+-- Account deleted: the receipt rows of the other people that carry the pseudo
+-- or the wish name of the account go too (see purge_notifications_about in
+-- 20261208100001, redefined here with the receipt requests of the account).
+CREATE OR REPLACE FUNCTION public.purge_notifications_about(p_user uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  DELETE FROM public.notifications n
+  WHERE n.recipient_id <> p_user
+    AND (
+      n.data ->> 'actor_id' = p_user::text
+      OR n.data ->> 'friend_id' = p_user::text
+      OR n.activity_id IN (
+        SELECT a.id FROM public.wishlist_activities a WHERE a.actor_id = p_user
+      )
+      OR (n.type = 'booked_wish_removed' AND n.dedupe_key IN (
+        SELECT r.id::text FROM public.booked_wish_removals r WHERE r.owner_id = p_user
+      ))
+      OR n.data ->> 'wishlist_id' IN (
+        SELECT w.id::text FROM public.wishlists w WHERE w.id_owner = p_user
+      )
+      OR (n.type IN ('receipt_requested', 'receipt_confirmed')
+          AND split_part(n.dedupe_key, ':', 1) IN (
+            SELECT q.id::text FROM public.receipt_requests q
+            WHERE q.booker_id = p_user OR q.owner_id = p_user
+          ))
+    );
+END $$;
+
+REVOKE ALL ON FUNCTION public.purge_notifications_about(uuid) FROM PUBLIC, anon, authenticated;
