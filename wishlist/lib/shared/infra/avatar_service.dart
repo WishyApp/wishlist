@@ -110,6 +110,9 @@ class AvatarService {
     required String keep,
     required String? previous,
   }) async {
+    // Read before the first await: Riverpod 3 throws on a Ref used after its
+    // provider was rebuilt.
+    final now = ref.read(clockProvider)();
     var stored = const <StoredAvatar>[];
     try {
       stored = await _avatarRepository.listUserAvatars(userId);
@@ -120,7 +123,7 @@ class AvatarService {
       stored: stored,
       keep: keep,
       previous: previous,
-      now: ref.read(clockProvider)(),
+      now: now,
     ).toList();
     for (var i = 0; i < paths.length; i += _removeBatchSize) {
       final end = i + _removeBatchSize;

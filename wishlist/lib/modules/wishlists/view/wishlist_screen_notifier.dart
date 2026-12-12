@@ -198,6 +198,11 @@ class WishlistScreenNotifier extends _$WishlistScreenNotifier {
       return 0;
     }
     state = state.copyWith(isSelectionActionRunning: true);
+    // Riverpod 3 throws on a Ref used once its provider is disposed: the
+    // screen can go away mid-batch (wishlist deleted elsewhere, deep link),
+    // and the action reads providers after each await. Kept alive until the
+    // batch is over, so it always runs to the end.
+    final link = ref.keepAlive();
     try {
       await action(selectedIds);
       if (!_isDisposed) {
@@ -213,6 +218,7 @@ class WishlistScreenNotifier extends _$WishlistScreenNotifier {
           _keepSelectionInWishs(data);
         }
       }
+      link.close();
     }
   }
 
