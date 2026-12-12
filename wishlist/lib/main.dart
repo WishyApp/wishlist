@@ -20,6 +20,7 @@ import 'package:wishlist/shared/infra/app_language.dart';
 import 'package:wishlist/shared/infra/crash_reports_consent.dart';
 import 'package:wishlist/shared/infra/deep_link_navigator.dart';
 import 'package:wishlist/shared/infra/sentry_user_sync.dart';
+import 'package:wishlist/shared/infra/supabase_postgrest_options.dart';
 import 'package:wishlist/shared/utils/sentry_scrub.dart';
 
 void main() async {
@@ -48,6 +49,7 @@ void main() async {
     await Supabase.initialize(
       url: config.supabaseConfig.url,
       publishableKey: config.supabaseConfig.anonKey,
+      postgrestOptions: supabasePostgrestOptions,
     );
 
     if (isSentryEnabled) {

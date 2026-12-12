@@ -3,6 +3,7 @@ import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/app_wave_pattern.dart';
+import 'package:wishlist/shared/widgets/app_back_button.dart';
 
 /// AppBar de l'écran des paramètres d'une wishlist : « Paramètres » au-dessus
 /// du nom de la wishlist, qui suit le champ en direct sans être éditable.
@@ -35,6 +36,7 @@ class WishlistSettingsAppBar extends StatelessWidget
           bottom: Radius.circular(_borderRadius),
         ),
         child: AppBar(
+          leading: AppBackButton.implied(context),
           backgroundColor: Colors.transparent,
           foregroundColor: AppColors.background,
           elevation: 0,

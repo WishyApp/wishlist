@@ -10,6 +10,7 @@ import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/utils/retry_providers_extension.dart';
+import 'package:wishlist/shared/widgets/app_back_button.dart';
 import 'package:wishlist/shared/widgets/error_page_with_back.dart';
 import 'package:wishlist/shared/widgets/wishlist_list_tile.dart';
 
@@ -109,10 +110,7 @@ class _AddWishScreenState extends ConsumerState<AddWishScreen> {
   AppBar _buildBackAppBar() {
     return AppBar(
       backgroundColor: AppColors.background,
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back),
-        onPressed: () => context.pop(),
-      ),
+      leading: AppBackButton(onPressed: () => context.pop()),
     );
   }
 
@@ -206,10 +204,7 @@ class _WishlistSelectionContent extends StatelessWidget {
           style: AppTextStyles.medium.copyWith(color: AppColors.darkGrey),
         ),
         backgroundColor: AppColors.background,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
-        ),
+        leading: AppBackButton(onPressed: () => context.pop()),
       ),
       body: ListView.builder(
         padding: EdgeInsets.fromLTRB(
