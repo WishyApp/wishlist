@@ -554,6 +554,31 @@ SELECT pg_temp.expect_count('request sent again: still one row',
 DELETE FROM public.friendships WHERE id = 990021;
 DELETE FROM public.notifications WHERE recipient_id = '00000000-0000-4000-e100-0000000000aa';
 
+-- 7f2. A request accepted before its notification went out is skipped (pending
+-- and failed rows); the friend_accepted row for the requester is not touched.
+INSERT INTO public.friendships (id, requester_id, receiver_id, status) VALUES
+  (990023, '00000000-0000-4000-e100-0000000000a1', '00000000-0000-4000-e100-0000000000aa', 'pending');
+SELECT pg_temp.expect_count('setup: a pending friend_request for J',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id = '00000000-0000-4000-e100-0000000000aa' AND type = 'friend_request' AND status = 'pending'$q$, 1);
+UPDATE public.friendships SET status = 'accepted' WHERE id = 990023;
+SELECT pg_temp.expect_count('request accepted before it went out: the friend_request is skipped',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id = '00000000-0000-4000-e100-0000000000aa' AND type = 'friend_request' AND status = 'skipped'$q$, 1);
+DELETE FROM public.friendships WHERE id = 990023;
+DELETE FROM public.notifications WHERE recipient_id IN ('00000000-0000-4000-e100-0000000000aa', '00000000-0000-4000-e100-0000000000a1');
+-- A failed one too.
+INSERT INTO public.friendships (id, requester_id, receiver_id, status) VALUES
+  (990024, '00000000-0000-4000-e100-0000000000a1', '00000000-0000-4000-e100-0000000000aa', 'pending');
+UPDATE public.notifications SET status = 'failed', attempts = 1
+WHERE recipient_id = '00000000-0000-4000-e100-0000000000aa' AND type = 'friend_request';
+UPDATE public.friendships SET status = 'accepted' WHERE id = 990024;
+SELECT pg_temp.expect_count('request accepted: a failed friend_request is skipped too',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE recipient_id = '00000000-0000-4000-e100-0000000000aa' AND type = 'friend_request' AND status = 'skipped'$q$, 1);
+DELETE FROM public.friendships WHERE id = 990024;
+DELETE FROM public.notifications WHERE recipient_id IN ('00000000-0000-4000-e100-0000000000aa', '00000000-0000-4000-e100-0000000000a1');
+
 -- 7g. Unfriending deletes the friend_birthday rows between the two, any status.
 INSERT INTO public.friendships (id, requester_id, receiver_id, status) VALUES
   (990022, '00000000-0000-4000-e100-0000000000a1', '00000000-0000-4000-e100-0000000000aa', 'accepted');

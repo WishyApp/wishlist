@@ -284,7 +284,6 @@ BEGIN
       v_owner, 'collab_invitation_accepted', NEW.id::text,
       jsonb_build_object(
         'actor_id', NEW.actor_id,
-        'actor_id', NEW.actor_id,
         'owner_id', v_owner,
         'actor_pseudo', COALESCE(v_pseudo, ''),
         'wishlist_id', NEW.wishlist_id,
