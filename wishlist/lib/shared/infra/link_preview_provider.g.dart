@@ -6,7 +6,7 @@ part of 'link_preview_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$linkPreviewDataHash() => r'9e5afd52055e1a874210661ddc54af18f3f0cbfa';
+String _$linkPreviewDataHash() => r'25eb03dbf82b0420feeb9714fd42c5ff3a91c059';
 
 /// Copied from Dart SDK
 class _SystemHash {

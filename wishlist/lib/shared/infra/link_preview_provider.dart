@@ -21,10 +21,12 @@ Future<LinkPreviewData> linkPreviewData(Ref ref, String pageUrl) async {
   }
   try {
     final client = ref.read(supabaseClientProvider);
-    // La langue choisie dans l'app, pas seulement celle du téléphone
+    // La langue choisie dans l'app, pas seulement celle du téléphone. Lue sans
+    // watch : changer de langue ne doit pas relancer la requête, ni vider un
+    // aperçu déjà chargé.
     final locale = previewLocaleFor(
-      ref.watch(appLanguageProvider),
-      ref.watch(deviceLocalesProvider),
+      ref.read(appLanguageProvider),
+      ref.read(deviceLocalesProvider),
     );
     return await fetchPreviewDataViaEdgeFunction(
       client,

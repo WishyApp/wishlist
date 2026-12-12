@@ -60,5 +60,41 @@ void main() {
         'fr-FR',
       );
     });
+
+    test('keeps a loaded preview when the language changes', () async {
+      var requests = 0;
+      final client = SupabaseClient(
+        'http://localhost',
+        'key',
+        httpClient: MockClient((request) async {
+          requests++;
+          return http.Response(
+            '{}',
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
+      addTearDown(client.dispose);
+      final container = ProviderContainer(
+        overrides: [
+          supabaseClientProvider.overrideWithValue(client),
+          initialAppLanguageProvider.overrideWithValue('fr'),
+          deviceLocalesProvider.overrideWithValue([const Locale('fr', 'FR')]),
+        ],
+      );
+      addTearDown(container.dispose);
+      final preview = linkPreviewDataProvider('https://a.b');
+      final subscription = container.listen(preview, (_, __) {});
+      addTearDown(subscription.close);
+      await container.read(preview.future);
+
+      await container.read(appLanguageProvider.notifier).set('en');
+      await Future<void>.delayed(Duration.zero);
+
+      expect(requests, 1);
+      expect(container.read(preview).hasValue, isTrue);
+      expect(container.read(preview).isLoading, isFalse);
+    });
   });
 }
