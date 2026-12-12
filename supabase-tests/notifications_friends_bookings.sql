@@ -540,10 +540,16 @@ INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, status) 
   ('00000000-0000-4000-e100-0000000000a9', 'friend_birthday', '00000000-0000-4000-e100-0000000000aa:2030',
    '{"friend_id": "00000000-0000-4000-e100-0000000000aa", "birthday": "2030-12-20"}', 'skipped');
 UPDATE public.profile_birthdays SET day = 22 WHERE profile_id = '00000000-0000-4000-e100-0000000000aa';
-SELECT pg_temp.expect_count('birthday changed: a copy being sent is emptied, a skipped one deleted',
+SELECT pg_temp.expect_count('birthday changed: a copy being sent is emptied and skipped (key kept), a skipped one deleted',
   $q$SELECT count(*) FROM public.notifications
      WHERE type = 'friend_birthday' AND dedupe_key = '00000000-0000-4000-e100-0000000000aa:2029'
-       AND status = 'sending' AND NOT data ? 'birthday'$q$, 1);
+       AND status = 'skipped' AND NOT data ? 'birthday'$q$, 1);
+-- The emptied row survives the next change (it holds the key).
+UPDATE public.profile_birthdays SET day = 23 WHERE profile_id = '00000000-0000-4000-e100-0000000000aa';
+SELECT pg_temp.expect_count('birthday changed again: the emptied skipped row is not deleted, the key stays held',
+  $q$SELECT count(*) FROM public.notifications
+     WHERE type = 'friend_birthday' AND dedupe_key = '00000000-0000-4000-e100-0000000000aa:2029'
+       AND status = 'skipped'$q$, 1);
 SELECT pg_temp.expect_count('birthday changed: the skipped copy is gone',
   $q$SELECT count(*) FROM public.notifications
      WHERE type = 'friend_birthday' AND dedupe_key = '00000000-0000-4000-e100-0000000000aa:2030'$q$, 0);
@@ -616,15 +622,15 @@ INSERT INTO public.notifications (recipient_id, type, dedupe_key, data, status) 
   ('00000000-0000-4000-e100-0000000000a1', 'friend_birthday', '00000000-0000-4000-e100-0000000000aa:2027',
    '{"friend_id": "00000000-0000-4000-e100-0000000000aa", "friend_pseudo": "nt_j", "birthday": "2027-12-20"}', 'sending'),
   ('00000000-0000-4000-e100-0000000000aa', 'friend_birthday', '00000000-0000-4000-e100-0000000000a1:2027',
-   '{"friend_id": "00000000-0000-4000-e100-0000000000a1"}', 'skipped'),
+   '{"friend_id": "00000000-0000-4000-e100-0000000000a1", "birthday": "2027-12-20"}', 'skipped'),
   ('00000000-0000-4000-e100-0000000000aa', 'friend_birthday', '00000000-0000-4000-e100-0000000000a1:2028',
    '{"friend_id": "00000000-0000-4000-e100-0000000000a1"}', 'failed');
 DELETE FROM public.friendships WHERE id = 990022;
 SELECT pg_temp.expect_count('unfriended: the unsent birthday row is deleted, the sent one emptied with its key, another friend row stays',
   $q$SELECT count(*) FROM public.notifications WHERE type = 'friend_birthday'$q$, 3);
-SELECT pg_temp.expect_count('unfriended: a row being sent is emptied and kept, skipped and failed ones are deleted',
+SELECT pg_temp.expect_count('unfriended: a row being sent is emptied and skipped (key kept), skipped and failed ones are deleted',
   $q$SELECT count(*) FROM public.notifications
-     WHERE type = 'friend_birthday' AND status = 'sending'
+     WHERE type = 'friend_birthday' AND status = 'skipped'
        AND dedupe_key = '00000000-0000-4000-e100-0000000000aa:2027'
        AND data = '{"friend_id": "00000000-0000-4000-e100-0000000000aa"}'$q$, 1);
 SELECT pg_temp.expect_count('unfriended: the sent row holds no date nor name any more',
