@@ -1,9 +1,10 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/l10n/arb/app_localizations_fr.dart';
 import 'package:wishlist/modules/wishs/view/copy_wish.dart';
@@ -355,11 +356,31 @@ void main() {
       await tester.pumpAndSettle();
 
       final path = createFormState!.extra! as String;
-      addTearDown(() => File(path).deleteSync());
+      addTearDown(() {
+        final copy = File(path);
+        if (copy.existsSync()) {
+          copy.deleteSync();
+        }
+      });
       // A file of its own, which the cache cannot remove under the form
       expect(path, isNot(cached.path));
       expect(path, endsWith('.webp'));
       expect(File(path).readAsBytesSync(), [1, 2, 3]);
+
+      await tester.tap(find.text('save'));
+      await tester.pump();
+      // The deletion is real I/O
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+
+      // Uploaded by the form, the copy is no longer needed
+      expect(File(path).existsSync(), isFalse);
+      // The image of the cache is left alone
+      expect(cached.existsSync(), isTrue);
+      // Lets the snackbar close
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
     });
 
     testWidgets('opens the form without image when it cannot be fetched',

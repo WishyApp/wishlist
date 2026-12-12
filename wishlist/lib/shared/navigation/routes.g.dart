@@ -355,6 +355,9 @@ mixin $CreateWishRoute on GoRouteData {
         description: state.uri.queryParameters['description'],
         price: state.uri.queryParameters['price'],
         currency: state.uri.queryParameters['currency'],
+        isCopy: _$convertMapValue(
+                'is-copy', state.uri.queryParameters, _$boolConverter) ??
+            false,
         $extra: state.extra as String?,
       );
 
@@ -369,6 +372,7 @@ mixin $CreateWishRoute on GoRouteData {
           if (_self.description != null) 'description': _self.description,
           if (_self.price != null) 'price': _self.price,
           if (_self.currency != null) 'currency': _self.currency,
+          if (_self.isCopy != false) 'is-copy': _self.isCopy.toString(),
         },
       );
 

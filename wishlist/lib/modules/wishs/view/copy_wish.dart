@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/wish_service.dart';
 import 'package:wishlist/shared/infra/wishlists_realtime_provider.dart';
@@ -65,7 +65,7 @@ Future<void> copyWish(
       // Read before the download: the name of the wishlist the user chose
       targetWishlistName = ref
           .read(wishlistsRealtimeProvider)
-          .valueOrNull
+          .value
           ?.where((wishlist) => wishlist.id == wishlistId)
           .firstOrNull
           ?.name;
@@ -94,6 +94,12 @@ Future<void> copyWish(
     isCopy: true,
     $extra: imagePath,
   ).push<bool>(context);
+
+  // The form has uploaded the image, or was left: its copy is no longer needed
+  final path = imagePath;
+  if (path != null) {
+    unawaited(File(path).delete().then((_) {}, onError: (Object _) {}));
+  }
 
   final name = targetWishlistName;
   if ((created ?? false) && name != null && context.mounted) {
