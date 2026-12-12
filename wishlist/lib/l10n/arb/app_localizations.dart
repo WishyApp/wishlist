@@ -1930,6 +1930,12 @@ abstract class AppLocalizations {
   /// **'Vert'**
   String get colorGreen;
 
+  /// No description provided for @colorChristmas.
+  ///
+  /// In fr, this message translates to:
+  /// **'Noël'**
+  String get colorChristmas;
+
   /// No description provided for @publicWishlistLabel.
   ///
   /// In fr, this message translates to:

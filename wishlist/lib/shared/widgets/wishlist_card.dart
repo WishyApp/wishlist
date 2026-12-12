@@ -8,6 +8,7 @@ import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/app_wave_pattern.dart';
+import 'package:wishlist/shared/theme/widgets/wishlist_background.dart';
 import 'package:wishlist/shared/widgets/word_fit_text.dart';
 
 class WishlistCard extends ConsumerWidget {
@@ -41,7 +42,7 @@ class WishlistCard extends ConsumerWidget {
     return Card(
       color: Colors.transparent,
       elevation: 0,
-      child: AppWavePattern(
+      child: WishlistBackground(
         backgroundColor: color,
         preset: WavePreset.card,
         rotationType: WaveRotationType.deterministic,

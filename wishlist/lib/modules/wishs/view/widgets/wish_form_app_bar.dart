@@ -3,6 +3,7 @@ import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/app_wave_pattern.dart';
 import 'package:wishlist/shared/theme/widgets/favourite_button.dart';
+import 'package:wishlist/shared/theme/widgets/wishlist_background.dart';
 import 'package:wishlist/shared/widgets/app_back_button.dart';
 
 /// AppBar personnalisé pour l'écran de formulaire de wish (création/édition)
@@ -27,7 +28,7 @@ class WishFormAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return PreferredSize(
       preferredSize: preferredSize,
-      child: AppWavePattern(
+      child: WishlistBackground(
         backgroundColor: backgroundColor,
         preset: WavePreset.appBar,
         rotationType: WaveRotationType.fixed,

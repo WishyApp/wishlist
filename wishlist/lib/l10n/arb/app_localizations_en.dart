@@ -1103,6 +1103,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get colorGreen => 'Green';
 
   @override
+  String get colorChristmas => 'Christmas';
+
+  @override
   String get publicWishlistLabel => 'Public wishlist';
 
   @override

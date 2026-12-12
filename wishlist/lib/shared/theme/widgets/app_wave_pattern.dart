@@ -51,6 +51,7 @@ class AppWavePattern extends StatelessWidget {
     this.customParams,
     this.deterministicId,
     this.onTap,
+    this.customPainter,
   });
 
   final Color backgroundColor;
@@ -65,6 +66,10 @@ class AppWavePattern extends StatelessWidget {
   final WaveCustomParams? customParams;
   final int? deterministicId; // ID pour la rotation déterminée
   final VoidCallback? onTap;
+
+  /// Motif à peindre à la place des vagues (thèmes de Noël) : les paramètres
+  /// de vagues, la rotation et [patternColor] sont alors ignorés
+  final CustomPainter? customPainter;
 
   @override
   Widget build(BuildContext context) {
@@ -91,16 +96,17 @@ class AppWavePattern extends StatelessWidget {
     // ci-dessous le découpe.
     final pattern = RepaintBoundary(
       child: CustomPaint(
-        painter: EnhancedWavePainter(
-          frequency: finalParams.frequency,
-          thickness: finalParams.thickness,
-          gap: finalParams.gap,
-          color: finalPatternColor,
-          amplitude: finalParams.amplitude,
-          angleVariation: finalParams.angleVariation,
-          rotationAngleDegrees: finalRotation,
-          useExpansion: useExpansion,
-        ),
+        painter: customPainter ??
+            EnhancedWavePainter(
+              frequency: finalParams.frequency,
+              thickness: finalParams.thickness,
+              gap: finalParams.gap,
+              color: finalPatternColor,
+              amplitude: finalParams.amplitude,
+              angleVariation: finalParams.angleVariation,
+              rotationAngleDegrees: finalRotation,
+              useExpansion: useExpansion,
+            ),
       ),
     );
 

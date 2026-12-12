@@ -30,16 +30,25 @@ abstract final class AppColors {
   /// on [background] and [gainsboro].
   static const Color danger = Color(0xFFC62828);
 
+  /// Thème de Noël : un rouge à motif de flocons. Ce hex ne sert qu'à lui,
+  /// il identifie le thème (voir `WishlistDecoration`) ; une version de l'app
+  /// qui ne le connaît pas affiche un rouge à vagues.
+  static const Color christmas = Color(0xFFD9505E);
+
+  /// Couleurs unies, celles que reçoit une nouvelle wishlist au hasard
+  static const List<Color> plainColors = [blue, purple, yellow, green];
+
   static final Map<Color, String> colorPalette = {
     blue: 'blue',
     purple: 'purple',
     yellow: 'yellow',
     green: 'green',
+    christmas: 'christmas',
   };
 
   static Color getRandomColor() {
     final random = Random();
-    final colors = colorPalette.keys.toList();
+    const colors = plainColors;
     final index = random.nextInt(colors.length);
     return colors[index];
   }
