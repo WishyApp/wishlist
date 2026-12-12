@@ -325,34 +325,88 @@ Deno.test("dispatch does not retry a 401 with less than 3 s left after the token
 
 const mismatch: SendResult = { ok: false, status: 403, unregistered: false, misconfigured: true, error: "SENDER_ID_MISMATCH" };
 
-Deno.test("dispatch: SENDER_ID_MISMATCH stops the run, releases the batch, deletes no token, counts no attempt", async () => {
-  const { store, calls } = fakeStore([[row("1"), row("2")]]);
+const foreign = (m: PushMessage) => m.token.startsWith("foreign");
+const sendUnlessForeign = (a: ServiceAccount, t: string, m: PushMessage) =>
+  foreign(m) ? Promise.resolve(mismatch) : delivered(a, t, m);
+
+Deno.test("dispatch: one foreign token among good rows blocks nobody and is deleted after a success", async () => {
+  const { store, calls } = fakeStore([[row("1", ["foreign-1"]), row("2"), row("3")]]);
   const result = await dispatch({
     store,
     account,
     getAccessToken: () => Promise.resolve("access"),
-    sendPush: () => Promise.resolve(mismatch),
+    sendPush: sendUnlessForeign,
   });
-  assertEquals(result.status, 502);
-  assertEquals(result.body.claimed, 2);
-  assertEquals(result.body.released, 2);
-  assertEquals(result.body.sent, 0);
-  assertEquals(result.body.failed, 0);
-  assertEquals(calls, ["claim 25", "release [1,2] true"]);
+  assertEquals(result.status, 200);
+  assertEquals(result.body, { claimed: 3, sent: 2, failed: 1, skipped: 0, released: 0 });
+  assertEquals(calls.slice(0, 5), [
+    "claim 25",
+    "finish 1 true [] android 403",
+    "delete foreign-1",
+    "finish 2 true [t-2] null",
+    "finish 3 true [t-3] null",
+  ]);
 });
 
-Deno.test("dispatch: SENDER_ID_MISMATCH after a delivery finishes the row with it, releases the rest, deletes nothing", async () => {
-  const { store, calls } = fakeStore([[row("1", ["ok", "bad"]), row("2")]]);
+Deno.test("dispatch: a foreign token tried after a success is deleted at once", async () => {
+  const { store, calls } = fakeStore([[row("1"), row("2", ["foreign-1"])]]);
   const result = await dispatch({
     store,
     account,
     getAccessToken: () => Promise.resolve("access"),
-    sendPush: (a, t, m) => m.token === "bad" ? Promise.resolve(mismatch) : delivered(a, t, m),
+    sendPush: sendUnlessForeign,
+  });
+  assertEquals(result.body, { claimed: 2, sent: 1, failed: 1, skipped: 0, released: 0 });
+  assertEquals(calls.slice(0, 4), [
+    "claim 25",
+    "finish 1 true [t-1] null",
+    "delete foreign-1",
+    "finish 2 true [] android 403",
+  ]);
+});
+
+Deno.test("dispatch: a lone mismatch with no success in the run keeps the token", async () => {
+  const { store, calls } = fakeStore([[row("1", ["foreign-1"])]]);
+  const result = await dispatch({
+    store,
+    account,
+    getAccessToken: () => Promise.resolve("access"),
+    sendPush: sendUnlessForeign,
+  });
+  assertEquals(result.status, 200);
+  assertEquals(result.body, { claimed: 1, sent: 0, failed: 1, skipped: 0, released: 0 });
+  assertEquals(calls.some((c) => c.startsWith("delete")), false);
+});
+
+Deno.test("dispatch: three distinct mismatches with no success stop the run, release the rest, delete nothing", async () => {
+  const { store, calls } = fakeStore([[row("1", ["foreign-1"]), row("2", ["foreign-2"]), row("3", ["foreign-3"]), row("4")]]);
+  const result = await dispatch({
+    store,
+    account,
+    getAccessToken: () => Promise.resolve("access"),
+    sendPush: sendUnlessForeign,
   });
   assertEquals(result.status, 502);
-  assertEquals(calls, ["claim 25", "finish 1 true [ok] sender id mismatch", "release [2] true"]);
-  assertEquals(result.body.failed, 1);
-  assertEquals(result.body.released, 1);
+  assertEquals(result.body.released, 2);
+  assertEquals(result.body.failed, 2);
+  assertEquals(calls, [
+    "claim 25",
+    "finish 1 true [] android 403",
+    "finish 2 true [] android 403",
+    "release [3,4] true",
+  ]);
+});
+
+Deno.test("dispatch: the same token mismatching three times is one token, the run goes on", async () => {
+  const { store } = fakeStore([[row("1", ["foreign-1"]), row("2", ["foreign-1"]), row("3", ["foreign-1"]), row("4")]]);
+  const result = await dispatch({
+    store,
+    account,
+    getAccessToken: () => Promise.resolve("access"),
+    sendPush: sendUnlessForeign,
+  });
+  assertEquals(result.status, 200);
+  assertEquals(result.body, { claimed: 4, sent: 1, failed: 3, skipped: 0, released: 0 });
 });
 
 Deno.test("dispatch: a finish that matched no row is counted as skipped, not sent", async () => {
