@@ -931,6 +931,24 @@ abstract class AppLocalizations {
   /// **'Devise'**
   String get settingsCurrency;
 
+  /// No description provided for @settingsLanguage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Langue'**
+  String get settingsLanguage;
+
+  /// No description provided for @settingsLanguagePhone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Langue du téléphone'**
+  String get settingsLanguagePhone;
+
+  /// No description provided for @languagePickerTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Langue de l\'app'**
+  String get languagePickerTitle;
+
   /// No description provided for @currencyPickerTitle.
   ///
   /// In fr, this message translates to:
