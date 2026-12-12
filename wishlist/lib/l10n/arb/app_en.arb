@@ -220,6 +220,17 @@
     }
   },
   "cancelInvitation": "Cancel the invitation",
+  "homeCardPushOverline": "Notifications",
+  "homeCardPushTitle": "Turn on notifications so you miss nothing",
+  "homeCardPushTitleFriend": "Turn on notifications so you don’t miss {pseudo}’s birthday",
+  "@homeCardPushTitleFriend": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardPushAction": "Turn on",
   "homeCardInvitationOverline": "Collaborative wishlist",
   "wishlistInvitationMessage": "{ownerPseudo} invites you to join the wishlist “{wishlistName}”",
   "@wishlistInvitationMessage": {
@@ -1051,5 +1062,17 @@
   "pushChannelReceiptRequestsName": "Receipt confirmations",
   "pushChannelReceiptRequestsDescription": "Requests to confirm you received a gift",
   "pushChannelRemindersName": "Reminders",
-  "pushChannelRemindersDescription": "Reminders so you don't forget a gift"
+  "pushChannelRemindersDescription": "Reminders so you don't forget a gift",
+  "pushAskTitle": "Want a heads-up?",
+  "pushAskFriendRequestSent": "Wishy will let you know when {pseudo} accepts your request.",
+  "pushAskFriendRequestSentNoPseudo": "Wishy will let you know when your request is accepted.",
+  "pushAskFriendRequestAccepted": "Wishy will let you know when a friend's birthday is coming up.",
+  "pushAskWishBooked": "Wishy will let you know if one of your gifts needs your attention, for example a confirmation that your gift was received.",
+  "pushAskCollaboratorInvited": "Wishy will let you know when {pseudo} accepts your invitation.",
+  "pushAskCollaboratorInvitedNoPseudo": "Wishy will let you know when your friends accept your invitation.",
+  "pushAskInvitationAccepted": "Wishy will let you know when someone adds a wish to this list.",
+  "pushAskReceiptRequested": "Wishy will let you know when {pseudo} confirms receipt.",
+  "pushAskReceiptRequestedNoPseudo": "Wishy will let you know when the list owner confirms receipt.",
+  "pushAskActivate": "Turn on",
+  "pushAskLater": "Later"
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and below. The rest of the app's data is still backed up. -->
+<full-backup-content>
+    <!-- firebase_messaging's record that the notification permission was
+         asked. On a new phone it would report "denied permanently" for a
+         permission that was never asked there. -->
+    <exclude
+        domain="sharedpref"
+        path="io.flutter.plugins.firebase.messaging.permissions.xml" />
+</full-backup-content>

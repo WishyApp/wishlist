@@ -11,6 +11,7 @@ import 'package:wishlist/shared/models/receipt_request.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/models/wishlist_invitation/wishlist_invitation.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
+import 'package:wishlist/shared/push/push_permission.dart';
 import 'package:wishlist/shared/utils/occasion_wishlist_utils.dart';
 
 // Pure functions: they build the cards that could be shown at [now] (local
@@ -470,6 +471,60 @@ List<HomeCardCandidate> wishlistInvitationCards({
         dismissable: false,
       ),
   ];
+}
+
+/// The card that offers to turn the notifications on, only while the
+/// permission was never asked. Hiding it is for good (no snooze): the user can
+/// still enable the notifications elsewhere.
+List<HomeCardCandidate> pushPermissionCards({
+  required PushPermissionStatus status,
+  String? nextFriendPseudo,
+  required HomeCardDefinition? definition,
+}) {
+  if (definition == null || status != PushPermissionStatus.notAsked) {
+    return const [];
+  }
+  return [
+    HomeCardCandidate(
+      type: definition.key,
+      stateKey: cardKey(definition.key),
+      content: PushPermissionCard(friendPseudo: nextFriendPseudo),
+    ),
+  ];
+}
+
+/// Days before a friend's birthday at which the server sends friend_birthday.
+const friendBirthdayNotificationLeadDays = 7;
+
+/// The pseudo of the friend whose birthday comes first among those the
+/// notifications can still announce, null when there is none.
+///
+/// friend_birthday is sent seven days ahead: a birthday that close, or
+/// passed, would never be announced. The server also needs the friend to
+/// have a public, open list with a wish, which the app cannot know cheaply:
+/// the card may then name a friend who is not announced.
+String? nextFriendBirthdayPseudo({
+  required List<AppUser> friends,
+  required Map<String, Birthday> birthdays,
+  required DateTime now,
+}) {
+  AppUser? next;
+  var nextDays = 0;
+  for (final friend in friends) {
+    final birthday = birthdays[friend.user.id];
+    if (birthday == null) {
+      continue;
+    }
+    final days = birthday.daysUntil(now);
+    if (days <= friendBirthdayNotificationLeadDays) {
+      continue;
+    }
+    if (next == null || days < nextDays) {
+      next = friend;
+      nextDays = days;
+    }
+  }
+  return next?.profile.pseudo;
 }
 
 /// Friends who accepted the user's request at most `days` days ago.

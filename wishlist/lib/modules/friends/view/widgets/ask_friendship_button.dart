@@ -4,6 +4,7 @@ import 'package:wishlist/shared/infra/friendship_mutations_provider.dart';
 import 'package:wishlist/shared/infra/friendship_status_provider.dart';
 import 'package:wishlist/shared/models/app_user.dart';
 import 'package:wishlist/shared/models/friendship/friendship.dart';
+import 'package:wishlist/shared/push/push_permission.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
 
@@ -30,6 +31,14 @@ class _AskFriendshipButtonState extends ConsumerState<AskFriendshipButton> {
       if (status == FriendshipStatus.none) {
         setState(() => _optimisticStatus = FriendshipStatus.pending);
         await mutations.askFriendship(widget.appUser.user.id);
+        if (mounted) {
+          await maybeAskPushPermission(
+            context,
+            ref,
+            PushAskReason.friendRequestSent,
+            pseudo: widget.appUser.profile.pseudo,
+          );
+        }
       } else if (status == FriendshipStatus.pending) {
         setState(() => _optimisticStatus = FriendshipStatus.none);
         await mutations.cancelFriendshipRequest(widget.appUser.user.id);

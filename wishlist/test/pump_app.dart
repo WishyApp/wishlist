@@ -115,13 +115,14 @@ extension EnhancedWidgetTester on WidgetTester {
     List<RouteBase>? routes,
     GlobalKey<NavigatorState>? navigatorKey,
     TransitionBuilder? builder,
+    List<NavigatorObserver> observers = const [],
   }) async {
     final router = GoRouter(
       navigatorKey: navigatorKey,
       initialExtra: initialExtra,
       initialLocation: path,
       routes: routes ?? $appRoutes,
-      observers: [appRouteObserver],
+      observers: [appRouteObserver, ...observers],
     );
 
     final app = ProviderScope(

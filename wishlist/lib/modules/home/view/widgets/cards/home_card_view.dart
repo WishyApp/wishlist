@@ -18,6 +18,7 @@ import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/models/wishlist_invitation/wishlist_invitation.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
+import 'package:wishlist/shared/push/push_permission.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
@@ -333,6 +334,18 @@ class HomeCardView extends ConsumerWidget {
           secondaryLabel: l10n.declineInvitation,
           onSecondary: () =>
               _respondToInvitation(context, invitation, accept: false),
+          illustration: Assets.svg.noFriend,
+        );
+      case PushPermissionCard(:final friendPseudo):
+        return _CardSpec(
+          overline: l10n.homeCardPushOverline,
+          badge: const _BadgeIcon(Icons.notifications),
+          title: friendPseudo == null
+              ? l10n.homeCardPushTitle
+              : l10n.homeCardPushTitleFriend(friendPseudo),
+          actionLabel: l10n.homeCardPushAction,
+          // The status is invalidated by the request: the card goes away
+          onAction: () => _requestPushPermission(ref),
           illustration: Assets.svg.noFriend,
         );
       case FriendAccepted(:final friend, :final acceptedAt):
@@ -669,6 +682,16 @@ class _Palette {
 /// invitation to the same wishlist is a new row.
 final _answeredInvitations = <String>{};
 
+/// Shows the system popup. Never throws: push is a bonus.
+Future<void> _requestPushPermission(WidgetRef ref) async {
+  try {
+    final service = await ref.read(pushPermissionServiceProvider.future);
+    await service.request();
+  } catch (e) {
+    debugPrint('Could not ask the notification permission: $e');
+  }
+}
+
 /// Joins or declines a collaborative wishlist. The invitations are read again
 /// whatever happens: the card goes away after an answer, and an invitation
 /// that is no longer valid (cancelled, or its wishlist archived) goes away
@@ -685,6 +708,9 @@ Future<void> _respondToInvitation(
   // Taken before the call: the card may leave the tree meanwhile (the
   // invitations change in real time), and its ref with it
   final container = ProviderScope.containerOf(context, listen: false);
+  // The navigator outlives the card, for the notifications offer
+  final navigatorContext = Navigator.of(context).context;
+  var joined = false;
   try {
     await container
         .read(wishlistCollaboratorRepositoryProvider)
@@ -699,6 +725,7 @@ Future<void> _respondToInvitation(
         type: SnackBarType.success,
       );
     }
+    joined = accept;
   } catch (e) {
     // Not answered: it can be tried again, unless it is no longer valid
     if (!isInvitationNoLongerValid(e)) {
@@ -709,5 +736,14 @@ Future<void> _respondToInvitation(
     }
   } finally {
     container.invalidate(pendingWishlistInvitationsProvider);
+  }
+  // After the invalidation: the answered card goes away without waiting for
+  // the sheet or the system popup to be closed
+  if (joined && navigatorContext.mounted) {
+    await maybeAskPushPermissionWith(
+      navigatorContext,
+      container,
+      PushAskReason.invitationAccepted,
+    );
   }
 }

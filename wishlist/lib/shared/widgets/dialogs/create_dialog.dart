@@ -9,6 +9,7 @@ import 'package:wishlist/shared/infra/wishlist_service.dart';
 import 'package:wishlist/shared/models/app_user.dart';
 import 'package:wishlist/shared/models/wishlist/create_request/wishlist_create_request.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
+import 'package:wishlist/shared/push/push_permission.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
@@ -78,7 +79,8 @@ Future<void> showCreateDialog(
   // left meanwhile): the providers are read from the container instead.
   final container = ProviderScope.containerOf(context, listen: false);
 
-  return showAppDialog(
+  var friendInvited = false;
+  await showAppDialog(
     context,
     title: inviteFriend == null
         ? l10n.createWishlist
@@ -107,6 +109,7 @@ Future<void> showCreateDialog(
           if (inviteFriend != null) inviteFriend.user.id,
         ],
       );
+      friendInvited = created.invited;
       // Also when the friend's page was left during the creation: in the
       // root overlay, which outlives it
       if (inviteFriend != null && overlay != null && overlay.mounted) {
@@ -130,4 +133,14 @@ Future<void> showCreateDialog(
     },
     onCancel: () {},
   );
+  // Once the dialog is closed: a sheet would stack on it, and its pop would
+  // close the sheet instead
+  if (friendInvited && inviteFriend != null && context.mounted) {
+    await maybeAskPushPermission(
+      context,
+      ref,
+      PushAskReason.collaboratorInvited,
+      pseudo: inviteFriend.profile.pseudo,
+    );
+  }
 }

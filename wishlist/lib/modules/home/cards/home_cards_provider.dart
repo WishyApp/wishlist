@@ -35,6 +35,7 @@ import 'package:wishlist/shared/models/receipt_request.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/models/wishlist_invitation/wishlist_invitation.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
+import 'package:wishlist/shared/push/push_permission.dart';
 
 const _stackKey = 'home_stack';
 const _defaultMaxCards = 3;
@@ -161,6 +162,12 @@ Future<List<HomeCardCandidate>> _loadCards(Ref ref, DateTime now) async {
     'friends birthdays',
     () async => (await ref.watch(visibleBirthdaysProvider.future)).birthdays,
     const <String, Birthday>{},
+  );
+  // Anything but "never asked" when it cannot be read: no card then.
+  final pushStatusFuture = _orElse<PushPermissionStatus>(
+    'push permission',
+    () => ref.watch(pushPermissionProvider.future),
+    PushPermissionStatus.denied,
   );
   final bookingsFuture = _orElse<List<BookedWishWithDetails>>(
     'booked wishes',
@@ -336,6 +343,7 @@ Future<List<HomeCardCandidate>> _loadCards(Ref ref, DateTime now) async {
   ).wait;
   // Started with the others: the record wait above takes nine at most
   final invitations = await invitationsFuture;
+  final pushStatus = await pushStatusFuture;
   final friends = friendsData?.friends ?? const IListConst<AppUser>([]);
   final sentRequests = friendsData?.pendingFriends.length ?? 0;
   final myBirthday = myBirthdayState.birthday;
@@ -374,6 +382,15 @@ Future<List<HomeCardCandidate>> _loadCards(Ref ref, DateTime now) async {
     ...wishlistInvitationCards(
       invitations: invitations,
       definition: definitions['wishlist_invitation'],
+    ),
+    ...pushPermissionCards(
+      status: pushStatus,
+      nextFriendPseudo: nextFriendBirthdayPseudo(
+        friends: friends.toList(),
+        birthdays: birthdays,
+        now: now,
+      ),
+      definition: definitions['push_permission'],
     ),
     ...bookedWishRemovedCards(
       removals: removals,

@@ -103,6 +103,15 @@ final class WishlistInvitationReceived extends HomeCardContent {
   final WishlistInvitation invitation;
 }
 
+/// Offers to turn the notifications on, while the permission was never asked.
+final class PushPermissionCard extends HomeCardContent {
+  const PushPermissionCard({this.friendPseudo});
+
+  /// The friend whose birthday comes next, to name in the text. Null when no
+  /// birthday is known.
+  final String? friendPseudo;
+}
+
 final class FriendAccepted extends HomeCardContent {
   const FriendAccepted(this.friend, this.acceptedAt);
 

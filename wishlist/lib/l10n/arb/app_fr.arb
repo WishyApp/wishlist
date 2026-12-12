@@ -237,6 +237,17 @@
     }
   },
   "cancelInvitation": "Annuler l'invitation",
+  "homeCardPushOverline": "Notifications",
+  "homeCardPushTitle": "Active les notifs pour ne rien rater",
+  "homeCardPushTitleFriend": "Active les notifs pour ne pas rater l'anniversaire de {pseudo}",
+  "@homeCardPushTitleFriend": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardPushAction": "Activer",
   "homeCardInvitationOverline": "Wishlist collaborative",
   "wishlistInvitationMessage": "{ownerPseudo} t'invite à rejoindre la wishlist « {wishlistName} »",
   "@wishlistInvitationMessage": {
@@ -1068,5 +1079,38 @@
   "pushChannelReceiptRequestsName": "Confirmations de réception",
   "pushChannelReceiptRequestsDescription": "Demandes de confirmation de réception d'un cadeau",
   "pushChannelRemindersName": "Rappels",
-  "pushChannelRemindersDescription": "Rappels pour ne pas oublier un cadeau"
+  "pushChannelRemindersDescription": "Rappels pour ne pas oublier un cadeau",
+  "pushAskTitle": "Être prévenu ?",
+  "pushAskFriendRequestSent": "Wishy te préviendra quand {pseudo} acceptera ta demande.",
+  "@pushAskFriendRequestSent": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "pushAskFriendRequestSentNoPseudo": "Wishy te préviendra quand ta demande sera acceptée.",
+  "pushAskFriendRequestAccepted": "Wishy te préviendra quand l'anniversaire d'un ami approche.",
+  "pushAskWishBooked": "Wishy te préviendra si l'un de tes cadeaux demande ton attention, par exemple une confirmation de réception.",
+  "pushAskCollaboratorInvited": "Wishy te préviendra quand {pseudo} acceptera ton invitation.",
+  "@pushAskCollaboratorInvited": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "pushAskCollaboratorInvitedNoPseudo": "Wishy te préviendra quand tes amis accepteront ton invitation.",
+  "pushAskInvitationAccepted": "Wishy te préviendra quand quelqu'un ajoute un souhait à cette liste.",
+  "pushAskReceiptRequested": "Wishy te préviendra quand {pseudo} confirmera la réception.",
+  "@pushAskReceiptRequested": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      }
+    }
+  },
+  "pushAskReceiptRequestedNoPseudo": "Wishy te préviendra quand le propriétaire de la liste confirmera la réception.",
+  "pushAskActivate": "Activer",
+  "pushAskLater": "Plus tard"
 }

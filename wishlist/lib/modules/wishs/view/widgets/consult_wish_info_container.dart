@@ -20,6 +20,7 @@ import 'package:wishlist/shared/infra/wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/wish_taken_by_user_service.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
+import 'package:wishlist/shared/push/push_permission.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
@@ -129,7 +130,11 @@ class ConsultWishInfoContainer extends ConsumerWidget {
     final bookableQuantity =
         wish.bookableQuantity(receivedQuantity: receivedQuantity);
     if (isWishTakenByMe || bookableQuantity > 1) {
-      await showQuantitySelectionDialog(
+      // This screen is popped along with the dialog: what the offer needs
+      // is kept from the navigator and the container, which outlive it.
+      final navigatorContext = Navigator.of(context).context;
+      final container = ProviderScope.containerOf(context, listen: false);
+      final isNewBooking = await showQuantitySelectionDialog(
         context,
         ref,
         wish: wish,
@@ -137,6 +142,19 @@ class ConsultWishInfoContainer extends ConsumerWidget {
         isModifying: isWishTakenByMe,
         receivedQuantity: receivedQuantity,
       );
+      if (isNewBooking && navigatorContext.mounted) {
+        // The dialog pops this screen right after its confirm handler: wait
+        // for that frame so the sheet is never what gets popped.
+        await WidgetsBinding.instance.endOfFrame;
+        if (!navigatorContext.mounted) {
+          return;
+        }
+        await maybeAskPushPermissionWith(
+          navigatorContext,
+          container,
+          PushAskReason.wishBooked,
+        );
+      }
       return;
     }
 
@@ -148,11 +166,20 @@ class ConsultWishInfoContainer extends ConsumerWidget {
           );
 
       if (context.mounted) {
+        // The pop takes this screen away: the notifications offer keeps the
+        // navigator's context and the container, which outlive it.
+        final navigatorContext = Navigator.of(context).context;
+        final container = ProviderScope.containerOf(context, listen: false);
         context.pop();
         showAppSnackBar(
           context,
           context.l10n.wishReservedSuccess,
           type: SnackBarType.success,
+        );
+        await maybeAskPushPermissionWith(
+          navigatorContext,
+          container,
+          PushAskReason.wishBooked,
         );
       }
     } catch (e, stackTrace) {

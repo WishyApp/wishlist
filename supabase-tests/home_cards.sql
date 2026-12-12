@@ -50,6 +50,8 @@ INSERT INTO pg_temp.expected_seeds VALUES
   ('friend_birthday_today', 'computed', 10, '{}'),
   -- 20261204150000_wishlist_invitation_home_card
   ('wishlist_invitation', 'computed', 12, '{}'),
+  -- 20261208130000_push_permission_home_card
+  ('push_permission', 'computed', 13, '{}'),
   ('after_party', 'computed', 15,
    -- Same defaults as the migration 20261031100001 and card_builders.dart.
    '{"days_after": 7, "birthday_keywords": ["anniv", "anniversaire", "birthday", "bday"], "birthday_exclude_keywords": ["mariage", "wedding"]}'),

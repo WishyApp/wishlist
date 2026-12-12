@@ -11,6 +11,7 @@ import 'package:wishlist/shared/models/receipt_request.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/models/wishlist_invitation/wishlist_invitation.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
+import 'package:wishlist/shared/push/push_permission.dart';
 
 import '../../../fixtures/fake_data.dart';
 import '../../../fixtures/fake_year_recap.dart';
@@ -962,6 +963,101 @@ void main() {
           definition: null,
         ),
         isEmpty,
+      );
+    });
+  });
+
+  group('pushPermissionCards', () {
+    final definition = def('push_permission');
+
+    test('gives a hideable card only while the permission was never asked', () {
+      final cards = pushPermissionCards(
+        status: PushPermissionStatus.notAsked,
+        nextFriendPseudo: 'Léa',
+        definition: definition,
+      );
+
+      expect(cards, hasLength(1));
+      expect(cards.single.type, 'push_permission');
+      expect(cards.single.stateKey, 'push_permission');
+      expect(cards.single.dismissable, isTrue);
+      expect((cards.single.content as PushPermissionCard).friendPseudo, 'Léa');
+    });
+
+    test('gives nothing once granted or denied, or without a definition', () {
+      for (final status in [
+        PushPermissionStatus.granted,
+        PushPermissionStatus.denied,
+      ]) {
+        expect(
+          pushPermissionCards(status: status, definition: definition),
+          isEmpty,
+        );
+      }
+      expect(
+        pushPermissionCards(
+          status: PushPermissionStatus.notAsked,
+          definition: null,
+        ),
+        isEmpty,
+      );
+    });
+  });
+
+  group('nextFriendBirthdayPseudo', () {
+    final now = DateTime(2026, 10, 28, 10);
+
+    test('is the pseudo of the friend whose birthday comes first', () {
+      final pseudo = nextFriendBirthdayPseudo(
+        friends: [fakeFriendAppUser1, fakeFriendAppUser2],
+        birthdays: {
+          fakeFriendAppUser1.user.id: const Birthday(month: 12, day: 1),
+          fakeFriendAppUser2.user.id: const Birthday(month: 11, day: 8),
+        },
+        now: now,
+      );
+
+      expect(pseudo, fakeFriendAppUser2.profile.pseudo);
+    });
+
+    test('skips the birthdays the server no longer announces (7 days or less)',
+        () {
+      final pseudo = nextFriendBirthdayPseudo(
+        friends: [fakeFriendAppUser1, fakeFriendAppUser2],
+        birthdays: {
+          // Today, in 3 days: too late. Friend 2 comes later.
+          fakeFriendAppUser1.user.id: const Birthday(month: 10, day: 31),
+          fakeFriendAppUser2.user.id: const Birthday(month: 12, day: 1),
+        },
+        now: now,
+      );
+
+      expect(pseudo, fakeFriendAppUser2.profile.pseudo);
+    });
+
+    test('keeps a birthday in 8 days, drops one in 7 and one today', () {
+      String? pseudoFor(Birthday birthday) => nextFriendBirthdayPseudo(
+            friends: [fakeFriendAppUser1],
+            birthdays: {fakeFriendAppUser1.user.id: birthday},
+            now: now,
+          );
+
+      expect(
+        pseudoFor(const Birthday(month: 11, day: 5)),
+        fakeFriendAppUser1.profile.pseudo,
+      );
+      expect(pseudoFor(const Birthday(month: 11, day: 4)), isNull);
+      expect(pseudoFor(const Birthday(month: 10, day: 28)), isNull);
+    });
+
+    test('is null without a known birthday among the friends', () {
+      expect(
+        nextFriendBirthdayPseudo(
+          friends: [fakeFriendAppUser1],
+          birthdays: const {},
+          now: now,
+        ),
+        isNull,
       );
     });
   });

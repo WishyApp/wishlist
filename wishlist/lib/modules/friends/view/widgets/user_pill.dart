@@ -6,6 +6,7 @@ import 'package:wishlist/modules/friends/view/widgets/ask_friendship_button.dart
 import 'package:wishlist/modules/friends/view/widgets/base_avatar_pill.dart';
 import 'package:wishlist/shared/infra/friendship_mutations_provider.dart';
 import 'package:wishlist/shared/models/app_user.dart';
+import 'package:wishlist/shared/push/push_permission.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
@@ -21,10 +22,21 @@ class UserPill extends ConsumerWidget {
   final bool isRequest;
 
   Future<void> _onAccept(BuildContext context, WidgetRef ref) async {
+    // The accepted request leaves the list, and this pill with it: keep what
+    // the notifications offer needs, from the navigator
+    final container = ProviderScope.containerOf(context, listen: false);
+    final navigatorContext = Navigator.of(context).context;
     try {
       await ref
           .read(friendshipMutationsProvider.notifier)
           .acceptFriendship(appUser.user.id);
+      if (navigatorContext.mounted) {
+        await maybeAskPushPermissionWith(
+          navigatorContext,
+          container,
+          PushAskReason.friendRequestAccepted,
+        );
+      }
     } catch (e) {
       if (context.mounted) {
         showGenericError(context, error: e);

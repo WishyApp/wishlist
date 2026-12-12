@@ -689,6 +689,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancelInvitation => 'Cancel the invitation';
 
   @override
+  String get homeCardPushOverline => 'Notifications';
+
+  @override
+  String get homeCardPushTitle => 'Turn on notifications so you miss nothing';
+
+  @override
+  String homeCardPushTitleFriend(String pseudo) {
+    return 'Turn on notifications so you don’t miss $pseudo’s birthday';
+  }
+
+  @override
+  String get homeCardPushAction => 'Turn on';
+
+  @override
   String get homeCardInvitationOverline => 'Collaborative wishlist';
 
   @override
@@ -1875,4 +1889,52 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pushChannelRemindersDescription =>
       'Reminders so you don\'t forget a gift';
+
+  @override
+  String get pushAskTitle => 'Want a heads-up?';
+
+  @override
+  String pushAskFriendRequestSent(String pseudo) {
+    return 'Wishy will let you know when $pseudo accepts your request.';
+  }
+
+  @override
+  String get pushAskFriendRequestSentNoPseudo =>
+      'Wishy will let you know when your request is accepted.';
+
+  @override
+  String get pushAskFriendRequestAccepted =>
+      'Wishy will let you know when a friend\'s birthday is coming up.';
+
+  @override
+  String get pushAskWishBooked =>
+      'Wishy will let you know if one of your gifts needs your attention, for example a confirmation that your gift was received.';
+
+  @override
+  String pushAskCollaboratorInvited(String pseudo) {
+    return 'Wishy will let you know when $pseudo accepts your invitation.';
+  }
+
+  @override
+  String get pushAskCollaboratorInvitedNoPseudo =>
+      'Wishy will let you know when your friends accept your invitation.';
+
+  @override
+  String get pushAskInvitationAccepted =>
+      'Wishy will let you know when someone adds a wish to this list.';
+
+  @override
+  String pushAskReceiptRequested(String pseudo) {
+    return 'Wishy will let you know when $pseudo confirms receipt.';
+  }
+
+  @override
+  String get pushAskReceiptRequestedNoPseudo =>
+      'Wishy will let you know when the list owner confirms receipt.';
+
+  @override
+  String get pushAskActivate => 'Turn on';
+
+  @override
+  String get pushAskLater => 'Later';
 }

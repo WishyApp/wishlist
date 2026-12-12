@@ -1,6 +1,10 @@
 package com.raphtang.wishy
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -11,6 +15,7 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         private const val CHANNEL = "com.raphtang.wishy/share_intent"
+        private const val NOTIFICATIONS_CHANNEL = "com.raphtang.wishy/notifications"
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -22,6 +27,44 @@ class MainActivity : FlutterActivity() {
                 "getInitialShareExtras" -> result.success(activity.getShareExtrasFromIntent(activity.intent))
                 else -> result.notImplemented()
             }
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, NOTIFICATIONS_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "sdkInt" -> result.success(Build.VERSION.SDK_INT)
+                "openNotificationSettings" -> {
+                    try {
+                        activity.openNotificationSettings()
+                        result.success(null)
+                    } catch (e: Exception) {
+                        // Dart logs it and carries on: nothing else to try.
+                        result.error("UNAVAILABLE", "No settings screen could be opened", e.message)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    /**
+     * Notifications are on by default before Android 13 and have no system
+     * popup: when the user switched them off, only the settings can help.
+     */
+    private fun openNotificationSettings() {
+        val details = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            // No per-app notification screen before Android 8: the app's
+            // details are the closest.
+            startActivity(details)
+            return
+        }
+        try {
+            startActivity(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            )
+        } catch (_: ActivityNotFoundException) {
+            // Some devices still have no per-app notification screen.
+            startActivity(details)
         }
     }
 

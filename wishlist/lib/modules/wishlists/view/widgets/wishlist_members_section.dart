@@ -12,6 +12,7 @@ import 'package:wishlist/shared/infra/utils/postgrest_user_message_key.dart';
 import 'package:wishlist/shared/models/app_user.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/models/wishlist_collaborator/wishlist_collaborator.dart';
+import 'package:wishlist/shared/push/push_permission.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
@@ -74,15 +75,32 @@ class WishlistMembersSection extends ConsumerWidget {
           // deletion of the wishlist at the bottom of the page
           if (isOwner && memberCount < maxMembers)
             _InviteRow(
-              onTap: () => showAppBottomSheet(
-                context,
-                expandToFillHeight: false,
-                body: _InviteFriendsSheet(wishlist: wishlist),
-              ),
+              onTap: () => _invite(context, ref),
             ),
         ],
       ),
     );
+  }
+
+  Future<void> _invite(BuildContext context, WidgetRef ref) async {
+    // Set by the sheet once the invitations went out
+    final invited = <AppUser>[];
+    await showAppBottomSheet(
+      context,
+      expandToFillHeight: false,
+      body: _InviteFriendsSheet(
+        wishlist: wishlist,
+        onInvited: invited.addAll,
+      ),
+    );
+    if (invited.isNotEmpty && context.mounted) {
+      await maybeAskPushPermission(
+        context,
+        ref,
+        PushAskReason.collaboratorInvited,
+        pseudo: invited.length == 1 ? invited.single.profile.pseudo : null,
+      );
+    }
   }
 
   Future<void> _confirmRemove(
@@ -228,9 +246,12 @@ class _InviteRow extends StatelessWidget {
 /// The owner picks the accepted friends to invite, among those who are not
 /// members or invited yet.
 class _InviteFriendsSheet extends ConsumerStatefulWidget {
-  const _InviteFriendsSheet({required this.wishlist});
+  const _InviteFriendsSheet({required this.wishlist, required this.onInvited});
 
   final Wishlist wishlist;
+
+  /// Tells who was invited, once the invitations went out.
+  final void Function(List<AppUser> invited) onInvited;
 
   @override
   ConsumerState<_InviteFriendsSheet> createState() =>
@@ -244,14 +265,21 @@ class _InviteFriendsSheetState extends ConsumerState<_InviteFriendsSheet> {
   Future<void> _invite() async {
     final l10n = context.l10n;
     setState(() => _isInviting = true);
+    final invitedIds = _selected.toList();
     try {
       await ref
           .read(wishlistCollaboratorRepositoryProvider)
           .inviteCollaborators(
             wishlistId: widget.wishlist.id,
-            userIds: _selected.toList(),
+            userIds: invitedIds,
           );
       if (mounted) {
+        widget.onInvited([
+          for (final friend
+              in ref.read(friendshipsRealtimeProvider).value?.friends ??
+                  const IListConst<AppUser>([]))
+            if (invitedIds.contains(friend.user.id)) friend,
+        ]);
         Navigator.of(context).pop();
         showAppSnackBar(
           context,

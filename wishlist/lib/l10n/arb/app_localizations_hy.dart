@@ -681,6 +681,20 @@ class AppLocalizationsHy extends AppLocalizations {
   String get cancelInvitation => 'Չեղարկել հրավերը';
 
   @override
+  String get homeCardPushOverline => 'Ծանուցումներ';
+
+  @override
+  String get homeCardPushTitle => 'Միացրու ծանուցումները, որ ոչինչ բաց չթողնես';
+
+  @override
+  String homeCardPushTitleFriend(String pseudo) {
+    return 'Միացրու ծանուցումները, որ չբաց թողնես $pseudo-ի ծննդյան օրը';
+  }
+
+  @override
+  String get homeCardPushAction => 'Միացնել';
+
+  @override
   String get homeCardInvitationOverline => 'Համատեղ ցուցակ';
 
   @override
@@ -1848,4 +1862,52 @@ class AppLocalizationsHy extends AppLocalizations {
   @override
   String get pushChannelRemindersDescription =>
       'Հիշեցումներ, որ նվերը չմոռանաս';
+
+  @override
+  String get pushAskTitle => 'Ուզո՞ւմ ես իմանալ';
+
+  @override
+  String pushAskFriendRequestSent(String pseudo) {
+    return 'Wishy-ն կզգուշացնի քեզ, երբ $pseudo-ը ընդունի քո հարցումը։';
+  }
+
+  @override
+  String get pushAskFriendRequestSentNoPseudo =>
+      'Wishy-ն կզգուշացնի քեզ, երբ քո հարցումը ընդունվի։';
+
+  @override
+  String get pushAskFriendRequestAccepted =>
+      'Wishy-ն կզգուշացնի քեզ, երբ ընկերներից մեկի ծննդյան օրը մոտենա։';
+
+  @override
+  String get pushAskWishBooked =>
+      'Wishy-ն կզգուշացնի քեզ, երբ քո նվերների հետ կապված ինչ-որ բան քո ուշադրությանը կարիք ունենա, օրինակ՝ հաստատում, որ քո նվերը ստացվել է։';
+
+  @override
+  String pushAskCollaboratorInvited(String pseudo) {
+    return 'Wishy-ն կզգուշացնի քեզ, երբ $pseudo-ը ընդունի քո հրավերը։';
+  }
+
+  @override
+  String get pushAskCollaboratorInvitedNoPseudo =>
+      'Wishy-ն կզգուշացնի քեզ, երբ ընկերներդ ընդունեն քո հրավերը։';
+
+  @override
+  String get pushAskInvitationAccepted =>
+      'Wishy-ն կզգուշացնի քեզ, երբ որևէ մեկը ցանկություն ավելացնի այս ցանկում։';
+
+  @override
+  String pushAskReceiptRequested(String pseudo) {
+    return 'Wishy-ն կզգուշացնի քեզ, երբ $pseudo-ը հաստատի ստացումը։';
+  }
+
+  @override
+  String get pushAskReceiptRequestedNoPseudo =>
+      'Wishy-ն կզգուշացնի քեզ, երբ ցանկի տերը հաստատի ստացումը։';
+
+  @override
+  String get pushAskActivate => 'Միացնել';
+
+  @override
+  String get pushAskLater => 'Ավելի ուշ';
 }

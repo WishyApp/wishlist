@@ -689,6 +689,20 @@ class AppLocalizationsFr extends AppLocalizations {
   String get cancelInvitation => 'Annuler l\'invitation';
 
   @override
+  String get homeCardPushOverline => 'Notifications';
+
+  @override
+  String get homeCardPushTitle => 'Active les notifs pour ne rien rater';
+
+  @override
+  String homeCardPushTitleFriend(String pseudo) {
+    return 'Active les notifs pour ne pas rater l\'anniversaire de $pseudo';
+  }
+
+  @override
+  String get homeCardPushAction => 'Activer';
+
+  @override
   String get homeCardInvitationOverline => 'Wishlist collaborative';
 
   @override
@@ -1916,4 +1930,52 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get pushChannelRemindersDescription =>
       'Rappels pour ne pas oublier un cadeau';
+
+  @override
+  String get pushAskTitle => 'Être prévenu ?';
+
+  @override
+  String pushAskFriendRequestSent(String pseudo) {
+    return 'Wishy te préviendra quand $pseudo acceptera ta demande.';
+  }
+
+  @override
+  String get pushAskFriendRequestSentNoPseudo =>
+      'Wishy te préviendra quand ta demande sera acceptée.';
+
+  @override
+  String get pushAskFriendRequestAccepted =>
+      'Wishy te préviendra quand l\'anniversaire d\'un ami approche.';
+
+  @override
+  String get pushAskWishBooked =>
+      'Wishy te préviendra si l\'un de tes cadeaux demande ton attention, par exemple une confirmation de réception.';
+
+  @override
+  String pushAskCollaboratorInvited(String pseudo) {
+    return 'Wishy te préviendra quand $pseudo acceptera ton invitation.';
+  }
+
+  @override
+  String get pushAskCollaboratorInvitedNoPseudo =>
+      'Wishy te préviendra quand tes amis accepteront ton invitation.';
+
+  @override
+  String get pushAskInvitationAccepted =>
+      'Wishy te préviendra quand quelqu\'un ajoute un souhait à cette liste.';
+
+  @override
+  String pushAskReceiptRequested(String pseudo) {
+    return 'Wishy te préviendra quand $pseudo confirmera la réception.';
+  }
+
+  @override
+  String get pushAskReceiptRequestedNoPseudo =>
+      'Wishy te préviendra quand le propriétaire de la liste confirmera la réception.';
+
+  @override
+  String get pushAskActivate => 'Activer';
+
+  @override
+  String get pushAskLater => 'Plus tard';
 }

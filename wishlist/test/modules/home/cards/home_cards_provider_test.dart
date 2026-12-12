@@ -44,6 +44,7 @@ import 'package:wishlist/shared/models/receipt_request.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/models/wishlist_invitation/wishlist_invitation.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
+import 'package:wishlist/shared/push/push_permission.dart';
 
 import '../../../fixtures/fake_data.dart';
 import '../../../fixtures/fake_providers.dart';
@@ -78,6 +79,7 @@ final seeds = [
   def('home_stack', 0, {'max_cards': 3, 'later_days': 1}),
   def('friend_birthday_today', 10),
   def('wishlist_invitation', 12),
+  def('push_permission', 13),
   def('after_party', 15, {'days_after': 7}),
   def('onboarding', 18, {'optional_steps_hours': 48}),
   def('receipt_request', 16),
@@ -558,6 +560,60 @@ void main() {
         extra: [
           pendingReceiptRequestsProvider.overrideWith(
             (ref) => Stream.error(Exception('offline')),
+          ),
+        ],
+      );
+
+      expect(cards.map((c) => c.type), ['friend_birthday']);
+    });
+  });
+
+  group('push permission', () {
+    Override status(PushPermissionStatus value) =>
+        pushPermissionProvider.overrideWith((ref) async => value);
+
+    test(
+        'is shown while the permission was never asked, generic without a '
+        'friend birthday', () async {
+      final cards = await load(extra: [status(PushPermissionStatus.notAsked)]);
+
+      expect(cards.map((c) => c.type), ['push_permission']);
+      expect(
+        (cards.single.content as PushPermissionCard).friendPseudo,
+        isNull,
+      );
+    });
+
+    test('is personalized with the next friend birthday', () async {
+      final cards = await load(
+        // Tomorrow, and not within the reminder window of the card itself
+        birthdays: {fakeFriendUserId1: const Birthday(month: 12, day: 25)},
+        extra: [status(PushPermissionStatus.notAsked)],
+      );
+
+      final push = cards.firstWhere((c) => c.type == 'push_permission');
+      expect(
+        (push.content as PushPermissionCard).friendPseudo,
+        fakeFriendProfile1.pseudo,
+      );
+    });
+
+    test('is hidden once granted or denied', () async {
+      for (final value in [
+        PushPermissionStatus.granted,
+        PushPermissionStatus.denied,
+      ]) {
+        final cards = await load(extra: [status(value)]);
+        expect(cards, isEmpty, reason: value.name);
+      }
+    });
+
+    test('a failing status keeps the other cards', () async {
+      final cards = await load(
+        birthdays: {fakeFriendUserId1: tomorrow()},
+        extra: [
+          pushPermissionProvider.overrideWith(
+            (ref) => throw Exception('no firebase'),
           ),
         ],
       );
