@@ -200,9 +200,9 @@ RESET ROLE;
 SELECT pg_temp.expect_count('a booking never notifies the owner nor members',
   $q$SELECT count(*) FROM public.notifications
      WHERE recipient_id IN ('00000000-0000-4000-e100-0000000000b1', '00000000-0000-4000-e100-0000000000e1')
-       AND type NOT IN ('friend_request', 'friend_accepted')$q$, 0);
+       AND type NOT IN ('friend_request', 'friend_accepted', 'collab_invited', 'collab_invitation_accepted')$q$, 0);
 SELECT pg_temp.expect_count('a booking notifies nobody',
-  $q$SELECT count(*) FROM public.notifications WHERE type NOT IN ('friend_request', 'friend_accepted')$q$, 0);
+  $q$SELECT count(*) FROM public.notifications WHERE type NOT IN ('friend_request', 'friend_accepted', 'collab_invited', 'collab_invitation_accepted')$q$, 0);
 
 -- C then joins the wishlist as a collaborator (a member cannot book, so the
 -- booking comes first).
