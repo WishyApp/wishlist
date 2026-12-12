@@ -77,12 +77,35 @@ void main() async {
     // Firebase there is no instance: the provider's default then fails on
     // sign-out, which AuthService swallows.
     PushTokenService? pushTokenService;
+    // Built first: the push service reads the language from it.
+    final container = ProviderContainer(
+      retry: noRetry,
+      overrides: [
+        configProvider.overrideWithValue(config),
+        environmentProvider.overrideWithValue(environment),
+        crashReportsConsentProvider.overrideWithValue(crashReportsConsent),
+        initialAppLanguageProvider.overrideWithValue(appLanguage),
+        // Read only after the service below is assigned.
+        if (isFirebaseReady)
+          pushTokenServiceProvider.overrideWith((ref) => pushTokenService!),
+      ],
+    );
     if (isFirebaseReady) {
-      pushTokenService = createPushTokenService(Supabase.instance.client);
-      unawaited(pushTokenService.start());
+      final service = createPushTokenService(
+        Supabase.instance.client,
+        pickedLanguage: () => container.read(appLanguageProvider),
+      );
+      pushTokenService = service;
+      listenAppLanguage(container, service);
+      unawaited(service.start());
 
       // Same navigation entry point as the deep links above.
-      unawaited(PushMessaging.start(navigate: router.go));
+      unawaited(
+        PushMessaging.start(
+          navigate: router.go,
+          pickedLanguage: appLanguage,
+        ),
+      );
     }
 
     if (isSentryEnabled) {
@@ -105,18 +128,7 @@ void main() async {
     );
 
     runApp(
-      ProviderScope(
-        retry: noRetry,
-        overrides: [
-          configProvider.overrideWithValue(config),
-          environmentProvider.overrideWithValue(environment),
-          crashReportsConsentProvider.overrideWithValue(crashReportsConsent),
-          initialAppLanguageProvider.overrideWithValue(appLanguage),
-          if (pushTokenService != null)
-            pushTokenServiceProvider.overrideWithValue(pushTokenService),
-        ],
-        child: const MyApp(),
-      ),
+      UncontrolledProviderScope(container: container, child: const MyApp()),
     );
   }
 

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:wishlist/shared/push/push_locale.dart';
 import 'package:wishlist/shared/push/push_token_service.dart';
 
 import '../../fixtures/mock_supabase.dart';
@@ -182,6 +183,39 @@ void main() {
       await service.registerIfAllowed();
 
       expect(registerParams.map((p) => p['p_locale']), ['fr', 'en']);
+    });
+
+    test('when the language is picked in the settings, then reset', () async {
+      String? picked;
+      session = FakeAuthSession(userId: 'user-a');
+      addTearDown(session.close);
+      when(
+        () => session.client.rpc(any(), params: any(named: 'params')),
+      ).thenAnswer((invocation) {
+        registerParams.add(
+          invocation.namedArguments[#params] as Map<String, dynamic>,
+        );
+        return FakeRpc();
+      });
+      service = PushTokenService(
+        messaging,
+        session.client,
+        isGranted: () async => true,
+        locale: () => pushLocaleFor(picked, [const Locale('en', 'GB')]),
+        platform: 'ios',
+      );
+      addTearDown(service.dispose);
+
+      await service.registerIfAllowed();
+      picked = 'hy';
+      await service.registerIfAllowed();
+      // Unchanged: nothing sent.
+      await service.registerIfAllowed();
+      // Back to "phone language": the system's English again.
+      picked = null;
+      await service.registerIfAllowed();
+
+      expect(registerParams.map((p) => p['p_locale']), ['en', 'hy', 'en']);
     });
 
     test('again for an account that signs in', () async {

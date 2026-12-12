@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:wishlist/shared/infra/app_language.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 import 'package:wishlist/shared/push/push_locale.dart';
 import 'package:wishlist/shared/push/push_permission_status.dart';
@@ -371,8 +372,12 @@ Future<bool> isPushPermissionGranted(
   return status == PushPermissionStatus.granted;
 }
 
-/// The app's service: system language and current platform.
-PushTokenService createPushTokenService(SupabaseClient client) {
+/// The app's service: the language picked in the settings (else the system
+/// one) and the current platform.
+PushTokenService createPushTokenService(
+  SupabaseClient client, {
+  String? Function()? pickedLanguage,
+}) {
   return PushTokenService(
     FirebaseMessaging.instance,
     client,
@@ -381,13 +386,31 @@ PushTokenService createPushTokenService(SupabaseClient client) {
       isIOS: Platform.isIOS,
       userId: client.auth.currentUser?.id,
     ),
-    locale: () => resolvePushLocale(PlatformDispatcher.instance.locales),
+    locale: () => pushLocaleFor(
+      pickedLanguage?.call(),
+      PlatformDispatcher.instance.locales,
+    ),
     platform: Platform.isIOS ? 'ios' : 'android',
   );
 }
 
+/// Tells the server when the language picked in the settings changes, as the
+/// push texts follow it. A no-op there when the locale is the same.
+ProviderSubscription<String?> listenAppLanguage(
+  ProviderContainer container,
+  PushTokenService service,
+) {
+  return container.listen(
+    appLanguageProvider,
+    (_, __) => unawaited(service.registerIfAllowed()),
+  );
+}
+
 final pushTokenServiceProvider = Provider<PushTokenService>((ref) {
-  final service = createPushTokenService(ref.watch(supabaseClientProvider));
+  final service = createPushTokenService(
+    ref.watch(supabaseClientProvider),
+    pickedLanguage: () => ref.read(appLanguageProvider),
+  );
   ref.onDispose(service.dispose);
   return service;
 });
