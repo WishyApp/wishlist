@@ -85,14 +85,14 @@ class _HomeCardsSlotState extends ConsumerState<HomeCardsSlot>
 
   @override
   Widget build(BuildContext context) {
-    // `valueOrNull` keeps the previous value while reloading
-    final cards = ref.watch(homeCardsProvider).valueOrNull;
+    // `value` keeps the previous value while reloading
+    final cards = ref.watch(homeCardsProvider).value;
     final removed = ref.watch(homeCardActionsProvider);
     // A card sent and gone from the reload is not filtered any more: it shows
     // again when it comes back (the next day, the next reminder step).
     ref
       ..listen(homeCardsProvider, (_, next) {
-        final loaded = next.valueOrNull;
+        final loaded = next.value;
         if (loaded != null) {
           ref.read(homeCardActionsProvider.notifier).release({
             for (final card in loaded) card.stateKey,

@@ -77,7 +77,7 @@ class _MoveWishesDialogContentState
     ref.listenManual(
       wishlistsRealtimeProvider,
       (_, next) {
-        _syncWithWishlists(next.valueOrNull);
+        _syncWithWishlists(next.value);
       },
       fireImmediately: true,
     );

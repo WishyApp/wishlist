@@ -6,9 +6,8 @@ part of 'wish_taken_by_user.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$WishTakenByUserImpl _$$WishTakenByUserImplFromJson(
-        Map<String, dynamic> json) =>
-    _$WishTakenByUserImpl(
+_WishTakenByUser _$WishTakenByUserFromJson(Map<String, dynamic> json) =>
+    _WishTakenByUser(
       wishId: (json['wish_id'] as num).toInt(),
       userId: json['user_id'] as String,
       quantity: (json['quantity'] as num).toInt(),
@@ -18,8 +17,7 @@ _$WishTakenByUserImpl _$$WishTakenByUserImplFromJson(
       userAvatarUrl: json['user_avatar_url'] as String?,
     );
 
-Map<String, dynamic> _$$WishTakenByUserImplToJson(
-        _$WishTakenByUserImpl instance) =>
+Map<String, dynamic> _$WishTakenByUserToJson(_WishTakenByUser instance) =>
     <String, dynamic>{
       'wish_id': instance.wishId,
       'user_id': instance.userId,

@@ -28,8 +28,8 @@ final yearRecapFactsProvider =
   ref.watch(
     receivedWishesSummaryProvider.select(
       (summary) => (
-        summary.valueOrNull?.count,
-        summary.valueOrNull?.latestCompletedAt,
+        summary.value?.count,
+        summary.value?.latestCompletedAt,
       ),
     ),
   );
@@ -37,7 +37,7 @@ final yearRecapFactsProvider =
   // their bookings gets received. A trigger as well, it cannot fail the recap.
   ref.watch(
     bookedWishesRealtimeProvider.select(
-      (bookings) => bookings.valueOrNull
+      (bookings) => bookings.value
           ?.map(
             (booking) => (
               booking.wish.id,

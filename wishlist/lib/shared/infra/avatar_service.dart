@@ -61,7 +61,10 @@ class AvatarService {
   final Ref ref;
 
   Future<String> uploadAvatar(File imageFile) async {
+    // Read before the first await: Riverpod 3 throws on a Ref used after its
+    // provider was rebuilt.
     final currentUserId = ref.read(userServiceProvider).getCurrentUserId();
+    final now = ref.read(clockProvider)();
 
     // Récupération de l'avatar existant
     String? existingAvatarPath;
@@ -95,6 +98,7 @@ class AvatarService {
       userId: currentUserId,
       keep: avatarPath,
       previous: existingAvatarPath,
+      now: now,
     );
 
     return avatarPath;
@@ -109,6 +113,7 @@ class AvatarService {
     required String userId,
     required String keep,
     required String? previous,
+    required DateTime now,
   }) async {
     var stored = const <StoredAvatar>[];
     try {
@@ -120,7 +125,7 @@ class AvatarService {
       stored: stored,
       keep: keep,
       previous: previous,
-      now: ref.read(clockProvider)(),
+      now: now,
     ).toList();
     for (var i = 0; i < paths.length; i += _removeBatchSize) {
       final end = i + _removeBatchSize;

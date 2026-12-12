@@ -44,7 +44,7 @@ class BookedWishesStats extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final viewerCurrency = ref.watch(viewerCurrencyProvider);
-    final rates = ref.watch(exchangeRatesProvider).valueOrNull;
+    final rates = ref.watch(exchangeRatesProvider).value;
     final totalBudget = _totalBudget(viewerCurrency, rates);
 
     return Container(

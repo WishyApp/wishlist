@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:wishlist/modules/wishlists/infra/wishlist_screen_data_realtime_provider.dart';
 import 'package:wishlist/modules/wishlists/view/wishlist_screen_notifier.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_repository.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_repository_provider.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
@@ -17,6 +19,7 @@ import 'package:wishlist/shared/theme/providers/wishlist_theme_provider.dart';
 
 import '../../../fixtures/fake_data.dart';
 import '../../../fixtures/mock_supabase.dart';
+import '../../../fixtures/override_utils.dart';
 
 class MockWishRepository extends Mock implements WishRepository {}
 
@@ -38,13 +41,14 @@ void main() {
 
     ProviderContainer buildContainer(List<Wish> loadedWishs) {
       final container = ProviderContainer(
-        overrides: [
+        retry: noRetry,
+        overrides: lastOverrideWins([
           wishRepositoryProvider.overrideWithValue(repository),
           wishlistThemeCacheProvider(1).overrideWith((ref) => null),
           wishlistScreenDataRealtimeProvider(1).overrideWithValue(
             AsyncData((fakeWishlist1, IList<Wish>(loadedWishs), IList())),
           ),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
       return container;
@@ -64,11 +68,10 @@ void main() {
         wishWith(3, ''),
       ]);
 
-      final notifier =
-          container.read(wishlistScreenNotifierProvider(1).notifier)
-            ..enableSelectionMode(1)
-            ..toggleWishSelection(2)
-            ..toggleWishSelection(3);
+      final notifier = container.read(wishlistScreenProvider(1).notifier)
+        ..enableSelectionMode(1)
+        ..toggleWishSelection(2)
+        ..toggleWishSelection(3);
 
       await notifier.deleteSelectedWishs();
 
@@ -96,7 +99,7 @@ void main() {
         wishWith(3, 'user-1/3/wish_image_3.webp'),
       ]);
 
-      final provider = wishlistScreenNotifierProvider(1);
+      final provider = wishlistScreenProvider(1);
       final notifier = container.read(provider.notifier)
         ..enableSelectionMode(1)
         ..toggleWishSelection(2) // deleted from another device
@@ -122,23 +125,54 @@ void main() {
       verifyNever(() => repository.getWishById(any()));
       expect(container.read(provider).isSelectionMode, isFalse);
     });
+    test('deletes every selected wish when the screen goes away mid-batch',
+        () async {
+      final container = buildContainer([
+        wishWith(1, ''),
+        wishWith(2, ''),
+        wishWith(3, ''),
+      ]);
+      final provider = wishlistScreenProvider(1);
+      // The screen: it listens, then goes away during the batch
+      final screen = container.listen(provider, (_, __) {});
+      final firstDelete = Completer<void>();
+      when(() => repository.deleteWish(1))
+          .thenAnswer((_) => firstDelete.future);
+
+      final notifier = container.read(provider.notifier)
+        ..enableSelectionMode(1)
+        ..toggleWishSelection(2)
+        ..toggleWishSelection(3);
+      final deletion = notifier.deleteSelectedWishs();
+      await Future<void>.delayed(Duration.zero);
+
+      screen.close();
+      await Future<void>.delayed(Duration.zero);
+      firstDelete.complete();
+      await deletion;
+
+      for (final id in [1, 2, 3]) {
+        verify(() => repository.deleteWish(id)).called(1);
+      }
+    });
   });
 
   group('WishlistScreenNotifier selection', () {
     late ProviderContainer container;
-    final provider = wishlistScreenNotifierProvider(1);
+    final provider = wishlistScreenProvider(1);
 
     WishlistScreenState state() => container.read(provider);
     WishlistScreenNotifier notifier() => container.read(provider.notifier);
 
     setUp(() {
       container = ProviderContainer(
-        overrides: [
+        retry: noRetry,
+        overrides: lastOverrideWins([
           wishlistThemeCacheProvider(1).overrideWith((ref) => null),
           wishlistScreenDataRealtimeProvider(1).overrideWithValue(
             AsyncData((fakeWishlist1, IList<Wish>(), IList())),
           ),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
       final sub = container.listen(provider, (_, __) {});
@@ -197,7 +231,7 @@ void main() {
     late ProviderContainer container;
     late StateController<AsyncValue<WishlistScreenData>> data;
     late MockWishRepository repository;
-    final provider = wishlistScreenNotifierProvider(1);
+    final provider = wishlistScreenProvider(1);
     final wishs = [for (var id = 1; id <= 3; id++) wishWith(id, '')];
 
     CompletedWishWithDetails received(Wish wish, int quantity) =>
@@ -226,12 +260,13 @@ void main() {
       repository = MockWishRepository();
       when(() => repository.deleteWish(any())).thenAnswer((_) async {});
       container = ProviderContainer(
-        overrides: [
+        retry: noRetry,
+        overrides: lastOverrideWins([
           wishRepositoryProvider.overrideWithValue(repository),
           wishlistThemeCacheProvider(1).overrideWith((ref) => null),
           wishlistScreenDataRealtimeProvider(1)
               .overrideWith((ref) => ref.watch(dataProvider)),
-        ],
+        ]),
       );
       addTearDown(container.dispose);
       final sub = container.listen(provider, (_, __) {});
@@ -358,17 +393,18 @@ void main() {
   testWidgets('cacheWishlistTheme writes only when the theme changes',
       (tester) async {
     final container = ProviderContainer(
-      overrides: [
+      retry: noRetry,
+      overrides: lastOverrideWins([
         supabaseClientProvider.overrideWithValue(createMockSupabaseClient()),
         wishlistScreenDataRealtimeProvider(2).overrideWithValue(
           const AsyncLoading(),
         ),
-      ],
+      ]),
     );
     addTearDown(container.dispose);
-    final sub = container.listen(wishlistScreenNotifierProvider(2), (_, __) {});
+    final sub = container.listen(wishlistScreenProvider(2), (_, __) {});
     addTearDown(sub.close);
-    final notifier = container.read(wishlistScreenNotifierProvider(2).notifier);
+    final notifier = container.read(wishlistScreenProvider(2).notifier);
 
     // StateController notifies on every write from another instance
     var writes = 0;

@@ -30,8 +30,7 @@ class WishlistMembersSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final owner =
-        ref.watch(watchProfileByIdProvider(wishlist.idOwner)).valueOrNull;
+    final owner = ref.watch(watchProfileByIdProvider(wishlist.idOwner)).value;
 
     return SafeArea(
       top: false,

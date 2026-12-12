@@ -6,21 +6,54 @@ part of 'wish_mutations_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$wishMutationsHash() => r'8e24846c2bd35a109c69ca78249c1bfc6ecb6569';
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// ignore_for_file: type=lint, type=warning
 
-/// See also [WishMutations].
 @ProviderFor(WishMutations)
-final wishMutationsProvider =
-    AutoDisposeNotifierProvider<WishMutations, AsyncUpdate<void>>.internal(
-  WishMutations.new,
-  name: r'wishMutationsProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$wishMutationsHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
+final wishMutationsProvider = WishMutationsProvider._();
 
-typedef _$WishMutations = AutoDisposeNotifier<AsyncUpdate<void>>;
-// ignore_for_file: type=lint
-// ignore_for_file: subtype_of_sealed_class, invalid_use_of_internal_member, invalid_use_of_visible_for_testing_member, deprecated_member_use_from_same_package
+final class WishMutationsProvider
+    extends $NotifierProvider<WishMutations, AsyncUpdate<void>> {
+  WishMutationsProvider._()
+      : super(
+          from: null,
+          argument: null,
+          retry: null,
+          name: r'wishMutationsProvider',
+          isAutoDispose: true,
+          dependencies: null,
+          $allTransitiveDependencies: null,
+        );
+
+  @override
+  String debugGetCreateSourceHash() => _$wishMutationsHash();
+
+  @$internal
+  @override
+  WishMutations create() => WishMutations();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AsyncUpdate<void> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AsyncUpdate<void>>(value),
+    );
+  }
+}
+
+String _$wishMutationsHash() => r'73100564432cdf1a454fb8b8da27fae501cf0839';
+
+abstract class _$WishMutations extends $Notifier<AsyncUpdate<void>> {
+  AsyncUpdate<void> build();
+  @$mustCallSuper
+  @override
+  void runBuild() {
+    final ref = this.ref as $Ref<AsyncUpdate<void>, AsyncUpdate<void>>;
+    final element = ref.element as $ClassProviderElement<
+        AnyNotifier<AsyncUpdate<void>, AsyncUpdate<void>>,
+        AsyncUpdate<void>,
+        Object?,
+        Object?>;
+    element.handleCreate(ref, build);
+  }
+}

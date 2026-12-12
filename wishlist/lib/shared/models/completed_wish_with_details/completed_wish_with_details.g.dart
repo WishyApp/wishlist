@@ -6,9 +6,9 @@ part of 'completed_wish_with_details.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$CompletedWishWithDetailsImpl _$$CompletedWishWithDetailsImplFromJson(
+_CompletedWishWithDetails _$CompletedWishWithDetailsFromJson(
         Map<String, dynamic> json) =>
-    _$CompletedWishWithDetailsImpl(
+    _CompletedWishWithDetails(
       wish: Wish.fromJson(json['wish'] as Map<String, dynamic>),
       fromWishlistId: (json['from_wishlist_id'] as num).toInt(),
       fromWishlistName: json['from_wishlist_name'] as String,
@@ -24,8 +24,8 @@ _$CompletedWishWithDetailsImpl _$$CompletedWishWithDetailsImplFromJson(
           json['from_wishlist_with_collaborators'] as bool? ?? false,
     );
 
-Map<String, dynamic> _$$CompletedWishWithDetailsImplToJson(
-        _$CompletedWishWithDetailsImpl instance) =>
+Map<String, dynamic> _$CompletedWishWithDetailsToJson(
+        _CompletedWishWithDetails instance) =>
     <String, dynamic>{
       'wish': instance.wish,
       'from_wishlist_id': instance.fromWishlistId,

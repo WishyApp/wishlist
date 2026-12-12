@@ -8,7 +8,7 @@ part 'booked_wish_with_details.freezed.dart';
 part 'booked_wish_with_details.g.dart';
 
 @freezed
-class BookedWishWithDetails with _$BookedWishWithDetails {
+abstract class BookedWishWithDetails with _$BookedWishWithDetails {
   const factory BookedWishWithDetails({
     required Wish wish,
     @JsonKey(name: 'booked_quantity') required int bookedQuantity,

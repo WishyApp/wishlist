@@ -6,9 +6,9 @@ part of 'wishlist_create_request.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$WishlistCreateRequestImpl _$$WishlistCreateRequestImplFromJson(
+_WishlistCreateRequest _$WishlistCreateRequestFromJson(
         Map<String, dynamic> json) =>
-    _$WishlistCreateRequestImpl(
+    _WishlistCreateRequest(
       name: json['name'] as String,
       idOwner: json['id_owner'] as String,
       color: json['color'] as String,
@@ -25,8 +25,8 @@ _$WishlistCreateRequestImpl _$$WishlistCreateRequestImplFromJson(
       updatedBy: json['updated_by'] as String,
     );
 
-Map<String, dynamic> _$$WishlistCreateRequestImplToJson(
-        _$WishlistCreateRequestImpl instance) =>
+Map<String, dynamic> _$WishlistCreateRequestToJson(
+        _WishlistCreateRequest instance) =>
     <String, dynamic>{
       'name': instance.name,
       'id_owner': instance.idOwner,

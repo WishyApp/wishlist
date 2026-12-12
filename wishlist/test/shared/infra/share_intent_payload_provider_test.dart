@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/share_intent_payload_provider.dart';
 import 'package:wishlist/shared/models/share_intent_payload/share_intent_payload.dart';
 import 'package:wishlist/shared/models/wish_prefill_data/wish_prefill_data.dart';
@@ -7,11 +8,11 @@ import 'package:wishlist/shared/models/wish_prefill_data/wish_prefill_data.dart'
 void main() {
   late ProviderContainer container;
 
-  setUp(() => container = ProviderContainer());
+  setUp(() => container = ProviderContainer(retry: noRetry));
   tearDown(() => container.dispose());
 
   ShareIntentPayloadNotifier notifier() =>
-      container.read(shareIntentPayloadNotifierProvider.notifier);
+      container.read(shareIntentPayloadProvider.notifier);
 
   test('consume returns the prefill and the image together', () {
     const prefill = WishPrefillData(name: 'Tente', linkUrl: 'https://x.fr');
@@ -29,7 +30,7 @@ void main() {
     notifier().consume();
 
     expect(
-      container.read(shareIntentPayloadNotifierProvider),
+      container.read(shareIntentPayloadProvider),
       const ShareIntentPayload(),
     );
     expect(notifier().consume().imagePath, isNull);

@@ -39,7 +39,7 @@ enum YearRecapProfileKey {
 
 /// The wish received during the year that waited the longest on the list.
 @freezed
-class YearRecapLongestAwaited with _$YearRecapLongestAwaited {
+abstract class YearRecapLongestAwaited with _$YearRecapLongestAwaited {
   const factory YearRecapLongestAwaited({
     @JsonKey(name: 'wish_id') required int wishId,
     @JsonKey(name: 'wish_name') required String wishName,
@@ -53,7 +53,7 @@ class YearRecapLongestAwaited with _$YearRecapLongestAwaited {
 }
 
 @freezed
-class YearRecapStats with _$YearRecapStats {
+abstract class YearRecapStats with _$YearRecapStats {
   const factory YearRecapStats({
     @Default(0) int received,
     @Default(0) int offered,
@@ -74,7 +74,7 @@ class YearRecapStats with _$YearRecapStats {
 }
 
 @freezed
-class YearRecapProfile with _$YearRecapProfile {
+abstract class YearRecapProfile with _$YearRecapProfile {
   const factory YearRecapProfile({
     @JsonKey(
       fromJson: YearRecapProfileKey.fromServerKey,
@@ -96,7 +96,7 @@ class YearRecapProfile with _$YearRecapProfile {
 /// they earn. The card "Ton année Wishy", its page and the share image are
 /// all built from it.
 @freezed
-class YearRecapData with _$YearRecapData {
+abstract class YearRecapData with _$YearRecapData {
   const factory YearRecapData({
     required int year,
     required YearRecapStats stats,

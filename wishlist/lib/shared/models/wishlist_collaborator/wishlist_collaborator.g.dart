@@ -6,9 +6,9 @@ part of 'wishlist_collaborator.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$WishlistCollaboratorImpl _$$WishlistCollaboratorImplFromJson(
+_WishlistCollaborator _$WishlistCollaboratorFromJson(
         Map<String, dynamic> json) =>
-    _$WishlistCollaboratorImpl(
+    _WishlistCollaborator(
       id: json['id'] as String,
       wishlistId: (json['wishlist_id'] as num).toInt(),
       userId: json['user_id'] as String,
@@ -21,8 +21,8 @@ _$WishlistCollaboratorImpl _$$WishlistCollaboratorImplFromJson(
           : Profile.fromJson(json['profile'] as Map<String, dynamic>),
     );
 
-Map<String, dynamic> _$$WishlistCollaboratorImplToJson(
-        _$WishlistCollaboratorImpl instance) =>
+Map<String, dynamic> _$WishlistCollaboratorToJson(
+        _WishlistCollaborator instance) =>
     <String, dynamic>{
       'id': instance.id,
       'wishlist_id': instance.wishlistId,

@@ -41,7 +41,7 @@ class _HomeReceivedWishesRowState extends ConsumerState<HomeReceivedWishesRow> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final summary = ref.watch(receivedWishesSummaryProvider).valueOrNull;
+    final summary = ref.watch(receivedWishesSummaryProvider).value;
     final latest = summary?.latestCompletedAt;
 
     if (summary == null || summary.count == 0 || latest == null) {

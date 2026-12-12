@@ -38,7 +38,6 @@ dependencies:
   # Recheck it on any upgrade.
   animated_reorderable_list: 1.1.1
   app_links: ^6.3.2
-  async_value_group: ^1.0.1
   cached_network_image: ^3.3.1
   clock: ^1.1.2
   crypto: ^3.0.8
@@ -53,12 +52,12 @@ dependencies:
   flutter_image_compress: ^2.3.0
   flutter_localizations:
     sdk: flutter
-  flutter_riverpod: ^2.5.1
+  flutter_riverpod: ^3.0.0
   flutter_staggered_animations: ^1.1.1
   flutter_svg: ^2.0.10+1
-  freezed_annotation: ^2.4.4
+  freezed_annotation: ^3.0.0
   gap: ^3.0.1
-  go_router: ^14.8.1
+  go_router: ^16.2.0
   google_sign_in: ^7.2.0
   http: ^1.2.0
   image_cropper: ^11.0.0
@@ -70,8 +69,7 @@ dependencies:
   like_button: ^2.0.5
   package_info_plus: ^8.1.2
   pattern_box: ^0.5.4
-  riverpod_annotation: ^2.3.5
-  riverpod_community_mutation: ^1.1.2
+  riverpod_annotation: ^4.0.0
   rxdart: ^0.28.0
   sentry_flutter: ^9.0.0
   share_intent_package: ^1.0.29
@@ -83,10 +81,11 @@ dependencies:
 
 dev_dependencies:
   adaptive_test: ^0.8.0
-  build_runner: ^2.4.12
+  build_runner: ^2.10.0
   fake_async: ^1.3.3
-  # Pinned: 5.14 breaks build_runner ("Failed to parse build.yaml").
-  flutter_gen_runner: 5.10.0
+  # 5.14 needs build >= 3 (build_runner 2.10 and the generator chain below);
+  # on build_runner 2.4 it fails with "Failed to parse build.yaml".
+  flutter_gen_runner: ^5.14.0
   flutter_launcher_icons: ^0.14.1
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
@@ -97,11 +96,11 @@ dev_dependencies:
   flutter_native_splash: ^2.4.1
   flutter_test:
     sdk: flutter
-  freezed: ^2.5.7
-  go_router_builder: 2.8.0
-  json_serializable: ^6.8.0
+  freezed: ^3.0.0
+  go_router_builder: ^4.1.1
+  json_serializable: ^6.9.5
   mocktail: ^1.0.4
-  riverpod_generator: ^2.4.3
+  riverpod_generator: ^4.0.0
   share_plus_platform_interface: ^6.1.0
 
 flutter_launcher_icons:

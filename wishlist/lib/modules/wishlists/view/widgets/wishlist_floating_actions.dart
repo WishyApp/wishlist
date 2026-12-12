@@ -30,7 +30,7 @@ class WishlistFloatingActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final (isSelection, isActionRunning) = ref.watch(
-      wishlistScreenNotifierProvider(wishlistId).select(
+      wishlistScreenProvider(wishlistId).select(
         (state) => (state.isSelectionMode, state.isSelectionActionRunning),
       ),
     );

@@ -1,5 +1,5 @@
-// coverage:ignore-file
 // GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
 // ignore_for_file: type=lint
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
@@ -9,142 +9,27 @@ part of 'share_intent_payload.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// dart format off
 T _$identity<T>(T value) => value;
-
-final _privateConstructorUsedError = UnsupportedError(
-    'It seems like you constructed your class using `MyClass._()`. This constructor is only meant to be used by freezed and you are not supposed to need it nor use it.\nPlease check the documentation here for more information: https://github.com/rrousselGit/freezed#adding-getters-and-methods-to-our-models');
 
 /// @nodoc
 mixin _$ShareIntentPayload {
-  WishPrefillData? get prefill => throw _privateConstructorUsedError;
-  String? get imagePath => throw _privateConstructorUsedError;
+  WishPrefillData? get prefill;
+  String? get imagePath;
 
   /// Create a copy of ShareIntentPayload
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
+  @pragma('vm:prefer-inline')
   $ShareIntentPayloadCopyWith<ShareIntentPayload> get copyWith =>
-      throw _privateConstructorUsedError;
-}
-
-/// @nodoc
-abstract class $ShareIntentPayloadCopyWith<$Res> {
-  factory $ShareIntentPayloadCopyWith(
-          ShareIntentPayload value, $Res Function(ShareIntentPayload) then) =
-      _$ShareIntentPayloadCopyWithImpl<$Res, ShareIntentPayload>;
-  @useResult
-  $Res call({WishPrefillData? prefill, String? imagePath});
-
-  $WishPrefillDataCopyWith<$Res>? get prefill;
-}
-
-/// @nodoc
-class _$ShareIntentPayloadCopyWithImpl<$Res, $Val extends ShareIntentPayload>
-    implements $ShareIntentPayloadCopyWith<$Res> {
-  _$ShareIntentPayloadCopyWithImpl(this._value, this._then);
-
-  // ignore: unused_field
-  final $Val _value;
-  // ignore: unused_field
-  final $Res Function($Val) _then;
-
-  /// Create a copy of ShareIntentPayload
-  /// with the given fields replaced by the non-null parameter values.
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({
-    Object? prefill = freezed,
-    Object? imagePath = freezed,
-  }) {
-    return _then(_value.copyWith(
-      prefill: freezed == prefill
-          ? _value.prefill
-          : prefill // ignore: cast_nullable_to_non_nullable
-              as WishPrefillData?,
-      imagePath: freezed == imagePath
-          ? _value.imagePath
-          : imagePath // ignore: cast_nullable_to_non_nullable
-              as String?,
-    ) as $Val);
-  }
-
-  /// Create a copy of ShareIntentPayload
-  /// with the given fields replaced by the non-null parameter values.
-  @override
-  @pragma('vm:prefer-inline')
-  $WishPrefillDataCopyWith<$Res>? get prefill {
-    if (_value.prefill == null) {
-      return null;
-    }
-
-    return $WishPrefillDataCopyWith<$Res>(_value.prefill!, (value) {
-      return _then(_value.copyWith(prefill: value) as $Val);
-    });
-  }
-}
-
-/// @nodoc
-abstract class _$$ShareIntentPayloadImplCopyWith<$Res>
-    implements $ShareIntentPayloadCopyWith<$Res> {
-  factory _$$ShareIntentPayloadImplCopyWith(_$ShareIntentPayloadImpl value,
-          $Res Function(_$ShareIntentPayloadImpl) then) =
-      __$$ShareIntentPayloadImplCopyWithImpl<$Res>;
-  @override
-  @useResult
-  $Res call({WishPrefillData? prefill, String? imagePath});
-
-  @override
-  $WishPrefillDataCopyWith<$Res>? get prefill;
-}
-
-/// @nodoc
-class __$$ShareIntentPayloadImplCopyWithImpl<$Res>
-    extends _$ShareIntentPayloadCopyWithImpl<$Res, _$ShareIntentPayloadImpl>
-    implements _$$ShareIntentPayloadImplCopyWith<$Res> {
-  __$$ShareIntentPayloadImplCopyWithImpl(_$ShareIntentPayloadImpl _value,
-      $Res Function(_$ShareIntentPayloadImpl) _then)
-      : super(_value, _then);
-
-  /// Create a copy of ShareIntentPayload
-  /// with the given fields replaced by the non-null parameter values.
-  @pragma('vm:prefer-inline')
-  @override
-  $Res call({
-    Object? prefill = freezed,
-    Object? imagePath = freezed,
-  }) {
-    return _then(_$ShareIntentPayloadImpl(
-      prefill: freezed == prefill
-          ? _value.prefill
-          : prefill // ignore: cast_nullable_to_non_nullable
-              as WishPrefillData?,
-      imagePath: freezed == imagePath
-          ? _value.imagePath
-          : imagePath // ignore: cast_nullable_to_non_nullable
-              as String?,
-    ));
-  }
-}
-
-/// @nodoc
-
-class _$ShareIntentPayloadImpl implements _ShareIntentPayload {
-  const _$ShareIntentPayloadImpl({this.prefill, this.imagePath});
-
-  @override
-  final WishPrefillData? prefill;
-  @override
-  final String? imagePath;
-
-  @override
-  String toString() {
-    return 'ShareIntentPayload(prefill: $prefill, imagePath: $imagePath)';
-  }
+      _$ShareIntentPayloadCopyWithImpl<ShareIntentPayload>(
+          this as ShareIntentPayload, _$identity);
 
   @override
   bool operator ==(Object other) {
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
-            other is _$ShareIntentPayloadImpl &&
+            other is ShareIntentPayload &&
             (identical(other.prefill, prefill) || other.prefill == prefill) &&
             (identical(other.imagePath, imagePath) ||
                 other.imagePath == imagePath));
@@ -153,30 +38,315 @@ class _$ShareIntentPayloadImpl implements _ShareIntentPayload {
   @override
   int get hashCode => Object.hash(runtimeType, prefill, imagePath);
 
+  @override
+  String toString() {
+    return 'ShareIntentPayload(prefill: $prefill, imagePath: $imagePath)';
+  }
+}
+
+/// @nodoc
+abstract mixin class $ShareIntentPayloadCopyWith<$Res> {
+  factory $ShareIntentPayloadCopyWith(
+          ShareIntentPayload value, $Res Function(ShareIntentPayload) _then) =
+      _$ShareIntentPayloadCopyWithImpl;
+  @useResult
+  $Res call({WishPrefillData? prefill, String? imagePath});
+
+  $WishPrefillDataCopyWith<$Res>? get prefill;
+}
+
+/// @nodoc
+class _$ShareIntentPayloadCopyWithImpl<$Res>
+    implements $ShareIntentPayloadCopyWith<$Res> {
+  _$ShareIntentPayloadCopyWithImpl(this._self, this._then);
+
+  final ShareIntentPayload _self;
+  final $Res Function(ShareIntentPayload) _then;
+
   /// Create a copy of ShareIntentPayload
   /// with the given fields replaced by the non-null parameter values.
-  @JsonKey(includeFromJson: false, includeToJson: false)
+  @pragma('vm:prefer-inline')
+  @override
+  $Res call({
+    Object? prefill = freezed,
+    Object? imagePath = freezed,
+  }) {
+    return _then(_self.copyWith(
+      prefill: freezed == prefill
+          ? _self.prefill
+          : prefill // ignore: cast_nullable_to_non_nullable
+              as WishPrefillData?,
+      imagePath: freezed == imagePath
+          ? _self.imagePath
+          : imagePath // ignore: cast_nullable_to_non_nullable
+              as String?,
+    ));
+  }
+
+  /// Create a copy of ShareIntentPayload
+  /// with the given fields replaced by the non-null parameter values.
   @override
   @pragma('vm:prefer-inline')
-  _$$ShareIntentPayloadImplCopyWith<_$ShareIntentPayloadImpl> get copyWith =>
-      __$$ShareIntentPayloadImplCopyWithImpl<_$ShareIntentPayloadImpl>(
-          this, _$identity);
+  $WishPrefillDataCopyWith<$Res>? get prefill {
+    if (_self.prefill == null) {
+      return null;
+    }
+
+    return $WishPrefillDataCopyWith<$Res>(_self.prefill!, (value) {
+      return _then(_self.copyWith(prefill: value));
+    });
+  }
 }
 
-abstract class _ShareIntentPayload implements ShareIntentPayload {
-  const factory _ShareIntentPayload(
-      {final WishPrefillData? prefill,
-      final String? imagePath}) = _$ShareIntentPayloadImpl;
+/// Adds pattern-matching-related methods to [ShareIntentPayload].
+extension ShareIntentPayloadPatterns on ShareIntentPayload {
+  /// A variant of `map` that fallback to returning `orElse`.
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case final Subclass value:
+  ///     return ...;
+  ///   case _:
+  ///     return orElse();
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult maybeMap<TResult extends Object?>(
+    TResult Function(_ShareIntentPayload value)? $default, {
+    required TResult orElse(),
+  }) {
+    final _that = this;
+    switch (_that) {
+      case _ShareIntentPayload() when $default != null:
+        return $default(_that);
+      case _:
+        return orElse();
+    }
+  }
+
+  /// A `switch`-like method, using callbacks.
+  ///
+  /// Callbacks receives the raw object, upcasted.
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case final Subclass value:
+  ///     return ...;
+  ///   case final Subclass2 value:
+  ///     return ...;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult map<TResult extends Object?>(
+    TResult Function(_ShareIntentPayload value) $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _ShareIntentPayload():
+        return $default(_that);
+      case _:
+        throw StateError('Unexpected subclass');
+    }
+  }
+
+  /// A variant of `map` that fallback to returning `null`.
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case final Subclass value:
+  ///     return ...;
+  ///   case _:
+  ///     return null;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult? mapOrNull<TResult extends Object?>(
+    TResult? Function(_ShareIntentPayload value)? $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _ShareIntentPayload() when $default != null:
+        return $default(_that);
+      case _:
+        return null;
+    }
+  }
+
+  /// A variant of `when` that fallback to an `orElse` callback.
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case Subclass(:final field):
+  ///     return ...;
+  ///   case _:
+  ///     return orElse();
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult maybeWhen<TResult extends Object?>(
+    TResult Function(WishPrefillData? prefill, String? imagePath)? $default, {
+    required TResult orElse(),
+  }) {
+    final _that = this;
+    switch (_that) {
+      case _ShareIntentPayload() when $default != null:
+        return $default(_that.prefill, _that.imagePath);
+      case _:
+        return orElse();
+    }
+  }
+
+  /// A `switch`-like method, using callbacks.
+  ///
+  /// As opposed to `map`, this offers destructuring.
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case Subclass(:final field):
+  ///     return ...;
+  ///   case Subclass2(:final field2):
+  ///     return ...;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult when<TResult extends Object?>(
+    TResult Function(WishPrefillData? prefill, String? imagePath) $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _ShareIntentPayload():
+        return $default(_that.prefill, _that.imagePath);
+      case _:
+        throw StateError('Unexpected subclass');
+    }
+  }
+
+  /// A variant of `when` that fallback to returning `null`
+  ///
+  /// It is equivalent to doing:
+  /// ```dart
+  /// switch (sealedClass) {
+  ///   case Subclass(:final field):
+  ///     return ...;
+  ///   case _:
+  ///     return null;
+  /// }
+  /// ```
+
+  @optionalTypeArgs
+  TResult? whenOrNull<TResult extends Object?>(
+    TResult? Function(WishPrefillData? prefill, String? imagePath)? $default,
+  ) {
+    final _that = this;
+    switch (_that) {
+      case _ShareIntentPayload() when $default != null:
+        return $default(_that.prefill, _that.imagePath);
+      case _:
+        return null;
+    }
+  }
+}
+
+/// @nodoc
+
+class _ShareIntentPayload implements ShareIntentPayload {
+  const _ShareIntentPayload({this.prefill, this.imagePath});
 
   @override
-  WishPrefillData? get prefill;
+  final WishPrefillData? prefill;
   @override
-  String? get imagePath;
+  final String? imagePath;
 
   /// Create a copy of ShareIntentPayload
   /// with the given fields replaced by the non-null parameter values.
   @override
   @JsonKey(includeFromJson: false, includeToJson: false)
-  _$$ShareIntentPayloadImplCopyWith<_$ShareIntentPayloadImpl> get copyWith =>
-      throw _privateConstructorUsedError;
+  @pragma('vm:prefer-inline')
+  _$ShareIntentPayloadCopyWith<_ShareIntentPayload> get copyWith =>
+      __$ShareIntentPayloadCopyWithImpl<_ShareIntentPayload>(this, _$identity);
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other.runtimeType == runtimeType &&
+            other is _ShareIntentPayload &&
+            (identical(other.prefill, prefill) || other.prefill == prefill) &&
+            (identical(other.imagePath, imagePath) ||
+                other.imagePath == imagePath));
+  }
+
+  @override
+  int get hashCode => Object.hash(runtimeType, prefill, imagePath);
+
+  @override
+  String toString() {
+    return 'ShareIntentPayload(prefill: $prefill, imagePath: $imagePath)';
+  }
 }
+
+/// @nodoc
+abstract mixin class _$ShareIntentPayloadCopyWith<$Res>
+    implements $ShareIntentPayloadCopyWith<$Res> {
+  factory _$ShareIntentPayloadCopyWith(
+          _ShareIntentPayload value, $Res Function(_ShareIntentPayload) _then) =
+      __$ShareIntentPayloadCopyWithImpl;
+  @override
+  @useResult
+  $Res call({WishPrefillData? prefill, String? imagePath});
+
+  @override
+  $WishPrefillDataCopyWith<$Res>? get prefill;
+}
+
+/// @nodoc
+class __$ShareIntentPayloadCopyWithImpl<$Res>
+    implements _$ShareIntentPayloadCopyWith<$Res> {
+  __$ShareIntentPayloadCopyWithImpl(this._self, this._then);
+
+  final _ShareIntentPayload _self;
+  final $Res Function(_ShareIntentPayload) _then;
+
+  /// Create a copy of ShareIntentPayload
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $Res call({
+    Object? prefill = freezed,
+    Object? imagePath = freezed,
+  }) {
+    return _then(_ShareIntentPayload(
+      prefill: freezed == prefill
+          ? _self.prefill
+          : prefill // ignore: cast_nullable_to_non_nullable
+              as WishPrefillData?,
+      imagePath: freezed == imagePath
+          ? _self.imagePath
+          : imagePath // ignore: cast_nullable_to_non_nullable
+              as String?,
+    ));
+  }
+
+  /// Create a copy of ShareIntentPayload
+  /// with the given fields replaced by the non-null parameter values.
+  @override
+  @pragma('vm:prefer-inline')
+  $WishPrefillDataCopyWith<$Res>? get prefill {
+    if (_self.prefill == null) {
+      return null;
+    }
+
+    return $WishPrefillDataCopyWith<$Res>(_self.prefill!, (value) {
+      return _then(_self.copyWith(prefill: value));
+    });
+  }
+}
+
+// dart format on

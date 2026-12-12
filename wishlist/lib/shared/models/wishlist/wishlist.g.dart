@@ -6,8 +6,7 @@ part of 'wishlist.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_$WishlistImpl _$$WishlistImplFromJson(Map<String, dynamic> json) =>
-    _$WishlistImpl(
+_Wishlist _$WishlistFromJson(Map<String, dynamic> json) => _Wishlist(
       id: (json['id'] as num).toInt(),
       createdAt: DateTime.parse(json['created_at'] as String),
       name: json['name'] as String,
@@ -33,8 +32,7 @@ _$WishlistImpl _$$WishlistImplFromJson(Map<String, dynamic> json) =>
       viewerOrder: (json['viewer_order'] as num?)?.toInt(),
     );
 
-Map<String, dynamic> _$$WishlistImplToJson(_$WishlistImpl instance) =>
-    <String, dynamic>{
+Map<String, dynamic> _$WishlistToJson(_Wishlist instance) => <String, dynamic>{
       'id': instance.id,
       'created_at': instance.createdAt.toIso8601String(),
       'name': instance.name,

@@ -187,13 +187,11 @@ class ConsultWishInfoContainer extends ConsumerWidget {
     // Les réceptions du propriétaire de la wishlist : celles que l'écran
     // écoute. Un collaborateur reçoit les mêmes, mais l'écran n'écoute pas
     // les siennes : lues ici, elles seraient encore en chargement.
-    final ownerId = ref
-        .read(watchWishlistByIdProvider(wish.wishlistId))
-        .valueOrNull
-        ?.idOwner;
+    final ownerId =
+        ref.read(watchWishlistByIdProvider(wish.wishlistId)).value?.idOwner;
     final receipts = ownerId == null
         ? null
-        : ref.read(completedWishesByUserRealtimeProvider(ownerId)).valueOrNull;
+        : ref.read(completedWishesByUserRealtimeProvider(ownerId)).value;
     final alreadyCompletedQuantity = receipts == null
         ? completedQuantity
         : receipts.where((c) => c.wish.id == wish.id).firstOrNull?.quantity ??
@@ -311,7 +309,7 @@ class ConsultWishInfoContainer extends ConsumerWidget {
         ref.watch(
           bookedWishesRealtimeProvider.select(
             (bookings) =>
-                bookings.valueOrNull
+                bookings.value
                     ?.where((booking) => booking.wish.id == wish.id)
                     .firstOrNull
                     ?.receiptRequest
@@ -340,7 +338,7 @@ class ConsultWishInfoContainer extends ConsumerWidget {
             !profileCurrencyKnown ||
             wish.currency == viewerCurrency
         ? null
-        : ref.watch(exchangeRatesProvider).valueOrNull?.convert(
+        : ref.watch(exchangeRatesProvider).value?.convert(
               price,
               from: wish.currency,
               to: viewerCurrency,
@@ -604,7 +602,7 @@ class _WishAddedBy extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final authorId = wish.createdBy;
     final wishlist =
-        ref.watch(watchWishlistByIdProvider(wish.wishlistId)).valueOrNull;
+        ref.watch(watchWishlistByIdProvider(wish.wishlistId)).value;
     if (authorId == null ||
         wishlist == null ||
         !wishlist.isCollaborative ||
@@ -613,7 +611,7 @@ class _WishAddedBy extends ConsumerWidget {
     }
 
     final pseudo = authorId == wishlist.idOwner
-        ? ref.watch(watchProfileByIdProvider(authorId)).valueOrNull?.pseudo
+        ? ref.watch(watchProfileByIdProvider(authorId)).value?.pseudo
         : wishlist.collaboratorOf(authorId)?.profile?.pseudo;
     if (pseudo == null) {
       return const SizedBox.shrink();

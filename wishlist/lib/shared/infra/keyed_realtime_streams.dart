@@ -149,7 +149,12 @@ class KeyedRealtimeStreams {
   /// une erreur : il doit créer un nouveau channel à chaque appel.
   ///
   /// Si [skipEqual], une valeur égale (`==`) à la valeur courante n'est pas
-  /// ré-émise (les abonnés rechargent des données en aval).
+  /// ré-émise par le flux. Sans lui, chaque rechargement est émis, mais un
+  /// StreamProvider ou FutureProvider Riverpod construit dessus filtre aussi
+  /// ses mises à jour par `==` (Riverpod 3 ; Riverpod 2 notifiait à chaque
+  /// évènement) : ses écouteurs ne voient un changement que si la valeur est
+  /// différente. Le paramètre ne compte donc que pour les abonnés directs du
+  /// flux.
   Stream<T> watch<T>(
     String key, {
     required Future<T> Function() load,

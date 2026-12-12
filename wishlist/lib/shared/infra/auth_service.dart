@@ -40,7 +40,7 @@ class AuthService {
 
   FunctionsClient get _functions => _functionsOverride ?? supabase.functions;
 
-  Future<void> signOut(BuildContext context, WidgetRef ref) async {
+  Future<void> signOut(BuildContext context) async {
     // Read before the sign-out, which clears the current user.
     final hasGoogleSignIn = _auth.currentUser?.hasGoogleSignIn ?? false;
     await _auth.signOut();

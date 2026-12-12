@@ -44,7 +44,7 @@ class FriendDetailsScreen extends ConsumerWidget {
       await ref.read(friendDetailsRealtimeProvider(friendId).future);
     }
 
-    final loadedDetails = friendDetails.valueOrNull;
+    final loadedDetails = friendDetails.value;
 
     // The back button stays available whatever the state of the data
     return Scaffold(
@@ -172,7 +172,7 @@ class _CreateSharedWishlistTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(friendshipStatusProvider(friend.user.id));
-    if (status.valueOrNull != FriendshipStatus.accepted) {
+    if (status.value != FriendshipStatus.accepted) {
       return const SizedBox.shrink();
     }
 

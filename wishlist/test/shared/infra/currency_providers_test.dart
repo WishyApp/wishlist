@@ -8,8 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wishlist/shared/currency/exchange_rates.dart';
 import 'package:wishlist/shared/infra/currency_providers.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
+import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/repositories/currency/currency_repository.dart';
 import 'package:wishlist/shared/infra/repositories/currency/currency_repository_provider.dart';
+
+import '../../fixtures/override_utils.dart';
 
 /// Signed in as 'user-1'; [set] switches user like an auth event would.
 class _UserIdNotifier extends CurrentUserIdNotifier {
@@ -92,11 +95,12 @@ class _FakeCurrencyRepository implements CurrencyRepository {
 
 ProviderContainer _container(_FakeCurrencyRepository repo, String? country) {
   final container = ProviderContainer(
-    overrides: [
+    retry: noRetry,
+    overrides: lastOverrideWins([
       currencyRepositoryProvider.overrideWithValue(repo),
       deviceCountryCodeProvider.overrideWithValue(country),
       currentUserIdProvider.overrideWith(_UserIdNotifier.new),
-    ],
+    ]),
   );
   addTearDown(container.dispose);
   return container;
@@ -166,7 +170,7 @@ void main() {
     container.listen(currentUserCurrencyProvider, (previous, next) {});
 
     await _currentUserCurrency(container);
-    expect(container.read(currentUserCurrencyProvider).valueOrNull, 'JPY');
+    expect(container.read(currentUserCurrencyProvider).value, 'JPY');
 
     (container.read(currentUserIdProvider.notifier) as _UserIdNotifier)
         .set(null);
@@ -228,7 +232,7 @@ void main() {
 
     // user-2's read never completes: the device default, not JPY.
     expect(container.read(viewerCurrencyProvider), 'USD');
-    expect(container.read(currentUserCurrencyProvider).valueOrNull, isNull);
+    expect(container.read(currentUserCurrencyProvider).value, isNull);
     expect(seen, isNotEmpty);
     expect(seen, isNot(contains('JPY')));
     expect(repo.getCalls, ['user-1', 'user-2']);
@@ -283,7 +287,7 @@ void main() {
       container.listen(exchangeRatesProvider, (previous, next) {});
       async.flushMicrotasks();
       expect(
-        container.read(exchangeRatesProvider).valueOrNull,
+        container.read(exchangeRatesProvider).value,
         same(ExchangeRates.empty),
       );
 
@@ -291,7 +295,7 @@ void main() {
         ..elapse(currencyRetryDelay)
         ..flushMicrotasks();
 
-      final rates = container.read(exchangeRatesProvider).valueOrNull;
+      final rates = container.read(exchangeRatesProvider).value;
       expect(rates?.convert(10, from: 'USD', to: 'EUR'), 5);
       expect(repo.rateCalls, 2);
     });
@@ -410,7 +414,7 @@ void main() {
           ..flushMicrotasks();
 
         expect(repo.rateCalls, 2);
-        final rates = container.read(exchangeRatesProvider).valueOrNull;
+        final rates = container.read(exchangeRatesProvider).value;
         expect(rates?.convert(10, from: 'USD', to: 'EUR'), 5);
       });
     });
