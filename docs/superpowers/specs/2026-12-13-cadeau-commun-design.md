@@ -1,6 +1,6 @@
 # Cadeau commun : conception
 
-Date : 2026-12-13. Statut : cadrage validé par l'équipe (décisions ci-dessous), en attente de validation du document.
+Date : 2026-12-13. Statut : validé le 2026-12-13.
 
 Note de cadrage avec maquettes, partagée à l'équipe : « Wish participatif Wishy » (artefact claude.ai).
 
@@ -76,7 +76,7 @@ La décision 3 interdit qu'un ami lise le montant d'un autre. Les amis d'une lis
 | Total dénormalisé sur `wishs` (colonnes mises à jour par trigger) | Écartée : la personne fêtée lit `wishs`, elle verrait la progression même avec les réservations cachées, et `log_wishs_activity` enregistrerait chaque participation comme une modification du wish. |
 | **Lignes lisibles sans la colonne `amount` (privilèges par colonne), totaux par RPC** | **Retenue.** Les lignes donnent les noms et déclenchent le temps réel. Le Realtime de Supabase n'envoie que les colonnes que le rôle peut lire. Le total, le nombre de participants et le montant de l'appelant viennent d'une fonction `SECURITY DEFINER` qui applique les règles de lecture. |
 
-À vérifier sur dev dès la première migration appliquée : un événement temps réel reçu par un ami ne contient pas `amount`. Si c'était le cas, repli : les amis ne lisent plus les lignes, et l'app recharge la progression par `get_group_gift_progress` sur un canal de diffusion (`broadcast`) émis par trigger. Le plan démarre par ce contrôle.
+Vérifié dans le code de Supabase Realtime (`realtime.apply_rls`, dépôt `supabase/realtime`) : les colonnes envoyées sont filtrées par `has_column_privilege` pour le rôle de l'abonné. Un contrôle sur dev reste prévu au premier test de l'app (un événement reçu par un ami ne contient pas `amount`).
 
 C'est le premier usage de privilèges par colonne dans le repo. Conséquence côté client : jamais de `select=*` sur `wish_contributions` (refusé), ni de `return=representation` sur l'insertion ; on liste les colonnes.
 
@@ -113,7 +113,7 @@ CREATE TABLE IF NOT EXISTS public.wish_contributions (
 - Une participation par personne et par wish ; la modifier, c'est changer son montant.
 - Montant dans la devise du wish, en `numeric` (pas de `double precision` pour des sommes). Trois décimales couvrent toutes les devises proposées ; l'app arrondit au nombre de décimales de la devise (`currencyDecimalDigits`).
 - Clé primaire opaque (`uuid`), comme `wish_taken_by_user` depuis `20261126100000` : un DELETE en temps réel n'est pas filtré par RLS et ne transporte que la clé.
-- **Identité de réplication par défaut, pas `FULL`** : un DELETE diffusé ne doit pas contenir le montant.
+- **Identité de réplication `FULL`**, comme les réservations : le temps réel applique les filtres de l'app (`wish_id`, `user_id`) à un DELETE sur l'ancienne ligne complète. Le montant ne fuit pas : sur une table avec RLS, `realtime.apply_rls` réduit l'ancienne ligne d'un DELETE à la clé primaire, et les lignes d'un UPDATE aux colonnes lisibles par le rôle.
 - Index sur `wish_id` (exigé par `supabase-tests/indexes.sql`) ; `user_id` est couvert par la contrainte unique.
 - `updated_at` maintenu par un trigger, comme les autres tables.
 - Ajoutée à la publication `supabase_realtime` (bloc idempotent de `20261206173000`).
@@ -133,6 +133,7 @@ CREATE TABLE IF NOT EXISTS public.wish_contributions (
 **Fonctions et triggers**
 
 - `can_contribute_to_wish(p_wish_id bigint) RETURNS boolean`, `SECURITY INVOKER`, sur le modèle de `can_book_wish` : pas le propriétaire, pas lié à la liste (`is_linked_to_wishlist`), liste publique, ni fermée ni archivée, et `funding_mode = 'group_gift'`.
+- `check_wish_not_overbooked` relit le mode sous son verrou et refuse une réservation sur un cadeau commun (`'wish_is_group_gift'`) : la policy lit le mode dans l'instantané de la requête, un passage en cadeau commun simultané laisserait sinon une réservation. `check_group_gift_contribution` fait de même dans l'autre sens (`'group_gift_disabled'`).
 - `can_book_wish` redéfinie avec `AND w.funding_mode = 'booking'` en plus. **C'est le garde-fou des anciennes versions** : elles proposent « Je veux l'offrir » sur un cadeau commun, et l'insertion est refusée par RLS (erreur générique dans ces versions).
 - `check_group_gift_contribution()`, trigger `AFTER INSERT OR UPDATE OF amount, wish_id`, `SECURITY DEFINER`, sur le modèle de `check_wish_not_overbooked` :
   - retour immédiat si le montant baisse sur le même wish ;
@@ -151,6 +152,7 @@ CREATE TABLE IF NOT EXISTS public.wish_contributions (
   - `contributed` et `contributors` à `NULL` si `can_read_wish_bookings` est faux pour l'appelant (personne fêtée qui cache les réservations, invité en attente, liste privée) ;
   - `my_amount` : le montant de l'appelant, `NULL` s'il ne participe pas.
 - `has_booked_wish_in` redéfinie pour compter aussi une participation. Elle ouvre aujourd'hui la liste à celui qui a réservé (policy de `wishlists`, `can_read_wish`, branches de `can_read_profile`) : celui qui participe doit garder l'accès au wish si la liste devient privée, pour le voir dans son onglet. Le nom reste, son commentaire est mis à jour.
+- `can_read_wish` redéfinie avec une branche « participation au wish », jumelle de celle des réservations (elle vérifie wish par wish, pas par liste).
 - `can_read_profile` redéfinie avec une branche « participation lisible », jumelle de la branche des réservations : le profil d'un participant est lisible par qui peut lire ses participations (`can_read_wish_bookings`), et seulement ainsi.
 - `can_read_completed_wish` : celui qui participe lit la réception du wish, comme celui qui a réservé (pour l'état « reçu » de son onglet).
 
@@ -158,6 +160,7 @@ CREATE TABLE IF NOT EXISTS public.wish_contributions (
 
 - `booked_wish_removals.kind text NOT NULL DEFAULT 'booking'`, contrainte `CHECK (kind IN ('booking', 'contribution'))`.
 - `record_booked_wish_removals` redéfinie : elle écrit aussi une ligne par participation, `kind = 'contribution'`, `quantity = 1`, avec les mêmes exclusions (événement passé, fenêtre d'après-fête, wish reçu).
+- `record_booked_wish_removal_on_wish_delete` (trigger de `wishs`) redéfinie : son raccourci « personne n'a réservé » tient compte des participations. Celui de `wishlists` n'a pas de raccourci.
 - `notify_booked_wish_removed` ignore `kind = 'contribution'` en V1 : le texte de la push parle de réservation. Les participants voient la carte d'accueil, avec un texte adapté dans l'app.
 - Une ancienne version de l'app ignore la colonne et affiche le texte de réservation : accepté, la version minimale est relevée à la release.
 
@@ -172,6 +175,8 @@ Toutes `RAISE EXCEPTION '<clé>' USING ERRCODE = 'check_violation'`, mappées da
 | `wish_has_bookings` | passage en cadeau commun d'un wish réservé | « Ce wish est déjà réservé : il ne peut pas devenir un cadeau commun. » |
 | `group_gift_has_contributions` | retour au mode réservation | « Des amis participent déjà : ce wish reste un cadeau commun. » |
 | `group_gift_currency_locked` | changement de devise | « Des amis participent déjà : la devise ne peut plus changer. » |
+| `wish_is_group_gift` | réservation arrivée pendant le passage en cadeau commun (course) | « Ce wish est devenu un cadeau commun. » |
+| `group_gift_disabled` | participation arrivée pendant le retour au mode réservation (course) | « Ce wish n'est plus un cadeau commun. » |
 | `wishs_group_gift_needs_price`, `wishs_group_gift_single_quantity` | contraintes | Normalement impossibles depuis l'app (formulaire) ; message générique. |
 
 ### App (Flutter)
@@ -227,7 +232,7 @@ Toutes `RAISE EXCEPTION '<clé>' USING ERRCODE = 'check_violation'`, mappées da
 
 - **SQL** (`supabase-tests/group_gift.sql`, sur le modèle de `receipt_requests.sql`) :
   - qui peut participer : ami d'une liste publique oui ; propriétaire, co-propriétaire, invité, liste privée, fermée, archivée, wish classique non ;
-  - plafond : au-delà de l'objectif refusé ; baisse toujours permise ; deux participations concurrentes ne dépassent pas (verrou, comme les tests de surréservation) ;
+  - plafond : au-delà de l'objectif refusé ; baisse toujours permise. La concurrence repose sur le même verrou que la surréservation : une session `psql` ne peut pas la tester ;
   - wish reçu : participation, modification et retrait refusés ; suppression du wish en cascade acceptée ;
   - réservation d'un cadeau commun refusée ; passage de mode et changement de devise refusés selon les cas ;
   - lecture : `amount` refusé à tous par la table ; `get_group_gift_progress` renvoie le total aux amis, `NULL` à la personne fêtée qui cache les réservations, le total quand elle les voit, `my_amount` au seul participant ;
@@ -245,9 +250,9 @@ Toutes `RAISE EXCEPTION '<clé>' USING ERRCODE = 'check_violation'`, mappées da
 ## Découpage proposé
 
 1. **`feat/group-gift-db`** : cette spec, le plan, les migrations et `supabase-tests/group_gift.sql`.
-   - `20261213120000_group_gift_mode.sql` : type, colonnes et contraintes de `wishs`, `can_book_wish`, `check_wish_funding_change`.
-   - `20261213120001_wish_contributions.sql` : table, privilèges, policies, `can_contribute_to_wish`, triggers, `get_group_gift_progress`, `has_booked_wish_in`, `can_read_profile`, `can_read_completed_wish`, publication temps réel.
-   - `20261213120002_group_gift_removals.sql` : `booked_wish_removals.kind`, `record_booked_wish_removals`, `notify_booked_wish_removed`.
+   - `20261213120000_group_gift_mode.sql` : type, colonnes et contraintes de `wishs`, `can_book_wish`, `check_wish_not_overbooked`.
+   - `20261213120001_wish_contributions.sql` : table, privilèges, policies, `can_contribute_to_wish`, triggers (dont `check_wish_funding_change`), `get_group_gift_progress`, `has_booked_wish_in`, `can_read_wish`, `can_read_profile`, `can_read_completed_wish`, publication temps réel.
+   - `20261213120002_group_gift_removals.sql` : `booked_wish_removals.kind`, `record_booked_wish_removals`, `record_booked_wish_removal_on_wish_delete`, `notify_booked_wish_removed`.
 2. **`feat/group-gift-app`**, empilée sur la première : modèles, dépôts, formulaire, carte, écran du wish, panneau, onglet, textes et tests.
 
 ## Laissé au builder
