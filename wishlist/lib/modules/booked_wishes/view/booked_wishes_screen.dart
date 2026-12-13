@@ -12,6 +12,7 @@ import 'package:wishlist/modules/wishlists/view/widgets/wish_card.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_stats_card.dart';
 import 'package:wishlist/modules/wishs/view/screens/consult_wish_screen.dart';
 import 'package:wishlist/shared/infra/booked_wishes_realtime_provider.dart';
+import 'package:wishlist/shared/infra/currency_providers.dart';
 import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/models/booked_wish_sort_type.dart';
 import 'package:wishlist/shared/models/booked_wish_with_details/booked_wish_with_details.dart';
@@ -22,6 +23,7 @@ import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/app_scaffold.dart';
 import 'package:wishlist/shared/utils/booked_wish_sort_utils.dart';
+import 'package:wishlist/shared/utils/formatters.dart';
 import 'package:wishlist/shared/utils/retry_providers_extension.dart';
 import 'package:wishlist/shared/utils/string_utils.dart';
 import 'package:wishlist/shared/widgets/animated_list_view.dart';
@@ -375,6 +377,18 @@ class _BookedWishesScreenState extends ConsumerState<BookedWishesScreen> {
     }
     final receivedAt =
         bookedWish.receivedAt ?? bookedWish.receiptRequest?.answeredAt;
+    final contributionAmount = bookedWish.contributionAmount;
+    if (contributionAmount != null &&
+        (!bookedWish.isGiven || receivedAt == null)) {
+      return l10n.groupGiftMyContribution(
+        Formatters.currency(
+          contributionAmount,
+          currencyCode: bookedWish.wish.currency,
+          viewerCurrencyCode: ref.watch(viewerCurrencyProvider),
+          locale: Localizations.localeOf(context).languageCode,
+        ),
+      );
+    }
     if (!bookedWish.isGiven || receivedAt == null) {
       return bookedWish.wishlistName;
     }

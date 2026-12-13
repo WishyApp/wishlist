@@ -2110,4 +2110,26 @@ class AppLocalizationsHy extends AppLocalizations {
   @override
   String get groupGiftNoMoneyReminder =>
       'Wishy-ն գումար չի հավաքում․ դու ինքդ ես վճարում կազմակերպչին կամ դրամահավաքին։';
+
+  @override
+  String homeCardContributionReminderTitle(String wish) {
+    return 'Մասնակցում ես «$wish» ցանկությանը';
+  }
+
+  @override
+  String homeCardRemovedContributionTitle(String pseudo, String wish) {
+    return '$pseudo հեռացրել է «$wish» ցանկությունը, որին դու մասնակցում էիր';
+  }
+
+  @override
+  String get homeCardRemovedContributionTitleNoPseudo =>
+      'Ընդհանուր նվերներից մեկը, որին մասնակցում էիր, հեռացվել է';
+
+  @override
+  String get homeCardRemovedContributionBody =>
+      'Եթե արդեն վճարել ես քո մասը, խոսիր կազմակերպչի հետ։ Իսկ եթե ոչ, ցուցակում ուրիշ գաղափարներ էլ կան։';
+
+  @override
+  String get homeCardRemovedContributionBodyNoList =>
+      'Եթե արդեն վճարել ես քո մասը, խոսիր կազմակերպչի հետ։';
 }

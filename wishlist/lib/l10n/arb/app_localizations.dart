@@ -3354,6 +3354,36 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Wishy n\'encaisse rien : tu règles l\'organisateur ou la cagnotte toi-même.'**
   String get groupGiftNoMoneyReminder;
+
+  /// No description provided for @homeCardContributionReminderTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu participes à {wish}'**
+  String homeCardContributionReminderTitle(String wish);
+
+  /// No description provided for @homeCardRemovedContributionTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'{pseudo} a retiré {wish} auquel tu participais'**
+  String homeCardRemovedContributionTitle(String pseudo, String wish);
+
+  /// No description provided for @homeCardRemovedContributionTitleNoPseudo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un cadeau commun auquel tu participais a été retiré'**
+  String get homeCardRemovedContributionTitleNoPseudo;
+
+  /// No description provided for @homeCardRemovedContributionBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si tu as déjà versé ta part, vois avec l\'organisateur. Sinon, sa liste a d\'autres idées.'**
+  String get homeCardRemovedContributionBody;
+
+  /// No description provided for @homeCardRemovedContributionBodyNoList.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si tu as déjà versé ta part, vois avec l\'organisateur.'**
+  String get homeCardRemovedContributionBodyNoList;
 }
 
 class _AppLocalizationsDelegate

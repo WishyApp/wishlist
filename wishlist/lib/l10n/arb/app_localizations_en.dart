@@ -2143,4 +2143,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get groupGiftNoMoneyReminder =>
       'Wishy collects no money: you pay the organiser or the pot yourself.';
+
+  @override
+  String homeCardContributionReminderTitle(String wish) {
+    return 'You\'re chipping in for $wish';
+  }
+
+  @override
+  String homeCardRemovedContributionTitle(String pseudo, String wish) {
+    return '$pseudo removed $wish, which you were chipping in for';
+  }
+
+  @override
+  String get homeCardRemovedContributionTitleNoPseudo =>
+      'A group gift you were chipping in for was removed';
+
+  @override
+  String get homeCardRemovedContributionBody =>
+      'If you already paid your share, check with the organiser. If not, their list has other ideas.';
+
+  @override
+  String get homeCardRemovedContributionBodyNoList =>
+      'If you already paid your share, check with the organiser.';
 }

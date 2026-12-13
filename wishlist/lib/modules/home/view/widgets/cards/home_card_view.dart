@@ -15,6 +15,7 @@ import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_providers.dart';
 import 'package:wishlist/shared/infra/utils/postgrest_user_message_key.dart';
+import 'package:wishlist/shared/models/booked_wish_removal.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/models/wishlist_invitation/wishlist_invitation.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
@@ -246,7 +247,9 @@ class HomeCardView extends ConsumerWidget {
                   ref.watchDisplayName(booking.ownerId, booking.ownerPseudo),
                   days,
                 ),
-          title: l10n.homeCardBookedReminderTitle(booking.wish.name),
+          title: booking.isContribution
+              ? l10n.homeCardContributionReminderTitle(booking.wish.name)
+              : l10n.homeCardBookedReminderTitle(booking.wish.name),
           actionLabel: l10n.homeCardSeeTheWish,
           onAction: () => ConsultWishRoute(
             booking.wish.wishlistId,
@@ -265,15 +268,25 @@ class HomeCardView extends ConsumerWidget {
               ? l10n.homeCardRemovedOverline(name)
               : l10n.homeCardRemovedOverlineNoPseudo,
           badge: const _BadgeText('!'),
-          title: hasPseudo
-              ? l10n.homeCardRemovedTitle(
-                  name,
-                  removal.wishName,
-                )
-              : l10n.homeCardRemovedTitleNoPseudo,
-          body: canOpenList
-              ? l10n.homeCardRemovedBody
-              : l10n.homeCardRemovedBodyNoList,
+          title: switch ((removal.kind, hasPseudo)) {
+            (BookedWishRemovalKind.booking, true) =>
+              l10n.homeCardRemovedTitle(name, removal.wishName),
+            (BookedWishRemovalKind.booking, false) =>
+              l10n.homeCardRemovedTitleNoPseudo,
+            (BookedWishRemovalKind.contribution, true) =>
+              l10n.homeCardRemovedContributionTitle(name, removal.wishName),
+            (BookedWishRemovalKind.contribution, false) =>
+              l10n.homeCardRemovedContributionTitleNoPseudo,
+          },
+          body: switch ((removal.kind, canOpenList)) {
+            (BookedWishRemovalKind.booking, true) => l10n.homeCardRemovedBody,
+            (BookedWishRemovalKind.booking, false) =>
+              l10n.homeCardRemovedBodyNoList,
+            (BookedWishRemovalKind.contribution, true) =>
+              l10n.homeCardRemovedContributionBody,
+            (BookedWishRemovalKind.contribution, false) =>
+              l10n.homeCardRemovedContributionBodyNoList,
+          },
           actionLabel: canOpenList ? l10n.homeCardSeeTheirList : null,
           onAction: canOpenList
               ? () => FriendDetailsRoute(removal.ownerId).push(context)

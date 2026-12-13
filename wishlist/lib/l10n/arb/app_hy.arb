@@ -543,5 +543,10 @@
   "groupGiftNamesAndOthers": "{names} և ևս {count} հոգի",
   "groupGiftAmountOverRemaining": "Հավաքելու համար մնացել է {amount}։",
   "groupGiftTheRest": "Մնացածը · {amount}",
-  "groupGiftNoMoneyReminder": "Wishy-ն գումար չի հավաքում․ դու ինքդ ես վճարում կազմակերպչին կամ դրամահավաքին։"
+  "groupGiftNoMoneyReminder": "Wishy-ն գումար չի հավաքում․ դու ինքդ ես վճարում կազմակերպչին կամ դրամահավաքին։",
+  "homeCardContributionReminderTitle": "Մասնակցում ես «{wish}» ցանկությանը",
+  "homeCardRemovedContributionTitle": "{pseudo} հեռացրել է «{wish}» ցանկությունը, որին դու մասնակցում էիր",
+  "homeCardRemovedContributionTitleNoPseudo": "Ընդհանուր նվերներից մեկը, որին մասնակցում էիր, հեռացվել է",
+  "homeCardRemovedContributionBody": "Եթե արդեն վճարել ես քո մասը, խոսիր կազմակերպչի հետ։ Իսկ եթե ոչ, ցուցակում ուրիշ գաղափարներ էլ կան։",
+  "homeCardRemovedContributionBodyNoList": "Եթե արդեն վճարել ես քո մասը, խոսիր կազմակերպչի հետ։"
 }

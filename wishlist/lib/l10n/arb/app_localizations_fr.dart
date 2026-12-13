@@ -2184,4 +2184,26 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get groupGiftNoMoneyReminder =>
       'Wishy n\'encaisse rien : tu règles l\'organisateur ou la cagnotte toi-même.';
+
+  @override
+  String homeCardContributionReminderTitle(String wish) {
+    return 'Tu participes à $wish';
+  }
+
+  @override
+  String homeCardRemovedContributionTitle(String pseudo, String wish) {
+    return '$pseudo a retiré $wish auquel tu participais';
+  }
+
+  @override
+  String get homeCardRemovedContributionTitleNoPseudo =>
+      'Un cadeau commun auquel tu participais a été retiré';
+
+  @override
+  String get homeCardRemovedContributionBody =>
+      'Si tu as déjà versé ta part, vois avec l\'organisateur. Sinon, sa liste a d\'autres idées.';
+
+  @override
+  String get homeCardRemovedContributionBodyNoList =>
+      'Si tu as déjà versé ta part, vois avec l\'organisateur.';
 }

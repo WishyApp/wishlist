@@ -1255,5 +1255,27 @@
       }
     }
   },
-  "groupGiftNoMoneyReminder": "Wishy n'encaisse rien : tu règles l'organisateur ou la cagnotte toi-même."
+  "groupGiftNoMoneyReminder": "Wishy n'encaisse rien : tu règles l'organisateur ou la cagnotte toi-même.",
+  "homeCardContributionReminderTitle": "Tu participes à {wish}",
+  "@homeCardContributionReminderTitle": {
+    "placeholders": {
+      "wish": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardRemovedContributionTitle": "{pseudo} a retiré {wish} auquel tu participais",
+  "@homeCardRemovedContributionTitle": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      },
+      "wish": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardRemovedContributionTitleNoPseudo": "Un cadeau commun auquel tu participais a été retiré",
+  "homeCardRemovedContributionBody": "Si tu as déjà versé ta part, vois avec l'organisateur. Sinon, sa liste a d'autres idées.",
+  "homeCardRemovedContributionBodyNoList": "Si tu as déjà versé ta part, vois avec l'organisateur."
 }
