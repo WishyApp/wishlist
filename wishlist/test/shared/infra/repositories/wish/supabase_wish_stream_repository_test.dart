@@ -612,4 +612,61 @@ void main() {
       await sub.cancel();
     });
   });
+
+  group('wish_contributions listeners', () {
+    _Listener contributionsListener() =>
+        listeners.singleWhere((l) => l.table == 'wish_contributions');
+
+    PostgresChangePayload anyPayload() {
+      final p = MockPostgresChangePayload();
+      when(() => p.oldRecord).thenReturn(const {});
+      when(() => p.newRecord).thenReturn(const {});
+      return p;
+    }
+
+    test('the wishlist reloads on any pledge it may read', () async {
+      when(() => wishRepository.getWishsFromWishlist(any()))
+          .thenAnswer((_) async => IList<Wish>(const []));
+      final sub = repository.watchWishsFromWishlist(7).listen((_) {});
+      await pumpEventQueue();
+      verify(() => wishRepository.getWishsFromWishlist(7)).called(1);
+
+      final l = contributionsListener();
+      expect(l.event, PostgresChangeEvent.all);
+      expect(l.filter, isNull);
+      l.callback(anyPayload());
+      await pumpEventQueue();
+      verify(() => wishRepository.getWishsFromWishlist(7)).called(1);
+      await sub.cancel();
+    });
+
+    test('the wish listens to its own pledges', () async {
+      when(() => wishRepository.getWishById(any()))
+          .thenAnswer((_) async => fakeWish1);
+      final sub = repository.watchWishById(5).listen((_) {});
+      await pumpEventQueue();
+
+      final l = contributionsListener();
+      expect(l.event, PostgresChangeEvent.all);
+      expect(l.filter!.column, 'wish_id');
+      expect(l.filter!.value, 5);
+      await sub.cancel();
+    });
+
+    test('the booked wishes listen to the pledges of the user', () async {
+      when(() => wishRepository.getBookedWishesByUser(any()))
+          .thenAnswer((_) async => fakeBookedWishes);
+      final sub = repository.watchBookedWishesByUser('me').listen((_) {});
+      await pumpEventQueue();
+      verify(() => wishRepository.getBookedWishesByUser('me')).called(1);
+
+      final l = contributionsListener();
+      expect(l.filter!.column, 'user_id');
+      expect(l.filter!.value, 'me');
+      l.callback(anyPayload());
+      await pumpEventQueue();
+      verify(() => wishRepository.getBookedWishesByUser('me')).called(1);
+      await sub.cancel();
+    });
+  });
 }

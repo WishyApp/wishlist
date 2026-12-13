@@ -2048,4 +2048,29 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pushAskLater => 'Plus tard';
+
+  @override
+  String get groupGiftOverTarget =>
+      'Ce montant dépasse ce qu\'il reste à réunir.';
+
+  @override
+  String get groupGiftReceived => 'Ce cadeau a déjà été reçu.';
+
+  @override
+  String get groupGiftDisabled => 'Ce wish n\'est plus un cadeau commun.';
+
+  @override
+  String get wishIsGroupGift => 'Ce wish est devenu un cadeau commun.';
+
+  @override
+  String get wishHasBookings =>
+      'Ce wish est déjà réservé : il ne peut pas devenir un cadeau commun.';
+
+  @override
+  String get groupGiftHasContributions =>
+      'Des amis participent déjà : ce wish reste un cadeau commun.';
+
+  @override
+  String get groupGiftCurrencyLocked =>
+      'Des amis participent déjà : la devise ne peut plus changer.';
 }

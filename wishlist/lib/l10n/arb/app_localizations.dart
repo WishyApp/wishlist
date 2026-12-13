@@ -3150,6 +3150,48 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Plus tard'**
   String get pushAskLater;
+
+  /// No description provided for @groupGiftOverTarget.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce montant dépasse ce qu\'il reste à réunir.'**
+  String get groupGiftOverTarget;
+
+  /// No description provided for @groupGiftReceived.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce cadeau a déjà été reçu.'**
+  String get groupGiftReceived;
+
+  /// No description provided for @groupGiftDisabled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce wish n\'est plus un cadeau commun.'**
+  String get groupGiftDisabled;
+
+  /// No description provided for @wishIsGroupGift.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce wish est devenu un cadeau commun.'**
+  String get wishIsGroupGift;
+
+  /// No description provided for @wishHasBookings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce wish est déjà réservé : il ne peut pas devenir un cadeau commun.'**
+  String get wishHasBookings;
+
+  /// No description provided for @groupGiftHasContributions.
+  ///
+  /// In fr, this message translates to:
+  /// **'Des amis participent déjà : ce wish reste un cadeau commun.'**
+  String get groupGiftHasContributions;
+
+  /// No description provided for @groupGiftCurrencyLocked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Des amis participent déjà : la devise ne peut plus changer.'**
+  String get groupGiftCurrencyLocked;
 }
 
 class _AppLocalizationsDelegate

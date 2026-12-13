@@ -509,5 +509,12 @@
   "pushAskReceiptRequested": "Wishy-ն կզգուշացնի քեզ, երբ {pseudo}-ը հաստատի ստացումը։",
   "pushAskReceiptRequestedNoPseudo": "Wishy-ն կզգուշացնի քեզ, երբ ցանկի տերը հաստատի ստացումը։",
   "pushAskActivate": "Միացնել",
-  "pushAskLater": "Ավելի ուշ"
+  "pushAskLater": "Ավելի ուշ",
+  "groupGiftOverTarget": "Այս գումարը գերազանցում է հավաքելու համար մնացածը։",
+  "groupGiftReceived": "Այս նվերն արդեն ստացվել է։",
+  "groupGiftDisabled": "Այս ցանկությունն այլևս ընդհանուր նվեր չէ։",
+  "wishIsGroupGift": "Այս ցանկությունը դարձել է ընդհանուր նվեր։",
+  "wishHasBookings": "Այս ցանկությունն արդեն ամրագրված է, այն չի կարող դառնալ ընդհանուր նվեր։",
+  "groupGiftHasContributions": "Ընկերներն արդեն մասնակցում են, այս ցանկությունը մնում է ընդհանուր նվեր։",
+  "groupGiftCurrencyLocked": "Ընկերներն արդեն մասնակցում են, արժույթն այլևս չի կարող փոխվել։"
 }

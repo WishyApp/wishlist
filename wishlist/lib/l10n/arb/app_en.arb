@@ -1092,5 +1092,12 @@
   "pushAskReceiptRequested": "Wishy will let you know when {pseudo} confirms receipt.",
   "pushAskReceiptRequestedNoPseudo": "Wishy will let you know when the list owner confirms receipt.",
   "pushAskActivate": "Turn on",
-  "pushAskLater": "Later"
+  "pushAskLater": "Later",
+  "groupGiftOverTarget": "This amount is more than what is left to raise.",
+  "groupGiftReceived": "This gift has already been received.",
+  "groupGiftDisabled": "This wish is no longer a group gift.",
+  "wishIsGroupGift": "This wish has become a group gift.",
+  "wishHasBookings": "This wish is already booked: it can't become a group gift.",
+  "groupGiftHasContributions": "Friends are already chipping in: this wish stays a group gift.",
+  "groupGiftCurrencyLocked": "Friends are already chipping in: the currency can no longer change."
 }

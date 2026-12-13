@@ -2006,4 +2006,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pushAskLater => 'Later';
+
+  @override
+  String get groupGiftOverTarget =>
+      'This amount is more than what is left to raise.';
+
+  @override
+  String get groupGiftReceived => 'This gift has already been received.';
+
+  @override
+  String get groupGiftDisabled => 'This wish is no longer a group gift.';
+
+  @override
+  String get wishIsGroupGift => 'This wish has become a group gift.';
+
+  @override
+  String get wishHasBookings =>
+      'This wish is already booked: it can\'t become a group gift.';
+
+  @override
+  String get groupGiftHasContributions =>
+      'Friends are already chipping in: this wish stays a group gift.';
+
+  @override
+  String get groupGiftCurrencyLocked =>
+      'Friends are already chipping in: the currency can no longer change.';
 }

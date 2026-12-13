@@ -17,6 +17,7 @@ class SupabaseWishStreamRepository implements WishStreamRepository {
   final WishRepository _wishRepository;
   static const _wishsTableName = 'wishs';
   static const _wishTakenByUserTableName = 'wish_taken_by_user';
+  static const _wishContributionsTableName = 'wish_contributions';
   static const _userCompletedWishsTableName = 'user_completed_wishs';
   static const _wishlistsTableName = 'wishlists';
   static const _canOwnerSeeTakenWishColumn = 'can_owner_see_taken_wish';
@@ -87,6 +88,14 @@ class SupabaseWishStreamRepository implements WishStreamRepository {
               reload();
             },
           )
+          // Same for the pledges of the group gifts (no filter, like the
+          // bookings: the RLS only lets through the pledges the user reads)
+          .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: _wishContributionsTableName,
+            callback: (payload) => reload(),
+          )
           // Écouter aussi la wishlist elle-même : quand
           // can_owner_see_taken_wish change, les réservations lues par le
           // propriétaire changent (RLS) sans qu'aucune ligne de wishs ou de
@@ -150,6 +159,19 @@ class SupabaseWishStreamRepository implements WishStreamRepository {
               // pour récupérer les données à jour avec le JOIN
               reload();
             },
+          )
+          // Pledges of this wish: wish_contributions is in REPLICA IDENTITY
+          // FULL, so a DELETE matches the filter too
+          .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: _wishContributionsTableName,
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'wish_id',
+              value: wishId,
+            ),
+            callback: (payload) => reload(),
           ),
     );
   }
@@ -172,6 +194,18 @@ class SupabaseWishStreamRepository implements WishStreamRepository {
             event: PostgresChangeEvent.all,
             schema: 'public',
             table: _wishTakenByUserTableName,
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'user_id',
+              value: userId,
+            ),
+            callback: (payload) => reload(),
+          )
+          // Pledges of the user towards group gifts
+          .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: _wishContributionsTableName,
             filter: PostgresChangeFilter(
               type: PostgresChangeFilterType.eq,
               column: 'user_id',

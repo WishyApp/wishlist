@@ -1148,5 +1148,12 @@
   },
   "pushAskReceiptRequestedNoPseudo": "Wishy te préviendra quand le propriétaire de la liste confirmera la réception.",
   "pushAskActivate": "Activer",
-  "pushAskLater": "Plus tard"
+  "pushAskLater": "Plus tard",
+  "groupGiftOverTarget": "Ce montant dépasse ce qu'il reste à réunir.",
+  "groupGiftReceived": "Ce cadeau a déjà été reçu.",
+  "groupGiftDisabled": "Ce wish n'est plus un cadeau commun.",
+  "wishIsGroupGift": "Ce wish est devenu un cadeau commun.",
+  "wishHasBookings": "Ce wish est déjà réservé : il ne peut pas devenir un cadeau commun.",
+  "groupGiftHasContributions": "Des amis participent déjà : ce wish reste un cadeau commun.",
+  "groupGiftCurrencyLocked": "Des amis participent déjà : la devise ne peut plus changer."
 }

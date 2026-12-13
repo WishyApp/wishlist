@@ -1980,4 +1980,29 @@ class AppLocalizationsHy extends AppLocalizations {
 
   @override
   String get pushAskLater => 'Ավելի ուշ';
+
+  @override
+  String get groupGiftOverTarget =>
+      'Այս գումարը գերազանցում է հավաքելու համար մնացածը։';
+
+  @override
+  String get groupGiftReceived => 'Այս նվերն արդեն ստացվել է։';
+
+  @override
+  String get groupGiftDisabled => 'Այս ցանկությունն այլևս ընդհանուր նվեր չէ։';
+
+  @override
+  String get wishIsGroupGift => 'Այս ցանկությունը դարձել է ընդհանուր նվեր։';
+
+  @override
+  String get wishHasBookings =>
+      'Այս ցանկությունն արդեն ամրագրված է, այն չի կարող դառնալ ընդհանուր նվեր։';
+
+  @override
+  String get groupGiftHasContributions =>
+      'Ընկերներն արդեն մասնակցում են, այս ցանկությունը մնում է ընդհանուր նվեր։';
+
+  @override
+  String get groupGiftCurrencyLocked =>
+      'Ընկերներն արդեն մասնակցում են, արժույթն այլևս չի կարող փոխվել։';
 }
