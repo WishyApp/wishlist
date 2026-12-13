@@ -10,8 +10,10 @@
 -- 2. wishs.pot_url: optional link to an external pot (Lydia, PayPal...). Kept
 --    only on a group gift: switching the mode off clears it (the app sends
 --    NULL, the constraint refuses anything else).
--- 3. Constraints of a group gift: a price above 0 (the target), a quantity of
---    1. Names are fixed: the app maps them.
+-- 3. Constraints of a group gift: a finite price of at least 0.001 (the
+--    target, compared at the scale of the amounts; 'NaN' and 'Infinity' are
+--    double precision values and would lift the cap), a quantity of 1. Names
+--    are fixed: the app maps them.
 -- 4. can_book_wish refuses a group gift. This is the guard for the app
 --    versions in the stores, which show a group gift as a plain wish and
 --    offer to book it: the insert is refused by RLS.
@@ -59,7 +61,8 @@ BEGIN
   ) THEN
     ALTER TABLE public.wishs
       ADD CONSTRAINT wishs_group_gift_needs_price
-      CHECK (funding_mode = 'booking' OR (price IS NOT NULL AND price > 0));
+      CHECK (funding_mode = 'booking'
+             OR (price IS NOT NULL AND price >= 0.001 AND price < 'Infinity'));
   END IF;
 
   IF NOT EXISTS (
