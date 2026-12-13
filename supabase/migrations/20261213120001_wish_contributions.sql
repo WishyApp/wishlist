@@ -23,12 +23,13 @@
 --     the readers of a public wishlist that is not theirs, the owner and the
 --     collaborators when can_owner_see_taken_wish is on, and the pledger
 --     their own row;
---   - the amount of a row is read by nobody through the table: authenticated
---     gets SELECT on every column but amount. A friend must not read the
---     amount of another friend (decision 3 of the spec), and the API is as
---     open as the app. Supabase Realtime sends a subscriber only the columns
---     its role may select (realtime.apply_rls, has_column_privilege), so
---     realtime events carry no amount either;
+--   - the amount of a row, and its currency, are read by nobody through the
+--     table: authenticated gets SELECT on every column but amount and
+--     currency. A friend must not read the amount of another friend
+--     (decision 3 of the spec), and the API is as open as the app. Supabase
+--     Realtime sends a subscriber only the columns its role may select
+--     (realtime.apply_rls, has_column_privilege), so realtime events carry
+--     neither;
 --   - totals come from get_group_gift_progress: the sum and the number of
 --     pledgers for whoever reads the rows, the caller's own amount for the
 --     caller. Accepted limit of decision 3 (total and names among friends):
