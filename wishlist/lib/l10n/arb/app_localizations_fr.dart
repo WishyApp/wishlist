@@ -2086,7 +2086,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ajoute un prix : c\'est l\'objectif que tes amis réuniront.';
 
   @override
-  String get groupGiftPotUrlLabel => 'Lien de la cagnotte (optionnel)';
+  String get groupGiftPotUrlLabel => 'Lien de la cagnotte';
 
   @override
   String get groupGiftLockedByContributions =>

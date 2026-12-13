@@ -1,4 +1,5 @@
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -155,6 +156,56 @@ void main() {
       expect(created.potUrl, 'https://pot.example/velo');
       expect(created.quantity, 1);
       expect(created.price, 1250);
+    });
+
+    testWidgets('the pot link can be pasted, like the wish link', (
+      tester,
+    ) async {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async => call.method == 'Clipboard.getData'
+            ? {'text': ' https://pot.example/velo '}
+            : null,
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      await pumpCreate(tester);
+      await tester.enterText(field(l10n.wishPriceLabel), '1250');
+      await tester.pump();
+      await tapSwitch(tester);
+
+      final paste = find.descendant(
+        of: potField(),
+        matching: find.byTooltip(l10n.paste),
+      );
+      await tester.ensureVisible(paste);
+      await tester.tap(paste);
+      await tester.pump();
+
+      expect(
+        tester
+            .widget<TextFormField>(field(l10n.groupGiftPotUrlLabel))
+            .controller!
+            .text,
+        'https://pot.example/velo',
+      );
+      // The wish link is left alone
+      expect(
+        tester
+            .widget<TextFormField>(field(l10n.wishLinkLabel))
+            .controller!
+            .text,
+        isEmpty,
+      );
+      expect(
+        find.descendant(
+          of: potField(),
+          matching: find.byTooltip(l10n.openLink),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('hiding the link keeps it, but it is not saved while off', (

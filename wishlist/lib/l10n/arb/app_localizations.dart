@@ -3214,7 +3214,7 @@ abstract class AppLocalizations {
   /// No description provided for @groupGiftPotUrlLabel.
   ///
   /// In fr, this message translates to:
-  /// **'Lien de la cagnotte (optionnel)'**
+  /// **'Lien de la cagnotte'**
   String get groupGiftPotUrlLabel;
 
   /// No description provided for @groupGiftLockedByContributions.

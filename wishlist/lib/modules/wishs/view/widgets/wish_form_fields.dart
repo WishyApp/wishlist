@@ -412,17 +412,23 @@ class WishFormFieldsState extends State<WishFormFields> {
     }
   }
 
-  Future<void> _pasteLink(BuildContext context) async {
+  Future<void> _pasteLink(
+    TextEditingController controller, {
+    VoidCallback? onPasted,
+  }) async {
     final clipboardData = await Clipboard.getData(Clipboard.kTextPlain);
     final text = clipboardData?.text;
     if (text != null) {
-      widget.linkController.text = cleanWishLink(text);
-      widget.onLinkPasted?.call();
+      controller.text = cleanWishLink(text);
+      onPasted?.call();
     }
   }
 
-  Future<void> _openLink(BuildContext context) async {
-    final uri = parseWebLink(widget.linkController.text);
+  Future<void> _openLink(
+    BuildContext context,
+    TextEditingController controller,
+  ) async {
+    final uri = parseWebLink(controller.text);
 
     var isLaunched = false;
     if (uri != null) {
@@ -440,6 +446,47 @@ class WishFormFieldsState extends State<WishFormFields> {
         type: SnackBarType.error,
       );
     }
+  }
+
+  /// Paste and open buttons of a link field, on [color] (the field's fill
+  /// differs inside the group gift card).
+  List<Widget> _linkButtons(
+    BuildContext context,
+    TextEditingController controller, {
+    VoidCallback? onPasted,
+    Color color = AppColors.background,
+  }) {
+    final l10n = context.l10n;
+    Widget button({
+      required IconData icon,
+      required VoidCallback onPressed,
+      required String tooltip,
+    }) =>
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: IconButton(
+            icon: Icon(icon, size: 20),
+            onPressed: onPressed,
+            tooltip: tooltip,
+            color: AppColors.makara,
+          ),
+        );
+    return [
+      button(
+        icon: Icons.content_paste,
+        onPressed: () => _pasteLink(controller, onPasted: onPasted),
+        tooltip: l10n.paste,
+      ),
+      _smallGap,
+      button(
+        icon: Icons.open_in_new,
+        onPressed: () => _openLink(context, controller),
+        tooltip: l10n.openLink,
+      ),
+    ];
   }
 
   @override
@@ -532,6 +579,11 @@ class WishFormFieldsState extends State<WishFormFields> {
                       ? l10n.groupGiftSwitchDescription
                       : l10n.groupGiftSwitchNeedsPrice),
               potUrlController: potUrlController,
+              potUrlButtons: _linkButtons(
+                context,
+                potUrlController,
+                color: AppColors.gainsboro,
+              ),
             ),
           AppTextField(
             controller: widget.linkController,
@@ -545,39 +597,11 @@ class WishFormFieldsState extends State<WishFormFields> {
             // before the database does.
             maxLength: wishLinkMaxLength,
             validator: (value) => validateWishLink(value, l10n),
-            suffixButtons: [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.background,
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: IconButton(
-                  icon: const Icon(
-                    Icons.content_paste,
-                    size: 20,
-                  ),
-                  onPressed: () => _pasteLink(context),
-                  tooltip: l10n.paste,
-                  color: AppColors.makara,
-                ),
-              ),
-              _smallGap,
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.background,
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: IconButton(
-                  icon: const Icon(
-                    Icons.open_in_new,
-                    size: 20,
-                  ),
-                  onPressed: () => _openLink(context),
-                  tooltip: l10n.openLink,
-                  color: AppColors.makara,
-                ),
-              ),
-            ],
+            suffixButtons: _linkButtons(
+              context,
+              widget.linkController,
+              onPasted: widget.onLinkPasted,
+            ),
           ),
           AppTextField(
             controller: widget.descriptionController,
@@ -614,6 +638,7 @@ class _GroupGiftBlock extends StatelessWidget {
     required this.onChanged,
     required this.description,
     required this.potUrlController,
+    required this.potUrlButtons,
   });
 
   static const _revealDuration = Duration(milliseconds: 250);
@@ -623,6 +648,9 @@ class _GroupGiftBlock extends StatelessWidget {
   final String description;
   final TextEditingController potUrlController;
 
+  /// Paste and open, as for the wish link.
+  final List<Widget> potUrlButtons;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -630,7 +658,7 @@ class _GroupGiftBlock extends StatelessWidget {
     // The pot link belongs to the switch: it shows inside the same card
     final revealed = isGroupGift
         ? Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
             child: AppTextField(
               key: const ValueKey('pot-url-field'),
               controller: potUrlController,
@@ -640,6 +668,7 @@ class _GroupGiftBlock extends StatelessWidget {
               maxLength: wishLinkMaxLength,
               validator: (value) => validateWishLink(value, l10n),
               backgroundColor: AppColors.background,
+              suffixButtons: potUrlButtons,
             ),
           )
         : const SizedBox(width: double.infinity);
