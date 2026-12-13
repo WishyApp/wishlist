@@ -364,7 +364,7 @@ class HomeCardView extends ConsumerWidget {
       case PrivateNameAnnouncement():
         return _CardSpec(
           overline: l10n.homeCardPrivateNameOverline,
-          badge: const _BadgeIcon(Icons.lock_outline),
+          badge: const _BadgeIcon(Icons.auto_awesome),
           title: l10n.homeCardPrivateNameTitle,
           body: l10n.homeCardPrivateNameBody,
           actionLabel: l10n.homeCardPrivateNameAction,
