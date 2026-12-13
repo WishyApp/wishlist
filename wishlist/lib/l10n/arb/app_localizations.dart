@@ -3234,6 +3234,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Un cadeau commun a besoin d\'un prix : c\'est l\'objectif à atteindre.'**
   String get groupGiftNeedsPrice;
+
+  /// Price line of a group gift card: the share of the target pledged, then the target
+  ///
+  /// In fr, this message translates to:
+  /// **'{percent} de {target}'**
+  String groupGiftCardProgress(String percent, String target);
 }
 
 class _AppLocalizationsDelegate

@@ -1106,5 +1106,19 @@
   "groupGiftFormHelp": "The price becomes the target. Wishy collects no money: add the link to your pot if you have one.",
   "groupGiftPotUrlLabel": "Pot link (optional)",
   "groupGiftLockedByContributions": "Friends are already chipping in: this wish stays a group gift, in this currency.",
-  "groupGiftNeedsPrice": "A group gift needs a price: it's the target to reach."
+  "groupGiftNeedsPrice": "A group gift needs a price: it's the target to reach.",
+  "groupGiftCardProgress": "{percent} of {target}",
+  "@groupGiftCardProgress": {
+    "description": "Price line of a group gift card: the share of the target pledged, then the target",
+    "placeholders": {
+      "percent": {
+        "type": "String",
+        "example": "68 %"
+      },
+      "target": {
+        "type": "String",
+        "example": "1 250,00 €"
+      }
+    }
+  }
 }

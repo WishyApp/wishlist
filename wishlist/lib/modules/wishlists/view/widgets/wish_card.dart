@@ -11,7 +11,9 @@ import 'package:wishlist/shared/theme/providers/wishlist_theme_provider.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/pill.dart';
 import 'package:wishlist/shared/utils/formatters.dart';
+import 'package:wishlist/shared/utils/group_gift_format.dart';
 import 'package:wishlist/shared/widgets/avatar/stacked_avatars.dart';
+import 'package:wishlist/shared/widgets/group_gift_icon.dart';
 import 'package:wishlist/shared/widgets/optimistic_favourite.dart';
 import 'package:wishlist/shared/widgets/wish_image.dart';
 
@@ -34,6 +36,9 @@ class WishCard extends ConsumerWidget {
 
   static const double _cardPadding = 12;
   static const double _selectionBorderWidth = 3;
+
+  /// Height of the progress rail of a group gift, at the bottom of the card.
+  static const double groupGiftRailHeight = 3;
 
   final Wish wish;
   final void Function() onTap;
@@ -76,7 +81,11 @@ class WishCard extends ConsumerWidget {
         isMyWishlist || (!isMyWishlist && wish.isFavourite);
     final shouldDisplayAvatars = showAvatars &&
         cardType == WishlistStatsCardType.booked &&
-        wish.takenByUser.isNotEmpty;
+        (wish.isGroupGift
+            ? wish.contributions.isNotEmpty
+            : wish.takenByUser.isNotEmpty);
+    // Null when the progress is hidden: the card then shows the price only
+    final groupGiftRatio = wish.groupGiftRatio;
 
     final borderRadius = BorderRadius.circular(24);
 
@@ -131,6 +140,24 @@ class WishCard extends ConsumerWidget {
                 ],
               ),
             ),
+            if (groupGiftRatio != null)
+              Positioned.fill(
+                child: IgnorePointer(
+                  // Clipped by the rounded corners of the card
+                  child: ClipRRect(
+                    borderRadius: borderRadius,
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: _GroupGiftRail(
+                        ratio: groupGiftRatio,
+                        color: wish.isGroupGiftComplete
+                            ? AppColors.green
+                            : primaryColor,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             if (shouldDisplayAvatars)
               Positioned(
                 left: cardPadding + 80,
@@ -284,6 +311,7 @@ class _WishCardContent extends StatelessWidget {
       children: [
         _WishTitle(
           name: wish.name,
+          isGroupGift: wish.isGroupGift,
           shouldDisplayFavouriteIcon: shouldDisplayFavouriteIcon,
           shouldDisplayAvatars: shouldDisplayAvatars,
         ),
@@ -295,9 +323,14 @@ class _WishCardContent extends StatelessWidget {
               price: price,
               currency: wish.currency,
               hasPrice: hasPrice,
+              percent: groupGiftPercent(wish),
             )
           else if (hasPrice)
-            _WishPriceOnly(price: price!, currency: wish.currency)
+            _WishPriceOnly(
+              price: price!,
+              currency: wish.currency,
+              percent: groupGiftPercent(wish),
+            )
           else if (shouldDisplayAvatars)
             const SizedBox(height: 14),
         ],
@@ -310,11 +343,15 @@ class _WishCardContent extends StatelessWidget {
 class _WishTitle extends StatelessWidget {
   const _WishTitle({
     required this.name,
+    required this.isGroupGift,
     required this.shouldDisplayFavouriteIcon,
     required this.shouldDisplayAvatars,
   });
 
   final String name;
+
+  /// Shows the group gift icon after the name.
+  final bool isGroupGift;
   final bool shouldDisplayFavouriteIcon;
   final bool shouldDisplayAvatars;
 
@@ -326,23 +363,44 @@ class _WishTitle extends StatelessWidget {
       ),
       child: Transform.translate(
         offset: shouldDisplayAvatars ? const Offset(0, -6) : Offset.zero,
-        child: Text(
-          name,
-          maxLines: 2,
-          textHeightBehavior: const TextHeightBehavior(
-            applyHeightToFirstAscent: false,
-            applyHeightToLastDescent: false,
-          ),
-          overflow: TextOverflow.ellipsis,
-          style: AppTextStyles.small.copyWith(
-            color: AppColors.darkGrey,
-            fontWeight: FontWeight.w600,
-            height: 1.1,
-          ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Flexible(
+              child: Text(
+                name,
+                maxLines: 2,
+                textHeightBehavior: const TextHeightBehavior(
+                  applyHeightToFirstAscent: false,
+                  applyHeightToLastDescent: false,
+                ),
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.small.copyWith(
+                  color: AppColors.darkGrey,
+                  fontWeight: FontWeight.w600,
+                  height: 1.1,
+                ),
+              ),
+            ),
+            if (isGroupGift) ...[
+              const Gap(4),
+              Tooltip(
+                message: context.l10n.groupGiftLabel,
+                child: const Icon(
+                  groupGiftIcon,
+                  size: _iconSize,
+                  color: AppColors.makara,
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );
   }
+
+  /// No taller than the first line of the name: the card keeps its height.
+  static const double _iconSize = 14;
 }
 
 /// Widget affichant le subtitle avec le prix optionnel
@@ -352,12 +410,16 @@ class _WishSubtitleWithPrice extends ConsumerWidget {
     required this.price,
     required this.currency,
     required this.hasPrice,
+    required this.percent,
   });
 
   final String subtitle;
   final double? price;
   final String currency;
   final bool hasPrice;
+
+  /// Progress of a group gift, shown with the price when visible.
+  final int? percent;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -381,11 +443,12 @@ class _WishSubtitleWithPrice extends ConsumerWidget {
         if (hasPrice && priceValue != null) ...[
           const Gap(8),
           Text(
-            Formatters.currency(
-              priceValue,
-              currencyCode: currency,
-              viewerCurrencyCode: ref.watch(viewerCurrencyProvider),
-              locale: Localizations.localeOf(context).languageCode,
+            _priceText(
+              context,
+              price: priceValue,
+              currency: currency,
+              viewerCurrency: ref.watch(viewerCurrencyProvider),
+              percent: percent,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -405,10 +468,14 @@ class _WishPriceOnly extends ConsumerWidget {
   const _WishPriceOnly({
     required this.price,
     required this.currency,
+    required this.percent,
   });
 
   final double price;
   final String currency;
+
+  /// Progress of a group gift, shown with the price when visible.
+  final int? percent;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -417,11 +484,12 @@ class _WishPriceOnly extends ConsumerWidget {
       child: Align(
         alignment: Alignment.centerRight,
         child: Text(
-          Formatters.currency(
-            price,
-            currencyCode: currency,
-            viewerCurrencyCode: ref.watch(viewerCurrencyProvider),
-            locale: Localizations.localeOf(context).languageCode,
+          _priceText(
+            context,
+            price: price,
+            currency: currency,
+            viewerCurrency: ref.watch(viewerCurrencyProvider),
+            percent: percent,
           ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -429,6 +497,56 @@ class _WishPriceOnly extends ConsumerWidget {
             color: AppColors.darkGrey,
             height: 1,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The price, or for a group gift whose progress is visible "68 % of
+/// 1,250.00 €".
+String _priceText(
+  BuildContext context, {
+  required double price,
+  required String currency,
+  required String viewerCurrency,
+  required int? percent,
+}) {
+  final locale = Localizations.localeOf(context).languageCode;
+  final formattedPrice = Formatters.currency(
+    price,
+    currencyCode: currency,
+    viewerCurrencyCode: viewerCurrency,
+    locale: locale,
+  );
+  if (percent == null) {
+    return formattedPrice;
+  }
+  return context.l10n.groupGiftCardProgress(
+    formatPercent(percent, locale),
+    formattedPrice,
+  );
+}
+
+/// Progress of a group gift along the bottom edge of the card.
+class _GroupGiftRail extends StatelessWidget {
+  const _GroupGiftRail({required this.ratio, required this.color});
+
+  final double ratio;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      key: const ValueKey('group-gift-rail'),
+      height: WishCard.groupGiftRailHeight,
+      width: double.infinity,
+      child: ColoredBox(
+        color: AppColors.gainsboro,
+        child: FractionallySizedBox(
+          alignment: AlignmentDirectional.centerStart,
+          widthFactor: ratio,
+          child: ColoredBox(color: color),
         ),
       ),
     );
@@ -513,7 +631,8 @@ class _SelectionCheckIcon extends StatelessWidget {
   }
 }
 
-/// Widget qui affiche les avatars des utilisateurs qui ont réservé ce wish
+/// Widget qui affiche les avatars des utilisateurs qui ont réservé ce wish,
+/// ou qui ont participé à ce cadeau commun
 class _WishReserversAvatars extends ConsumerWidget {
   const _WishReserversAvatars({
     required this.wish,
@@ -523,15 +642,20 @@ class _WishReserversAvatars extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final userNames = wish.takenByUser
+    // Who pledged towards a group gift, who booked any other wish
+    final participants = wish.isGroupGift
+        ? wish.contributions
+            .map((c) => (c.userId, c.userPseudo, c.userAvatarUrl))
+            .toList()
+        : wish.takenByUser
+            .map((t) => (t.userId, t.userPseudo, t.userAvatarUrl))
+            .toList();
+    final userNames = participants
         .map(
-          (t) => ref.watchDisplayName(
-            t.userId,
-            t.userPseudo ?? 'Utilisateur inconnu',
-          ),
+          (p) => ref.watchDisplayName(p.$1, p.$2 ?? 'Utilisateur inconnu'),
         )
         .toList();
-    final avatarUrls = wish.takenByUser.map((t) => t.userAvatarUrl).toList();
+    final avatarUrls = participants.map((p) => p.$3).toList();
 
     if (avatarUrls.isEmpty) {
       return const SizedBox.shrink();

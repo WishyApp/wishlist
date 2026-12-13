@@ -523,5 +523,6 @@
   "groupGiftFormHelp": "Գինը դառնում է նպատակ։ Wishy-ն գումար չի հավաքում․ ավելացրու քո դրամահավաքի հղումը, եթե ունես։",
   "groupGiftPotUrlLabel": "Դրամահավաքի հղում (ըստ ցանկության)",
   "groupGiftLockedByContributions": "Ընկերներն արդեն մասնակցում են․ այս ցանկությունը մնում է ընդհանուր նվեր՝ այս արժույթով։",
-  "groupGiftNeedsPrice": "Ընդհանուր նվերին գին է պետք․ դա հասնելու նպատակն է։"
+  "groupGiftNeedsPrice": "Ընդհանուր նվերին գին է պետք․ դա հասնելու նպատակն է։",
+  "groupGiftCardProgress": "{target}-ից {percent}"
 }

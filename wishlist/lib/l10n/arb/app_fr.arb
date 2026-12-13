@@ -1162,5 +1162,19 @@
   "groupGiftFormHelp": "Le prix devient l'objectif. Wishy n'encaisse rien : ajoute le lien de ta cagnotte si tu en as une.",
   "groupGiftPotUrlLabel": "Lien de la cagnotte (optionnel)",
   "groupGiftLockedByContributions": "Des amis participent déjà : ce wish reste un cadeau commun, dans cette devise.",
-  "groupGiftNeedsPrice": "Un cadeau commun a besoin d'un prix : c'est l'objectif à atteindre."
+  "groupGiftNeedsPrice": "Un cadeau commun a besoin d'un prix : c'est l'objectif à atteindre.",
+  "groupGiftCardProgress": "{percent} de {target}",
+  "@groupGiftCardProgress": {
+    "description": "Price line of a group gift card: the share of the target pledged, then the target",
+    "placeholders": {
+      "percent": {
+        "type": "String",
+        "example": "68 %"
+      },
+      "target": {
+        "type": "String",
+        "example": "1 250,00 €"
+      }
+    }
+  }
 }

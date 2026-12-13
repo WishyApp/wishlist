@@ -85,14 +85,19 @@ abstract class Wish with _$Wish implements Updatable {
   /// Avec [ignoreBookings], les réservations ne comptent pas : quantité -
   /// reçu. C'est le cas d'un propriétaire qui ne voit pas les réservations de
   /// sa wishlist, pour qui elles ne doivent pas se déduire de l'attente.
+  /// Un cadeau commun n'a pas de réservation : il est en attente tant que sa
+  /// progression visible n'atteint pas le prix.
   int pendingQuantity({
     int receivedQuantity = 0,
     bool ignoreBookings = false,
-  }) =>
-      (quantity -
-              max(ignoreBookings ? 0 : totalBookedQuantity, receivedQuantity))
-          .clamp(0, quantity)
-          .toInt();
+  }) {
+    final booked = isGroupGift
+        ? (isGroupGiftComplete && !ignoreBookings ? quantity : 0)
+        : (ignoreBookings ? 0 : totalBookedQuantity);
+    return (quantity - max(booked, receivedQuantity))
+        .clamp(0, quantity)
+        .toInt();
+  }
 
   /// Quantité encore réservée : réservé - reçu. La quantité reçue par le
   /// propriétaire ([receivedQuantity]) consomme d'abord les réservations,
@@ -103,8 +108,13 @@ abstract class Wish with _$Wish implements Updatable {
   /// exige une wishlist publique, le cas ne se produit que si elle est
   /// devenue privée, ou si le wish a été déplacé vers une wishlist privée,
   /// après plusieurs réservations.
-  int remainingBookedQuantity({int receivedQuantity = 0}) =>
-      (totalBookedQuantity - receivedQuantity).clamp(0, totalBookedQuantity);
+  /// Un cadeau commun complet compte comme réservé.
+  int remainingBookedQuantity({int receivedQuantity = 0}) {
+    final booked = isGroupGift
+        ? (isGroupGiftComplete ? quantity : 0)
+        : totalBookedQuantity;
+    return (booked - receivedQuantity).clamp(0, booked);
+  }
 
   /// Quantité qu'un ami peut encore réserver (= quantité en attente). Nulle
   /// pour un cadeau commun : on y participe, on ne le réserve pas.

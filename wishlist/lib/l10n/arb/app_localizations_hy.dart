@@ -2031,4 +2031,9 @@ class AppLocalizationsHy extends AppLocalizations {
   @override
   String get groupGiftNeedsPrice =>
       'Ընդհանուր նվերին գին է պետք․ դա հասնելու նպատակն է։';
+
+  @override
+  String groupGiftCardProgress(String percent, String target) {
+    return '$target-ից $percent';
+  }
 }

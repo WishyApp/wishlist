@@ -2057,4 +2057,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get groupGiftNeedsPrice =>
       'A group gift needs a price: it\'s the target to reach.';
+
+  @override
+  String groupGiftCardProgress(String percent, String target) {
+    return '$percent of $target';
+  }
 }

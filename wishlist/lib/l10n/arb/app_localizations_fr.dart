@@ -2099,4 +2099,9 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get groupGiftNeedsPrice =>
       'Un cadeau commun a besoin d\'un prix : c\'est l\'objectif à atteindre.';
+
+  @override
+  String groupGiftCardProgress(String percent, String target) {
+    return '$percent de $target';
+  }
 }

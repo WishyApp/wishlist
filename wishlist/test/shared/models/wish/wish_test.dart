@@ -178,6 +178,26 @@ void main() {
       expect(groupGift.pendingQuantity(), 1);
     });
 
+    test('pending until complete, then booked', () {
+      expect(withContributed(850).pendingQuantity(), 1);
+      expect(withContributed(850).remainingBookedQuantity(), 0);
+      expect(withContributed(1250).pendingQuantity(), 0);
+      expect(withContributed(1250).remainingBookedQuantity(), 1);
+      // Received: neither pending nor booked
+      final complete = withContributed(1250);
+      expect(complete.remainingBookedQuantity(receivedQuantity: 1), 0);
+      expect(withContributed(850).pendingQuantity(receivedQuantity: 1), 0);
+    });
+
+    test('hidden progress stays pending', () {
+      expect(withContributed(null).pendingQuantity(), 1);
+      expect(withContributed(null).remainingBookedQuantity(), 0);
+      expect(
+        withContributed(1250).pendingQuantity(ignoreBookings: true),
+        1,
+      );
+    });
+
     test('copyWith clears the pot link and the progress', () {
       final wish = withContributed(10).copyWith(
         potUrl: const Optional.value('https://pot.example/abc'),
