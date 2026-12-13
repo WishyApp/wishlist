@@ -1,0 +1,12 @@
+<fr-FR>
+Nouveau dans Wishy 1.4 :
+• Nom privé : choisis un nom que seuls tes amis voient, ton pseudo reste public
+• Les noms avec accent sont bien classés dans tes listes d'amis
+• Corrections sur la fiche ami, l'invitation à une liste et la copie d'un wish
+</fr-FR>
+<en-GB>
+New in Wishy 1.4:
+• Private name: pick a name only your friends see, your pseudo stays public
+• Names with accents are now sorted correctly in your friend lists
+• Fixes on the friend page, list invitations and wish copies
+</en-GB>
