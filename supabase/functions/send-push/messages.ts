@@ -242,6 +242,9 @@ export function renderNotification(
   const { someone, aWish, aWishlist } = t.words;
   const count = Number(data.count);
   const vars: Vars = {
+    // The *_pseudo keys hold the name the recipient sees, not always the
+    // pseudo: claim_notifications puts in the private name of a friend
+    // (notification_data_for, 20261213110000_friend_names_in_server_texts).
     actor: str(data, 'actor_pseudo') || someone,
     friend: str(data, 'friend_pseudo') || someone,
     owner: str(data, 'owner_pseudo') || someone,
