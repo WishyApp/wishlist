@@ -661,6 +661,12 @@ abstract class AppLocalizations {
   /// **'{date} · {days, plural, =0{aujourd\'hui !} =1{demain} other{dans {days} jours}}'**
   String friendBirthdayWithCountdown(String date, int days);
 
+  /// Under the friend's name, next to the shared wishlist tile: short, the date is abbreviated ("12 déc.").
+  ///
+  /// In fr, this message translates to:
+  /// **'{date} · {days, plural, =0{aujourd\'hui !} =1{demain} other{dans {days} j}}'**
+  String friendDetailsBirthdayLine(String date, int days);
+
   /// No description provided for @changePasswordSuccess.
   ///
   /// In fr, this message translates to:

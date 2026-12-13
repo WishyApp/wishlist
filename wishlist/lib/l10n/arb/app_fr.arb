@@ -111,6 +111,18 @@
       }
     }
   },
+  "friendDetailsBirthdayLine": "{date} · {days, plural, =0{aujourd'hui !} =1{demain} other{dans {days} j}}",
+  "@friendDetailsBirthdayLine": {
+    "description": "Under the friend's name, next to the shared wishlist tile: short, the date is abbreviated (\"12 déc.\").",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "changePasswordSuccess": "Mot de passe changé avec succès !",
   "settingsScreenDeleteAccount": "Supprimer mon compte",
   "settingsScreenDeleteAccountDialogTitle": "Supprimer mon compte",

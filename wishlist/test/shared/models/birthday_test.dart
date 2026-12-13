@@ -95,6 +95,15 @@ void main() {
     expect(const Birthday(month: 2, day: 29).format('fr'), '29 février');
   });
 
+  testWidgets('formatShort abbreviates the month, following the locale',
+      (tester) async {
+    await tester.pumpApp(const SizedBox.shrink());
+
+    expect(const Birthday(month: 12, day: 29).formatShort('fr'), '29 déc.');
+    expect(const Birthday(month: 12, day: 29).formatShort('en'), 'Dec 29');
+    expect(const Birthday(month: 5, day: 3).formatShort('fr'), '3 mai');
+  });
+
   group('daysUntil', () {
     int days(Birthday b, DateTime today) => b.daysUntil(today);
     int daysOn(int month, int day, DateTime today) =>

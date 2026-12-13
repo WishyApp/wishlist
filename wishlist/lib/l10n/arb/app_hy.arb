@@ -94,6 +94,7 @@
   "birthdayStepLater": "Ավելի ուշ",
   "friendBirthdayBadge": "{days, plural, =0{այսօր} =1{վաղը} other{{days} օրից}}",
   "friendBirthdayWithCountdown": "{date} · {days, plural, =0{այսօ՜ր} =1{վաղը} other{{days} օրից}}",
+  "friendDetailsBirthdayLine": "{date} · {days, plural, =0{այսօ՜ր} =1{վաղը} other{{days} օրից}}",
   "changePasswordSuccess": "Գաղտնաբառը փոխվեց։",
   "settingsScreenDeleteAccount": "Ջնջել հաշիվս",
   "settingsScreenDeleteAccountDialogTitle": "Ջնջել հաշիվս",
