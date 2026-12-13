@@ -145,6 +145,16 @@ BEGIN
   IF NOT has_column_privilege('authenticated', 'public.wish_contributions', 'id', 'SELECT') THEN
     RAISE EXCEPTION 'FAIL authenticated must select wish_contributions.id (Realtime needs the primary key)';
   END IF;
+  IF has_column_privilege('authenticated', 'public.wish_contributions', 'currency', 'SELECT') THEN
+    RAISE EXCEPTION 'FAIL authenticated reads every column but amount and currency';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+     WHERE tgname = 'lock_wish_on_completion'
+       AND tgrelid = 'public.user_completed_wishs'::regclass
+  ) THEN
+    RAISE EXCEPTION 'FAIL marking a wish received must take the lock of the wish (lock_wish_on_completion)';
+  END IF;
   RAISE NOTICE 'ok   catalog of wish_contributions';
 END $$;
 
@@ -153,7 +163,7 @@ SELECT pg_temp.act_as_anon();
 SELECT pg_temp.expect_denied('anon reads the pledges',
   $q$SELECT id FROM public.wish_contributions$q$);
 SELECT pg_temp.expect_denied('anon pledges',
-  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount) VALUES (997001, '00000000-0000-4000-e000-0000000006a2', 10)$q$);
+  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount, currency) VALUES (997001, '00000000-0000-4000-e000-0000000006a2', 10, 'EUR')$q$);
 SELECT pg_temp.expect_denied('anon reads a progress',
   $q$SELECT * FROM public.get_group_gift_progress(ARRAY[997001::bigint])$q$);
 RESET ROLE;
@@ -161,27 +171,30 @@ RESET ROLE;
 -- 3. Who may pledge.
 SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000006a2');
 SELECT pg_temp.expect_ok('A pledges 40 on W1',
-  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount) VALUES (997001, '00000000-0000-4000-e000-0000000006a2', 40)$q$);
+  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount, currency) VALUES (997001, '00000000-0000-4000-e000-0000000006a2', 40, 'EUR')$q$);
 SELECT pg_temp.expect_error('A pledges a second time on W1',
-  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount) VALUES (997001, '00000000-0000-4000-e000-0000000006a2', 5)$q$,
+  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount, currency) VALUES (997001, '00000000-0000-4000-e000-0000000006a2', 5, 'EUR')$q$,
   'duplicate key value violates unique constraint "wish_contributions_user_id_wish_id_key"');
 SELECT pg_temp.expect_denied('A pledges for B',
-  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount) VALUES (997001, '00000000-0000-4000-e000-0000000006a3', 5)$q$);
+  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount, currency) VALUES (997001, '00000000-0000-4000-e000-0000000006a3', 5, 'EUR')$q$);
 SELECT pg_temp.expect_denied('A pledges on a plain wish',
-  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount) VALUES (997002, '00000000-0000-4000-e000-0000000006a2', 5)$q$);
+  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount, currency) VALUES (997002, '00000000-0000-4000-e000-0000000006a2', 5, 'EUR')$q$);
 SELECT pg_temp.expect_denied('A pledges on a private list',
-  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount) VALUES (997003, '00000000-0000-4000-e000-0000000006a2', 5)$q$);
+  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount, currency) VALUES (997003, '00000000-0000-4000-e000-0000000006a2', 5, 'EUR')$q$);
 SELECT pg_temp.expect_denied('A pledges on a closed list',
-  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount) VALUES (997004, '00000000-0000-4000-e000-0000000006a2', 5)$q$);
+  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount, currency) VALUES (997004, '00000000-0000-4000-e000-0000000006a2', 5, 'EUR')$q$);
 SELECT pg_temp.expect_error('A pledges 0',
-  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount) VALUES (997005, '00000000-0000-4000-e000-0000000006a2', 0)$q$,
+  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount, currency) VALUES (997005, '00000000-0000-4000-e000-0000000006a2', 0, 'USD')$q$,
   'new row for relation "wish_contributions" violates check constraint "wish_contributions_amount_positive"');
+SELECT pg_temp.expect_error('A pledges in another currency than the wish',
+  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount, currency) VALUES (997005, '00000000-0000-4000-e000-0000000006a2', 5, 'USD')$q$,
+  'group_gift_currency_changed');
 SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000006a1');
 SELECT pg_temp.expect_denied('the owner pledges on their own wish',
-  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount) VALUES (997001, '00000000-0000-4000-e000-0000000006a1', 5)$q$);
+  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount, currency) VALUES (997001, '00000000-0000-4000-e000-0000000006a1', 5, 'EUR')$q$);
 SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000006a4');
 SELECT pg_temp.expect_denied('a collaborator pledges',
-  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount) VALUES (997001, '00000000-0000-4000-e000-0000000006a4', 5)$q$);
+  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount, currency) VALUES (997001, '00000000-0000-4000-e000-0000000006a4', 5, 'EUR')$q$);
 RESET ROLE;
 
 -- 4. Nobody books a group gift: RLS for the app, the trigger for a write
@@ -197,10 +210,10 @@ SELECT pg_temp.expect_error('a booking on a group gift past RLS',
 -- 5. Target of 100.
 SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000006a3');
 SELECT pg_temp.expect_error('B pledges 70 (40 + 70 > 100)',
-  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount) VALUES (997001, '00000000-0000-4000-e000-0000000006a3', 70)$q$,
+  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount, currency) VALUES (997001, '00000000-0000-4000-e000-0000000006a3', 70, 'EUR')$q$,
   'group_gift_over_target');
 SELECT pg_temp.expect_ok('B pledges 60 (target reached)',
-  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount) VALUES (997001, '00000000-0000-4000-e000-0000000006a3', 60)$q$);
+  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount, currency) VALUES (997001, '00000000-0000-4000-e000-0000000006a3', 60, 'EUR')$q$);
 SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000006a2');
 SELECT pg_temp.expect_ok('A lowers to 30',
   $q$UPDATE public.wish_contributions SET amount = 30 WHERE wish_id = 997001 AND user_id = '00000000-0000-4000-e000-0000000006a2'$q$);
@@ -215,6 +228,8 @@ RESET ROLE;
 SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000006a2');
 SELECT pg_temp.expect_denied('A reads an amount through the table',
   $q$SELECT amount FROM public.wish_contributions$q$);
+SELECT pg_temp.expect_denied('A reads a currency through the table',
+  $q$SELECT currency FROM public.wish_contributions$q$);
 SELECT pg_temp.expect_denied('A selects every column (select=*)',
   $q$SELECT * FROM public.wish_contributions$q$);
 SELECT pg_temp.expect_value('A reads the two pledgers of W1 (public list)',
@@ -299,6 +314,15 @@ SELECT pg_temp.expect_error('a group gift without price',
 SELECT pg_temp.expect_error('a group gift of quantity 2',
   $q$UPDATE public.wishs SET funding_mode = 'group_gift', quantity = 2 WHERE id = 997002$q$,
   'new row for relation "wishs" violates check constraint "wishs_group_gift_single_quantity"');
+SELECT pg_temp.expect_error('a group gift of price NaN (no cap)',
+  $q$UPDATE public.wishs SET price = 'NaN' WHERE id = 997001$q$,
+  'new row for relation "wishs" violates check constraint "wishs_group_gift_needs_price"');
+SELECT pg_temp.expect_error('a group gift of infinite price',
+  $q$UPDATE public.wishs SET price = 'Infinity' WHERE id = 997001$q$,
+  'new row for relation "wishs" violates check constraint "wishs_group_gift_needs_price"');
+SELECT pg_temp.expect_error('a group gift whose price rounds to 0',
+  $q$UPDATE public.wishs SET price = 0.0004 WHERE id = 997001$q$,
+  'new row for relation "wishs" violates check constraint "wishs_group_gift_needs_price"');
 SELECT pg_temp.expect_error('a pot on a plain wish',
   $q$UPDATE public.wishs SET pot_url = 'https://pot.example/w2' WHERE id = 997002$q$,
   'new row for relation "wishs" violates check constraint "wishs_pot_url_only_group_gift"');
@@ -315,7 +339,7 @@ SELECT pg_temp.expect_value('a wish inserted without the column takes bookings (
 -- 10. A received group gift is settled.
 SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000006a2');
 SELECT pg_temp.expect_ok('A pledges 20 on W5',
-  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount) VALUES (997005, '00000000-0000-4000-e000-0000000006a2', 20)$q$);
+  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount, currency) VALUES (997005, '00000000-0000-4000-e000-0000000006a2', 20, 'USD')$q$);
 RESET ROLE;
 INSERT INTO public.user_completed_wishs (user_id, wish_id, from_wishlist_id, quantity) VALUES
   ('00000000-0000-4000-e000-0000000006a1', 997005, 996001, 1);
@@ -330,14 +354,14 @@ SELECT pg_temp.expect_value('A reads that the owner received the wish',
   $q$SELECT public.can_read_completed_wish(997005)::text$q$, 'true');
 SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000006a3');
 SELECT pg_temp.expect_error('B pledges on a received wish',
-  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount) VALUES (997005, '00000000-0000-4000-e000-0000000006a3', 5)$q$,
+  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount, currency) VALUES (997005, '00000000-0000-4000-e000-0000000006a3', 5, 'USD')$q$,
   'group_gift_received');
 RESET ROLE;
 
 -- 11. A pledger keeps the wish when the list turns private, and withdraws.
 SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000006a2');
 SELECT pg_temp.expect_ok('A pledges 10 on W7',
-  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount) VALUES (997007, '00000000-0000-4000-e000-0000000006a2', 10)$q$);
+  $q$INSERT INTO public.wish_contributions (wish_id, user_id, amount, currency) VALUES (997007, '00000000-0000-4000-e000-0000000006a2', 10, 'EUR')$q$);
 RESET ROLE;
 UPDATE public.wishlists SET visibility = 'private' WHERE id = 996004;
 SELECT pg_temp.act_as('00000000-0000-4000-e000-0000000006a2');
@@ -348,6 +372,8 @@ SELECT pg_temp.expect_value('and their own amount, not the total',
      FROM public.get_group_gift_progress(ARRAY[997007]::bigint[])$q$, 'hidden|10.000');
 SELECT pg_temp.expect_denied('A cannot raise it on a private list',
   $q$UPDATE public.wish_contributions SET amount = 15 WHERE wish_id = 997007 AND user_id = '00000000-0000-4000-e000-0000000006a2'$q$);
+SELECT pg_temp.expect_denied('nor lower it: only withdrawing is left',
+  $q$UPDATE public.wish_contributions SET amount = 5 WHERE wish_id = 997007 AND user_id = '00000000-0000-4000-e000-0000000006a2'$q$);
 SELECT pg_temp.expect_ok('A withdraws it',
   $q$DELETE FROM public.wish_contributions WHERE wish_id = 997007 AND user_id = '00000000-0000-4000-e000-0000000006a2'$q$);
 SELECT pg_temp.expect_value('and no longer reads W7',

@@ -6,7 +6,10 @@
 --
 -- One row per user and wish; changing a pledge changes its amount. The amount
 -- is in the currency of the wish (numeric, three decimals cover every currency
--- the app offers; the app rounds to the digits of the currency).
+-- the app offers; the app rounds to the digits of the currency). The pledge
+-- also states that currency, as the app showed it: an owner changing the
+-- currency while a friend pledges (no pledge yet, so not locked) must not turn
+-- 50 EUR into 50 USD ('group_gift_currency_changed').
 --
 -- Who writes (policies), on the model of wish_taken_by_user:
 --   - a user pledges or changes their pledge when can_contribute_to_wish is
@@ -28,7 +31,10 @@
 --     realtime events carry no amount either;
 --   - totals come from get_group_gift_progress: the sum and the number of
 --     pledgers for whoever reads the rows, the caller's own amount for the
---     caller.
+--     caller. Accepted limit of decision 3 (total and names among friends):
+--     with a single pledger, the total is their amount, and a reader who
+--     compares the total before and after a realtime event of a named row
+--     can work out that change. The app shows neither.
 -- Consequence for the client: never select=* on this table (refused), and no
 -- return=representation on an insert; list the columns.
 --
@@ -44,12 +50,18 @@
 -- reasoning as 20261018110000: concurrent pledges are serialized, and the
 -- lock does not conflict with the KEY SHARE of the foreign key check):
 --   - the sum of the pledges never exceeds the price of the wish
---     ('group_gift_over_target'). Lowering a pledge is always allowed. The
---     owner may still lower the price below the sum: the app shows 100 %, new
---     pledges are refused, nothing is removed;
---   - nothing changes once the owner received the wish ('group_gift_received');
---   - the mode is re-read under the lock ('group_gift_disabled'): an owner
---     switching back to bookings at the same time is serialized.
+--     ('group_gift_over_target'). Lowering a pledge always passes this check
+--     (the write policies still apply: on a closed, archived or private list
+--     the pledger can only withdraw). The owner may still lower the price
+--     below the sum: the app shows 100 %, new pledges are refused, nothing is
+--     removed;
+--   - nothing changes once the owner received the wish ('group_gift_received').
+--     Marking a wish received takes the same lock (lock_wish_on_completion),
+--     direct writes of the store versions included;
+--   - the mode and the currency are re-read under the lock
+--     ('group_gift_disabled', 'group_gift_currency_changed'): an owner
+--     switching back to bookings or changing the currency at the same time is
+--     serialized.
 -- On wishs (check_wish_funding_change):
 --   - a booked wish does not become a group gift ('wish_has_bookings');
 --   - a group gift with pledges does not go back to bookings
@@ -75,6 +87,7 @@ CREATE TABLE IF NOT EXISTS public.wish_contributions (
   wish_id bigint NOT NULL REFERENCES public.wishs (id) ON UPDATE CASCADE ON DELETE CASCADE,
   user_id uuid NOT NULL REFERENCES public.profiles (id) ON UPDATE CASCADE ON DELETE CASCADE,
   amount numeric(14, 3) NOT NULL CONSTRAINT wish_contributions_amount_positive CHECK (amount > 0),
+  currency text NOT NULL CONSTRAINT wish_contributions_currency_format CHECK (currency ~ '^[A-Z]{3}$'),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT wish_contributions_user_id_wish_id_key UNIQUE (user_id, wish_id)
@@ -119,14 +132,14 @@ BEGIN
 END $$;
 
 -- 2. Privileges. Nothing for anon. authenticated reads every column but
--- amount, inserts a pledge, changes its amount, deletes it.
+-- amount and currency, inserts a pledge, changes its amount, deletes it.
 
 ALTER TABLE public.wish_contributions ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON public.wish_contributions FROM PUBLIC, anon, authenticated;
 GRANT SELECT (id, wish_id, user_id, created_at, updated_at)
   ON public.wish_contributions TO authenticated;
-GRANT INSERT (wish_id, user_id, amount) ON public.wish_contributions TO authenticated;
+GRANT INSERT (wish_id, user_id, amount, currency) ON public.wish_contributions TO authenticated;
 GRANT UPDATE (amount) ON public.wish_contributions TO authenticated;
 GRANT DELETE ON public.wish_contributions TO authenticated;
 
@@ -219,7 +232,8 @@ $$;
 REVOKE ALL ON FUNCTION public.is_wish_received_by_owner(bigint)
   FROM PUBLIC, anon, authenticated;
 
--- 6. Target and mode, checked after the write, under the lock of the wish.
+-- 6. Target, mode and currency, checked after the write, under the lock of
+-- the wish.
 -- SECURITY DEFINER: it locks the wish (UPDATE is for members only) and sums
 -- the pledges of every user.
 CREATE OR REPLACE FUNCTION public.check_group_gift_contribution()
@@ -231,17 +245,21 @@ AS $$
 DECLARE
   v_price double precision;
   v_funding_mode public.wish_funding_mode;
+  v_currency text;
   v_total numeric;
 BEGIN
-  -- A pledge lowered (or left as is) can exceed nothing.
-  IF TG_OP = 'UPDATE' AND NEW.amount <= OLD.amount THEN
+  -- A pledge lowered (or left as is) on the same wish can exceed nothing.
+  IF TG_OP = 'UPDATE'
+     AND NEW.wish_id = OLD.wish_id
+     AND NEW.amount <= OLD.amount THEN
     RETURN NULL;
   END IF;
 
   -- Serializes the pledges of this wish, and the owner's changes of mode,
   -- currency or price, until the end of the transaction. A locking read
   -- returns the last committed version of the row.
-  SELECT w.price, w.funding_mode INTO v_price, v_funding_mode
+  SELECT w.price, w.funding_mode, w.currency
+  INTO v_price, v_funding_mode, v_currency
   FROM public.wishs w
   WHERE w.id = NEW.wish_id
   FOR NO KEY UPDATE;
@@ -256,6 +274,14 @@ BEGIN
     RAISE EXCEPTION 'group_gift_received'
       USING ERRCODE = 'check_violation',
             DETAIL = format('wish %s was received by its owner', NEW.wish_id);
+  END IF;
+
+  -- The currency cannot change once a pledge is committed: only the first
+  -- pledge, or one made on a stale screen, can meet another currency.
+  IF NEW.currency IS DISTINCT FROM v_currency THEN
+    RAISE EXCEPTION 'group_gift_currency_changed'
+      USING ERRCODE = 'check_violation',
+            DETAIL = format('wish %s is in %s, not %s', NEW.wish_id, v_currency, NEW.currency);
   END IF;
 
   SELECT COALESCE(SUM(c.amount), 0) INTO v_total
@@ -278,7 +304,7 @@ REVOKE ALL ON FUNCTION public.check_group_gift_contribution()
 
 DROP TRIGGER IF EXISTS check_group_gift_contribution ON public.wish_contributions;
 CREATE TRIGGER check_group_gift_contribution
-  AFTER INSERT OR UPDATE OF amount ON public.wish_contributions
+  AFTER INSERT OR UPDATE OF amount, wish_id, currency ON public.wish_contributions
   FOR EACH ROW
   EXECUTE FUNCTION public.check_group_gift_contribution();
 
@@ -314,6 +340,31 @@ CREATE TRIGGER guard_received_group_gift
   BEFORE DELETE OR UPDATE ON public.wish_contributions
   FOR EACH ROW
   EXECUTE FUNCTION public.guard_received_group_gift();
+
+-- 7b. Marking a wish received takes the lock of the wish that the pledge and
+-- booking triggers take before reading whether it was received: whichever goes
+-- second sees the other. complete_wish already holds it; the direct writes
+-- that store versions still make on a wishlist without collaborators did not.
+-- SECURITY DEFINER: a locking read needs UPDATE on the wish.
+CREATE OR REPLACE FUNCTION public.lock_wish_on_completion()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  PERFORM 1 FROM public.wishs w WHERE w.id = NEW.wish_id FOR NO KEY UPDATE;
+  RETURN NEW;
+END $$;
+
+REVOKE ALL ON FUNCTION public.lock_wish_on_completion()
+  FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS lock_wish_on_completion ON public.user_completed_wishs;
+CREATE TRIGGER lock_wish_on_completion
+  BEFORE INSERT OR UPDATE OF quantity, wish_id ON public.user_completed_wishs
+  FOR EACH ROW
+  EXECUTE FUNCTION public.lock_wish_on_completion();
 
 -- 8. Mode and currency of a wish against its bookings and pledges. The UPDATE
 -- holds the FOR NO KEY UPDATE lock of the row that the booking and pledge

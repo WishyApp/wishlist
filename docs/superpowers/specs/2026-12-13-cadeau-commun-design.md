@@ -42,7 +42,7 @@ Validées le 2026-12-13 (options recommandées de la note de cadrage).
 
 1. **Participations déclaratives**, avec un lien de cagnotte externe optionnel, en V1.
 2. **La personne fêtée suit le réglage existant** `can_owner_see_taken_wish` : désactivé, elle voit l'icône du cadeau commun et le prix, rien d'autre ; activé, elle voit la progression et les noms des participants.
-3. **Entre amis : total et noms, sans montants individuels.** L'option anonyme viendra en V2.
+3. **Entre amis : total et noms, sans montants individuels.** L'option anonyme viendra en V2. Limite acceptée : avec un seul participant, le total est son montant, et un ami qui compare le total avant et après un événement en temps réel peut en déduire une modification. L'app n'affiche ni l'un ni l'autre ; seul l'anonymat (V2) ou un total arrondi l'éviterait.
 4. **Plafond à 100 %**, vérifié côté serveur sous verrou. Bouton « Le reste » dans l'app.
 5. **Devise du wish** : on participe dans la devise du wish. L'équivalent dans la devise de la personne qui regarde s'affiche à titre indicatif (« ≈ »).
 6. **Quantité fixée à 1** pour un cadeau commun : l'objectif est le prix.
@@ -90,7 +90,7 @@ C'est le premier usage de privilèges par colonne dans le repo. Conséquence cô
 - `wishs.funding_mode public.wish_funding_mode NOT NULL DEFAULT 'booking'`. Le défaut couvre les wishs existants et les versions de l'app en stores, qui n'envoient pas la colonne.
 - `wishs.pot_url text NULL`.
 - Contraintes (noms figés, mappés par l'app) :
-  - `wishs_group_gift_needs_price CHECK (funding_mode = 'booking' OR (price IS NOT NULL AND price > 0))`
+  - `wishs_group_gift_needs_price CHECK (funding_mode = 'booking' OR (price IS NOT NULL AND price >= 0.001 AND price < 'Infinity'))` : un prix fini, non nul à l'échelle des montants (`'NaN'` et `'Infinity'` sont des `double precision` valides et lèveraient le plafond).
   - `wishs_group_gift_single_quantity CHECK (funding_mode = 'booking' OR quantity = 1)`
   - `wishs_pot_url_only_group_gift CHECK (funding_mode = 'group_gift' OR pot_url IS NULL)` : un lien caché ne reste pas en base. L'app vide le champ à l'enregistrement si l'interrupteur est coupé.
   - `wishs_pot_url_max_length CHECK (char_length(pot_url) <= 2048)`, comme `link_url` (le suffixe `_max_length` est déjà mappé sur `inputTooLong`).
@@ -104,6 +104,7 @@ CREATE TABLE IF NOT EXISTS public.wish_contributions (
   wish_id bigint NOT NULL REFERENCES public.wishs (id) ON UPDATE CASCADE ON DELETE CASCADE,
   user_id uuid NOT NULL REFERENCES public.profiles (id) ON UPDATE CASCADE ON DELETE CASCADE,
   amount numeric(14, 3) NOT NULL CONSTRAINT wish_contributions_amount_positive CHECK (amount > 0),
+  currency text NOT NULL CONSTRAINT wish_contributions_currency_format CHECK (currency ~ '^[A-Z]{3}$'),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT wish_contributions_user_id_wish_id_key UNIQUE (user_id, wish_id)
@@ -112,6 +113,7 @@ CREATE TABLE IF NOT EXISTS public.wish_contributions (
 
 - Une participation par personne et par wish ; la modifier, c'est changer son montant.
 - Montant dans la devise du wish, en `numeric` (pas de `double precision` pour des sommes). Trois décimales couvrent toutes les devises proposées ; l'app arrondit au nombre de décimales de la devise (`currencyDecimalDigits`).
+- La participation porte la devise affichée par l'app (`currency`), comparée à celle du wish sous verrou (`'group_gift_currency_changed'`). Le verrou de devise ne joue qu'à partir de la première participation validée : sans cette colonne, une première participation envoyée pendant que la personne fêtée change la devise (ou depuis un écran pas encore à jour) changerait de sens, 50 € devenant 50 $.
 - Clé primaire opaque (`uuid`), comme `wish_taken_by_user` depuis `20261126100000` : un DELETE en temps réel n'est pas filtré par RLS et ne transporte que la clé.
 - **Identité de réplication `FULL`**, comme les réservations : le temps réel applique les filtres de l'app (`wish_id`, `user_id`) à un DELETE sur l'ancienne ligne complète. Le montant ne fuit pas : sur une table avec RLS, `realtime.apply_rls` réduit l'ancienne ligne d'un DELETE à la clé primaire, et les lignes d'un UPDATE aux colonnes lisibles par le rôle.
 - Index sur `wish_id` (exigé par `supabase-tests/indexes.sql`) ; `user_id` est couvert par la contrainte unique.
@@ -120,15 +122,15 @@ CREATE TABLE IF NOT EXISTS public.wish_contributions (
 
 **Privilèges**
 
-- `REVOKE ALL ... FROM PUBLIC, anon, authenticated`, puis pour `authenticated` : `SELECT (id, wish_id, user_id, created_at, updated_at)`, `INSERT (wish_id, user_id, amount)`, `UPDATE (amount)`, `DELETE`.
-- Personne ne lit `amount` par la table, pas même celui qui participe : il le lit par `get_group_gift_progress`.
+- `REVOKE ALL ... FROM PUBLIC, anon, authenticated`, puis pour `authenticated` : `SELECT (id, wish_id, user_id, created_at, updated_at)`, `INSERT (wish_id, user_id, amount, currency)`, `UPDATE (amount)`, `DELETE`.
+- Personne ne lit `amount` ni `currency` par la table, pas même celui qui participe : il lit son montant par `get_group_gift_progress`.
 
 **Policies** (une seule permissive par commande, et le garde-fou de `20261011000000` étendu à la table)
 
 - SELECT : `user_id = auth.uid() OR public.can_read_wish_bookings(wish_id)`. Même règle que les réservations : les amis d'une liste publique, la personne fêtée et les co-propriétaires si `can_owner_see_taken_wish`, personne sur une liste privée sauf soi.
 - INSERT : `auth.uid() = user_id AND public.can_contribute_to_wish(wish_id)`.
 - UPDATE : `USING (auth.uid() = user_id)`, `WITH CHECK (auth.uid() = user_id AND public.can_contribute_to_wish(wish_id))`.
-- DELETE : `USING (auth.uid() = user_id)`. Retirer sa participation reste possible dans une liste archivée, comme une réservation, sauf une fois le cadeau reçu (garde ci-dessous).
+- DELETE : `USING (auth.uid() = user_id)`. Retirer sa participation reste possible dans une liste archivée, comme une réservation, sauf une fois le cadeau reçu (garde ci-dessous). La modifier, même à la baisse, demande `can_contribute_to_wish` : sur une liste fermée, archivée ou devenue privée, il ne reste que le retrait.
 
 **Fonctions et triggers**
 
@@ -139,7 +141,9 @@ CREATE TABLE IF NOT EXISTS public.wish_contributions (
   - retour immédiat si le montant baisse sur le même wish ;
   - verrouille le wish `FOR NO KEY UPDATE` (même raisonnement anti-interblocage que `20261018110000`) ;
   - refuse si le propriétaire a reçu le wish (`user_completed_wishs`) : `'group_gift_received'` ;
+  - refuse si la devise de la participation n'est pas celle du wish : `'group_gift_currency_changed'` ;
   - refuse si la somme des participations dépasse `round(price::numeric, 3)` : `'group_gift_over_target'`.
+- `lock_wish_on_completion()`, trigger `BEFORE INSERT OR UPDATE OF quantity, wish_id ON user_completed_wishs` : marquer un wish reçu prend le même verrou, y compris par l'écriture directe des versions en stores (listes sans co-propriétaires), que `complete_wish` prenait déjà. Sans lui, une participation simultanée passerait puis resterait figée.
 - `guard_received_group_gift()`, trigger `BEFORE UPDATE OR DELETE` : une fois le wish reçu par son propriétaire, les participations sont figées (`'group_gift_received'`), comme `guard_received_booking`. Les suppressions en cascade (wish, liste, compte) passent outre, comme pour les réservations.
 - `check_wish_funding_change()`, trigger `AFTER UPDATE OF funding_mode, currency ON wishs`, `SECURITY DEFINER` (le propriétaire ne lit pas forcément les réservations ni les participations) :
   - vers `group_gift` alors que le wish a des réservations : `'wish_has_bookings'` ;
@@ -176,6 +180,7 @@ Toutes `RAISE EXCEPTION '<clé>' USING ERRCODE = 'check_violation'`, mappées da
 | `group_gift_has_contributions` | retour au mode réservation | « Des amis participent déjà : ce wish reste un cadeau commun. » |
 | `group_gift_currency_locked` | changement de devise | « Des amis participent déjà : la devise ne peut plus changer. » |
 | `wish_is_group_gift` | réservation arrivée pendant le passage en cadeau commun (course) | « Ce wish est devenu un cadeau commun. » |
+| `group_gift_currency_changed` | participation envoyée dans l'ancienne devise du wish (course, écran pas à jour) | « La devise de ce wish vient de changer. Vérifie le montant et réessaie. » |
 | `group_gift_disabled` | participation arrivée pendant le retour au mode réservation (course) | « Ce wish n'est plus un cadeau commun. » |
 | `wishs_group_gift_needs_price`, `wishs_group_gift_single_quantity` | contraintes | Normalement impossibles depuis l'app (formulaire) ; message générique. |
 
