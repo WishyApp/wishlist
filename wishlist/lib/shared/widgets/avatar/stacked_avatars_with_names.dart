@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/widgets/avatar/stacked_avatars.dart';
 
 /// [StackedAvatars] whose names show in a tooltip on tap: one name, or a
@@ -9,6 +10,7 @@ class StackedAvatarsWithNames extends StatelessWidget {
     required this.avatarUrls,
     required this.names,
     this.size = 32,
+    this.borderColor = AppColors.background,
   });
 
   final List<String?> avatarUrls;
@@ -16,6 +18,9 @@ class StackedAvatarsWithNames extends StatelessWidget {
   /// In the order of [avatarUrls].
   final List<String> names;
   final double size;
+
+  /// See [StackedAvatars.borderColor].
+  final Color borderColor;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +34,11 @@ class StackedAvatarsWithNames extends StatelessWidget {
       triggerMode: TooltipTriggerMode.tap,
       showDuration: const Duration(seconds: 2),
       waitDuration: Duration.zero,
-      child: StackedAvatars(avatarUrls: avatarUrls, size: size),
+      child: StackedAvatars(
+        avatarUrls: avatarUrls,
+        size: size,
+        borderColor: borderColor,
+      ),
     );
   }
 }

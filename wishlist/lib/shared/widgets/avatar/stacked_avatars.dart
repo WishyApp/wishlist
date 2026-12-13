@@ -13,6 +13,7 @@ class StackedAvatars extends ConsumerWidget {
     this.overlapOffset = 0.6,
     this.maxVisible = 3,
     this.borderWidth = 2,
+    this.borderColor = AppColors.background,
   });
 
   final List<String?> avatarUrls;
@@ -20,6 +21,10 @@ class StackedAvatars extends ConsumerWidget {
   final double overlapOffset; // Fraction de chevauchement (0.6 = 60%)
   final int maxVisible; // Nombre maximum d'avatars visibles
   final double borderWidth;
+
+  /// The ring that sets the avatars apart: the colour of the surface they
+  /// sit on, so it reads as a gap and not as a light disc.
+  final Color borderColor;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -71,7 +76,7 @@ class StackedAvatars extends ConsumerWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: AppColors.background,
+          color: borderColor,
           width: borderWidth,
         ),
       ),
@@ -94,7 +99,7 @@ class StackedAvatars extends ConsumerWidget {
         color: AppColors.makara,
         shape: BoxShape.circle,
         border: Border.all(
-          color: AppColors.background,
+          color: borderColor,
           width: borderWidth,
         ),
       ),

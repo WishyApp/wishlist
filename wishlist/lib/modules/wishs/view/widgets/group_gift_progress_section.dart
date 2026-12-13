@@ -94,6 +94,8 @@ class GroupGiftProgressSection extends ConsumerWidget {
                 ],
                 names: names,
                 size: 24,
+                // On the grey of the section
+                borderColor: AppColors.gainsboro,
               ),
               if (onOpenPot != null) ...[
                 const Gap(4),
