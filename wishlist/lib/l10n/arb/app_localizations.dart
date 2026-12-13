@@ -694,7 +694,7 @@ abstract class AppLocalizations {
   /// No description provided for @changeFriendNameRemove.
   ///
   /// In fr, this message translates to:
-  /// **'Supprimer mon nom pour les amis'**
+  /// **'Supprimer ce nom'**
   String get changeFriendNameRemove;
 
   /// No description provided for @changeFriendNameSuccess.

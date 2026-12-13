@@ -335,7 +335,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get changeFriendNameConfirm => 'Save';
 
   @override
-  String get changeFriendNameRemove => 'Remove my name for friends';
+  String get changeFriendNameRemove => 'Remove this name';
 
   @override
   String get changeFriendNameSuccess => 'Name for friends saved!';

@@ -113,7 +113,7 @@
     }
   },
   "changeFriendNameConfirm": "Enregistrer",
-  "changeFriendNameRemove": "Supprimer mon nom pour les amis",
+  "changeFriendNameRemove": "Supprimer ce nom",
   "changeFriendNameSuccess": "Nom pour tes amis enregistré !",
   "changeFriendNameRemoved": "Nom supprimé : tes amis verront ton pseudo",
   "birthdayStepTitle": "C'est quand ton anniversaire ?",

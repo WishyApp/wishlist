@@ -99,7 +99,7 @@
   "changeFriendNamePreviewFriends": "Your friends will see: {name}",
   "changeFriendNamePreviewOthers": "Everyone else will see: {pseudo}",
   "changeFriendNameConfirm": "Save",
-  "changeFriendNameRemove": "Remove my name for friends",
+  "changeFriendNameRemove": "Remove this name",
   "changeFriendNameSuccess": "Name for friends saved!",
   "changeFriendNameRemoved": "Name removed: your friends will see your pseudo",
   "birthdayStepTitle": "When is your birthday?",

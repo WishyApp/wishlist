@@ -331,7 +331,7 @@ class AppLocalizationsHy extends AppLocalizations {
   String get changeFriendNameConfirm => 'Պահպանել';
 
   @override
-  String get changeFriendNameRemove => 'Ջնջել ընկերների համար անունս';
+  String get changeFriendNameRemove => 'Ջնջել այս անունը';
 
   @override
   String get changeFriendNameSuccess => 'Ընկերների համար անունը պահպանվեց։';

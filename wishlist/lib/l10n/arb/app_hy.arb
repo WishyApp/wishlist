@@ -99,7 +99,7 @@
   "changeFriendNamePreviewFriends": "Ընկերներդ կտեսնեն՝ {name}",
   "changeFriendNamePreviewOthers": "Մյուսները կտեսնեն՝ {pseudo}",
   "changeFriendNameConfirm": "Պահպանել",
-  "changeFriendNameRemove": "Ջնջել ընկերների համար անունս",
+  "changeFriendNameRemove": "Ջնջել այս անունը",
   "changeFriendNameSuccess": "Ընկերների համար անունը պահպանվեց։",
   "changeFriendNameRemoved": "Անունը ջնջվեց․ ընկերներդ կտեսնեն մականունդ",
   "birthdayStepTitle": "Ե՞րբ է քո ծննդյան օրը",
