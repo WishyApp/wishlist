@@ -1986,51 +1986,47 @@ class AppLocalizationsHy extends AppLocalizations {
       'Այս գումարը գերազանցում է հավաքելու համար մնացածը։';
 
   @override
-  String get groupGiftReceived => 'Այս նվերն արդեն ստացվել է։';
+  String get groupGiftReceived => 'Այս ցանկությունն արդեն ստացվել է։';
 
   @override
-  String get groupGiftDisabled => 'Այս ցանկությունն այլևս ընդհանուր նվեր չէ։';
+  String get groupGiftDisabled => 'Այս ցանկությունն այլևս ընդհանուր չէ։';
 
   @override
-  String get wishIsGroupGift => 'Այս ցանկությունը դարձել է ընդհանուր նվեր։';
+  String get wishIsGroupGift => 'Այս ցանկությունը դարձել է ընդհանուր։';
 
   @override
   String get wishHasBookings =>
-      'Այս ցանկությունն արդեն ամրագրված է, այն չի կարող դառնալ ընդհանուր նվեր։';
+      'Այս ցանկությունն արդեն ամրագրված է, այն չի կարող դառնալ ընդհանուր։';
 
   @override
   String get groupGiftHasContributions =>
-      'Ընկերներն արդեն մասնակցում են, այս ցանկությունը մնում է ընդհանուր նվեր։';
+      'Ընկերներն արդեն մասնակցում են, այս ցանկությունը մնում է ընդհանուր։';
 
   @override
   String get groupGiftCurrencyLocked =>
       'Ընկերներն արդեն մասնակցում են, արժույթն այլևս չի կարող փոխվել։';
 
   @override
-  String get groupGiftLabel => 'Ընդհանուր նվեր';
+  String get groupGiftLabel => 'Ընդհանուր ցանկություն';
 
   @override
   String get groupGiftSwitchDescription =>
-      'Ընկերներդ մասնակցում են գումարով՝ ամրագրելու փոխարեն։';
+      'Ընկերներդ կիսում են գինը՝ ամրագրելու փոխարեն։';
 
   @override
   String get groupGiftSwitchNeedsPrice =>
       'Ավելացրու գին․ դա այն նպատակն է, որը ընկերներդ կհավաքեն։';
 
   @override
-  String get groupGiftFormHelp =>
-      'Գինը դառնում է նպատակ։ Wishy-ն գումար չի հավաքում․ ավելացրու քո դրամահավաքի հղումը, եթե ունես։';
-
-  @override
   String get groupGiftPotUrlLabel => 'Դրամահավաքի հղում (ըստ ցանկության)';
 
   @override
   String get groupGiftLockedByContributions =>
-      'Ընկերներն արդեն մասնակցում են․ այս ցանկությունը մնում է ընդհանուր նվեր՝ այս արժույթով։';
+      'Ընկերներն արդեն մասնակցում են․ այս ցանկությունը մնում է ընդհանուր՝ այս արժույթով։';
 
   @override
   String get groupGiftNeedsPrice =>
-      'Ընդհանուր նվերին գին է պետք․ դա հասնելու նպատակն է։';
+      'Ընդհանուր ցանկությանը գին է պետք․ դա հասնելու նպատակն է։';
 
   @override
   String groupGiftCardProgress(String percent, String target) {
@@ -2054,7 +2050,7 @@ class AppLocalizationsHy extends AppLocalizations {
 
   @override
   String get groupGiftWithdrawDialogExplanation =>
-      'Համոզվա՞ծ ես, որ ուզում ես հետ վերցնել քո մասնակցությունն այս ընդհանուր նվերին։';
+      'Համոզվա՞ծ ես, որ ուզում ես հետ վերցնել քո մասնակցությունն այս ընդհանուր ցանկությանը։';
 
   @override
   String get groupGiftContributionSaved => 'Մասնակցությունդ պահպանվեց։';
@@ -2067,7 +2063,7 @@ class AppLocalizationsHy extends AppLocalizations {
 
   @override
   String get groupGiftProgressHidden =>
-      'Ընկերներդ կարող են մասնակցել գումարով։ Առաջընթացը մնում է անակնկալ։';
+      'Ընկերներդ կարող են կիսել գինը։ Առաջընթացը մնում է անակնկալ։';
 
   @override
   String groupGiftRaised(String raised, String target) {
@@ -2085,16 +2081,6 @@ class AppLocalizationsHy extends AppLocalizations {
   @override
   String groupGiftMyContribution(String amount) {
     return 'Քո մասնակցությունը՝ $amount';
-  }
-
-  @override
-  String groupGiftNamesAnd(String names, String last) {
-    return '$names և $last';
-  }
-
-  @override
-  String groupGiftNamesAndOthers(String names, int count) {
-    return '$names և ևս $count հոգի';
   }
 
   @override
@@ -2123,7 +2109,7 @@ class AppLocalizationsHy extends AppLocalizations {
 
   @override
   String get homeCardRemovedContributionTitleNoPseudo =>
-      'Ընդհանուր նվերներից մեկը, որին մասնակցում էիր, հեռացվել է';
+      'Ընդհանուր ցանկություններից մեկը, որին մասնակցում էիր, հեռացվել է';
 
   @override
   String get homeCardRemovedContributionBody =>

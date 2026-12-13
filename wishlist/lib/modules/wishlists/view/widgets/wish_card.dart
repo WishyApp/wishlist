@@ -12,7 +12,7 @@ import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/pill.dart';
 import 'package:wishlist/shared/utils/formatters.dart';
 import 'package:wishlist/shared/utils/group_gift_format.dart';
-import 'package:wishlist/shared/widgets/avatar/stacked_avatars.dart';
+import 'package:wishlist/shared/widgets/avatar/stacked_avatars_with_names.dart';
 import 'package:wishlist/shared/widgets/group_gift_icon.dart';
 import 'package:wishlist/shared/widgets/optimistic_favourite.dart';
 import 'package:wishlist/shared/widgets/wish_image.dart';
@@ -662,24 +662,9 @@ class _WishReserversAvatars extends ConsumerWidget {
           (p) => ref.watchDisplayName(p.$1, p.$2 ?? context.l10n.unknownUser),
         )
         .toList();
-    final avatarUrls = participants.map((p) => p.$3).toList();
-
-    if (avatarUrls.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    final tooltipMessage = userNames.length == 1
-        ? userNames.first
-        : userNames.map((name) => '• $name').join('\n');
-
-    return Tooltip(
-      message: tooltipMessage,
-      triggerMode: TooltipTriggerMode.tap,
-      showDuration: const Duration(seconds: 2),
-      waitDuration: Duration.zero,
-      child: StackedAvatars(
-        avatarUrls: avatarUrls,
-      ),
+    return StackedAvatarsWithNames(
+      avatarUrls: participants.map((p) => p.$3).toList(),
+      names: userNames,
     );
   }
 }

@@ -2054,51 +2054,47 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce montant dépasse ce qu\'il reste à réunir.';
 
   @override
-  String get groupGiftReceived => 'Ce cadeau a déjà été reçu.';
+  String get groupGiftReceived => 'Ce wish a déjà été reçu.';
 
   @override
-  String get groupGiftDisabled => 'Ce wish n\'est plus un cadeau commun.';
+  String get groupGiftDisabled => 'Ce wish n\'est plus un wish commun.';
 
   @override
-  String get wishIsGroupGift => 'Ce wish est devenu un cadeau commun.';
+  String get wishIsGroupGift => 'Ce wish est devenu un wish commun.';
 
   @override
   String get wishHasBookings =>
-      'Ce wish est déjà réservé : il ne peut pas devenir un cadeau commun.';
+      'Ce wish est déjà réservé : il ne peut pas devenir un wish commun.';
 
   @override
   String get groupGiftHasContributions =>
-      'Des amis participent déjà : ce wish reste un cadeau commun.';
+      'Des amis participent déjà : ce wish reste commun.';
 
   @override
   String get groupGiftCurrencyLocked =>
       'Des amis participent déjà : la devise ne peut plus changer.';
 
   @override
-  String get groupGiftLabel => 'Cadeau commun';
+  String get groupGiftLabel => 'Wish commun';
 
   @override
   String get groupGiftSwitchDescription =>
-      'Tes amis participent d\'un montant au lieu de le réserver.';
+      'Tes amis se partagent le prix au lieu de le réserver.';
 
   @override
   String get groupGiftSwitchNeedsPrice =>
       'Ajoute un prix : c\'est l\'objectif que tes amis réuniront.';
 
   @override
-  String get groupGiftFormHelp =>
-      'Le prix devient l\'objectif. Wishy n\'encaisse rien : ajoute le lien de ta cagnotte si tu en as une.';
-
-  @override
   String get groupGiftPotUrlLabel => 'Lien de la cagnotte (optionnel)';
 
   @override
   String get groupGiftLockedByContributions =>
-      'Des amis participent déjà : ce wish reste un cadeau commun, dans cette devise.';
+      'Des amis participent déjà : ce wish reste commun, dans cette devise.';
 
   @override
   String get groupGiftNeedsPrice =>
-      'Un cadeau commun a besoin d\'un prix : c\'est l\'objectif à atteindre.';
+      'Un wish commun a besoin d\'un prix : c\'est l\'objectif à atteindre.';
 
   @override
   String groupGiftCardProgress(String percent, String target) {
@@ -2122,7 +2118,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get groupGiftWithdrawDialogExplanation =>
-      'Es-tu sûr de vouloir retirer ta participation à ce cadeau commun ?';
+      'Es-tu sûr de vouloir retirer ta participation à ce wish commun ?';
 
   @override
   String get groupGiftContributionSaved => 'Ta participation est enregistrée.';
@@ -2135,7 +2131,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get groupGiftProgressHidden =>
-      'Tes amis peuvent y participer d\'un montant. La progression reste une surprise.';
+      'Tes amis peuvent se partager le prix. La progression reste une surprise.';
 
   @override
   String groupGiftRaised(String raised, String target) {
@@ -2153,22 +2149,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String groupGiftMyContribution(String amount) {
     return 'Ta participation : $amount';
-  }
-
-  @override
-  String groupGiftNamesAnd(String names, String last) {
-    return '$names et $last';
-  }
-
-  @override
-  String groupGiftNamesAndOthers(String names, int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count autres',
-      one: '1 autre',
-    );
-    return '$names et $_temp0';
   }
 
   @override
@@ -2197,7 +2177,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get homeCardRemovedContributionTitleNoPseudo =>
-      'Un cadeau commun auquel tu participais a été retiré';
+      'Un wish commun auquel tu participais a été retiré';
 
   @override
   String get homeCardRemovedContributionBody =>

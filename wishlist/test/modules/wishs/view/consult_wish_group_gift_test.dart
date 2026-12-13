@@ -128,7 +128,10 @@ void main() {
     );
     expect(find.text('68 %'), findsWidgets);
     expect(find.text(l10n.groupGiftRemaining('400,00 €')), findsWidgets);
-    expect(find.text('Bob'), findsWidgets);
+    expect(
+      find.byKey(const ValueKey('group-gift-contributors')),
+      findsWidgets,
+    );
     expect(find.text(l10n.groupGiftContribute), findsWidgets);
     expect(find.text(l10n.iWantToGiveIt), findsNothing);
     expect(find.text(l10n.groupGiftWithdraw), findsNothing);
@@ -146,13 +149,9 @@ void main() {
       wish: groupGift(myAmount: 50, potUrl: 'https://pot.example/velo'),
     );
 
-    // The pot button once took the row and wrapped the label letter by letter
+    // A pot button once took the row and wrapped the label letter by letter
     final label = tester.getRect(find.text(l10n.groupGiftLabel).first);
     expect(label.height, lessThan(30));
-    expect(
-      tester.getRect(find.text(l10n.groupGiftOpenPot).first).height,
-      lessThan(30),
-    );
     // Not cut by the room it shares with the description
     final mine = tester.getRect(
       find.text(l10n.groupGiftMyContribution('50,00\u00a0€')).first,
@@ -182,7 +181,10 @@ void main() {
       find.text(l10n.groupGiftMyContribution('40,00 €')),
       findsWidgets,
     );
-    expect(find.text(l10n.groupGiftNamesAnd('Bob', 'Moi')), findsWidgets);
+    expect(
+      find.byKey(const ValueKey('group-gift-contributors')),
+      findsWidgets,
+    );
 
     await tester.tap(find.text(l10n.groupGiftWithdraw).first);
     await tester.pumpAndSettle();
@@ -234,7 +236,9 @@ void main() {
     expect(find.text(l10n.groupGiftContribute), findsNothing);
   });
 
-  testWidgets('names three pledgers, then how many others', (tester) async {
+  testWidgets('the pledgers are avatars, their names in the tooltip', (
+    tester,
+  ) async {
     await pumpView(
       tester,
       wish: groupGift(
@@ -245,10 +249,16 @@ void main() {
       ),
     );
 
-    expect(
-      find.text(l10n.groupGiftNamesAndOthers('A, B, C', 2)),
-      findsWidgets,
+    expect(find.text('A'), findsNothing);
+    final tooltip = tester.widget<Tooltip>(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('group-gift-contributors')).first,
+            matching: find.byType(Tooltip),
+          )
+          .first,
     );
+    expect(tooltip.message, '• A\n• B\n• C\n• D\n• E');
   });
 
   testWidgets('shows the pot link when there is one', (tester) async {
@@ -257,6 +267,14 @@ void main() {
       wish: groupGift(potUrl: 'https://pot.example/velo'),
     );
 
-    expect(find.text(l10n.groupGiftOpenPot), findsWidgets);
+    final pot = find.byKey(const ValueKey('group-gift-open-pot'));
+    expect(pot, findsWidgets);
+    expect(tester.widget<IconButton>(pot.first).tooltip, l10n.groupGiftOpenPot);
+  });
+
+  testWidgets('no pot button without a pot link', (tester) async {
+    await pumpView(tester, wish: groupGift());
+
+    expect(find.byKey(const ValueKey('group-gift-open-pot')), findsNothing);
   });
 }

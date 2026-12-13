@@ -627,95 +627,85 @@ class _GroupGiftBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final onChanged = this.onChanged;
+    // The pot link belongs to the switch: it shows inside the same card
     final revealed = isGroupGift
         ? Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
-              children: [
-                Text(
-                  l10n.groupGiftFormHelp,
-                  style: AppTextStyles.smaller.copyWith(
-                    color: AppColors.makara,
-                  ),
-                ),
-                AppTextField(
-                  key: const ValueKey('pot-url-field'),
-                  controller: potUrlController,
-                  label: l10n.groupGiftPotUrlLabel,
-                  icon: Icons.savings_outlined,
-                  keyboardType: TextInputType.url,
-                  maxLength: wishLinkMaxLength,
-                  validator: (value) => validateWishLink(value, l10n),
-                ),
-              ],
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: AppTextField(
+              key: const ValueKey('pot-url-field'),
+              controller: potUrlController,
+              label: l10n.groupGiftPotUrlLabel,
+              icon: Icons.savings_outlined,
+              keyboardType: TextInputType.url,
+              maxLength: wishLinkMaxLength,
+              validator: (value) => validateWishLink(value, l10n),
+              backgroundColor: AppColors.background,
             ),
           )
         : const SizedBox(width: double.infinity);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        MergeSemantics(
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: onChanged == null ? null : () => onChanged(!isGroupGift),
-            child: Ink(
-              decoration: BoxDecoration(
-                color: AppColors.gainsboro,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
-              child: Row(
-                children: [
-                  const Icon(groupGiftIcon, color: AppColors.makara),
-                  const Gap(12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.groupGiftLabel,
-                          style: AppTextStyles.small.copyWith(
-                            color: AppColors.darkGrey,
-                            fontWeight: FontWeight.w600,
+    return Material(
+      color: AppColors.gainsboro,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          MergeSemantics(
+            child: InkWell(
+              onTap: onChanged == null ? null : () => onChanged(!isGroupGift),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+                child: Row(
+                  children: [
+                    const Icon(groupGiftIcon, color: AppColors.makara),
+                    const Gap(12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.groupGiftLabel,
+                            style: AppTextStyles.small.copyWith(
+                              color: AppColors.darkGrey,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                        Text(
-                          description,
-                          style: AppTextStyles.smaller.copyWith(
-                            color: AppColors.makara,
+                          Text(
+                            description,
+                            style: AppTextStyles.smaller.copyWith(
+                              color: AppColors.makara,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const Gap(8),
-                  AppSwitch(
-                    value: isGroupGift,
-                    activeIcon: groupGiftIcon,
-                    inactiveIcon: Icons.card_giftcard,
-                    onChanged: onChanged,
-                  ),
-                ],
+                    const Gap(8),
+                    AppSwitch(
+                      value: isGroupGift,
+                      activeIcon: groupGiftIcon,
+                      inactiveIcon: Icons.card_giftcard,
+                      onChanged: onChanged,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-        // The link keeps its text while hidden: its controller is the
-        // screen's. No AnimatedSize when animations are reduced: with a zero
-        // duration it relayouts itself during its own layout.
-        if (MediaQuery.disableAnimationsOf(context))
-          revealed
-        else
-          AnimatedSize(
-            duration: _revealDuration,
-            curve: Curves.easeInOut,
-            alignment: Alignment.topCenter,
-            child: revealed,
-          ),
-      ],
+          // The link keeps its text while hidden: its controller is the
+          // screen's. No AnimatedSize when animations are reduced: with a
+          // zero duration it relayouts itself during its own layout.
+          if (MediaQuery.disableAnimationsOf(context))
+            revealed
+          else
+            AnimatedSize(
+              duration: _revealDuration,
+              curve: Curves.easeInOut,
+              alignment: Alignment.topCenter,
+              child: revealed,
+            ),
+        ],
+      ),
     );
   }
 }

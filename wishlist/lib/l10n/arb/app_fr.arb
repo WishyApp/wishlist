@@ -1150,19 +1150,18 @@
   "pushAskActivate": "Activer",
   "pushAskLater": "Plus tard",
   "groupGiftOverTarget": "Ce montant dépasse ce qu'il reste à réunir.",
-  "groupGiftReceived": "Ce cadeau a déjà été reçu.",
-  "groupGiftDisabled": "Ce wish n'est plus un cadeau commun.",
-  "wishIsGroupGift": "Ce wish est devenu un cadeau commun.",
-  "wishHasBookings": "Ce wish est déjà réservé : il ne peut pas devenir un cadeau commun.",
-  "groupGiftHasContributions": "Des amis participent déjà : ce wish reste un cadeau commun.",
+  "groupGiftReceived": "Ce wish a déjà été reçu.",
+  "groupGiftDisabled": "Ce wish n'est plus un wish commun.",
+  "wishIsGroupGift": "Ce wish est devenu un wish commun.",
+  "wishHasBookings": "Ce wish est déjà réservé : il ne peut pas devenir un wish commun.",
+  "groupGiftHasContributions": "Des amis participent déjà : ce wish reste commun.",
   "groupGiftCurrencyLocked": "Des amis participent déjà : la devise ne peut plus changer.",
-  "groupGiftLabel": "Cadeau commun",
-  "groupGiftSwitchDescription": "Tes amis participent d'un montant au lieu de le réserver.",
+  "groupGiftLabel": "Wish commun",
+  "groupGiftSwitchDescription": "Tes amis se partagent le prix au lieu de le réserver.",
   "groupGiftSwitchNeedsPrice": "Ajoute un prix : c'est l'objectif que tes amis réuniront.",
-  "groupGiftFormHelp": "Le prix devient l'objectif. Wishy n'encaisse rien : ajoute le lien de ta cagnotte si tu en as une.",
   "groupGiftPotUrlLabel": "Lien de la cagnotte (optionnel)",
-  "groupGiftLockedByContributions": "Des amis participent déjà : ce wish reste un cadeau commun, dans cette devise.",
-  "groupGiftNeedsPrice": "Un cadeau commun a besoin d'un prix : c'est l'objectif à atteindre.",
+  "groupGiftLockedByContributions": "Des amis participent déjà : ce wish reste commun, dans cette devise.",
+  "groupGiftNeedsPrice": "Un wish commun a besoin d'un prix : c'est l'objectif à atteindre.",
   "groupGiftCardProgress": "{percent} de {target}",
   "@groupGiftCardProgress": {
     "description": "Price line of a group gift card: the share of the target pledged, then the target",
@@ -1182,11 +1181,11 @@
   "groupGiftModify": "Modifier ma participation",
   "groupGiftWithdraw": "Retirer ma participation",
   "groupGiftWithdrawDialogTitle": "Retirer ta participation",
-  "groupGiftWithdrawDialogExplanation": "Es-tu sûr de vouloir retirer ta participation à ce cadeau commun ?",
+  "groupGiftWithdrawDialogExplanation": "Es-tu sûr de vouloir retirer ta participation à ce wish commun ?",
   "groupGiftContributionSaved": "Ta participation est enregistrée.",
   "groupGiftContributionWithdrawn": "Ta participation est retirée.",
   "groupGiftOpenPot": "Ouvrir la cagnotte",
-  "groupGiftProgressHidden": "Tes amis peuvent y participer d'un montant. La progression reste une surprise.",
+  "groupGiftProgressHidden": "Tes amis peuvent se partager le prix. La progression reste une surprise.",
   "groupGiftRaised": "{raised} réunis sur {target}",
   "@groupGiftRaised": {
     "placeholders": {
@@ -1212,30 +1211,6 @@
     "placeholders": {
       "amount": {
         "type": "String"
-      }
-    }
-  },
-  "groupGiftNamesAnd": "{names} et {last}",
-  "@groupGiftNamesAnd": {
-    "description": "Who pledged, up to three names",
-    "placeholders": {
-      "names": {
-        "type": "String"
-      },
-      "last": {
-        "type": "String"
-      }
-    }
-  },
-  "groupGiftNamesAndOthers": "{names} et {count, plural, =1{1 autre} other{{count} autres}}",
-  "@groupGiftNamesAndOthers": {
-    "description": "Who pledged: three names, then how many others",
-    "placeholders": {
-      "names": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
       }
     }
   },
@@ -1275,7 +1250,7 @@
       }
     }
   },
-  "homeCardRemovedContributionTitleNoPseudo": "Un cadeau commun auquel tu participais a été retiré",
+  "homeCardRemovedContributionTitleNoPseudo": "Un wish commun auquel tu participais a été retiré",
   "homeCardRemovedContributionBody": "Si tu as déjà versé ta part, vois avec l'organisateur. Sinon, sa liste a d'autres idées.",
   "homeCardRemovedContributionBodyNoList": "Si tu as déjà versé ta part, vois avec l'organisateur.",
   "groupGiftCurrencyChanged": "La devise de ce wish vient de changer. Vérifie le montant et réessaie."

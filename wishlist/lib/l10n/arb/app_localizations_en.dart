@@ -2012,51 +2012,47 @@ class AppLocalizationsEn extends AppLocalizations {
       'This amount is more than what is left to raise.';
 
   @override
-  String get groupGiftReceived => 'This gift has already been received.';
+  String get groupGiftReceived => 'This wish has already been received.';
 
   @override
-  String get groupGiftDisabled => 'This wish is no longer a group gift.';
+  String get groupGiftDisabled => 'This wish is no longer a shared wish.';
 
   @override
-  String get wishIsGroupGift => 'This wish has become a group gift.';
+  String get wishIsGroupGift => 'This wish has become a shared wish.';
 
   @override
   String get wishHasBookings =>
-      'This wish is already booked: it can\'t become a group gift.';
+      'This wish is already booked: it can\'t become a shared wish.';
 
   @override
   String get groupGiftHasContributions =>
-      'Friends are already chipping in: this wish stays a group gift.';
+      'Friends are already chipping in: this wish stays shared.';
 
   @override
   String get groupGiftCurrencyLocked =>
       'Friends are already chipping in: the currency can no longer change.';
 
   @override
-  String get groupGiftLabel => 'Group gift';
+  String get groupGiftLabel => 'Shared wish';
 
   @override
   String get groupGiftSwitchDescription =>
-      'Your friends chip in an amount instead of booking it.';
+      'Your friends split the price instead of booking it.';
 
   @override
   String get groupGiftSwitchNeedsPrice =>
       'Add a price: it\'s the target your friends will raise.';
 
   @override
-  String get groupGiftFormHelp =>
-      'The price becomes the target. Wishy collects no money: add the link to your pot if you have one.';
-
-  @override
   String get groupGiftPotUrlLabel => 'Pot link (optional)';
 
   @override
   String get groupGiftLockedByContributions =>
-      'Friends are already chipping in: this wish stays a group gift, in this currency.';
+      'Friends are already chipping in: this wish stays shared, in this currency.';
 
   @override
   String get groupGiftNeedsPrice =>
-      'A group gift needs a price: it\'s the target to reach.';
+      'A shared wish needs a price: it\'s the target to reach.';
 
   @override
   String groupGiftCardProgress(String percent, String target) {
@@ -2080,7 +2076,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupGiftWithdrawDialogExplanation =>
-      'Are you sure you want to withdraw your contribution to this group gift?';
+      'Are you sure you want to withdraw your contribution to this shared wish?';
 
   @override
   String get groupGiftContributionSaved => 'Your contribution is saved.';
@@ -2094,7 +2090,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupGiftProgressHidden =>
-      'Your friends can chip in an amount. The progress stays a surprise.';
+      'Your friends can split the price. The progress stays a surprise.';
 
   @override
   String groupGiftRaised(String raised, String target) {
@@ -2112,22 +2108,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String groupGiftMyContribution(String amount) {
     return 'Your contribution: $amount';
-  }
-
-  @override
-  String groupGiftNamesAnd(String names, String last) {
-    return '$names and $last';
-  }
-
-  @override
-  String groupGiftNamesAndOthers(String names, int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count others',
-      one: '1 other',
-    );
-    return '$names and $_temp0';
   }
 
   @override
@@ -2156,7 +2136,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeCardRemovedContributionTitleNoPseudo =>
-      'A group gift you were chipping in for was removed';
+      'A shared wish you were chipping in for was removed';
 
   @override
   String get homeCardRemovedContributionBody =>

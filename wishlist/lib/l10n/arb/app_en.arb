@@ -1094,19 +1094,18 @@
   "pushAskActivate": "Turn on",
   "pushAskLater": "Later",
   "groupGiftOverTarget": "This amount is more than what is left to raise.",
-  "groupGiftReceived": "This gift has already been received.",
-  "groupGiftDisabled": "This wish is no longer a group gift.",
-  "wishIsGroupGift": "This wish has become a group gift.",
-  "wishHasBookings": "This wish is already booked: it can't become a group gift.",
-  "groupGiftHasContributions": "Friends are already chipping in: this wish stays a group gift.",
+  "groupGiftReceived": "This wish has already been received.",
+  "groupGiftDisabled": "This wish is no longer a shared wish.",
+  "wishIsGroupGift": "This wish has become a shared wish.",
+  "wishHasBookings": "This wish is already booked: it can't become a shared wish.",
+  "groupGiftHasContributions": "Friends are already chipping in: this wish stays shared.",
   "groupGiftCurrencyLocked": "Friends are already chipping in: the currency can no longer change.",
-  "groupGiftLabel": "Group gift",
-  "groupGiftSwitchDescription": "Your friends chip in an amount instead of booking it.",
+  "groupGiftLabel": "Shared wish",
+  "groupGiftSwitchDescription": "Your friends split the price instead of booking it.",
   "groupGiftSwitchNeedsPrice": "Add a price: it's the target your friends will raise.",
-  "groupGiftFormHelp": "The price becomes the target. Wishy collects no money: add the link to your pot if you have one.",
   "groupGiftPotUrlLabel": "Pot link (optional)",
-  "groupGiftLockedByContributions": "Friends are already chipping in: this wish stays a group gift, in this currency.",
-  "groupGiftNeedsPrice": "A group gift needs a price: it's the target to reach.",
+  "groupGiftLockedByContributions": "Friends are already chipping in: this wish stays shared, in this currency.",
+  "groupGiftNeedsPrice": "A shared wish needs a price: it's the target to reach.",
   "groupGiftCardProgress": "{percent} of {target}",
   "@groupGiftCardProgress": {
     "description": "Price line of a group gift card: the share of the target pledged, then the target",
@@ -1126,11 +1125,11 @@
   "groupGiftModify": "Change my contribution",
   "groupGiftWithdraw": "Withdraw my contribution",
   "groupGiftWithdrawDialogTitle": "Withdraw your contribution",
-  "groupGiftWithdrawDialogExplanation": "Are you sure you want to withdraw your contribution to this group gift?",
+  "groupGiftWithdrawDialogExplanation": "Are you sure you want to withdraw your contribution to this shared wish?",
   "groupGiftContributionSaved": "Your contribution is saved.",
   "groupGiftContributionWithdrawn": "Your contribution is withdrawn.",
   "groupGiftOpenPot": "Open the pot",
-  "groupGiftProgressHidden": "Your friends can chip in an amount. The progress stays a surprise.",
+  "groupGiftProgressHidden": "Your friends can split the price. The progress stays a surprise.",
   "groupGiftRaised": "{raised} raised of {target}",
   "@groupGiftRaised": {
     "placeholders": {
@@ -1156,30 +1155,6 @@
     "placeholders": {
       "amount": {
         "type": "String"
-      }
-    }
-  },
-  "groupGiftNamesAnd": "{names} and {last}",
-  "@groupGiftNamesAnd": {
-    "description": "Who pledged, up to three names",
-    "placeholders": {
-      "names": {
-        "type": "String"
-      },
-      "last": {
-        "type": "String"
-      }
-    }
-  },
-  "groupGiftNamesAndOthers": "{names} and {count, plural, =1{1 other} other{{count} others}}",
-  "@groupGiftNamesAndOthers": {
-    "description": "Who pledged: three names, then how many others",
-    "placeholders": {
-      "names": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
       }
     }
   },
@@ -1219,7 +1194,7 @@
       }
     }
   },
-  "homeCardRemovedContributionTitleNoPseudo": "A group gift you were chipping in for was removed",
+  "homeCardRemovedContributionTitleNoPseudo": "A shared wish you were chipping in for was removed",
   "homeCardRemovedContributionBody": "If you already paid your share, check with the organiser. If not, their list has other ideas.",
   "homeCardRemovedContributionBodyNoList": "If you already paid your share, check with the organiser.",
   "groupGiftCurrencyChanged": "The currency of this wish has just changed. Check the amount and try again."

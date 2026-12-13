@@ -690,7 +690,7 @@ void main() {
       );
 
       expect(
-        find.text('Un cadeau commun auquel tu participais a été retiré'),
+        find.text('Un wish commun auquel tu participais a été retiré'),
         findsOneWidget,
       );
       expect(

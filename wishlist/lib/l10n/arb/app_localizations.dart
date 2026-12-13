@@ -3160,31 +3160,31 @@ abstract class AppLocalizations {
   /// No description provided for @groupGiftReceived.
   ///
   /// In fr, this message translates to:
-  /// **'Ce cadeau a déjà été reçu.'**
+  /// **'Ce wish a déjà été reçu.'**
   String get groupGiftReceived;
 
   /// No description provided for @groupGiftDisabled.
   ///
   /// In fr, this message translates to:
-  /// **'Ce wish n\'est plus un cadeau commun.'**
+  /// **'Ce wish n\'est plus un wish commun.'**
   String get groupGiftDisabled;
 
   /// No description provided for @wishIsGroupGift.
   ///
   /// In fr, this message translates to:
-  /// **'Ce wish est devenu un cadeau commun.'**
+  /// **'Ce wish est devenu un wish commun.'**
   String get wishIsGroupGift;
 
   /// No description provided for @wishHasBookings.
   ///
   /// In fr, this message translates to:
-  /// **'Ce wish est déjà réservé : il ne peut pas devenir un cadeau commun.'**
+  /// **'Ce wish est déjà réservé : il ne peut pas devenir un wish commun.'**
   String get wishHasBookings;
 
   /// No description provided for @groupGiftHasContributions.
   ///
   /// In fr, this message translates to:
-  /// **'Des amis participent déjà : ce wish reste un cadeau commun.'**
+  /// **'Des amis participent déjà : ce wish reste commun.'**
   String get groupGiftHasContributions;
 
   /// No description provided for @groupGiftCurrencyLocked.
@@ -3196,13 +3196,13 @@ abstract class AppLocalizations {
   /// No description provided for @groupGiftLabel.
   ///
   /// In fr, this message translates to:
-  /// **'Cadeau commun'**
+  /// **'Wish commun'**
   String get groupGiftLabel;
 
   /// No description provided for @groupGiftSwitchDescription.
   ///
   /// In fr, this message translates to:
-  /// **'Tes amis participent d\'un montant au lieu de le réserver.'**
+  /// **'Tes amis se partagent le prix au lieu de le réserver.'**
   String get groupGiftSwitchDescription;
 
   /// No description provided for @groupGiftSwitchNeedsPrice.
@@ -3210,12 +3210,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Ajoute un prix : c\'est l\'objectif que tes amis réuniront.'**
   String get groupGiftSwitchNeedsPrice;
-
-  /// No description provided for @groupGiftFormHelp.
-  ///
-  /// In fr, this message translates to:
-  /// **'Le prix devient l\'objectif. Wishy n\'encaisse rien : ajoute le lien de ta cagnotte si tu en as une.'**
-  String get groupGiftFormHelp;
 
   /// No description provided for @groupGiftPotUrlLabel.
   ///
@@ -3226,13 +3220,13 @@ abstract class AppLocalizations {
   /// No description provided for @groupGiftLockedByContributions.
   ///
   /// In fr, this message translates to:
-  /// **'Des amis participent déjà : ce wish reste un cadeau commun, dans cette devise.'**
+  /// **'Des amis participent déjà : ce wish reste commun, dans cette devise.'**
   String get groupGiftLockedByContributions;
 
   /// No description provided for @groupGiftNeedsPrice.
   ///
   /// In fr, this message translates to:
-  /// **'Un cadeau commun a besoin d\'un prix : c\'est l\'objectif à atteindre.'**
+  /// **'Un wish commun a besoin d\'un prix : c\'est l\'objectif à atteindre.'**
   String get groupGiftNeedsPrice;
 
   /// Price line of a group gift card: the share of the target pledged, then the target
@@ -3274,7 +3268,7 @@ abstract class AppLocalizations {
   /// No description provided for @groupGiftWithdrawDialogExplanation.
   ///
   /// In fr, this message translates to:
-  /// **'Es-tu sûr de vouloir retirer ta participation à ce cadeau commun ?'**
+  /// **'Es-tu sûr de vouloir retirer ta participation à ce wish commun ?'**
   String get groupGiftWithdrawDialogExplanation;
 
   /// No description provided for @groupGiftContributionSaved.
@@ -3298,7 +3292,7 @@ abstract class AppLocalizations {
   /// No description provided for @groupGiftProgressHidden.
   ///
   /// In fr, this message translates to:
-  /// **'Tes amis peuvent y participer d\'un montant. La progression reste une surprise.'**
+  /// **'Tes amis peuvent se partager le prix. La progression reste une surprise.'**
   String get groupGiftProgressHidden;
 
   /// No description provided for @groupGiftRaised.
@@ -3324,18 +3318,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Ta participation : {amount}'**
   String groupGiftMyContribution(String amount);
-
-  /// Who pledged, up to three names
-  ///
-  /// In fr, this message translates to:
-  /// **'{names} et {last}'**
-  String groupGiftNamesAnd(String names, String last);
-
-  /// Who pledged: three names, then how many others
-  ///
-  /// In fr, this message translates to:
-  /// **'{names} et {count, plural, =1{1 autre} other{{count} autres}}'**
-  String groupGiftNamesAndOthers(String names, int count);
 
   /// No description provided for @groupGiftAmountOverRemaining.
   ///
@@ -3370,7 +3352,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeCardRemovedContributionTitleNoPseudo.
   ///
   /// In fr, this message translates to:
-  /// **'Un cadeau commun auquel tu participais a été retiré'**
+  /// **'Un wish commun auquel tu participais a été retiré'**
   String get homeCardRemovedContributionTitleNoPseudo;
 
   /// No description provided for @homeCardRemovedContributionBody.
