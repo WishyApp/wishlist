@@ -317,9 +317,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get friendNameField => 'Nom privé';
 
   @override
-  String get friendNameHint => 'Ex. Marie Dupont';
-
-  @override
   String get friendNameRequired => 'Écris le nom que tes amis verront';
 
   @override

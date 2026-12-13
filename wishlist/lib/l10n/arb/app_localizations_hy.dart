@@ -312,9 +312,6 @@ class AppLocalizationsHy extends AppLocalizations {
   String get friendNameField => 'Անձնական անուն';
 
   @override
-  String get friendNameHint => 'Օր.՝ Անի Պետրոսյան';
-
-  @override
   String get friendNameRequired => 'Գրիր այն անունը, որը կտեսնեն ընկերներդ';
 
   @override

@@ -94,7 +94,6 @@
   "changeFriendNameScreenTitle": "Nom privé",
   "changeFriendNameExplanation": "Seuls tes amis te verront sous ce nom, à la place de ton pseudo.",
   "friendNameField": "Nom privé",
-  "friendNameHint": "Ex. Marie Dupont",
   "friendNameRequired": "Écris le nom que tes amis verront",
   "changeFriendNameConfirm": "Enregistrer",
   "changeFriendNameRemove": "Supprimer ce nom",

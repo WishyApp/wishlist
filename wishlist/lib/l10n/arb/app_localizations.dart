@@ -661,12 +661,6 @@ abstract class AppLocalizations {
   /// **'Nom privé'**
   String get friendNameField;
 
-  /// No description provided for @friendNameHint.
-  ///
-  /// In fr, this message translates to:
-  /// **'Ex. Marie Dupont'**
-  String get friendNameHint;
-
   /// No description provided for @friendNameRequired.
   ///
   /// In fr, this message translates to:

@@ -316,9 +316,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get friendNameField => 'Private name';
 
   @override
-  String get friendNameHint => 'E.g. Mary Smith';
-
-  @override
   String get friendNameRequired => 'Write the name your friends will see';
 
   @override

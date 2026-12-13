@@ -188,7 +188,6 @@ class _ChangeFriendNameFormState extends ConsumerState<_ChangeFriendNameForm> {
             controller: _controller,
             decoration: InputDecoration(
               label: Text(l10n.friendNameField),
-              hintText: l10n.friendNameHint,
             ),
             maxLength: friendNameMaxLength,
             textCapitalization: TextCapitalization.words,

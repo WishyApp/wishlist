@@ -94,7 +94,6 @@
   "changeFriendNameScreenTitle": "Private name",
   "changeFriendNameExplanation": "Only your friends will see you under this name, instead of your pseudo.",
   "friendNameField": "Private name",
-  "friendNameHint": "E.g. Mary Smith",
   "friendNameRequired": "Write the name your friends will see",
   "changeFriendNameConfirm": "Save",
   "changeFriendNameRemove": "Remove this name",
