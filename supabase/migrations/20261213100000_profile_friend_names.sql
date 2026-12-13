@@ -55,8 +55,10 @@ GRANT EXECUTE ON FUNCTION public.can_read_friend_name(uuid) TO authenticated;
 -- 2. Table. One row per user, deleted with the profile (account deletion).
 -- No row means no friend name: the app removes the row rather than storing an
 -- empty one. The name is trimmed by the app, 50 characters at most like the
--- pseudo (profiles_pseudo_max_length), and has no control character (a line
--- break would break the pills and the push texts).
+-- pseudo (profiles_pseudo_max_length), and has no control character, line or
+-- paragraph separator (they would break the pills and the push texts) nor bidi
+-- embedding, override or isolate (they would mirror the texts around it). The
+-- zero width joiner of emoji sequences stays allowed.
 CREATE TABLE IF NOT EXISTS public.profile_friend_names (
   profile_id uuid PRIMARY KEY REFERENCES public.profiles (id) ON UPDATE CASCADE ON DELETE CASCADE,
   name text NOT NULL,
@@ -64,7 +66,7 @@ CREATE TABLE IF NOT EXISTS public.profile_friend_names (
   CONSTRAINT profile_friend_names_valid_name CHECK (
     char_length(name) BETWEEN 1 AND 50
     AND name = btrim(name)
-    AND name !~ '[[:cntrl:]]'
+    AND name !~ '[[:cntrl:]\u2028\u2029\u202A-\u202E\u2066-\u2069]'
   )
 );
 
