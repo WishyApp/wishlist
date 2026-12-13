@@ -78,9 +78,9 @@ Tous les chemins sont relatifs à `wishlist/`.
 - `GroupGiftProgress` : `contributed` (`double?`), `contributors` (`int?`), `myAmount` (`double?`) ; `isHidden`.
 - `BookedWishWithDetails.contributionAmount` (`double?`, nul pour une réservation).
 
-- [ ] **Step 1:** tests du modèle : ratio (0, 68 %, borné à 100 % quand le prix baisse sous le total), reste, progression cachée, un cadeau commun n'est jamais réservable, JSON aller-retour de `funding_mode` et `pot_url`.
-- [ ] **Step 2:** code, `build_runner`, tests verts.
-- [ ] **Step 3: Commit** `feat(group-gift): wish models`.
+- [x] **Step 1:** tests du modèle : ratio (0, 68 %, borné à 100 % quand le prix baisse sous le total), reste, progression cachée, un cadeau commun n'est jamais réservable, JSON aller-retour de `funding_mode` et `pot_url`.
+- [x] **Step 2:** code, `build_runner`, tests verts.
+- [x] **Step 3: Commit** `feat(group-gift): wish models`.
 
 ### Task 5: données et erreurs
 
@@ -96,10 +96,10 @@ Tous les chemins sont relatifs à `wishlist/`.
 - `WishContributionRepository` : `contribute(wishId, amount)` (insert, `Prefer: return=minimal`), `updateAmount(wishId, amount)`, `withdraw(wishId)` ; `WishContributionService` + provider.
 - `AppUserMessageKey` : `groupGiftOverTarget`, `groupGiftReceived`, `groupGiftDisabled`, `wishIsGroupGift`, `wishHasBookings`, `groupGiftHasContributions`, `groupGiftCurrencyLocked`, mappés depuis les clés `23514` de la spec.
 
-- [ ] **Step 1:** tests `MockClient` : URL et corps de l'insert (colonnes listées, pas de `select`), appel RPC, fusion de la progression, mapping des sept clés.
-- [ ] **Step 2:** code, tests verts.
-- [ ] **Step 3: Vérification sur dev** (migration de PR 1 appliquée) : un ami abonné à `wish_contributions` reçoit un INSERT d'un autre ami **sans** `amount` dans `record` ; un DELETE ne porte que `id`. Noter le résultat dans la PR.
-- [ ] **Step 4: Commit** `feat(group-gift): read and write contributions`.
+- [x] **Step 1:** tests `MockClient` : URL et corps de l'insert (colonnes listées, pas de `select`), appel RPC, fusion de la progression, mapping des sept clés.
+- [x] **Step 2:** code, tests verts.
+- [ ] **Step 3: Vérification sur dev** (migration de PR 1 appliquée) : un ami abonné à `wish_contributions` reçoit un INSERT d'un autre ami **sans** `amount` dans `record` ; un DELETE ne porte que `id`. Noter le résultat dans la PR. *Non faite : pas d'accès au projet dev depuis la session ; à faire avant merge.*
+- [x] **Step 4: Commit** `feat(group-gift): read and write contributions`.
 
 ### Task 6: formulaire du wish
 
@@ -109,9 +109,9 @@ Tous les chemins sont relatifs à `wishlist/`.
 
 **Produces:** bloc « Cadeau commun » sous la ligne prix / quantité (`AppSwitch`) ; inactif sans prix > 0, ou si le wish a des réservations visibles ; activé : quantité à 1 et désactivée, aide + champ « Lien de la cagnotte (optionnel) » révélés par `AnimatedSize` (~250 ms, durée nulle si `MediaQuery.disableAnimationsOf`), contrôleur gardé dans l'état ; devise et interrupteur désactivés si des participations sont visibles ; à l'enregistrement, `potUrl = null` si coupé, validation comme `validateWishLink`.
 
-- [ ] **Step 1:** tests : interrupteur inactif sans prix ; quantité forcée ; lien saisi, interrupteur coupé puis rallumé → valeur intacte ; enregistrement coupé → `potUrl` nul ; animations réduites → pas d'animation.
-- [ ] **Step 2:** code, textes fr/en/hy, tests verts.
-- [ ] **Step 3: Commit** `feat(group-gift): switch in the wish form`.
+- [x] **Step 1:** tests : interrupteur inactif sans prix ; quantité forcée ; lien saisi, interrupteur coupé puis rallumé → valeur intacte ; enregistrement coupé → `potUrl` nul ; animations réduites → pas d'animation.
+- [x] **Step 2:** code, textes fr/en/hy, tests verts.
+- [x] **Step 3: Commit** `feat(group-gift): switch in the wish form`.
 
 ### Task 7: carte et onglets de la liste
 
@@ -121,9 +121,9 @@ Tous les chemins sont relatifs à `wishlist/`.
 
 **Produces:** icône cadeau commun après le titre ; progression visible : ligne du prix « 68 % de 1 250,00 € » (une ligne, ellipse) et trait de 3 à 4 px en bas de la carte, rogné par l'arrondi, vert à 100 % ; progression cachée : icône + prix. Onglets : complet → « réservés », sinon « en attente » ; caché → « en attente ».
 
-- [ ] **Step 1:** tests : hauteur d'une carte cadeau commun = hauteur d'une carte classique (même titre), texte du pourcentage, cas caché, cas complet, onglets.
-- [ ] **Step 2:** code, tests verts, golden de la liste (CI).
-- [ ] **Step 3: Commit** `feat(group-gift): progress on the wish card`.
+- [x] **Step 1:** tests : hauteur d'une carte cadeau commun = hauteur d'une carte classique (même titre), texte du pourcentage, cas caché, cas complet, onglets.
+- [x] **Step 2:** code, tests verts, golden de la liste (CI).
+- [x] **Step 3: Commit** `feat(group-gift): progress on the wish card`.
 
 ### Task 8: écran du wish et panneau « Participer »
 
@@ -134,9 +134,9 @@ Tous les chemins sont relatifs à `wishlist/`.
 
 **Produces:** section progression (icône + libellé, réuni / objectif, barre, %, reste, avatars et noms `friendName ?? pseudo`, trois puis « et N autres ») ; bouton « Ouvrir la cagnotte » ; actions « Participer », « Modifier ma participation », « Retirer ma participation » (confirmation), selon `canBook` et l'état reçu ; jamais « Je veux l'offrir » sur un cadeau commun. Panneau : montant dans la devise du wish (décimales de la devise), « ≈ » dans la devise de la personne, montants rapides 10/20/50 % de l'objectif arrondis à 1, 2 ou 5 × 10ⁿ et ≤ reste, « Le reste », rappel « Wishy n'encaisse rien », confirmation inactive à 0 ou au-delà du reste ; succès : retour, snackbar, `maybeAskPushPermissionWith`.
 
-- [ ] **Step 1:** tests : boutons par cas (ami, participant, propriétaire caché/visible, reçu, liste fermée) ; montants rapides et « Le reste » ; reste dépassé ; erreur serveur affichée.
-- [ ] **Step 2:** code, textes, tests verts.
-- [ ] **Step 3: Commit** `feat(group-gift): contribute from the wish screen`.
+- [x] **Step 1:** tests : boutons par cas (ami, participant, propriétaire caché/visible, reçu, liste fermée) ; montants rapides et « Le reste » ; reste dépassé ; erreur serveur affichée.
+- [x] **Step 2:** code, textes, tests verts.
+- [x] **Step 3: Commit** `feat(group-gift): contribute from the wish screen`.
 
 ### Task 9: onglet « Mes réservations » et cartes d'accueil
 
@@ -146,9 +146,9 @@ Tous les chemins sont relatifs à `wishlist/`.
 
 **Produces:** participations mêlées aux réservations, groupées par propriétaire, sous-titre « Ta participation : 40,00 € », offertes quand le wish est reçu ; total des statistiques = montant de la participation (converti) au lieu du prix ; carte d'accueil « auquel tu participais » pour `kind = 'contribution'`.
 
-- [ ] **Step 1:** tests : sous-titre, total mixte réservation + participation, carte d'accueil par `kind`.
-- [ ] **Step 2:** code, textes, tests verts.
-- [ ] **Step 3: Commit** `feat(group-gift): contributions in my bookings`.
+- [x] **Step 1:** tests : sous-titre, total mixte réservation + participation, carte d'accueil par `kind`.
+- [x] **Step 2:** code, textes, tests verts.
+- [x] **Step 3: Commit** `feat(group-gift): contributions in my bookings`.
 
 ## À la release
 
