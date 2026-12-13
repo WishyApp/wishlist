@@ -247,8 +247,8 @@ void main() {
     await tester.tap(find.text(l10n.inviteFriends).first);
     await tester.pumpAndSettle();
 
-    final screenHeight = tester.view.physicalSize.height /
-        tester.view.devicePixelRatio;
+    final screenHeight =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
     final sheetTop = tester.getTopLeft(find.byType(BottomSheet)).dy;
     expect(sheetTop, greaterThanOrEqualTo(screenHeight * 0.3 - 1));
     // The button stays reachable below the scrolling list
