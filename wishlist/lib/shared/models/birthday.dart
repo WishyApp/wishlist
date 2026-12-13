@@ -113,6 +113,12 @@ class Birthday {
     return DateFormat.MMMMd(locale).format(DateTime(2024, month, day));
   }
 
+  /// "12 déc." / "Dec 12": [format] with the month abbreviated, where room is
+  /// short. Same needs as [format].
+  String formatShort(String locale) {
+    return DateFormat.MMMd(locale).format(DateTime(2024, month, day));
+  }
+
   @override
   bool operator ==(Object other) =>
       other is Birthday && other.month == month && other.day == day;
