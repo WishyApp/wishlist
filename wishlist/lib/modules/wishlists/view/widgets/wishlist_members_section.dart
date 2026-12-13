@@ -404,7 +404,8 @@ class _InviteFriendsSheetState extends ConsumerState<_InviteFriendsSheet> {
                   ],
                 ),
               ),
-            const Gap(16),
+            // As above the main button of the other sheets
+            const Gap(24),
             Padding(
               padding: contentPadding,
               child: PrimaryButton(
