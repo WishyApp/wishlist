@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:adaptive_test/adaptive_test.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -149,15 +150,15 @@ void main() {
         birthdays: {fakeFriendUserId1: const Birthday(month: 10, day: 28)},
       );
 
-      expect(find.text('28 octobre · dans 5 jours'), findsOneWidget);
+      expect(find.text('28 oct. · dans 5 j'), findsOneWidget);
       expect(find.byIcon(Icons.cake_rounded), findsOneWidget);
     });
 
     // (month, day, expected line): the countdown stops after 30 days
     const lines = [
-      (10, 24, '24 octobre · demain'),
-      (10, 23, "23 octobre · aujourd'hui !"),
-      (11, 22, '22 novembre · dans 30 jours'),
+      (10, 24, '24 oct. · demain'),
+      (10, 23, "23 oct. · aujourd'hui !"),
+      (11, 22, '22 nov. · dans 30 j'),
       (11, 23, '23 novembre'),
     ];
     for (final (month, day, line) in lines) {
@@ -232,9 +233,31 @@ void main() {
         ],
       );
 
-      expect(find.textContaining('28 octobre'), findsOneWidget);
+      expect(find.textContaining('28 oct.'), findsOneWidget);
       expect(_createSharedWishlistTile(l10n), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    // The shared wishlist square leaves little room: on a common screen, the
+    // longest countdown line still shows whole, not cut by an ellipsis
+    testWidgets('shows the whole countdown next to the shared wishlist tile',
+        (tester) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(393, 852);
+      addTearDown(tester.view.reset);
+
+      await pumpDetails(
+        tester,
+        birthdays: {fakeFriendUserId1: const Birthday(month: 11, day: 22)},
+        extraOverrides: [friendshipsRealtimeOverride()],
+      );
+
+      expect(_createSharedWishlistTile(l10n), findsOneWidget);
+      final line = tester.renderObject<RenderParagraph>(
+        find.text('22 nov. · dans 30 j'),
+      );
+      expect(line.didExceedMaxLines, isFalse);
     });
   });
 

@@ -364,6 +364,18 @@ class AppLocalizationsHy extends AppLocalizations {
   }
 
   @override
+  String friendDetailsBirthdayLine(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days օրից',
+      one: 'վաղը',
+      zero: 'այսօ՜ր',
+    );
+    return '$date · $_temp0';
+  }
+
+  @override
   String get changePasswordSuccess => 'Գաղտնաբառը փոխվեց։';
 
   @override

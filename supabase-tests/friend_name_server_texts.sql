@@ -58,22 +58,25 @@ GRANT ALL ON claimed TO PUBLIC;
 --   C: no friend name, a device, received A's request
 --   D: has a friend name, stranger to everyone
 --   E: no friend name, accepted friend of A (A asked)
+--   F: has a friend name, accepted friend of A until the claim (F asked)
 INSERT INTO auth.users (id) VALUES
   ('00000000-0000-4000-f100-00000000000a'), ('00000000-0000-4000-f100-00000000000b'),
   ('00000000-0000-4000-f100-00000000000c'), ('00000000-0000-4000-f100-00000000000d'),
-  ('00000000-0000-4000-f100-00000000000e');
+  ('00000000-0000-4000-f100-00000000000e'), ('00000000-0000-4000-f100-00000000000f');
 INSERT INTO public.profiles (id, pseudo) VALUES
   ('00000000-0000-4000-f100-00000000000a', 'fst_a'), ('00000000-0000-4000-f100-00000000000b', 'fst_b'),
   ('00000000-0000-4000-f100-00000000000c', 'fst_c'), ('00000000-0000-4000-f100-00000000000d', 'fst_d'),
-  ('00000000-0000-4000-f100-00000000000e', 'fst_e');
+  ('00000000-0000-4000-f100-00000000000e', 'fst_e'), ('00000000-0000-4000-f100-00000000000f', 'fst_f');
 INSERT INTO public.profile_friend_names (profile_id, name) VALUES
   ('00000000-0000-4000-f100-00000000000a', 'Alice Martin'),
   ('00000000-0000-4000-f100-00000000000b', 'Bob'),
-  ('00000000-0000-4000-f100-00000000000d', 'Diane');
+  ('00000000-0000-4000-f100-00000000000d', 'Diane'),
+  ('00000000-0000-4000-f100-00000000000f', 'Fanny');
 INSERT INTO public.friendships (id, requester_id, receiver_id, status) VALUES
   (941001, '00000000-0000-4000-f100-00000000000a', '00000000-0000-4000-f100-00000000000b', 'accepted'),
   (941002, '00000000-0000-4000-f100-00000000000a', '00000000-0000-4000-f100-00000000000c', 'pending'),
-  (941003, '00000000-0000-4000-f100-00000000000a', '00000000-0000-4000-f100-00000000000e', 'accepted');
+  (941003, '00000000-0000-4000-f100-00000000000a', '00000000-0000-4000-f100-00000000000e', 'accepted'),
+  (941004, '00000000-0000-4000-f100-00000000000f', '00000000-0000-4000-f100-00000000000a', 'accepted');
 INSERT INTO public.device_tokens (token, user_id, platform, locale) VALUES
   ('fst-a-1', '00000000-0000-4000-f100-00000000000a', 'android', 'fr'),
   ('fst-c-1', '00000000-0000-4000-f100-00000000000c', 'ios', 'fr');
@@ -152,14 +155,21 @@ INSERT INTO public.notifications (recipient_id, type, dedupe_key, data) VALUES
   -- C received A's request: still pending, C sees the pseudo
   ('00000000-0000-4000-f100-00000000000c', 'friend_request',
    '00000000-0000-4000-f100-00000000000a:' || public.paris_today()::text,
-   jsonb_build_object('actor_id', '00000000-0000-4000-f100-00000000000a', 'actor_pseudo', 'fst_a'));
+   jsonb_build_object('actor_id', '00000000-0000-4000-f100-00000000000a', 'actor_pseudo', 'fst_a')),
+  -- F removed a wish A had booked, while still friends; the friendship is
+  -- removed before the claim: A gets F's pseudo, not F's friend name
+  ('00000000-0000-4000-f100-00000000000a', 'booked_wish_removed', 'fst-removed-1',
+   jsonb_build_object('owner_id', '00000000-0000-4000-f100-00000000000f', 'owner_pseudo', 'fst_f', 'wish_name', 'Lamp'));
+DELETE FROM public.friendships WHERE id = 941004;
 
 SET LOCAL ROLE service_role;
 INSERT INTO claimed SELECT * FROM public.claim_notifications(100);
 RESET ROLE;
 
-SELECT pg_temp.expect_eq('claim: both rows claimed',
-  (SELECT string_agg(c.type::text, ',' ORDER BY c.type::text) FROM claimed c), 'friend_accepted,friend_request');
+SELECT pg_temp.expect_eq('claim: every row claimed',
+  (SELECT string_agg(c.type::text, ',' ORDER BY c.type::text) FROM claimed c), 'booked_wish_removed,friend_accepted,friend_request');
+SELECT pg_temp.expect_eq('claim: a friendship removed before the claim gives the pseudo',
+  (SELECT c.data ->> 'owner_pseudo' FROM claimed c WHERE c.type = 'booked_wish_removed'), 'fst_f');
 SELECT pg_temp.expect_eq('claim: the friend gets the friend name',
   (SELECT c.data ->> 'actor_pseudo' FROM claimed c WHERE c.type = 'friend_accepted'), 'Bob');
 SELECT pg_temp.expect_eq('claim: the pending receiver gets the pseudo',

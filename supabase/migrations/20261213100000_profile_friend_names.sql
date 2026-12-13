@@ -29,10 +29,13 @@ STABLE
 SECURITY INVOKER
 SET search_path = ''
 AS $$
-  SELECT
+  -- No friendship, or a NULL reader (no JWT), gives NULL: coalesce keeps the
+  -- result a plain boolean, so that a NOT around it never grants anything
+  SELECT COALESCE(
     p_owner = p_reader
-    -- No friendship gives NULL: coalesce keeps the result a plain boolean
-    OR COALESCE(public.friendship_status_between(p_reader, p_owner) = 'accepted', false);
+    OR public.friendship_status_between(p_reader, p_owner) = 'accepted',
+    false
+  );
 $$;
 
 REVOKE ALL ON FUNCTION public.can_user_read_friend_name(uuid, uuid) FROM PUBLIC, anon, authenticated;
@@ -55,18 +58,24 @@ GRANT EXECUTE ON FUNCTION public.can_read_friend_name(uuid) TO authenticated;
 -- 2. Table. One row per user, deleted with the profile (account deletion).
 -- No row means no friend name: the app removes the row rather than storing an
 -- empty one. The name is trimmed by the app, 50 characters at most like the
--- pseudo (profiles_pseudo_max_length), and has no control character, line or
--- paragraph separator (they would break the pills and the push texts) nor bidi
--- embedding, override or isolate (they would mirror the texts around it). The
--- zero width joiner of emoji sequences stays allowed.
+-- pseudo (profiles_pseudo_max_length), and has:
+-- - no space of any kind at either end (no-break and ideographic included);
+-- - no control character, line or paragraph separator (they would break the
+--   pills and the push texts);
+-- - no bidi mark, embedding, override or isolate (they would mirror the texts
+--   around it);
+-- - no invisible character (zero width space and non-joiner, word joiner,
+--   invisible operators, BOM, Hangul filler): a name made only of them would
+--   show as an empty pill, and the push would not fall back to "someone".
+-- The zero width joiner of emoji sequences (U+200D) stays allowed.
 CREATE TABLE IF NOT EXISTS public.profile_friend_names (
   profile_id uuid PRIMARY KEY REFERENCES public.profiles (id) ON UPDATE CASCADE ON DELETE CASCADE,
   name text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT profile_friend_names_valid_name CHECK (
     char_length(name) BETWEEN 1 AND 50
-    AND name = btrim(name)
-    AND name !~ '[[:cntrl:]\u2028\u2029\u202A-\u202E\u2066-\u2069]'
+    AND name !~ '^[[:space:]\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]|[[:space:]\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]$'
+    AND name !~ '[[:cntrl:]\u061C\u200B\u200C\u200E\u200F\u2028-\u202E\u2060-\u2064\u2066-\u2069\uFEFF\u3164]'
   )
 );
 

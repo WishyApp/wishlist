@@ -123,6 +123,26 @@ SELECT pg_temp.expect_denied('bidi embedding rejected',
   $q$UPDATE public.profile_friend_names SET name = U&'Alice\202AMartin' WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$);
 SELECT pg_temp.expect_denied('bidi isolate rejected',
   $q$UPDATE public.profile_friend_names SET name = U&'Alice\2067Martin' WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$);
+SELECT pg_temp.expect_denied('zero width space alone rejected',
+  $q$UPDATE public.profile_friend_names SET name = U&'\200B' WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$);
+SELECT pg_temp.expect_denied('Hangul filler alone rejected',
+  $q$UPDATE public.profile_friend_names SET name = U&'\3164' WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$);
+SELECT pg_temp.expect_denied('word joiner rejected',
+  $q$UPDATE public.profile_friend_names SET name = U&'Ali\2060ce' WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$);
+SELECT pg_temp.expect_denied('BOM rejected',
+  $q$UPDATE public.profile_friend_names SET name = U&'Alice\FEFF' WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$);
+SELECT pg_temp.expect_denied('right-to-left mark rejected',
+  $q$UPDATE public.profile_friend_names SET name = U&'Alice\200F' WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$);
+SELECT pg_temp.expect_denied('arabic letter mark rejected',
+  $q$UPDATE public.profile_friend_names SET name = U&'Alice\061C' WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$);
+SELECT pg_temp.expect_denied('leading no-break space rejected',
+  $q$UPDATE public.profile_friend_names SET name = U&'\00A0Alice' WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$);
+SELECT pg_temp.expect_denied('trailing ideographic space rejected',
+  $q$UPDATE public.profile_friend_names SET name = U&'Alice\3000' WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$);
+SELECT pg_temp.expect_denied('only no-break spaces rejected',
+  $q$UPDATE public.profile_friend_names SET name = U&'\00A0\00A0' WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$);
+SELECT pg_temp.expect_rows('inner no-break space accepted',
+  $q$UPDATE public.profile_friend_names SET name = U&'Alice\00A0Martin' WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$, 1);
 SELECT pg_temp.expect_rows('emoji sequence with a zero width joiner accepted',
   $q$UPDATE public.profile_friend_names SET name = U&'Alice \+01F468\200D\+01F469\200D\+01F467' WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$, 1);
 SELECT pg_temp.expect_denied('NULL name rejected',
@@ -189,6 +209,18 @@ BEGIN
     RAISE EXCEPTION 'FAIL can_read_friend_name of oneself is not true';
   END IF;
   RAISE NOTICE 'ok   can_read_friend_name is false for a stranger, true for oneself';
+END $$;
+RESET ROLE;
+-- Without a reader (no JWT: service_role, cron) too
+DO $$
+BEGIN
+  IF public.can_user_read_friend_name(NULL, '00000000-0000-4000-f000-00000000000a') IS NOT FALSE THEN
+    RAISE EXCEPTION 'FAIL can_user_read_friend_name without a reader is not false';
+  END IF;
+  IF public.can_user_read_friend_name(NULL, NULL) IS NOT FALSE THEN
+    RAISE EXCEPTION 'FAIL can_user_read_friend_name without anyone is not false';
+  END IF;
+  RAISE NOTICE 'ok   can_user_read_friend_name is false without a reader';
 END $$;
 
 -- Rejected and blocked friendships give no access
@@ -293,6 +325,31 @@ SELECT pg_temp.expect_denied('anon executes can_read_friend_name',
 SELECT pg_temp.act_as('00000000-0000-4000-f000-00000000000a');
 SELECT pg_temp.expect_denied('authenticated executes can_user_read_friend_name',
   $q$SELECT public.can_user_read_friend_name('00000000-0000-4000-f000-00000000000b', '00000000-0000-4000-f000-00000000000d')$q$);
+RESET ROLE;
+
+-- An accepted collaborator who is no longer a friend: can_read_profile still
+-- opens A's profile to X through the shared wishlist, the friend name stays
+-- closed. Locks the rule if this policy is ever aligned on can_read_profile.
+INSERT INTO auth.users (id) VALUES ('00000000-0000-4000-f000-000000000012');
+INSERT INTO public.profiles (id, pseudo) VALUES ('00000000-0000-4000-f000-000000000012', 'fname_x');
+INSERT INTO public.friendships (id, requester_id, receiver_id, status) VALUES
+  (931009, '00000000-0000-4000-f000-00000000000a', '00000000-0000-4000-f000-000000000012', 'accepted');
+INSERT INTO public.wishlists (id, name, id_owner, color, updated_by, visibility) VALUES
+  (931102, 'private list of A shared with X', '00000000-0000-4000-f000-00000000000a', '#FFFFFF', '00000000-0000-4000-f000-00000000000a', 'private');
+INSERT INTO public.wishlist_collaborators (wishlist_id, user_id, status, invited_by, responded_at) VALUES
+  (931102, '00000000-0000-4000-f000-000000000012', 'accepted', '00000000-0000-4000-f000-00000000000a', now());
+SELECT pg_temp.act_as('00000000-0000-4000-f000-000000000012');
+SELECT pg_temp.expect_rows('collaborator friend reads the name',
+  $q$SELECT * FROM public.profile_friend_names WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$, 1);
+RESET ROLE;
+DELETE FROM public.friendships WHERE id = 931009;
+SELECT pg_temp.expect_rows('collaborator stays after the friendship',
+  $q$SELECT * FROM public.wishlist_collaborators WHERE wishlist_id = 931102 AND status = 'accepted'$q$, 1);
+SELECT pg_temp.act_as('00000000-0000-4000-f000-000000000012');
+SELECT pg_temp.expect_rows('collaborator no longer friend reads the owner profile',
+  $q$SELECT * FROM public.profiles WHERE id = '00000000-0000-4000-f000-00000000000a'$q$, 1);
+SELECT pg_temp.expect_rows('collaborator no longer friend reads no friend name',
+  $q$SELECT * FROM public.profile_friend_names WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$, 0);
 RESET ROLE;
 
 ROLLBACK;
