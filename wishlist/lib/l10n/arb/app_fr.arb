@@ -92,26 +92,10 @@
   "changeBirthdaySuccess": "Anniversaire enregistré !",
   "changeBirthdayRemoved": "Anniversaire supprimé !",
   "changeFriendNameScreenTitle": "Nom privé",
-  "changeFriendNameExplanation": "Tes amis te verront sous ce nom, à la place de ton pseudo. Les autres continuent de voir ton pseudo, qui sert aussi à te connecter et à te retrouver.",
+  "changeFriendNameExplanation": "Seuls tes amis te verront sous ce nom, à la place de ton pseudo.",
   "friendNameField": "Nom privé",
   "friendNameHint": "Ex. Marie Dupont",
   "friendNameRequired": "Écris le nom que tes amis verront",
-  "changeFriendNamePreviewFriends": "Tes amis verront : {name}",
-  "@changeFriendNamePreviewFriends": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "changeFriendNamePreviewOthers": "Les autres verront : {pseudo}",
-  "@changeFriendNamePreviewOthers": {
-    "placeholders": {
-      "pseudo": {
-        "type": "String"
-      }
-    }
-  },
   "changeFriendNameConfirm": "Enregistrer",
   "changeFriendNameRemove": "Supprimer ce nom",
   "changeFriendNameSuccess": "Nom privé enregistré !",

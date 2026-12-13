@@ -306,7 +306,7 @@ class AppLocalizationsHy extends AppLocalizations {
 
   @override
   String get changeFriendNameExplanation =>
-      'Ընկերներդ քեզ կտեսնեն այս անունով՝ մականվանդ փոխարեն։ Մյուսները շարունակում են տեսնել մականունդ, որով նաև մուտք ես գործում և քեզ գտնում են։';
+      'Միայն ընկերներդ քեզ կտեսնեն այս անունով՝ մականվանդ փոխարեն։';
 
   @override
   String get friendNameField => 'Անձնական անուն';
@@ -316,16 +316,6 @@ class AppLocalizationsHy extends AppLocalizations {
 
   @override
   String get friendNameRequired => 'Գրիր այն անունը, որը կտեսնեն ընկերներդ';
-
-  @override
-  String changeFriendNamePreviewFriends(String name) {
-    return 'Ընկերներդ կտեսնեն՝ $name';
-  }
-
-  @override
-  String changeFriendNamePreviewOthers(String pseudo) {
-    return 'Մյուսները կտեսնեն՝ $pseudo';
-  }
 
   @override
   String get changeFriendNameConfirm => 'Պահպանել';

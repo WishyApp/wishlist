@@ -652,7 +652,7 @@ abstract class AppLocalizations {
   /// No description provided for @changeFriendNameExplanation.
   ///
   /// In fr, this message translates to:
-  /// **'Tes amis te verront sous ce nom, à la place de ton pseudo. Les autres continuent de voir ton pseudo, qui sert aussi à te connecter et à te retrouver.'**
+  /// **'Seuls tes amis te verront sous ce nom, à la place de ton pseudo.'**
   String get changeFriendNameExplanation;
 
   /// No description provided for @friendNameField.
@@ -672,18 +672,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Écris le nom que tes amis verront'**
   String get friendNameRequired;
-
-  /// No description provided for @changeFriendNamePreviewFriends.
-  ///
-  /// In fr, this message translates to:
-  /// **'Tes amis verront : {name}'**
-  String changeFriendNamePreviewFriends(String name);
-
-  /// No description provided for @changeFriendNamePreviewOthers.
-  ///
-  /// In fr, this message translates to:
-  /// **'Les autres verront : {pseudo}'**
-  String changeFriendNamePreviewOthers(String pseudo);
 
   /// No description provided for @changeFriendNameConfirm.
   ///

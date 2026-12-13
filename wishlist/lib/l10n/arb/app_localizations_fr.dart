@@ -311,7 +311,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get changeFriendNameExplanation =>
-      'Tes amis te verront sous ce nom, à la place de ton pseudo. Les autres continuent de voir ton pseudo, qui sert aussi à te connecter et à te retrouver.';
+      'Seuls tes amis te verront sous ce nom, à la place de ton pseudo.';
 
   @override
   String get friendNameField => 'Nom privé';
@@ -321,16 +321,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get friendNameRequired => 'Écris le nom que tes amis verront';
-
-  @override
-  String changeFriendNamePreviewFriends(String name) {
-    return 'Tes amis verront : $name';
-  }
-
-  @override
-  String changeFriendNamePreviewOthers(String pseudo) {
-    return 'Les autres verront : $pseudo';
-  }
 
   @override
   String get changeFriendNameConfirm => 'Enregistrer';

@@ -90,33 +90,6 @@ void main() {
     expect(find.byType(ChangeFriendNameScreen), findsOneWidget);
   });
 
-  testWidgets('shows what friends and the others will see, while typing',
-      (tester) async {
-    await pumpScreen(tester);
-
-    // Nothing typed yet: everyone sees the pseudo
-    expect(
-      find.text(l10n.changeFriendNamePreviewFriends('MonPseudo')),
-      findsOneWidget,
-    );
-    expect(
-      find.text(l10n.changeFriendNamePreviewOthers('MonPseudo')),
-      findsOneWidget,
-    );
-
-    await tester.enterText(field(), 'Marie');
-    await tester.pump();
-
-    expect(
-      find.text(l10n.changeFriendNamePreviewFriends('Marie')),
-      findsOneWidget,
-    );
-    expect(
-      find.text(l10n.changeFriendNamePreviewOthers('MonPseudo')),
-      findsOneWidget,
-    );
-  });
-
   testWidgets('limits the name to 50 characters', (tester) async {
     await pumpScreen(tester);
 

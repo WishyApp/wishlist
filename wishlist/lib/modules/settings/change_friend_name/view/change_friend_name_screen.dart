@@ -5,9 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/friend_names_provider.dart';
-import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/infra/user_service.dart';
-import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
@@ -174,7 +172,6 @@ class _ChangeFriendNameFormState extends ConsumerState<_ChangeFriendNameForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final pseudo = ref.watch(watchCurrentUserProfileProvider).value?.pseudo;
 
     return Form(
       key: _formKey,
@@ -202,20 +199,6 @@ class _ChangeFriendNameFormState extends ConsumerState<_ChangeFriendNameForm> {
             validator: (value) =>
                 (value ?? '').trim().isEmpty ? l10n.friendNameRequired : null,
           ),
-          if (pseudo != null) ...[
-            const Gap(8),
-            // What each side sees, updated while typing
-            ValueListenableBuilder(
-              valueListenable: _controller,
-              builder: (context, value, child) {
-                final typed = value.text.trim();
-                return _Preview(
-                  friendsSee: typed.isEmpty ? pseudo : typed,
-                  othersSee: pseudo,
-                );
-              },
-            ),
-          ],
           const Gap(32),
           PrimaryButton(
             text: l10n.changeFriendNameConfirm,
@@ -234,27 +217,6 @@ class _ChangeFriendNameFormState extends ConsumerState<_ChangeFriendNameForm> {
           ],
         ],
       ),
-    );
-  }
-}
-
-class _Preview extends StatelessWidget {
-  const _Preview({required this.friendsSee, required this.othersSee});
-
-  final String friendsSee;
-  final String othersSee;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final style = AppTextStyles.smaller.copyWith(color: AppColors.makara);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(l10n.changeFriendNamePreviewFriends(friendsSee), style: style),
-        Text(l10n.changeFriendNamePreviewOthers(othersSee), style: style),
-      ],
     );
   }
 }
