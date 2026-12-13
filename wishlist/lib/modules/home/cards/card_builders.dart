@@ -496,17 +496,15 @@ List<HomeCardCandidate> pushPermissionCards({
   ];
 }
 
-/// The card that announces the private name, to a user who has at least one
-/// friend (the name is only shown to friends) and no private name yet, until
-/// the day `last_day` included (no end without it). It goes away once a name
-/// is saved; hiding it is for good (no snooze).
+/// The card that announces the private name, to a user who has no private
+/// name yet, until the day `last_day` included (no end without it). It goes
+/// away once a name is saved; hiding it is for good (no snooze).
 List<HomeCardCandidate> privateNameCards({
   required bool hasPrivateName,
-  required int friendCount,
   required HomeCardDefinition? definition,
   required DateTime now,
 }) {
-  if (definition == null || hasPrivateName || friendCount == 0) {
+  if (definition == null || hasPrivateName) {
     return const [];
   }
   final lastDay = definition.dayParam('last_day');

@@ -1010,11 +1010,9 @@ void main() {
   group('privateNameCards', () {
     final definition = def('private_name', params: {'last_day': '2027-01-31'});
 
-    test('gives a hideable card to a user with a friend and no private name',
-        () {
+    test('gives a hideable card to a user without a private name', () {
       final cards = privateNameCards(
         hasPrivateName: false,
-        friendCount: 1,
         definition: definition,
         now: DateTime(2026, 12, 20, 10),
       );
@@ -1027,14 +1025,11 @@ void main() {
       expect(cards.single.lastDay, DateTime(2027, 1, 31));
     });
 
-    test(
-        'gives nothing with a private name, without friends, or without a '
-        'definition', () {
+    test('gives nothing with a private name or without a definition', () {
       final now = DateTime(2026, 12, 20, 10);
       expect(
         privateNameCards(
           hasPrivateName: true,
-          friendCount: 3,
           definition: definition,
           now: now,
         ),
@@ -1043,16 +1038,6 @@ void main() {
       expect(
         privateNameCards(
           hasPrivateName: false,
-          friendCount: 0,
-          definition: definition,
-          now: now,
-        ),
-        isEmpty,
-      );
-      expect(
-        privateNameCards(
-          hasPrivateName: false,
-          friendCount: 1,
           definition: null,
           now: now,
         ),
@@ -1063,7 +1048,6 @@ void main() {
     test('is still there on its last day, gone the day after', () {
       List<HomeCardCandidate> at(DateTime now) => privateNameCards(
             hasPrivateName: false,
-            friendCount: 1,
             definition: definition,
             now: now,
           );
@@ -1080,7 +1064,6 @@ void main() {
       ]) {
         final cards = privateNameCards(
           hasPrivateName: false,
-          friendCount: 1,
           definition: def('private_name', params: params),
           now: DateTime(2030, 6, 2),
         );

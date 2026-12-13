@@ -573,7 +573,7 @@ void main() {
   });
 
   group('private name', () {
-    test('is announced to a user with friends and no private name', () async {
+    test('is announced to a user without a private name', () async {
       final cards = await load(extra: [currentUserFriendNameOverride()]);
 
       expect(cards.map((c) => c.type), contains('private_name'));

@@ -403,7 +403,6 @@ Future<List<HomeCardCandidate>> _loadCards(Ref ref, DateTime now) async {
     ),
     ...privateNameCards(
       hasPrivateName: hasPrivateName,
-      friendCount: friends.length,
       definition: definitions['private_name'],
       now: now,
     ),
