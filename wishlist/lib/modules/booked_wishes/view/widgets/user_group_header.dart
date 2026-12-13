@@ -26,8 +26,6 @@ class UserGroupHeader extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final avatarUrl = this.avatarUrl ?? '';
-
     return Row(
       children: [
         Expanded(
@@ -40,11 +38,7 @@ class UserGroupHeader extends ConsumerWidget {
                 padding: const EdgeInsets.all(4),
                 child: Row(
                   children: [
-                    AppAvatar(
-                      avatarUrl: avatarUrl,
-                      size: 32,
-                      hasBorders: avatarUrl.isEmpty,
-                    ),
+                    AppAvatar.unframedPhoto(avatarUrl: avatarUrl, size: 32),
                     const Gap(12),
                     Expanded(
                       child: Text(

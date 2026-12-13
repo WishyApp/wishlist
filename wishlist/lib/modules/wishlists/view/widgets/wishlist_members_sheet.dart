@@ -97,12 +97,7 @@ class _MemberTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
-          // A photo without a frame; the default avatar keeps its circle
-          AppAvatar(
-            avatarUrl: avatarUrl,
-            size: 40,
-            hasBorders: avatarUrl?.isEmpty ?? true,
-          ),
+          AppAvatar.unframedPhoto(avatarUrl: avatarUrl, size: 40),
           const Gap(12),
           Expanded(
             child: Column(

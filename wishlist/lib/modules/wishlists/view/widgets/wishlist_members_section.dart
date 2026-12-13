@@ -187,12 +187,7 @@ class _MemberRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
-          // A photo without a frame; the default avatar keeps its circle
-          AppAvatar(
-            avatarUrl: avatarUrl,
-            size: 40,
-            hasBorders: avatarUrl?.isEmpty ?? true,
-          ),
+          AppAvatar.unframedPhoto(avatarUrl: avatarUrl, size: 40),
           const Gap(12),
           Expanded(
             child: Column(
@@ -413,11 +408,9 @@ class _InviteFriendsSheetState extends ConsumerState<_InviteFriendsSheet> {
                                       ? _selected.add(friend.user.id)
                                       : _selected.remove(friend.user.id),
                                 ),
-                        // As in the members above
-                        secondary: AppAvatar(
+                        secondary: AppAvatar.unframedPhoto(
                           avatarUrl: friend.profile.avatarUrl,
                           size: 40,
-                          hasBorders: friend.profile.avatarUrl?.isEmpty ?? true,
                         ),
                         title: Text(
                           ref.watchDisplayName(
