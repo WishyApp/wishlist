@@ -14,7 +14,7 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 
 - Le dialog « Dupliquer le wish » / « Ajouter à mes wishs » prend la couleur de la wishlist
 - La feuille « Inviter des amis » ne monte plus jusqu'en haut de l'écran avec beaucoup d'amis, les classe par ordre alphabétique et a des lignes arrondies
-- Les pseudos sont triés sans tenir compte des accents : « Émilie » passe avant « Zoé »
+- Les noms sont triés sans tenir compte des accents : « Émilie » passe avant « Zoé »
 - Sur la fiche d'un ami, la date d'anniversaire et son compte à rebours ne sont plus coupés par la tuile de liste partagée
 
 ### Technique
