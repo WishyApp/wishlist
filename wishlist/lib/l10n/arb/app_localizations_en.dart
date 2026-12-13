@@ -278,14 +278,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editProfileBirthdayNotSet => 'Not set';
 
   @override
-  String get editProfileFriendName => 'Name for friends';
+  String get editProfileFriendName => 'Private name';
 
   @override
   String get editProfileFriendNameNotSet => 'Not set';
 
   @override
   String get editProfilePrivacy =>
-      'Only your friends see your birthday and your name for friends. Your pseudo and photo are visible to everyone.';
+      'Only your friends see your birthday and your private name. Your pseudo and photo are visible to everyone.';
 
   @override
   String get changeBirthdayScreenTitle => 'Birthday';
@@ -306,14 +306,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get changeBirthdayRemoved => 'Birthday removed!';
 
   @override
-  String get changeFriendNameScreenTitle => 'Name for friends';
+  String get changeFriendNameScreenTitle => 'Private name';
 
   @override
   String get changeFriendNameExplanation =>
       'Your friends will see you under this name, instead of your pseudo. Everyone else still sees your pseudo, which is also how you sign in and get found.';
 
   @override
-  String get friendNameField => 'Name for friends';
+  String get friendNameField => 'Private name';
 
   @override
   String get friendNameHint => 'E.g. Mary Smith';
@@ -338,7 +338,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get changeFriendNameRemove => 'Remove this name';
 
   @override
-  String get changeFriendNameSuccess => 'Name for friends saved!';
+  String get changeFriendNameSuccess => 'Private name saved!';
 
   @override
   String get changeFriendNameRemoved =>

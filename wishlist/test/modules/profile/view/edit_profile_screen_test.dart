@@ -49,7 +49,7 @@ void main() {
 
     expect(find.text('Pseudo'), findsOneWidget);
     expect(find.text('MonPseudo'), findsOneWidget);
-    expect(find.text('Nom pour mes amis'), findsOneWidget);
+    expect(find.text('Nom privé'), findsOneWidget);
     expect(find.text('Marie Dupont'), findsOneWidget);
     expect(find.text('Anniversaire'), findsOneWidget);
     expect(find.text('12 mars'), findsOneWidget);
@@ -91,7 +91,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Nom pour mes amis'));
+    await tester.tap(find.text('Nom privé'));
     await tester.pumpAndSettle();
 
     expect(find.byType(ChangeFriendNameScreen), findsOneWidget);
@@ -231,7 +231,7 @@ void main() {
 
     expect(
       find.text(
-        'Seuls tes amis voient ton anniversaire et ton nom pour les amis. Ton '
+        'Seuls tes amis voient ton anniversaire et ton nom privé. Ton '
         'pseudo et ta photo sont visibles par tous.',
       ),
       findsOneWidget,

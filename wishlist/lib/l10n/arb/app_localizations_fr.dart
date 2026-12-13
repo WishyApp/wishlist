@@ -279,14 +279,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get editProfileBirthdayNotSet => 'Non renseigné';
 
   @override
-  String get editProfileFriendName => 'Nom pour mes amis';
+  String get editProfileFriendName => 'Nom privé';
 
   @override
   String get editProfileFriendNameNotSet => 'Non renseigné';
 
   @override
   String get editProfilePrivacy =>
-      'Seuls tes amis voient ton anniversaire et ton nom pour les amis. Ton pseudo et ta photo sont visibles par tous.';
+      'Seuls tes amis voient ton anniversaire et ton nom privé. Ton pseudo et ta photo sont visibles par tous.';
 
   @override
   String get changeBirthdayScreenTitle => 'Anniversaire';
@@ -307,14 +307,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get changeBirthdayRemoved => 'Anniversaire supprimé !';
 
   @override
-  String get changeFriendNameScreenTitle => 'Nom pour mes amis';
+  String get changeFriendNameScreenTitle => 'Nom privé';
 
   @override
   String get changeFriendNameExplanation =>
       'Tes amis te verront sous ce nom, à la place de ton pseudo. Les autres continuent de voir ton pseudo, qui sert aussi à te connecter et à te retrouver.';
 
   @override
-  String get friendNameField => 'Nom pour mes amis';
+  String get friendNameField => 'Nom privé';
 
   @override
   String get friendNameHint => 'Ex. Marie Dupont';
@@ -339,7 +339,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get changeFriendNameRemove => 'Supprimer ce nom';
 
   @override
-  String get changeFriendNameSuccess => 'Nom pour tes amis enregistré !';
+  String get changeFriendNameSuccess => 'Nom privé enregistré !';
 
   @override
   String get changeFriendNameRemoved =>

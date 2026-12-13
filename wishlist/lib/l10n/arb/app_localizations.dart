@@ -592,7 +592,7 @@ abstract class AppLocalizations {
   /// No description provided for @editProfileFriendName.
   ///
   /// In fr, this message translates to:
-  /// **'Nom pour mes amis'**
+  /// **'Nom privé'**
   String get editProfileFriendName;
 
   /// No description provided for @editProfileFriendNameNotSet.
@@ -604,7 +604,7 @@ abstract class AppLocalizations {
   /// No description provided for @editProfilePrivacy.
   ///
   /// In fr, this message translates to:
-  /// **'Seuls tes amis voient ton anniversaire et ton nom pour les amis. Ton pseudo et ta photo sont visibles par tous.'**
+  /// **'Seuls tes amis voient ton anniversaire et ton nom privé. Ton pseudo et ta photo sont visibles par tous.'**
   String get editProfilePrivacy;
 
   /// No description provided for @changeBirthdayScreenTitle.
@@ -646,7 +646,7 @@ abstract class AppLocalizations {
   /// No description provided for @changeFriendNameScreenTitle.
   ///
   /// In fr, this message translates to:
-  /// **'Nom pour mes amis'**
+  /// **'Nom privé'**
   String get changeFriendNameScreenTitle;
 
   /// No description provided for @changeFriendNameExplanation.
@@ -658,7 +658,7 @@ abstract class AppLocalizations {
   /// No description provided for @friendNameField.
   ///
   /// In fr, this message translates to:
-  /// **'Nom pour mes amis'**
+  /// **'Nom privé'**
   String get friendNameField;
 
   /// No description provided for @friendNameHint.
@@ -700,7 +700,7 @@ abstract class AppLocalizations {
   /// No description provided for @changeFriendNameSuccess.
   ///
   /// In fr, this message translates to:
-  /// **'Nom pour tes amis enregistré !'**
+  /// **'Nom privé enregistré !'**
   String get changeFriendNameSuccess;
 
   /// No description provided for @changeFriendNameRemoved.
