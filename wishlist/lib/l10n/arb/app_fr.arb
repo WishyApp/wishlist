@@ -1155,5 +1155,12 @@
   "wishIsGroupGift": "Ce wish est devenu un cadeau commun.",
   "wishHasBookings": "Ce wish est déjà réservé : il ne peut pas devenir un cadeau commun.",
   "groupGiftHasContributions": "Des amis participent déjà : ce wish reste un cadeau commun.",
-  "groupGiftCurrencyLocked": "Des amis participent déjà : la devise ne peut plus changer."
+  "groupGiftCurrencyLocked": "Des amis participent déjà : la devise ne peut plus changer.",
+  "groupGiftLabel": "Cadeau commun",
+  "groupGiftSwitchDescription": "Tes amis participent d'un montant au lieu de le réserver.",
+  "groupGiftSwitchNeedsPrice": "Ajoute un prix : c'est l'objectif que tes amis réuniront.",
+  "groupGiftFormHelp": "Le prix devient l'objectif. Wishy n'encaisse rien : ajoute le lien de ta cagnotte si tu en as une.",
+  "groupGiftPotUrlLabel": "Lien de la cagnotte (optionnel)",
+  "groupGiftLockedByContributions": "Des amis participent déjà : ce wish reste un cadeau commun, dans cette devise.",
+  "groupGiftNeedsPrice": "Un cadeau commun a besoin d'un prix : c'est l'objectif à atteindre."
 }

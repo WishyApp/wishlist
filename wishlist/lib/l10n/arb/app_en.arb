@@ -1099,5 +1099,12 @@
   "wishIsGroupGift": "This wish has become a group gift.",
   "wishHasBookings": "This wish is already booked: it can't become a group gift.",
   "groupGiftHasContributions": "Friends are already chipping in: this wish stays a group gift.",
-  "groupGiftCurrencyLocked": "Friends are already chipping in: the currency can no longer change."
+  "groupGiftCurrencyLocked": "Friends are already chipping in: the currency can no longer change.",
+  "groupGiftLabel": "Group gift",
+  "groupGiftSwitchDescription": "Your friends chip in an amount instead of booking it.",
+  "groupGiftSwitchNeedsPrice": "Add a price: it's the target your friends will raise.",
+  "groupGiftFormHelp": "The price becomes the target. Wishy collects no money: add the link to your pot if you have one.",
+  "groupGiftPotUrlLabel": "Pot link (optional)",
+  "groupGiftLockedByContributions": "Friends are already chipping in: this wish stays a group gift, in this currency.",
+  "groupGiftNeedsPrice": "A group gift needs a price: it's the target to reach."
 }

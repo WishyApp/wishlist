@@ -20,6 +20,7 @@ class AppTextField extends StatefulWidget {
     this.inputFormatters,
     this.textCapitalization,
     this.maxLength,
+    this.enabled = true,
   });
 
   final TextEditingController controller;
@@ -37,6 +38,9 @@ class AppTextField extends StatefulWidget {
   final List<TextInputFormatter>? inputFormatters;
   final TextCapitalization? textCapitalization;
   final int? maxLength;
+
+  /// False: the field is faded and cannot be edited.
+  final bool enabled;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -96,7 +100,7 @@ class _AppTextFieldState extends State<AppTextField> {
     final textCapitalization =
         widget.textCapitalization ?? TextCapitalization.none;
 
-    return DecoratedBox(
+    final field = DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.gainsboro,
         borderRadius: BorderRadius.circular(16),
@@ -124,6 +128,7 @@ class _AppTextFieldState extends State<AppTextField> {
               child: TextFormField(
                 controller: widget.controller,
                 focusNode: focusNode,
+                enabled: widget.enabled,
                 cursorErrorColor: Colors.red,
                 textCapitalization: textCapitalization,
                 validator: (value) {
@@ -171,5 +176,7 @@ class _AppTextFieldState extends State<AppTextField> {
         ),
       ),
     );
+
+    return widget.enabled ? field : Opacity(opacity: 0.5, child: field);
   }
 }

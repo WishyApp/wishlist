@@ -2005,4 +2005,30 @@ class AppLocalizationsHy extends AppLocalizations {
   @override
   String get groupGiftCurrencyLocked =>
       'Ընկերներն արդեն մասնակցում են, արժույթն այլևս չի կարող փոխվել։';
+
+  @override
+  String get groupGiftLabel => 'Ընդհանուր նվեր';
+
+  @override
+  String get groupGiftSwitchDescription =>
+      'Ընկերներդ մասնակցում են գումարով՝ ամրագրելու փոխարեն։';
+
+  @override
+  String get groupGiftSwitchNeedsPrice =>
+      'Ավելացրու գին․ դա այն նպատակն է, որը ընկերներդ կհավաքեն։';
+
+  @override
+  String get groupGiftFormHelp =>
+      'Գինը դառնում է նպատակ։ Wishy-ն գումար չի հավաքում․ ավելացրու քո դրամահավաքի հղումը, եթե ունես։';
+
+  @override
+  String get groupGiftPotUrlLabel => 'Դրամահավաքի հղում (ըստ ցանկության)';
+
+  @override
+  String get groupGiftLockedByContributions =>
+      'Ընկերներն արդեն մասնակցում են․ այս ցանկությունը մնում է ընդհանուր նվեր՝ այս արժույթով։';
+
+  @override
+  String get groupGiftNeedsPrice =>
+      'Ընդհանուր նվերին գին է պետք․ դա հասնելու նպատակն է։';
 }

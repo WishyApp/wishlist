@@ -3192,6 +3192,48 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Des amis participent déjà : la devise ne peut plus changer.'**
   String get groupGiftCurrencyLocked;
+
+  /// No description provided for @groupGiftLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cadeau commun'**
+  String get groupGiftLabel;
+
+  /// No description provided for @groupGiftSwitchDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tes amis participent d\'un montant au lieu de le réserver.'**
+  String get groupGiftSwitchDescription;
+
+  /// No description provided for @groupGiftSwitchNeedsPrice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoute un prix : c\'est l\'objectif que tes amis réuniront.'**
+  String get groupGiftSwitchNeedsPrice;
+
+  /// No description provided for @groupGiftFormHelp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le prix devient l\'objectif. Wishy n\'encaisse rien : ajoute le lien de ta cagnotte si tu en as une.'**
+  String get groupGiftFormHelp;
+
+  /// No description provided for @groupGiftPotUrlLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lien de la cagnotte (optionnel)'**
+  String get groupGiftPotUrlLabel;
+
+  /// No description provided for @groupGiftLockedByContributions.
+  ///
+  /// In fr, this message translates to:
+  /// **'Des amis participent déjà : ce wish reste un cadeau commun, dans cette devise.'**
+  String get groupGiftLockedByContributions;
+
+  /// No description provided for @groupGiftNeedsPrice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un cadeau commun a besoin d\'un prix : c\'est l\'objectif à atteindre.'**
+  String get groupGiftNeedsPrice;
 }
 
 class _AppLocalizationsDelegate

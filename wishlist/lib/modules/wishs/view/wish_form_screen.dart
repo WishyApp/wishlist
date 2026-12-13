@@ -68,7 +68,58 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   late TextEditingController _linkInputController;
   late TextEditingController _descriptionInputController;
 
+  /// Pot link of a group gift: kept while the switch hides it, saved only if
+  /// the switch is on.
+  late final TextEditingController _potUrlInputController =
+      TextEditingController(text: widget.wish?.potUrl ?? '');
+
   late bool _isFavourite;
+
+  /// The group gift switch: friends pledge an amount instead of booking.
+  late bool _isGroupGift = widget.wish?.isGroupGift ?? false;
+
+  /// Quantity typed before the switch forced 1, put back if it is turned off.
+  String? _quantityBeforeGroupGift;
+
+  /// Friends the user can see pledged towards the wish: it stays a group
+  /// gift, in its currency (the server checks it too, for the pledges the
+  /// user cannot see).
+  bool get _hasVisibleContributions {
+    final wish = widget.wish;
+    return wish != null &&
+        wish.isGroupGift &&
+        (wish.contributions.isNotEmpty ||
+            (wish.groupGiftProgress?.contributors ?? 0) > 0);
+  }
+
+  /// A booked wish cannot become a group gift.
+  bool get _hasVisibleBookings {
+    final wish = widget.wish;
+    return wish != null && !wish.isGroupGift && wish.takenByUser.isNotEmpty;
+  }
+
+  String? _groupGiftLockedReason(AppLocalizations l10n) {
+    if (_hasVisibleContributions) {
+      return l10n.groupGiftLockedByContributions;
+    }
+    if (_hasVisibleBookings) {
+      return l10n.wishHasBookings;
+    }
+    return null;
+  }
+
+  void _onGroupGiftChanged(bool isGroupGift) {
+    setState(() {
+      _isGroupGift = isGroupGift;
+      if (isGroupGift) {
+        _quantityBeforeGroupGift = _quantityInputController.text;
+        _quantityInputController.text = '1';
+      } else if (_quantityBeforeGroupGift case final quantity?) {
+        _quantityInputController.text = quantity;
+        _quantityBeforeGroupGift = null;
+      }
+    });
+  }
 
   /// Currency the user picked, null until they do: the form then follows the
   /// wish (edit), the prefill or the user's currency, which may still be
@@ -306,7 +357,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
   }
 
   bool _validateQuantity(int? quantity) {
-    if (!widget.isEditMode) {
+    if (!widget.isEditMode || _isGroupGift) {
       return true;
     }
     if (quantity == null) {
@@ -369,6 +420,9 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
       showAppSnackBar(
         context,
         validateWishLink(cleanedLink, context.l10n) ??
+            (_isGroupGift
+                ? validateWishLink(_potUrlInputController.text, context.l10n)
+                : null) ??
             context.l10n.wishNameError,
         type: SnackBarType.error,
       );
@@ -377,9 +431,21 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
 
     final name = _nameInputController.text;
     final price = _priceSource.replaceAll(',', '.');
-    final quantity = int.tryParse(_quantityInputController.text);
+    // A group gift is one item (the switch forces it in the field too)
+    final quantity =
+        _isGroupGift ? 1 : int.tryParse(_quantityInputController.text);
     final link = _linkInputController.text;
     final description = _descriptionInputController.text;
+
+    // The price is the target of a group gift
+    if (_isGroupGift && (double.tryParse(price) ?? 0) <= 0) {
+      showAppSnackBar(
+        context,
+        context.l10n.groupGiftNeedsPrice,
+        type: SnackBarType.error,
+      );
+      return;
+    }
 
     if (!_validateQuantity(quantity)) {
       return;
@@ -391,6 +457,15 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
       await _createWish(name, price, quantity, link, description);
     }
   }
+
+  /// The pot link to save: none unless the switch is on.
+  String? get _potUrlToSave {
+    final url = _potUrlInputController.text.trim();
+    return _isGroupGift && url.isNotEmpty ? url : null;
+  }
+
+  WishFundingMode get _fundingModeToSave =>
+      _isGroupGift ? WishFundingMode.groupGift : WishFundingMode.booking;
 
   /// The explicit choice, else the prefilled one, else the user's currency:
   /// waited for a moment if it is still loading, so a wish saved right away
@@ -459,6 +534,8 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
         currency: currency,
         linkUrl: link,
         isFavourite: _isFavourite,
+        fundingMode: _fundingModeToSave,
+        potUrl: _potUrlToSave,
       );
 
       final notifier = ref.read(wishMutationsProvider.notifier);
@@ -516,6 +593,8 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
       description: description,
       linkUrl: link,
       isFavourite: _isFavourite,
+      fundingMode: _fundingModeToSave,
+      potUrl: Optional.value(_potUrlToSave),
     );
 
     final hasRemovedImage =
@@ -599,6 +678,7 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
     _quantityInputController.dispose();
     _linkInputController.dispose();
     _descriptionInputController.dispose();
+    _potUrlInputController.dispose();
 
     super.dispose();
   }
@@ -703,6 +783,13 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
                         onPreviewPriceApplied: _onPreviewPriceApplied,
                         onPreviewPriceCleared: () =>
                             setState(() => _previewCurrency = null),
+                        potUrlController: _potUrlInputController,
+                        isGroupGift: _isGroupGift,
+                        onGroupGiftChanged: _groupGiftLockedReason(l10n) == null
+                            ? _onGroupGiftChanged
+                            : null,
+                        groupGiftLockedReason: _groupGiftLockedReason(l10n),
+                        isCurrencyLocked: _hasVisibleContributions,
                       ),
                     ),
                   ),

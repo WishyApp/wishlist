@@ -2073,4 +2073,30 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get groupGiftCurrencyLocked =>
       'Des amis participent déjà : la devise ne peut plus changer.';
+
+  @override
+  String get groupGiftLabel => 'Cadeau commun';
+
+  @override
+  String get groupGiftSwitchDescription =>
+      'Tes amis participent d\'un montant au lieu de le réserver.';
+
+  @override
+  String get groupGiftSwitchNeedsPrice =>
+      'Ajoute un prix : c\'est l\'objectif que tes amis réuniront.';
+
+  @override
+  String get groupGiftFormHelp =>
+      'Le prix devient l\'objectif. Wishy n\'encaisse rien : ajoute le lien de ta cagnotte si tu en as une.';
+
+  @override
+  String get groupGiftPotUrlLabel => 'Lien de la cagnotte (optionnel)';
+
+  @override
+  String get groupGiftLockedByContributions =>
+      'Des amis participent déjà : ce wish reste un cadeau commun, dans cette devise.';
+
+  @override
+  String get groupGiftNeedsPrice =>
+      'Un cadeau commun a besoin d\'un prix : c\'est l\'objectif à atteindre.';
 }

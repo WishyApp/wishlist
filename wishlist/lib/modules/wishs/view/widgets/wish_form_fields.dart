@@ -17,7 +17,9 @@ import 'package:wishlist/shared/utils/app_snackbar.dart';
 import 'package:wishlist/shared/utils/double_extension.dart';
 import 'package:wishlist/shared/utils/formatters.dart';
 import 'package:wishlist/shared/utils/link_utils.dart';
+import 'package:wishlist/shared/widgets/app_switch.dart';
 import 'package:wishlist/shared/widgets/currency_picker_sheet.dart';
+import 'package:wishlist/shared/widgets/group_gift_icon.dart';
 import 'package:wishlist/shared/widgets/image_options_bottom_sheet.dart';
 import 'package:wishlist/shared/widgets/text_form_fields/app_text_field.dart';
 import 'package:wishlist/shared/widgets/text_form_fields/formatters/decimal_text_input_formatter.dart';
@@ -79,6 +81,11 @@ class WishFormFields extends StatefulWidget {
     this.priceSource,
     this.onPreviewPriceApplied,
     this.onPreviewPriceCleared,
+    this.potUrlController,
+    this.isGroupGift = false,
+    this.onGroupGiftChanged,
+    this.groupGiftLockedReason,
+    this.isCurrencyLocked = false,
   });
 
   final GlobalKey<FormState> formKey;
@@ -137,6 +144,23 @@ class WishFormFields extends StatefulWidget {
 
   /// Appelé quand l'utilisateur vide le prix rempli par la preview.
   final VoidCallback? onPreviewPriceCleared;
+
+  /// Link of the pot of a group gift, owned by the screen so that it keeps
+  /// its text while the switch hides it. Null: no group gift block.
+  final TextEditingController? potUrlController;
+
+  /// The group gift switch is on: friends pledge an amount instead of booking.
+  final bool isGroupGift;
+
+  /// Null when the switch cannot change ([groupGiftLockedReason] tells why).
+  /// It cannot be turned on without a positive price either.
+  final ValueChanged<bool>? onGroupGiftChanged;
+
+  /// Why the switch cannot change, shown under it.
+  final String? groupGiftLockedReason;
+
+  /// Friends pledged in this currency: it cannot change.
+  final bool isCurrencyLocked;
 
   @override
   State<WishFormFields> createState() => WishFormFieldsState();
@@ -217,9 +241,17 @@ class WishFormFieldsState extends State<WishFormFields> {
     });
   }
 
+  /// The price is a positive amount: the group gift switch can be turned on.
+  bool get _hasPositivePrice =>
+      (double.tryParse(_currentPriceSource.replaceAll(',', '.')) ?? 0) > 0;
+  late bool _hadPositivePrice = _hasPositivePrice;
+
   // Ajouté après le listener de l'écran (initState du parent avant le nôtre) :
   // [WishFormFields.priceSource] est déjà à jour ici.
   void _onPriceChanged() {
+    if (_hasPositivePrice != _hadPositivePrice) {
+      setState(() => _hadPositivePrice = _hasPositivePrice);
+    }
     if (_previewText != null && _currentPriceSource != _previewText) {
       _previewText = null;
       _previewPriceCurrency = null;
@@ -448,7 +480,8 @@ class WishFormFieldsState extends State<WishFormFields> {
                       builder: (context, ref, _) => Tooltip(
                         message: l10n.currencyPickerChangeTooltip,
                         child: TextButton(
-                          onPressed: _pickCurrency,
+                          onPressed:
+                              widget.isCurrencyLocked ? null : _pickCurrency,
                           style: TextButton.styleFrom(
                             minimumSize: const Size(40, 40),
                             padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -478,10 +511,25 @@ class WishFormFieldsState extends State<WishFormFields> {
                   label: l10n.wishQuantityLabel,
                   icon: Icons.one_x_mobiledata,
                   keyboardType: TextInputType.number,
+                  // A group gift is one item
+                  enabled: !widget.isGroupGift,
                 ),
               ),
             ],
           ),
+          if (widget.potUrlController case final potUrlController?)
+            _GroupGiftBlock(
+              isGroupGift: widget.isGroupGift,
+              onChanged: widget.onGroupGiftChanged != null &&
+                      (widget.isGroupGift || _hasPositivePrice)
+                  ? widget.onGroupGiftChanged
+                  : null,
+              description: widget.groupGiftLockedReason ??
+                  (widget.isGroupGift || _hasPositivePrice
+                      ? l10n.groupGiftSwitchDescription
+                      : l10n.groupGiftSwitchNeedsPrice),
+              potUrlController: potUrlController,
+            ),
           AppTextField(
             controller: widget.linkController,
             focusNode: widget.linkFocusNode,
@@ -552,6 +600,119 @@ class WishFormFieldsState extends State<WishFormFields> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The group gift switch, and the pot link it reveals.
+class _GroupGiftBlock extends StatelessWidget {
+  const _GroupGiftBlock({
+    required this.isGroupGift,
+    required this.onChanged,
+    required this.description,
+    required this.potUrlController,
+  });
+
+  static const _revealDuration = Duration(milliseconds: 250);
+
+  final bool isGroupGift;
+  final ValueChanged<bool>? onChanged;
+  final String description;
+  final TextEditingController potUrlController;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final onChanged = this.onChanged;
+    final revealed = isGroupGift
+        ? Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                Text(
+                  l10n.groupGiftFormHelp,
+                  style: AppTextStyles.smaller.copyWith(
+                    color: AppColors.makara,
+                  ),
+                ),
+                AppTextField(
+                  key: const ValueKey('pot-url-field'),
+                  controller: potUrlController,
+                  label: l10n.groupGiftPotUrlLabel,
+                  icon: Icons.savings_outlined,
+                  keyboardType: TextInputType.url,
+                  maxLength: wishLinkMaxLength,
+                  validator: (value) => validateWishLink(value, l10n),
+                ),
+              ],
+            ),
+          )
+        : const SizedBox(width: double.infinity);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MergeSemantics(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onChanged == null ? null : () => onChanged(!isGroupGift),
+            child: Ink(
+              decoration: BoxDecoration(
+                color: AppColors.gainsboro,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+              child: Row(
+                children: [
+                  const Icon(groupGiftIcon, color: AppColors.makara),
+                  const Gap(12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.groupGiftLabel,
+                          style: AppTextStyles.small.copyWith(
+                            color: AppColors.darkGrey,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          description,
+                          style: AppTextStyles.smaller.copyWith(
+                            color: AppColors.makara,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Gap(8),
+                  AppSwitch(
+                    value: isGroupGift,
+                    activeIcon: groupGiftIcon,
+                    inactiveIcon: Icons.card_giftcard,
+                    onChanged: onChanged,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        // The link keeps its text while hidden: its controller is the
+        // screen's. No AnimatedSize when animations are reduced: with a zero
+        // duration it relayouts itself during its own layout.
+        if (MediaQuery.disableAnimationsOf(context))
+          revealed
+        else
+          AnimatedSize(
+            duration: _revealDuration,
+            curve: Curves.easeInOut,
+            alignment: Alignment.topCenter,
+            child: revealed,
+          ),
+      ],
     );
   }
 }
