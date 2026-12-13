@@ -113,6 +113,18 @@ SELECT pg_temp.expect_denied('line break rejected',
   $q$UPDATE public.profile_friend_names SET name = E'Alice\nMartin' WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$);
 SELECT pg_temp.expect_denied('tab rejected',
   $q$UPDATE public.profile_friend_names SET name = E'Alice\tMartin' WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$);
+SELECT pg_temp.expect_denied('line separator rejected',
+  $q$UPDATE public.profile_friend_names SET name = U&'Alice\2028Martin' WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$);
+SELECT pg_temp.expect_denied('paragraph separator rejected',
+  $q$UPDATE public.profile_friend_names SET name = U&'Alice\2029Martin' WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$);
+SELECT pg_temp.expect_denied('bidi override rejected',
+  $q$UPDATE public.profile_friend_names SET name = U&'Alice\202EMartin' WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$);
+SELECT pg_temp.expect_denied('bidi embedding rejected',
+  $q$UPDATE public.profile_friend_names SET name = U&'Alice\202AMartin' WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$);
+SELECT pg_temp.expect_denied('bidi isolate rejected',
+  $q$UPDATE public.profile_friend_names SET name = U&'Alice\2067Martin' WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$);
+SELECT pg_temp.expect_rows('emoji sequence with a zero width joiner accepted',
+  $q$UPDATE public.profile_friend_names SET name = U&'Alice \+01F468\200D\+01F469\200D\+01F467' WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$, 1);
 SELECT pg_temp.expect_denied('NULL name rejected',
   $q$UPDATE public.profile_friend_names SET name = NULL WHERE profile_id = '00000000-0000-4000-f000-00000000000a'$q$);
 SELECT pg_temp.expect_rows('inner spaces and emoji accepted',

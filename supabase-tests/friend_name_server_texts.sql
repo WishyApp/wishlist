@@ -57,19 +57,23 @@ GRANT ALL ON claimed TO PUBLIC;
 --   B: has a friend name, accepted friend of A
 --   C: no friend name, a device, received A's request
 --   D: has a friend name, stranger to everyone
+--   E: no friend name, accepted friend of A (A asked)
 INSERT INTO auth.users (id) VALUES
   ('00000000-0000-4000-f100-00000000000a'), ('00000000-0000-4000-f100-00000000000b'),
-  ('00000000-0000-4000-f100-00000000000c'), ('00000000-0000-4000-f100-00000000000d');
+  ('00000000-0000-4000-f100-00000000000c'), ('00000000-0000-4000-f100-00000000000d'),
+  ('00000000-0000-4000-f100-00000000000e');
 INSERT INTO public.profiles (id, pseudo) VALUES
   ('00000000-0000-4000-f100-00000000000a', 'fst_a'), ('00000000-0000-4000-f100-00000000000b', 'fst_b'),
-  ('00000000-0000-4000-f100-00000000000c', 'fst_c'), ('00000000-0000-4000-f100-00000000000d', 'fst_d');
+  ('00000000-0000-4000-f100-00000000000c', 'fst_c'), ('00000000-0000-4000-f100-00000000000d', 'fst_d'),
+  ('00000000-0000-4000-f100-00000000000e', 'fst_e');
 INSERT INTO public.profile_friend_names (profile_id, name) VALUES
   ('00000000-0000-4000-f100-00000000000a', 'Alice Martin'),
   ('00000000-0000-4000-f100-00000000000b', 'Bob'),
   ('00000000-0000-4000-f100-00000000000d', 'Diane');
 INSERT INTO public.friendships (id, requester_id, receiver_id, status) VALUES
   (941001, '00000000-0000-4000-f100-00000000000a', '00000000-0000-4000-f100-00000000000b', 'accepted'),
-  (941002, '00000000-0000-4000-f100-00000000000a', '00000000-0000-4000-f100-00000000000c', 'pending');
+  (941002, '00000000-0000-4000-f100-00000000000a', '00000000-0000-4000-f100-00000000000c', 'pending'),
+  (941003, '00000000-0000-4000-f100-00000000000a', '00000000-0000-4000-f100-00000000000e', 'accepted');
 INSERT INTO public.device_tokens (token, user_id, platform, locale) VALUES
   ('fst-a-1', '00000000-0000-4000-f100-00000000000a', 'android', 'fr'),
   ('fst-c-1', '00000000-0000-4000-f100-00000000000c', 'ios', 'fr');
@@ -87,7 +91,9 @@ BEGIN
     public.name_seen_by('00000000-0000-4000-f100-00000000000c', '00000000-0000-4000-f100-00000000000a'), 'fst_a');
   PERFORM pg_temp.expect_eq('name_seen_by: stranger sees the pseudo',
     public.name_seen_by('00000000-0000-4000-f100-00000000000a', '00000000-0000-4000-f100-00000000000d'), 'fst_d');
-  PERFORM pg_temp.expect_eq('name_seen_by: friend without a friend name shows the pseudo',
+  PERFORM pg_temp.expect_eq('name_seen_by: accepted friend without a friend name shows the pseudo',
+    public.name_seen_by('00000000-0000-4000-f100-00000000000a', '00000000-0000-4000-f100-00000000000e'), 'fst_e');
+  PERFORM pg_temp.expect_eq('name_seen_by: pending user without a friend name shows the pseudo',
     public.name_seen_by('00000000-0000-4000-f100-00000000000a', '00000000-0000-4000-f100-00000000000c'), 'fst_c');
   PERFORM pg_temp.expect_eq('name_seen_by: unknown profile is NULL',
     public.name_seen_by('00000000-0000-4000-f100-00000000000a', '00000000-0000-4000-f100-0000000000ff'), NULL);
