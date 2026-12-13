@@ -334,6 +334,18 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String friendDetailsBirthdayLine(String date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'dans $days j',
+      one: 'demain',
+      zero: 'aujourd\'hui !',
+    );
+    return '$date · $_temp0';
+  }
+
+  @override
   String get changePasswordSuccess => 'Mot de passe changé avec succès !';
 
   @override

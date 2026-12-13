@@ -149,15 +149,15 @@ void main() {
         birthdays: {fakeFriendUserId1: const Birthday(month: 10, day: 28)},
       );
 
-      expect(find.text('28 octobre · dans 5 jours'), findsOneWidget);
+      expect(find.text('28 oct. · dans 5 j'), findsOneWidget);
       expect(find.byIcon(Icons.cake_rounded), findsOneWidget);
     });
 
     // (month, day, expected line): the countdown stops after 30 days
     const lines = [
-      (10, 24, '24 octobre · demain'),
-      (10, 23, "23 octobre · aujourd'hui !"),
-      (11, 22, '22 novembre · dans 30 jours'),
+      (10, 24, '24 oct. · demain'),
+      (10, 23, "23 oct. · aujourd'hui !"),
+      (11, 22, '22 nov. · dans 30 j'),
       (11, 23, '23 novembre'),
     ];
     for (final (month, day, line) in lines) {

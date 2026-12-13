@@ -324,8 +324,9 @@ class _FriendStatsSection extends ConsumerWidget {
   }
 }
 
-/// Cake icon + "12 mars · dans 5 jours" (countdown within 30 days only),
-/// nothing without a visible birthday.
+/// Cake icon + "12 mars", or "12 mars · dans 5 j" within 30 days, nothing
+/// without a visible birthday. With a countdown, the month is abbreviated
+/// ("12 déc. · dans 16 j"): the shared wishlist tile leaves little room.
 class _FriendBirthdayLine extends ConsumerWidget {
   const _FriendBirthdayLine({required this.friendId});
   final String friendId;
@@ -339,12 +340,12 @@ class _FriendBirthdayLine extends ConsumerWidget {
 
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).toString();
-    final date = birthday.format(locale);
     // Read at build time: a screen left open past midnight updates on its
     // next rebuild.
     final days = birthday.upcomingIn(ref.watch(clockProvider)());
-    final text =
-        days == null ? date : l10n.friendBirthdayWithCountdown(date, days);
+    final text = days == null
+        ? birthday.format(locale)
+        : l10n.friendDetailsBirthdayLine(birthday.formatShort(locale), days);
 
     return Row(
       children: [
