@@ -1,3 +1,4 @@
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,9 +7,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wishlist/l10n/arb/app_localizations_fr.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_members_section.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
+import 'package:wishlist/shared/infra/friendships_realtime_provider.dart';
 import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_repository.dart';
+import 'package:wishlist/shared/models/app_user.dart';
 import 'package:wishlist/shared/models/profile.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/models/wishlist_collaborator/wishlist_collaborator.dart';
@@ -84,6 +87,7 @@ void main() {
     WidgetTester tester,
     Wishlist wishlist, {
     bool withFriends = false,
+    FriendsData? friendsData,
   }) async {
     // A router: the dialogs close through it
     await tester.pumpRouterApp(
@@ -107,8 +111,8 @@ void main() {
         watchProfileByIdProvider.overrideWith(
           (ref, userId) => Stream.value(Profile(id: userId, pseudo: 'Romain')),
         ),
-        if (withFriends)
-          friendshipsRealtimeOverride()
+        if (withFriends || friendsData != null)
+          friendshipsRealtimeOverride(friendsData: friendsData)
         else
           emptyFriendshipsRealtimeOverride(),
         wishlistCollaboratorRepositoryProvider.overrideWithValue(repository),
@@ -195,6 +199,60 @@ void main() {
       find.byType(CheckboxListTile).first,
     );
     expect(box.activeColor, _wishlistColor);
+  });
+
+  FriendsData friendsNamed(List<String> pseudos) => FriendsData(
+        friends: [
+          for (final pseudo in pseudos)
+            AppUser(
+              profile: Profile(id: 'friend-$pseudo', pseudo: pseudo),
+              user: User(
+                id: 'friend-$pseudo',
+                appMetadata: const {},
+                userMetadata: const {},
+                aud: 'authenticated',
+                createdAt: fakeCreatedAt.toIso8601String(),
+              ),
+            ),
+        ].toIList(),
+        pendingFriends: const IListConst([]),
+        requestedFriends: const IListConst([]),
+      );
+
+  testWidgets('lists the friends in alphabetical order', (tester) async {
+    await pump(
+      tester,
+      wishlist(owner: fakeCurrentUserId),
+      friendsData: friendsNamed(['Zoé', 'bob', 'Alice', 'Marc']),
+    );
+
+    await tester.tap(find.text(l10n.inviteFriends).first);
+    await tester.pumpAndSettle();
+
+    final pseudos = tester
+        .widgetList<CheckboxListTile>(find.byType(CheckboxListTile))
+        .map((box) => (box.title! as Text).data)
+        .toList();
+    expect(pseudos, ['Alice', 'bob', 'Marc', 'Zoé']);
+  });
+
+  testWidgets('keeps the sheet short of the top with many friends',
+      (tester) async {
+    await pump(
+      tester,
+      wishlist(owner: fakeCurrentUserId),
+      friendsData: friendsNamed([for (var i = 0; i < 40; i++) 'Friend $i']),
+    );
+
+    await tester.tap(find.text(l10n.inviteFriends).first);
+    await tester.pumpAndSettle();
+
+    final screenHeight =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    final sheetTop = tester.getTopLeft(find.byType(BottomSheet)).dy;
+    expect(sheetTop, greaterThanOrEqualTo(screenHeight * 0.3 - 1));
+    // The button stays reachable below the scrolling list
+    expect(find.text(l10n.inviteButton).hitTestable(), findsOneWidget);
   });
 
   testWidgets('invites the friends picked', (tester) async {

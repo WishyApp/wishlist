@@ -22,6 +22,7 @@ import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_streams_pro
 import 'package:wishlist/shared/models/completed_wish_with_details/completed_wish_with_details.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
+import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/providers/wishlist_theme_provider.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
 
@@ -167,6 +168,36 @@ void main() {
       final button = await pumpCopyButton(tester, showActions: false);
 
       expect(button, isNull);
+    });
+
+    testWidgets('opens its dialog in the colour of the wishlist',
+        (tester) async {
+      await tester.pumpApp(
+        const ConsultWishScreen(wishIds: [1], initialIndex: 0),
+        overrides: [
+          ...wishScreenOverrides(
+            wishId: 1,
+            wishlistId: 1,
+            wish: fakeWish1,
+            wishlist: fakeWishlist1,
+          ),
+          wishlistsRealtimeOverride(wishlists: [fakeWishlist1]),
+        ],
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(CopyWishButton));
+      await tester.pumpAndSettle();
+
+      final confirm = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(PrimaryButton),
+      );
+      expect(confirm, findsOneWidget);
+      expect(
+        Theme.of(tester.element(confirm)).primaryColor,
+        AppColors.getColorFromHexValue(fakeWishlist1.color),
+      );
     });
   });
 

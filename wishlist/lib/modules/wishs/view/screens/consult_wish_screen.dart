@@ -224,15 +224,20 @@ class _ConsultWishPage extends ConsumerWidget {
                                       ),
                                       if (canCopy) ...[
                                         const Gap(8),
-                                        CopyWishButton(
-                                          semanticLabel: isMyWishlist
-                                              ? l10n.duplicateWish
-                                              : l10n.addToMyWishes,
-                                          onPressed: () => copyWish(
-                                            context,
-                                            ref,
-                                            wish: wishData,
-                                            isMyWish: isMyWishlist,
+                                        // A context under the wishlist theme:
+                                        // the dialog takes its colours from it
+                                        Builder(
+                                          builder: (themedContext) =>
+                                              CopyWishButton(
+                                            semanticLabel: isMyWishlist
+                                                ? l10n.duplicateWish
+                                                : l10n.addToMyWishes,
+                                            onPressed: () => copyWish(
+                                              themedContext,
+                                              ref,
+                                              wish: wishData,
+                                              isMyWish: isMyWishlist,
+                                            ),
                                           ),
                                         ),
                                       ],
