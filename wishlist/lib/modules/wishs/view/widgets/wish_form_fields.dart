@@ -635,7 +635,7 @@ class _GroupGiftBlock extends StatelessWidget {
               key: const ValueKey('pot-url-field'),
               controller: potUrlController,
               label: l10n.groupGiftPotUrlLabel,
-              icon: Icons.savings_outlined,
+              icon: Icons.link,
               keyboardType: TextInputType.url,
               maxLength: wishLinkMaxLength,
               validator: (value) => validateWishLink(value, l10n),

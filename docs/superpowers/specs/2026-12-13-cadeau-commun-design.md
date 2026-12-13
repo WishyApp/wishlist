@@ -55,9 +55,9 @@ Affichage, retenu après la note de cadrage :
 
 - **Nom affiché : « Wish commun »** (en : « Shared wish », hy : « Ընդհանուր ցանկություն »), choisi le 2026-12-13 après les premiers écrans. Le code et la base gardent `group_gift`.
 - **Formulaire** : l'interrupteur dit « Tes amis se partagent le prix au lieu de le réserver. » Le champ du lien de cagnotte apparaît dans la même carte, sans phrase d'explication (le rappel « Wishy n'encaisse rien » reste dans la fenêtre de participation).
-- **Écran du wish** : les participants sont des avatars dont les noms s'affichent dans une infobulle, comme sur la carte ; la cagnotte s'ouvre par une icône (tirelire) à côté, sans libellé.
+- **Écran du wish** : les participants sont des avatars dont les noms s'affichent dans une infobulle, comme sur la carte ; la cagnotte s'ouvre par une icône de lien à côté, sans libellé ; dans le formulaire, son champ porte aussi l'icône de lien.
 
-- **Une icône** (deux silhouettes, couleur primaire) suit le nom du wish, à la place d'une pastille « Cadeau commun ». Sur l'écran du wish, elle est accompagnée du libellé.
+- **Une icône** (une tirelire : les deux silhouettes désignent déjà les amis ailleurs dans l'app) suit le nom du wish, à la place d'une pastille « Cadeau commun ». Sur l'écran du wish, elle est accompagnée du libellé.
 - **La carte garde sa hauteur** : le pourcentage prend la ligne du prix (« 68 % de 1 250,00 € »), et un trait fin en bas de la carte montre la progression. Il passe au vert quand l'objectif est atteint.
 - **Le lien de cagnotte suit l'interrupteur** dans le formulaire : il apparaît et disparaît avec une animation courte (désactivée si l'utilisateur a réduit les animations), et garde sa valeur tant que le formulaire est ouvert.
 

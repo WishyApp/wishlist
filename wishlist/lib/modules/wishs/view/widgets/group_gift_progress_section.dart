@@ -101,7 +101,8 @@ class GroupGiftProgressSection extends ConsumerWidget {
                   key: const ValueKey('group-gift-open-pot'),
                   onPressed: onOpenPot,
                   tooltip: l10n.groupGiftOpenPot,
-                  icon: const Icon(Icons.savings_outlined, size: 22),
+                  // The piggy bank already names the feature
+                  icon: const Icon(Icons.link, size: 22),
                   color: AppColors.darkGrey,
                   visualDensity: VisualDensity.compact,
                 ),
