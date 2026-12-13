@@ -443,6 +443,18 @@ void main() {
       expect(status, PushPermissionStatus.granted);
     });
 
+    testWidgets('the private name card opens its screen', (tester) async {
+      await pumpCard(tester, card(const PrivateNameAnnouncement()));
+
+      expect(find.text('Nouveau'), findsOneWidget);
+      expect(find.text('Choisis ton nom privé'), findsOneWidget);
+      expect(
+        find.text('Seuls tes amis le verront, à la place de ton pseudo.'),
+        findsOneWidget,
+      );
+      await tapAndExpectPath(tester, 'Choisir', '/profile/change-friend-name');
+    });
+
     testWidgets('the push card without friend is generic', (tester) async {
       await pumpCard(tester, card(const PushPermissionCard()));
 
@@ -1100,5 +1112,16 @@ void main() {
         await tester.expectGolden<HomeCardView>(variant, suffix: tone.name);
       });
     }
+
+    testAdaptiveWidgets('$HomeCardView golden test private name',
+        (tester, variant) async {
+      await pumpCard(
+        tester,
+        card(const PrivateNameAnnouncement()),
+        windowConfig: variant,
+      );
+
+      await tester.expectGolden<HomeCardView>(variant, suffix: 'private_name');
+    });
   });
 }

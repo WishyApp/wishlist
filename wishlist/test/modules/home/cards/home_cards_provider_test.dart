@@ -16,6 +16,7 @@ import 'package:wishlist/shared/infra/booked_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/clock_provider.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/current_user_birthday_provider.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/infra/friendships_realtime_provider.dart';
 import 'package:wishlist/shared/infra/no_retry.dart';
 import 'package:wishlist/shared/infra/repositories/booked_wish_removal/booked_wish_removal_repository.dart';
@@ -97,6 +98,7 @@ final seeds = [
     'keywords': ['noel', 'christmas', 'xmas'],
   }),
   def('stale_wishlist', 60, {'stale_days': 90, 'snooze_days': 60}),
+  def('private_name', 50, {'last_day': '2027-01-31'}),
   def('year_recap', 28, {
     'month': 0,
     'start': [12, 26],
@@ -162,6 +164,8 @@ void main() {
         pendingReceiptRequestsProvider.overrideWith(
           (ref) => Stream.value(const []),
         ),
+        // Already given by default: the announcement stays out of the way
+        currentUserFriendNameOverride(name: 'Moi'),
         ...extra,
       ]),
     );
@@ -565,6 +569,43 @@ void main() {
       );
 
       expect(cards.map((c) => c.type), ['friend_birthday']);
+    });
+  });
+
+  group('private name', () {
+    test('is announced to a user with friends and no private name', () async {
+      final cards = await load(extra: [currentUserFriendNameOverride()]);
+
+      expect(cards.map((c) => c.type), contains('private_name'));
+      final card = cards.firstWhere((c) => c.type == 'private_name');
+      expect(card.content, isA<PrivateNameAnnouncement>());
+    });
+
+    test('is not shown once a private name is given', () async {
+      final cards = await load();
+
+      expect(cards.map((c) => c.type), isNot(contains('private_name')));
+    });
+
+    test('is not shown when the private name cannot be read', () async {
+      final cards = await load(
+        extra: [
+          currentUserFriendNameProvider.overrideWith(
+            (ref) => Future.error(Exception('offline')),
+          ),
+        ],
+      );
+
+      expect(cards.map((c) => c.type), isNot(contains('private_name')));
+    });
+
+    test('is not shown after its last day', () async {
+      final cards = await load(
+        at: DateTime(2027, 2, 1, 10),
+        extra: [currentUserFriendNameOverride()],
+      );
+
+      expect(cards.map((c) => c.type), isNot(contains('private_name')));
     });
   });
 

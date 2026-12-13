@@ -14,6 +14,7 @@ import 'package:wishlist/shared/infra/booked_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/clock_provider.dart';
 import 'package:wishlist/shared/infra/current_user_birthday_provider.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/infra/friendships_realtime_provider.dart';
 import 'package:wishlist/shared/infra/repositories/booked_wish_removal/booked_wish_removal_repository_provider.dart';
 import 'package:wishlist/shared/infra/repositories/card_state/card_state_repository.dart';
@@ -168,6 +169,13 @@ Future<List<HomeCardCandidate>> _loadCards(Ref ref, DateTime now) async {
     'push permission',
     () => ref.watch(pushPermissionProvider.future),
     PushPermissionStatus.denied,
+  );
+  // A name already given, or one that cannot be read: no announcement then.
+  // Saving a name invalidates it, so the card goes away.
+  final hasPrivateNameFuture = _orElse<bool>(
+    'private name',
+    () async => await ref.watch(currentUserFriendNameProvider.future) != null,
+    true,
   );
   final bookingsFuture = _orElse<List<BookedWishWithDetails>>(
     'booked wishes',
@@ -344,6 +352,7 @@ Future<List<HomeCardCandidate>> _loadCards(Ref ref, DateTime now) async {
   // Started with the others: the record wait above takes nine at most
   final invitations = await invitationsFuture;
   final pushStatus = await pushStatusFuture;
+  final hasPrivateName = await hasPrivateNameFuture;
   final friends = friendsData?.friends ?? const IListConst<AppUser>([]);
   final sentRequests = friendsData?.pendingFriends.length ?? 0;
   final myBirthday = myBirthdayState.birthday;
@@ -391,6 +400,12 @@ Future<List<HomeCardCandidate>> _loadCards(Ref ref, DateTime now) async {
         now: now,
       ),
       definition: definitions['push_permission'],
+    ),
+    ...privateNameCards(
+      hasPrivateName: hasPrivateName,
+      friendCount: friends.length,
+      definition: definitions['private_name'],
+      now: now,
     ),
     ...bookedWishRemovedCards(
       removals: removals,
