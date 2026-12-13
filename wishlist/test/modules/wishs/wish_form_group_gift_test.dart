@@ -158,7 +158,9 @@ void main() {
       expect(created.price, 1250);
     });
 
-    testWidgets('the pot link can be pasted, like the wish link', (
+    testWidgets(
+        'the pot link can be pasted and opened once filled, like the wish link',
+        (
       tester,
     ) async {
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -176,6 +178,14 @@ void main() {
       await tester.pump();
       await tapSwitch(tester);
 
+      // Nothing to open yet: only the paste button
+      expect(
+        find.descendant(
+          of: potField(),
+          matching: find.byTooltip(l10n.openLink),
+        ),
+        findsNothing,
+      );
       final paste = find.descendant(
         of: potField(),
         matching: find.byTooltip(l10n.paste),

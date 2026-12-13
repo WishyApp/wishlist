@@ -520,7 +520,7 @@
   "groupGiftLabel": "Ընդհանուր ցանկություն",
   "groupGiftSwitchDescription": "Ընկերներդ կիսում են գինը՝ ամրագրելու փոխարեն։",
   "groupGiftSwitchNeedsPrice": "Ավելացրու գին․ դա այն նպատակն է, որը ընկերներդ կհավաքեն։",
-  "groupGiftPotUrlLabel": "Դրամահավաքի հղում",
+  "groupGiftPotUrlLabel": "Դրամահավաք (կամընտիր)",
   "groupGiftLockedByContributions": "Ընկերներն արդեն մասնակցում են․ այս ցանկությունը մնում է ընդհանուր՝ այս արժույթով։",
   "groupGiftNeedsPrice": "Ընդհանուր ցանկությանը գին է պետք․ դա հասնելու նպատակն է։",
   "groupGiftCardProgress": "{target}-ից {percent}",

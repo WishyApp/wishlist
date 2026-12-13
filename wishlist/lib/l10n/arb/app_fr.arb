@@ -1159,7 +1159,7 @@
   "groupGiftLabel": "Wish commun",
   "groupGiftSwitchDescription": "Tes amis se partagent le prix au lieu de le réserver.",
   "groupGiftSwitchNeedsPrice": "Ajoute un prix : c'est l'objectif que tes amis réuniront.",
-  "groupGiftPotUrlLabel": "Lien de la cagnotte",
+  "groupGiftPotUrlLabel": "Cagnotte (optionnel)",
   "groupGiftLockedByContributions": "Des amis participent déjà : ce wish reste commun, dans cette devise.",
   "groupGiftNeedsPrice": "Un wish commun a besoin d'un prix : c'est l'objectif à atteindre.",
   "groupGiftCardProgress": "{percent} de {target}",

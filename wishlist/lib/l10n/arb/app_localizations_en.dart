@@ -2044,7 +2044,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Add a price: it\'s the target your friends will raise.';
 
   @override
-  String get groupGiftPotUrlLabel => 'Pot link';
+  String get groupGiftPotUrlLabel => 'Pot (optional)';
 
   @override
   String get groupGiftLockedByContributions =>

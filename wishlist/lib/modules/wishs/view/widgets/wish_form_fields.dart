@@ -449,7 +449,8 @@ class WishFormFieldsState extends State<WishFormFields> {
   }
 
   /// Paste and open buttons of a link field, on [color] (the field's fill
-  /// differs inside the group gift card).
+  /// differs inside the group gift card). The open button shows once the
+  /// field holds a link.
   List<Widget> _linkButtons(
     BuildContext context,
     TextEditingController controller, {
@@ -480,11 +481,23 @@ class WishFormFieldsState extends State<WishFormFields> {
         onPressed: () => _pasteLink(controller, onPasted: onPasted),
         tooltip: l10n.paste,
       ),
-      _smallGap,
-      button(
-        icon: Icons.open_in_new,
-        onPressed: () => _openLink(context, controller),
-        tooltip: l10n.openLink,
+      // Nothing to open while the field is empty: the button would only say
+      // the link is not valid, and it leaves room for the label.
+      ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) => controller.text.trim().isEmpty
+            ? const SizedBox.shrink()
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _smallGap,
+                  button(
+                    icon: Icons.open_in_new,
+                    onPressed: () => _openLink(context, controller),
+                    tooltip: l10n.openLink,
+                  ),
+                ],
+              ),
       ),
     ];
   }

@@ -64,6 +64,9 @@ class StackedAvatars extends ConsumerWidget {
     // Afficher la bordure uniquement pour les avatars par défaut
     final hasAvatar = avatarUrl != null && avatarUrl.isNotEmpty;
 
+    // The border surrounds the avatar, [size] in all, like the "+X" badge.
+    // Painted over the avatar, without the padding, it left the avatar at the
+    // top of the row, [borderWidth] too high.
     return DecoratedBox(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
@@ -72,10 +75,13 @@ class StackedAvatars extends ConsumerWidget {
           width: borderWidth,
         ),
       ),
-      child: AppAvatar(
-        avatarUrl: avatarUrl,
-        size: size - (borderWidth * 2),
-        hasBorders: !hasAvatar,
+      child: Padding(
+        padding: EdgeInsets.all(borderWidth),
+        child: AppAvatar(
+          avatarUrl: avatarUrl,
+          size: size - (borderWidth * 2),
+          hasBorders: !hasAvatar,
+        ),
       ),
     );
   }

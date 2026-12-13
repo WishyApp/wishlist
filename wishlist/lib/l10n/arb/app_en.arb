@@ -1103,7 +1103,7 @@
   "groupGiftLabel": "Shared wish",
   "groupGiftSwitchDescription": "Your friends split the price instead of booking it.",
   "groupGiftSwitchNeedsPrice": "Add a price: it's the target your friends will raise.",
-  "groupGiftPotUrlLabel": "Pot link",
+  "groupGiftPotUrlLabel": "Pot (optional)",
   "groupGiftLockedByContributions": "Friends are already chipping in: this wish stays shared, in this currency.",
   "groupGiftNeedsPrice": "A shared wish needs a price: it's the target to reach.",
   "groupGiftCardProgress": "{percent} of {target}",

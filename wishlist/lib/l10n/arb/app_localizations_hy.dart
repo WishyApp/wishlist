@@ -2018,7 +2018,7 @@ class AppLocalizationsHy extends AppLocalizations {
       'Ավելացրու գին․ դա այն նպատակն է, որը ընկերներդ կհավաքեն։';
 
   @override
-  String get groupGiftPotUrlLabel => 'Դրամահավաքի հղում';
+  String get groupGiftPotUrlLabel => 'Դրամահավաք (կամընտիր)';
 
   @override
   String get groupGiftLockedByContributions =>

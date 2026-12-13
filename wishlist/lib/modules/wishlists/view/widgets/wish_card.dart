@@ -386,10 +386,14 @@ class _WishTitle extends StatelessWidget {
               const Gap(4),
               Tooltip(
                 message: context.l10n.groupGiftLabel,
-                child: const Icon(
-                  groupGiftIcon,
-                  size: _iconSize,
-                  color: AppColors.makara,
+                // Centred on the first line of the name, not on its top
+                child: const Padding(
+                  padding: EdgeInsets.only(top: 3),
+                  child: Icon(
+                    groupGiftIcon,
+                    size: _iconSize,
+                    color: AppColors.makara,
+                  ),
                 ),
               ),
             ],
