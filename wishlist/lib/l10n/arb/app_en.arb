@@ -1221,5 +1221,6 @@
   },
   "homeCardRemovedContributionTitleNoPseudo": "A group gift you were chipping in for was removed",
   "homeCardRemovedContributionBody": "If you already paid your share, check with the organiser. If not, their list has other ideas.",
-  "homeCardRemovedContributionBodyNoList": "If you already paid your share, check with the organiser."
+  "homeCardRemovedContributionBodyNoList": "If you already paid your share, check with the organiser.",
+  "groupGiftCurrencyChanged": "The currency of this wish has just changed. Check the amount and try again."
 }

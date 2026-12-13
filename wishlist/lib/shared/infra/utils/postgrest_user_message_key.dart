@@ -72,6 +72,7 @@ const _groupGiftKeys = {
   'wish_has_bookings': AppUserMessageKey.wishHasBookings,
   'group_gift_has_contributions': AppUserMessageKey.groupGiftHasContributions,
   'group_gift_currency_locked': AppUserMessageKey.groupGiftCurrencyLocked,
+  'group_gift_currency_changed': AppUserMessageKey.groupGiftCurrencyChanged,
 };
 
 /// [error] says that the invitation was answered or cancelled meanwhile.

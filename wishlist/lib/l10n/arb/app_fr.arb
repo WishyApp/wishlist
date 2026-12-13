@@ -1277,5 +1277,6 @@
   },
   "homeCardRemovedContributionTitleNoPseudo": "Un cadeau commun auquel tu participais a été retiré",
   "homeCardRemovedContributionBody": "Si tu as déjà versé ta part, vois avec l'organisateur. Sinon, sa liste a d'autres idées.",
-  "homeCardRemovedContributionBodyNoList": "Si tu as déjà versé ta part, vois avec l'organisateur."
+  "homeCardRemovedContributionBodyNoList": "Si tu as déjà versé ta part, vois avec l'organisateur.",
+  "groupGiftCurrencyChanged": "La devise de ce wish vient de changer. Vérifie le montant et réessaie."
 }

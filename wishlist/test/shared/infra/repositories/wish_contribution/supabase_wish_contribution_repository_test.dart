@@ -37,7 +37,12 @@ void main() {
   }
 
   test('contribute inserts the listed columns', () async {
-    await repository.contribute(wishId: 8, userId: 'me', amount: 40.5);
+    await repository.contribute(
+      wishId: 8,
+      userId: 'me',
+      amount: 40.5,
+      currency: 'EUR',
+    );
 
     final request = requests.single;
     expect(request.method, 'POST');
@@ -46,6 +51,7 @@ void main() {
       'wish_id': 8,
       'user_id': 'me',
       'amount': 40.5,
+      'currency': 'EUR',
     });
     expectNoReadBack(request);
   });
@@ -59,6 +65,61 @@ void main() {
     expect(request.url.queryParameters['wish_id'], 'eq.8');
     expect(request.url.queryParameters['user_id'], 'eq.me');
     expectNoReadBack(request);
+  });
+
+  group('hasPledged', () {
+    test('reads the own amount through the progress', () async {
+      answer = (req) => http.Response(
+            jsonEncode([
+              {
+                'wish_id': 8,
+                'contributed': 90,
+                'contributors': 2,
+                'my_amount': 30,
+              },
+            ]),
+            200,
+            headers: {'content-type': 'application/json'},
+            request: req,
+          );
+
+      expect(await repository.hasPledged(wishId: 8), isTrue);
+      final request = requests.single;
+      expect(request.method, 'POST');
+      expect(request.url.path, '/rest/v1/rpc/get_group_gift_progress');
+      expect(jsonDecode(request.body), {
+        'p_wish_ids': [8],
+      });
+    });
+
+    test('is false without an own amount', () async {
+      answer = (req) => http.Response(
+            jsonEncode([
+              {
+                'wish_id': 8,
+                'contributed': 60,
+                'contributors': 1,
+                'my_amount': null,
+              },
+            ]),
+            200,
+            headers: {'content-type': 'application/json'},
+            request: req,
+          );
+
+      expect(await repository.hasPledged(wishId: 8), isFalse);
+    });
+
+    test('is false when the wish gives no row', () async {
+      answer = (req) => http.Response(
+            '[]',
+            200,
+            headers: {'content-type': 'application/json'},
+            request: req,
+          );
+
+      expect(await repository.hasPledged(wishId: 8), isFalse);
+    });
   });
 
   test('withdraw deletes the user pledge', () async {
@@ -85,7 +146,12 @@ void main() {
         );
 
     await expectLater(
-      repository.contribute(wishId: 8, userId: 'me', amount: 2000),
+      repository.contribute(
+        wishId: 8,
+        userId: 'me',
+        amount: 2000,
+        currency: 'EUR',
+      ),
       throwsA(
         isA<AppException>().having(
           (e) => e.userMessageKey,

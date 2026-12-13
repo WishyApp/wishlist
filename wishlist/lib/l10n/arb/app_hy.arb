@@ -548,5 +548,6 @@
   "homeCardRemovedContributionTitle": "{pseudo} հեռացրել է «{wish}» ցանկությունը, որին դու մասնակցում էիր",
   "homeCardRemovedContributionTitleNoPseudo": "Ընդհանուր նվերներից մեկը, որին մասնակցում էիր, հեռացվել է",
   "homeCardRemovedContributionBody": "Եթե արդեն վճարել ես քո մասը, խոսիր կազմակերպչի հետ։ Իսկ եթե ոչ, ցուցակում ուրիշ գաղափարներ էլ կան։",
-  "homeCardRemovedContributionBodyNoList": "Եթե արդեն վճարել ես քո մասը, խոսիր կազմակերպչի հետ։"
+  "homeCardRemovedContributionBodyNoList": "Եթե արդեն վճարել ես քո մասը, խոսիր կազմակերպչի հետ։",
+  "groupGiftCurrencyChanged": "Այս ցանկության արժույթը հենց նոր փոխվեց։ Ստուգիր գումարը և նորից փորձիր։"
 }

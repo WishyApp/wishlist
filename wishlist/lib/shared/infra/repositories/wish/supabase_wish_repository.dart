@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:typed_data';
+
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_repository.dart';
 import 'package:wishlist/shared/infra/utils/execute_safely.dart';
@@ -19,9 +22,24 @@ String wishImageStoragePath({
 }) =>
     '$userId/$wishId/$fileName';
 
+/// Reports an error the repository recovers from.
+typedef WishRepositoryErrorReporter = void Function(
+  Object error,
+  StackTrace stackTrace,
+);
+
 class SupabaseWishRepository implements WishRepository {
-  SupabaseWishRepository(this._client);
+  SupabaseWishRepository(
+    this._client, {
+    WishRepositoryErrorReporter reportError = _reportToSentry,
+  }) : _reportError = reportError;
   final SupabaseClient _client;
+  final WishRepositoryErrorReporter _reportError;
+
+  static void _reportToSentry(Object error, StackTrace stackTrace) {
+    unawaited(Sentry.captureException(error, stackTrace: stackTrace));
+  }
+
   static const _wishsTableName = 'wishs';
   static const _wishTakenByUserTableName = 'wish_taken_by_user';
   static const _userCompletedWishsTableName = 'user_completed_wishs';
@@ -134,7 +152,7 @@ class SupabaseWishRepository implements WishRepository {
   ) async {
     return executeSafely(
       () async {
-        final (bookings, contributions) = await (
+        final (bookings, contributions) = await _bothOrFirstError(
           _client
               .from(_wishTakenByUserTableName)
               .select('''
@@ -156,7 +174,7 @@ class SupabaseWishRepository implements WishRepository {
               .eq('user_id', userId)
               .isFilter('wishs.wishlists.deleted_at', null)
               .order('created_at', ascending: false),
-        ).wait;
+        );
 
         // The amount of a pledge is read through the progress only
         final progressByWishId = await _fetchGroupGiftProgress(
@@ -296,10 +314,21 @@ class SupabaseWishRepository implements WishRepository {
             .select(_wishWithParticipantsSelect)
             .single();
 
-        return (await _withGroupGiftProgress(
-          [_parseWishWithProfiles(wishJson)].lock,
-        ))
-            .single;
+        final wish = _parseWishWithProfiles(wishJson);
+        if (!wish.isGroupGift) {
+          return wish;
+        }
+        // The wish is saved: a failed progress read must not report the
+        // update as failed (createWishWithImage would delete the new wish).
+        // The edit does not change the pledges, the known progress stays.
+        try {
+          return (await _withGroupGiftProgress([wish].lock)).single;
+        } catch (e, stackTrace) {
+          _reportError(e, stackTrace);
+          return wish.copyWith(
+            groupGiftProgress: Optional.value(wishToUpdate.groupGiftProgress),
+          );
+        }
       },
       errorMessage: 'Failed to update wish',
     );
@@ -405,6 +434,17 @@ class SupabaseWishRepository implements WishRepository {
       },
       errorMessage: 'Failed to delete wish images',
     );
+  }
+
+  /// Waits for both loads. A failure rethrows its own error (a record wait
+  /// would wrap it in a ParallelWaitError), so that executeSafely still tells
+  /// a network error or a PostgREST code.
+  static Future<(A, B)> _bothOrFirstError<A, B>(
+    Future<A> a,
+    Future<B> b,
+  ) async {
+    final results = await Future.wait<Object?>([a, b], eagerError: true);
+    return (results[0] as A, results[1] as B);
   }
 
   /// [wishes] with the progress of their group gifts, read in one call.

@@ -3384,6 +3384,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Si tu as déjà versé ta part, vois avec l\'organisateur.'**
   String get homeCardRemovedContributionBodyNoList;
+
+  /// No description provided for @groupGiftCurrencyChanged.
+  ///
+  /// In fr, this message translates to:
+  /// **'La devise de ce wish vient de changer. Vérifie le montant et réessaie.'**
+  String get groupGiftCurrencyChanged;
 }
 
 class _AppLocalizationsDelegate

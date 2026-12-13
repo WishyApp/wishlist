@@ -98,6 +98,18 @@ void main() {
       expect(groupGiftSwitch(tester).onChanged, isNull);
     });
 
+    testWidgets('the first price typed makes the switch active', (
+      tester,
+    ) async {
+      await pumpCreate(tester);
+
+      await tester.enterText(field(l10n.wishPriceLabel), '25');
+      await tester.pump();
+
+      expect(groupGiftSwitch(tester).onChanged, isNotNull);
+      expect(find.text(l10n.groupGiftSwitchNeedsPrice), findsNothing);
+    });
+
     testWidgets('on: one item, and the pot link shows', (tester) async {
       await pumpCreate(tester);
       await tester.enterText(field(l10n.wishQuantityLabel), '3');

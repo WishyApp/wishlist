@@ -2132,4 +2132,8 @@ class AppLocalizationsHy extends AppLocalizations {
   @override
   String get homeCardRemovedContributionBodyNoList =>
       'Եթե արդեն վճարել ես քո մասը, խոսիր կազմակերպչի հետ։';
+
+  @override
+  String get groupGiftCurrencyChanged =>
+      'Այս ցանկության արժույթը հենց նոր փոխվեց։ Ստուգիր գումարը և նորից փորձիր։';
 }

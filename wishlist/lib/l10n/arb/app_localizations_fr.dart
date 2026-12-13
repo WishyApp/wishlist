@@ -2206,4 +2206,8 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get homeCardRemovedContributionBodyNoList =>
       'Si tu as déjà versé ta part, vois avec l\'organisateur.';
+
+  @override
+  String get groupGiftCurrencyChanged =>
+      'La devise de ce wish vient de changer. Vérifie le montant et réessaie.';
 }

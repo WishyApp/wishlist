@@ -216,6 +216,8 @@ void main() {
         'group_gift_has_contributions':
             AppUserMessageKey.groupGiftHasContributions,
         'group_gift_currency_locked': AppUserMessageKey.groupGiftCurrencyLocked,
+        'group_gift_currency_changed':
+            AppUserMessageKey.groupGiftCurrencyChanged,
       };
 
       for (final MapEntry(key: message, value: key) in cases.entries) {

@@ -42,6 +42,9 @@ abstract class BookedWishWithDetails with _$BookedWishWithDetails {
   factory BookedWishWithDetails.fromJson(Map<String, dynamic> json) =>
       _$BookedWishWithDetailsFromJson(json);
 
+  /// This entry is a pledge towards a group gift, not a booking.
+  bool get isContribution => contributionAmount != null;
+
   /// The owner confirmed receiving this booking ([receiptRequest] answered
   /// "received"), or the owner's receipts cover all the bookings of the wish,
   /// this one included: the received quantity consumes the bookings first, as
@@ -51,9 +54,6 @@ abstract class BookedWishWithDetails with _$BookedWishWithDetails {
   ///
   /// The bookings are the ones the current user reads: on a private wishlist
   /// only their own, so another user's booking cannot keep theirs to give.
-  /// This entry is a pledge towards a group gift, not a booking.
-  bool get isContribution => contributionAmount != null;
-
   bool get isGiven =>
       (receiptRequest?.isReceived ?? false) ||
       (receivedQuantity > 0 &&

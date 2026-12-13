@@ -22,7 +22,8 @@ enum AppUserMessageKey {
   wishIsGroupGift,
   wishHasBookings,
   groupGiftHasContributions,
-  groupGiftCurrencyLocked;
+  groupGiftCurrencyLocked,
+  groupGiftCurrencyChanged;
 
   /// Message localisé pour cette clé.
   String toLocalizedString(AppLocalizations l10n) {
@@ -69,6 +70,8 @@ enum AppUserMessageKey {
         return l10n.groupGiftHasContributions;
       case AppUserMessageKey.groupGiftCurrencyLocked:
         return l10n.groupGiftCurrencyLocked;
+      case AppUserMessageKey.groupGiftCurrencyChanged:
+        return l10n.groupGiftCurrencyChanged;
     }
   }
 }

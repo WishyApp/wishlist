@@ -2165,4 +2165,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get homeCardRemovedContributionBodyNoList =>
       'If you already paid your share, check with the organiser.';
+
+  @override
+  String get groupGiftCurrencyChanged =>
+      'The currency of this wish has just changed. Check the amount and try again.';
 }

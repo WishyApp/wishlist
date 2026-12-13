@@ -15,11 +15,14 @@ class WishContributionService {
 
   String get _currentUserId => ref.read(userServiceProvider).getCurrentUserId();
 
-  /// Pledges [amount], or changes the amount of the user's pledge if they
-  /// already pledged towards [wish].
-  Future<void> contribute(Wish wish, {required double amount}) {
-    final hasPledged = wish.groupGiftProgress?.myAmount != null ||
-        wish.contributions.any((c) => c.userId == _currentUserId);
+  /// Pledges [amount] in the currency of [wish], or changes the amount of
+  /// the user's pledge if they already pledged towards it.
+  ///
+  /// Whether they did is read from the server, not from [wish]: a pledge
+  /// withdrawn or made on another device would otherwise update no row (and
+  /// say it worked) or hit the unique constraint.
+  Future<void> contribute(Wish wish, {required double amount}) async {
+    final hasPledged = await _repository.hasPledged(wishId: wish.id);
     return hasPledged
         ? _repository.updateAmount(
             wishId: wish.id,
@@ -30,6 +33,7 @@ class WishContributionService {
             wishId: wish.id,
             userId: _currentUserId,
             amount: amount,
+            currency: wish.currency,
           );
   }
 

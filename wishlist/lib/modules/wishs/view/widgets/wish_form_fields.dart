@@ -187,6 +187,9 @@ class WishFormFieldsState extends State<WishFormFields> {
           truncateWishName(widget.initialNameFromPreview!);
     }
     _applyPreviewPrice();
+    // Read now, not lazily: a lazy read would first happen in
+    // _onPriceChanged, after the change, and miss it.
+    _hadPositivePrice = _hasPositivePrice;
     widget.priceController.addListener(_onPriceChanged);
   }
 
@@ -244,7 +247,7 @@ class WishFormFieldsState extends State<WishFormFields> {
   /// The price is a positive amount: the group gift switch can be turned on.
   bool get _hasPositivePrice =>
       (double.tryParse(_currentPriceSource.replaceAll(',', '.')) ?? 0) > 0;
-  late bool _hadPositivePrice = _hasPositivePrice;
+  late bool _hadPositivePrice;
 
   // Ajouté après le listener de l'écran (initState du parent avant le nôtre) :
   // [WishFormFields.priceSource] est déjà à jour ici.

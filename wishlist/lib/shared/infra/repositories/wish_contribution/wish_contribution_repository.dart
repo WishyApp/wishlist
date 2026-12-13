@@ -3,12 +3,18 @@
 /// Nothing is read back: the amount column is not readable, the amounts come
 /// from `get_group_gift_progress`.
 abstract class WishContributionRepository {
-  /// Pledges [amount] (in the wish's currency) towards the group gift
-  /// [wishId].
+  /// Whether the current user has a pledge towards [wishId], read from the
+  /// server (a screen may not be up to date yet).
+  Future<bool> hasPledged({required int wishId});
+
+  /// Pledges [amount] in [currency] (the wish's, as the user saw it) towards
+  /// the group gift [wishId]. The server refuses another currency than the
+  /// wish's.
   Future<void> contribute({
     required int wishId,
     required String userId,
     required double amount,
+    required String currency,
   });
 
   /// Changes the amount of the user's pledge towards [wishId].

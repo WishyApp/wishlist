@@ -6,9 +6,13 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/repositories/wish/supabase_wish_repository.dart';
 import 'package:wishlist/shared/models/booked_wish_with_details/booked_wish_with_details.dart';
+import 'package:wishlist/shared/models/group_gift_progress/group_gift_progress.dart';
 import 'package:wishlist/shared/models/receipt_request.dart';
+import 'package:wishlist/shared/models/wish/wish.dart';
+import 'package:wishlist/shared/utils/optional.dart';
 
 import '../../../../fixtures/mock_supabase.dart';
 
@@ -478,5 +482,83 @@ void main() {
       expect(wish.groupGiftProgress?.isHidden, isTrue);
       expect(wish.groupGiftRatio, isNull);
     });
+
+    test('a saved wish stays saved when its progress cannot be read', () async {
+      final reported = <Object>[];
+      final client = SupabaseClient(
+        'https://example.supabase.co',
+        'anon-key',
+        httpClient: MockClient((req) async {
+          if (req.url.path == '/rest/v1/rpc/get_group_gift_progress') {
+            return http.Response(
+              jsonEncode({'code': 'PGRST000', 'message': 'unavailable'}),
+              503,
+              headers: {'content-type': 'application/json'},
+              request: req,
+            );
+          }
+          return http.Response(
+            jsonEncode(wishRow(2, mode: 'group_gift')),
+            200,
+            headers: {'content-type': 'application/json'},
+            request: req,
+          );
+        }),
+      );
+      addTearDown(client.dispose);
+      final repo = SupabaseWishRepository(
+        client,
+        reportError: (error, _) => reported.add(error),
+      );
+      const known = GroupGiftProgress(
+        contributed: 850,
+        contributors: 1,
+      );
+      final edited = Wish.fromJson(wishRow(2, mode: 'group_gift')).copyWith(
+        groupGiftProgress: const Optional.value(known),
+      );
+
+      final saved = await repo.updateWish(edited);
+
+      expect(saved.id, 2);
+      expect(saved.groupGiftProgress, known);
+      expect(reported, hasLength(1));
+    });
+  });
+
+  test('a failed load of the booked wishes keeps its PostgREST error',
+      () async {
+    final client = SupabaseClient(
+      'https://example.supabase.co',
+      'anon-key',
+      httpClient: MockClient((req) async {
+        if (req.url.path == '/rest/v1/wish_contributions') {
+          return http.Response(
+            jsonEncode({'code': '57014', 'message': 'canceling statement'}),
+            500,
+            headers: {'content-type': 'application/json'},
+            request: req,
+          );
+        }
+        return http.Response(
+          '[]',
+          200,
+          headers: {'content-type': 'application/json'},
+          request: req,
+        );
+      }),
+    );
+    addTearDown(client.dispose);
+
+    await expectLater(
+      SupabaseWishRepository(client).getBookedWishesByUser('me'),
+      throwsA(
+        isA<AppException>().having(
+          (e) => e.cause,
+          'cause',
+          isA<PostgrestException>(),
+        ),
+      ),
+    );
   });
 }

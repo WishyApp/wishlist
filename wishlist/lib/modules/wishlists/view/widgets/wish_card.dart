@@ -652,7 +652,7 @@ class _WishReserversAvatars extends ConsumerWidget {
             .toList();
     final userNames = participants
         .map(
-          (p) => ref.watchDisplayName(p.$1, p.$2 ?? 'Utilisateur inconnu'),
+          (p) => ref.watchDisplayName(p.$1, p.$2 ?? context.l10n.unknownUser),
         )
         .toList();
     final avatarUrls = participants.map((p) => p.$3).toList();
