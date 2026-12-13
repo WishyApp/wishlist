@@ -2062,4 +2062,85 @@ class AppLocalizationsEn extends AppLocalizations {
   String groupGiftCardProgress(String percent, String target) {
     return '$percent of $target';
   }
+
+  @override
+  String get unknownUser => 'Unknown user';
+
+  @override
+  String get groupGiftContribute => 'Chip in';
+
+  @override
+  String get groupGiftModify => 'Change my contribution';
+
+  @override
+  String get groupGiftWithdraw => 'Withdraw my contribution';
+
+  @override
+  String get groupGiftWithdrawDialogTitle => 'Withdraw your contribution';
+
+  @override
+  String get groupGiftWithdrawDialogExplanation =>
+      'Are you sure you want to withdraw your contribution to this group gift?';
+
+  @override
+  String get groupGiftContributionSaved => 'Your contribution is saved.';
+
+  @override
+  String get groupGiftContributionWithdrawn =>
+      'Your contribution is withdrawn.';
+
+  @override
+  String get groupGiftOpenPot => 'Open the pot';
+
+  @override
+  String get groupGiftProgressHidden =>
+      'Your friends can chip in an amount. The progress stays a surprise.';
+
+  @override
+  String groupGiftRaised(String raised, String target) {
+    return '$raised raised of $target';
+  }
+
+  @override
+  String groupGiftRemaining(String amount) {
+    return '$amount to go';
+  }
+
+  @override
+  String get groupGiftComplete => 'Target reached';
+
+  @override
+  String groupGiftMyContribution(String amount) {
+    return 'Your contribution: $amount';
+  }
+
+  @override
+  String groupGiftNamesAnd(String names, String last) {
+    return '$names and $last';
+  }
+
+  @override
+  String groupGiftNamesAndOthers(String names, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count others',
+      one: '1 other',
+    );
+    return '$names and $_temp0';
+  }
+
+  @override
+  String groupGiftAmountOverRemaining(String amount) {
+    return '$amount is left to raise.';
+  }
+
+  @override
+  String groupGiftTheRest(String amount) {
+    return 'The rest · $amount';
+  }
+
+  @override
+  String get groupGiftNoMoneyReminder =>
+      'Wishy collects no money: you pay the organiser or the pot yourself.';
 }

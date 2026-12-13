@@ -1120,5 +1120,84 @@
         "example": "1 250,00 €"
       }
     }
-  }
+  },
+  "unknownUser": "Unknown user",
+  "groupGiftContribute": "Chip in",
+  "groupGiftModify": "Change my contribution",
+  "groupGiftWithdraw": "Withdraw my contribution",
+  "groupGiftWithdrawDialogTitle": "Withdraw your contribution",
+  "groupGiftWithdrawDialogExplanation": "Are you sure you want to withdraw your contribution to this group gift?",
+  "groupGiftContributionSaved": "Your contribution is saved.",
+  "groupGiftContributionWithdrawn": "Your contribution is withdrawn.",
+  "groupGiftOpenPot": "Open the pot",
+  "groupGiftProgressHidden": "Your friends can chip in an amount. The progress stays a surprise.",
+  "groupGiftRaised": "{raised} raised of {target}",
+  "@groupGiftRaised": {
+    "placeholders": {
+      "raised": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "groupGiftRemaining": "{amount} to go",
+  "@groupGiftRemaining": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "groupGiftComplete": "Target reached",
+  "groupGiftMyContribution": "Your contribution: {amount}",
+  "@groupGiftMyContribution": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "groupGiftNamesAnd": "{names} and {last}",
+  "@groupGiftNamesAnd": {
+    "description": "Who pledged, up to three names",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "groupGiftNamesAndOthers": "{names} and {count, plural, =1{1 other} other{{count} others}}",
+  "@groupGiftNamesAndOthers": {
+    "description": "Who pledged: three names, then how many others",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "groupGiftAmountOverRemaining": "{amount} is left to raise.",
+  "@groupGiftAmountOverRemaining": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "groupGiftTheRest": "The rest · {amount}",
+  "@groupGiftTheRest": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "groupGiftNoMoneyReminder": "Wishy collects no money: you pay the organiser or the pot yourself."
 }

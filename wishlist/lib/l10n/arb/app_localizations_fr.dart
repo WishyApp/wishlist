@@ -2104,4 +2104,84 @@ class AppLocalizationsFr extends AppLocalizations {
   String groupGiftCardProgress(String percent, String target) {
     return '$percent de $target';
   }
+
+  @override
+  String get unknownUser => 'Utilisateur inconnu';
+
+  @override
+  String get groupGiftContribute => 'Participer';
+
+  @override
+  String get groupGiftModify => 'Modifier ma participation';
+
+  @override
+  String get groupGiftWithdraw => 'Retirer ma participation';
+
+  @override
+  String get groupGiftWithdrawDialogTitle => 'Retirer ta participation';
+
+  @override
+  String get groupGiftWithdrawDialogExplanation =>
+      'Es-tu sûr de vouloir retirer ta participation à ce cadeau commun ?';
+
+  @override
+  String get groupGiftContributionSaved => 'Ta participation est enregistrée.';
+
+  @override
+  String get groupGiftContributionWithdrawn => 'Ta participation est retirée.';
+
+  @override
+  String get groupGiftOpenPot => 'Ouvrir la cagnotte';
+
+  @override
+  String get groupGiftProgressHidden =>
+      'Tes amis peuvent y participer d\'un montant. La progression reste une surprise.';
+
+  @override
+  String groupGiftRaised(String raised, String target) {
+    return '$raised réunis sur $target';
+  }
+
+  @override
+  String groupGiftRemaining(String amount) {
+    return 'Reste $amount';
+  }
+
+  @override
+  String get groupGiftComplete => 'Objectif atteint';
+
+  @override
+  String groupGiftMyContribution(String amount) {
+    return 'Ta participation : $amount';
+  }
+
+  @override
+  String groupGiftNamesAnd(String names, String last) {
+    return '$names et $last';
+  }
+
+  @override
+  String groupGiftNamesAndOthers(String names, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count autres',
+      one: '1 autre',
+    );
+    return '$names et $_temp0';
+  }
+
+  @override
+  String groupGiftAmountOverRemaining(String amount) {
+    return 'Il reste $amount à réunir.';
+  }
+
+  @override
+  String groupGiftTheRest(String amount) {
+    return 'Le reste · $amount';
+  }
+
+  @override
+  String get groupGiftNoMoneyReminder =>
+      'Wishy n\'encaisse rien : tu règles l\'organisateur ou la cagnotte toi-même.';
 }

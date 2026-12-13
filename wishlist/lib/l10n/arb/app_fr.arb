@@ -1176,5 +1176,84 @@
         "example": "1 250,00 €"
       }
     }
-  }
+  },
+  "unknownUser": "Utilisateur inconnu",
+  "groupGiftContribute": "Participer",
+  "groupGiftModify": "Modifier ma participation",
+  "groupGiftWithdraw": "Retirer ma participation",
+  "groupGiftWithdrawDialogTitle": "Retirer ta participation",
+  "groupGiftWithdrawDialogExplanation": "Es-tu sûr de vouloir retirer ta participation à ce cadeau commun ?",
+  "groupGiftContributionSaved": "Ta participation est enregistrée.",
+  "groupGiftContributionWithdrawn": "Ta participation est retirée.",
+  "groupGiftOpenPot": "Ouvrir la cagnotte",
+  "groupGiftProgressHidden": "Tes amis peuvent y participer d'un montant. La progression reste une surprise.",
+  "groupGiftRaised": "{raised} réunis sur {target}",
+  "@groupGiftRaised": {
+    "placeholders": {
+      "raised": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "groupGiftRemaining": "Reste {amount}",
+  "@groupGiftRemaining": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "groupGiftComplete": "Objectif atteint",
+  "groupGiftMyContribution": "Ta participation : {amount}",
+  "@groupGiftMyContribution": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "groupGiftNamesAnd": "{names} et {last}",
+  "@groupGiftNamesAnd": {
+    "description": "Who pledged, up to three names",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "groupGiftNamesAndOthers": "{names} et {count, plural, =1{1 autre} other{{count} autres}}",
+  "@groupGiftNamesAndOthers": {
+    "description": "Who pledged: three names, then how many others",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "groupGiftAmountOverRemaining": "Il reste {amount} à réunir.",
+  "@groupGiftAmountOverRemaining": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "groupGiftTheRest": "Le reste · {amount}",
+  "@groupGiftTheRest": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "groupGiftNoMoneyReminder": "Wishy n'encaisse rien : tu règles l'organisateur ou la cagnotte toi-même."
 }

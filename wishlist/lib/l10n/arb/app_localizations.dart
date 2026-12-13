@@ -3240,6 +3240,120 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{percent} de {target}'**
   String groupGiftCardProgress(String percent, String target);
+
+  /// No description provided for @unknownUser.
+  ///
+  /// In fr, this message translates to:
+  /// **'Utilisateur inconnu'**
+  String get unknownUser;
+
+  /// No description provided for @groupGiftContribute.
+  ///
+  /// In fr, this message translates to:
+  /// **'Participer'**
+  String get groupGiftContribute;
+
+  /// No description provided for @groupGiftModify.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier ma participation'**
+  String get groupGiftModify;
+
+  /// No description provided for @groupGiftWithdraw.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer ma participation'**
+  String get groupGiftWithdraw;
+
+  /// No description provided for @groupGiftWithdrawDialogTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer ta participation'**
+  String get groupGiftWithdrawDialogTitle;
+
+  /// No description provided for @groupGiftWithdrawDialogExplanation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Es-tu sûr de vouloir retirer ta participation à ce cadeau commun ?'**
+  String get groupGiftWithdrawDialogExplanation;
+
+  /// No description provided for @groupGiftContributionSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ta participation est enregistrée.'**
+  String get groupGiftContributionSaved;
+
+  /// No description provided for @groupGiftContributionWithdrawn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ta participation est retirée.'**
+  String get groupGiftContributionWithdrawn;
+
+  /// No description provided for @groupGiftOpenPot.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir la cagnotte'**
+  String get groupGiftOpenPot;
+
+  /// No description provided for @groupGiftProgressHidden.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tes amis peuvent y participer d\'un montant. La progression reste une surprise.'**
+  String get groupGiftProgressHidden;
+
+  /// No description provided for @groupGiftRaised.
+  ///
+  /// In fr, this message translates to:
+  /// **'{raised} réunis sur {target}'**
+  String groupGiftRaised(String raised, String target);
+
+  /// No description provided for @groupGiftRemaining.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reste {amount}'**
+  String groupGiftRemaining(String amount);
+
+  /// No description provided for @groupGiftComplete.
+  ///
+  /// In fr, this message translates to:
+  /// **'Objectif atteint'**
+  String get groupGiftComplete;
+
+  /// No description provided for @groupGiftMyContribution.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ta participation : {amount}'**
+  String groupGiftMyContribution(String amount);
+
+  /// Who pledged, up to three names
+  ///
+  /// In fr, this message translates to:
+  /// **'{names} et {last}'**
+  String groupGiftNamesAnd(String names, String last);
+
+  /// Who pledged: three names, then how many others
+  ///
+  /// In fr, this message translates to:
+  /// **'{names} et {count, plural, =1{1 autre} other{{count} autres}}'**
+  String groupGiftNamesAndOthers(String names, int count);
+
+  /// No description provided for @groupGiftAmountOverRemaining.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il reste {amount} à réunir.'**
+  String groupGiftAmountOverRemaining(String amount);
+
+  /// No description provided for @groupGiftTheRest.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le reste · {amount}'**
+  String groupGiftTheRest(String amount);
+
+  /// No description provided for @groupGiftNoMoneyReminder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wishy n\'encaisse rien : tu règles l\'organisateur ou la cagnotte toi-même.'**
+  String get groupGiftNoMoneyReminder;
 }
 
 class _AppLocalizationsDelegate

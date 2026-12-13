@@ -2036,4 +2036,78 @@ class AppLocalizationsHy extends AppLocalizations {
   String groupGiftCardProgress(String percent, String target) {
     return '$target-ից $percent';
   }
+
+  @override
+  String get unknownUser => 'Անհայտ օգտատեր';
+
+  @override
+  String get groupGiftContribute => 'Մասնակցել';
+
+  @override
+  String get groupGiftModify => 'Փոխել մասնակցությունս';
+
+  @override
+  String get groupGiftWithdraw => 'Հետ վերցնել մասնակցությունս';
+
+  @override
+  String get groupGiftWithdrawDialogTitle => 'Հետ վերցնել մասնակցությունը';
+
+  @override
+  String get groupGiftWithdrawDialogExplanation =>
+      'Համոզվա՞ծ ես, որ ուզում ես հետ վերցնել քո մասնակցությունն այս ընդհանուր նվերին։';
+
+  @override
+  String get groupGiftContributionSaved => 'Մասնակցությունդ պահպանվեց։';
+
+  @override
+  String get groupGiftContributionWithdrawn => 'Մասնակցությունդ հետ վերցվեց։';
+
+  @override
+  String get groupGiftOpenPot => 'Բացել դրամահավաքը';
+
+  @override
+  String get groupGiftProgressHidden =>
+      'Ընկերներդ կարող են մասնակցել գումարով։ Առաջընթացը մնում է անակնկալ։';
+
+  @override
+  String groupGiftRaised(String raised, String target) {
+    return '$target-ից հավաքվել է $raised';
+  }
+
+  @override
+  String groupGiftRemaining(String amount) {
+    return 'Մնում է $amount';
+  }
+
+  @override
+  String get groupGiftComplete => 'Նպատակը հասված է';
+
+  @override
+  String groupGiftMyContribution(String amount) {
+    return 'Քո մասնակցությունը՝ $amount';
+  }
+
+  @override
+  String groupGiftNamesAnd(String names, String last) {
+    return '$names և $last';
+  }
+
+  @override
+  String groupGiftNamesAndOthers(String names, int count) {
+    return '$names և ևս $count հոգի';
+  }
+
+  @override
+  String groupGiftAmountOverRemaining(String amount) {
+    return 'Հավաքելու համար մնացել է $amount։';
+  }
+
+  @override
+  String groupGiftTheRest(String amount) {
+    return 'Մնացածը · $amount';
+  }
+
+  @override
+  String get groupGiftNoMoneyReminder =>
+      'Wishy-ն գումար չի հավաքում․ դու ինքդ ես վճարում կազմակերպչին կամ դրամահավաքին։';
 }
