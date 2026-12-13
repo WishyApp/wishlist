@@ -75,25 +75,38 @@ class GroupGiftProgressSection extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Icon(groupGiftIcon, size: 18, color: AppColors.makara),
-              const Gap(6),
-              Expanded(
-                child: Text(
-                  l10n.groupGiftLabel,
-                  style: AppTextStyles.small.copyWith(
-                    fontWeight: FontWeight.bold,
+              // The label keeps its width; the pot button takes what is left
+              // and wraps its label only on a narrow screen
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(groupGiftIcon, size: 18, color: AppColors.makara),
+                  const Gap(6),
+                  Text(
+                    l10n.groupGiftLabel,
+                    style: AppTextStyles.small.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
+                ],
               ),
               if (onOpenPot != null)
-                TextButton.icon(
-                  onPressed: onOpenPot,
-                  icon: const Icon(Icons.open_in_new, size: 16),
-                  label: Text(l10n.groupGiftOpenPot),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.darkGrey,
-                    visualDensity: VisualDensity.compact,
+                Flexible(
+                  child: TextButton.icon(
+                    onPressed: onOpenPot,
+                    icon: const Icon(Icons.open_in_new, size: 16),
+                    label: Text(l10n.groupGiftOpenPot),
+                    // The theme's button text is sized for primary buttons
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.darkGrey,
+                      textStyle: AppTextStyles.smaller.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      visualDensity: VisualDensity.compact,
+                    ),
                   ),
                 ),
             ],

@@ -474,7 +474,10 @@ class ConsultWishInfoContainer extends ConsumerWidget {
 
     return ConstrainedBox(
       constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height / 1.8 + bottomInset,
+        // A group gift shows its progress too: the image gives up more room
+        maxHeight:
+            MediaQuery.sizeOf(context).height / (wish.isGroupGift ? 1.4 : 1.8) +
+                bottomInset,
       ),
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -558,9 +561,10 @@ class ConsultWishInfoContainer extends ConsumerWidget {
               ],
               if (wish.isGroupGift) ...[
                 const Gap(spacing),
-                // Shares the room left with the description: scrolls on a
-                // small screen rather than overflowing
+                // Shares the room left with the description, most of it:
+                // scrolls on a small screen rather than overflowing
                 Flexible(
+                  flex: 3,
                   child: SingleChildScrollView(
                     child: GroupGiftProgressSection(
                       wish: wish,

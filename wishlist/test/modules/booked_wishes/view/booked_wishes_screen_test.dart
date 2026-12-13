@@ -142,6 +142,8 @@ void main() {
       find.text(l10n.groupGiftMyContribution('40,00\u00a0€')),
       findsOneWidget,
     );
+    // Beside it, the progress alone, so that the amount is not cut short
+    expect(find.text('68\u00a0%'), findsOneWidget);
     // The pledge counts for its amount: 40 + 279
     expect(find.textContaining('319,00', findRichText: true), findsWidgets);
   });

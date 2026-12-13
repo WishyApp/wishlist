@@ -241,16 +241,14 @@ class _ContributionDialogContentState
             runSpacing: 8,
             children: [
               for (final amount in quickAmounts)
-                ActionChip(
-                  label: Text(format(amount, _wish.currency)),
+                _AmountChip(
+                  label: format(amount, _wish.currency),
                   onPressed: () => _fill(amount),
                 ),
               if (max != null && max > 0)
-                ActionChip(
+                _AmountChip(
                   key: const ValueKey('contribution-remaining'),
-                  label: Text(
-                    l10n.groupGiftTheRest(format(max, _wish.currency)),
-                  ),
+                  label: l10n.groupGiftTheRest(format(max, _wish.currency)),
                   onPressed: () => _fill(max),
                 ),
             ],
@@ -263,6 +261,30 @@ class _ContributionDialogContentState
           style: AppTextStyles.smaller.copyWith(color: AppColors.makara),
         ),
       ],
+    );
+  }
+}
+
+/// A quick amount, in the app's font (the Material chip theme is not set up
+/// in the app).
+class _AmountChip extends StatelessWidget {
+  const _AmountChip({required this.label, required this.onPressed, super.key});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return ActionChip(
+      label: Text(label),
+      labelStyle: AppTextStyles.smaller.copyWith(
+        fontWeight: FontWeight.w600,
+        color: AppColors.darkGrey,
+      ),
+      backgroundColor: AppColors.gainsboro,
+      side: BorderSide.none,
+      shape: const StadiumBorder(),
+      onPressed: onPressed,
     );
   }
 }

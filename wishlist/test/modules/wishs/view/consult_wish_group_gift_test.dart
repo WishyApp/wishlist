@@ -134,6 +134,34 @@ void main() {
     expect(find.text(l10n.groupGiftWithdraw), findsNothing);
   });
 
+  testWidgets('the progress shows whole above the description, pot included',
+      (tester) async {
+    // A common phone (390 × 844); a smaller screen scrolls the progress
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpView(
+      tester,
+      wish: groupGift(myAmount: 50, potUrl: 'https://pot.example/velo'),
+    );
+
+    // The pot button once took the row and wrapped the label letter by letter
+    final label = tester.getRect(find.text(l10n.groupGiftLabel).first);
+    expect(label.height, lessThan(30));
+    expect(
+      tester.getRect(find.text(l10n.groupGiftOpenPot).first).height,
+      lessThan(30),
+    );
+    // Not cut by the room it shares with the description
+    final mine = tester.getRect(
+      find.text(l10n.groupGiftMyContribution('50,00\u00a0€')).first,
+    );
+    final description =
+        tester.getRect(find.text(l10n.wishDescriptionLabel).first);
+    expect(mine.bottom, lessThanOrEqualTo(description.top));
+  });
+
   testWidgets('"Participer" opens the pledge dialog', (tester) async {
     await pumpView(tester, wish: groupGift());
 

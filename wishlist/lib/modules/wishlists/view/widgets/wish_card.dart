@@ -449,6 +449,9 @@ class _WishSubtitleWithPrice extends ConsumerWidget {
               currency: currency,
               viewerCurrency: ref.watch(viewerCurrencyProvider),
               percent: percent,
+              // Beside a subtitle, the percentage alone: "68 % of 1,250.00 €"
+              // would cut the subtitle short
+              percentOnly: true,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -504,13 +507,14 @@ class _WishPriceOnly extends ConsumerWidget {
 }
 
 /// The price, or for a group gift whose progress is visible "68 % of
-/// 1,250.00 €".
+/// 1,250.00 €" ([percentOnly]: "68 %").
 String _priceText(
   BuildContext context, {
   required double price,
   required String currency,
   required String viewerCurrency,
   required int? percent,
+  bool percentOnly = false,
 }) {
   final locale = Localizations.localeOf(context).languageCode;
   final formattedPrice = Formatters.currency(
@@ -521,6 +525,9 @@ String _priceText(
   );
   if (percent == null) {
     return formattedPrice;
+  }
+  if (percentOnly) {
+    return formatPercent(percent, locale);
   }
   return context.l10n.groupGiftCardProgress(
     formatPercent(percent, locale),
