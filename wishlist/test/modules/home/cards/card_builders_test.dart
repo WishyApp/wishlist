@@ -1056,19 +1056,27 @@ void main() {
       expect(at(DateTime(2027, 2, 1, 0, 1)), isEmpty);
     });
 
-    test('has no end without a valid last day', () {
-      for (final params in [
-        const <String, dynamic>{},
-        {'last_day': 'soon'},
-        {'last_day': 20270131},
-      ]) {
-        final cards = privateNameCards(
-          hasPrivateName: false,
-          definition: def('private_name', params: params),
-          now: DateTime(2030, 6, 2),
+    test('has no end without a last day', () {
+      final cards = privateNameCards(
+        hasPrivateName: false,
+        definition: def('private_name'),
+        now: DateTime(2030, 6, 2),
+      );
+      expect(cards, hasLength(1));
+      expect(cards.single.lastDay, isNull);
+    });
+
+    test('is hidden when the last day is not a valid day', () {
+      for (final lastDay in ['soon', '2027-2-28', '28/02/2027', 20270131]) {
+        expect(
+          privateNameCards(
+            hasPrivateName: false,
+            definition: def('private_name', params: {'last_day': lastDay}),
+            now: DateTime(2026, 12, 14),
+          ),
+          isEmpty,
+          reason: '$lastDay',
         );
-        expect(cards, hasLength(1), reason: '$params');
-        expect(cards.single.lastDay, isNull);
       }
     });
   });

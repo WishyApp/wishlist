@@ -166,7 +166,7 @@ UPDATE public.home_cards SET params = jsonb_set(params, '{highlight_days}', '3')
 UPDATE public.home_cards SET params = jsonb_set(params, '{last_day}', '"2027-02-28"'), updated_at = now() WHERE key = 'private_name';
 ```
 
-La carte calculée `private_name` (annonce du nom privé) s'affiche jusqu'au jour `params.last_day` inclus (jour de calendrier `AAAA-MM-JJ`, heure locale de l'appareil) ; sans `last_day` valide, elle n'a pas de fin.
+La carte calculée `private_name` (annonce du nom privé) s'affiche jusqu'au jour `params.last_day` inclus (jour de calendrier `AAAA-MM-JJ`, heure locale de l'appareil) ; sans `last_day`, elle n'a pas de fin. Une valeur présente mais qui n'est pas un jour valide (`"2027-2-28"`, `"28/02/2027"`) la masque pour tout le monde : relire l'`UPDATE`.
 
 ## Purge annuelle des états de cartes
 

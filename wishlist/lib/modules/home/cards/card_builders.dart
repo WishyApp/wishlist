@@ -497,8 +497,10 @@ List<HomeCardCandidate> pushPermissionCards({
 }
 
 /// The card that announces the private name, to a user who has no private
-/// name yet, until the day `last_day` included (no end without it). It goes
-/// away once a name is saved; hiding it is for good (no snooze).
+/// name yet, until the day `last_day` included. Without `last_day` it has no
+/// end; a `last_day` that is not a valid day hides it, so that a typo in the
+/// hand-made UPDATE does not make it permanent. It goes away once a name is
+/// saved; hiding it is for good (no snooze).
 List<HomeCardCandidate> privateNameCards({
   required bool hasPrivateName,
   required HomeCardDefinition? definition,
@@ -508,6 +510,9 @@ List<HomeCardCandidate> privateNameCards({
     return const [];
   }
   final lastDay = definition.dayParam('last_day');
+  if (definition.params['last_day'] != null && lastDay == null) {
+    return const [];
+  }
   final local = now.toLocal();
   if (lastDay != null &&
       DateTime(local.year, local.month, local.day).isAfter(lastDay)) {
