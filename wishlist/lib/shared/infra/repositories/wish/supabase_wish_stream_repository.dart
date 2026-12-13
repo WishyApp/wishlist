@@ -201,17 +201,28 @@ class SupabaseWishStreamRepository implements WishStreamRepository {
             ),
             callback: (payload) => reload(),
           )
-          // Pledges of the user towards group gifts
+          // Pledges: those of the user, and those of the other friends on
+          // the group gifts the user takes part in, whose progress the cards
+          // show. No filter fits both: the pledges of other wishes are
+          // ignored. A DELETE carries only the id of the row: it reloads.
           .onPostgresChanges(
             event: PostgresChangeEvent.all,
             schema: 'public',
             table: _wishContributionsTableName,
-            filter: PostgresChangeFilter(
-              type: PostgresChangeFilterType.eq,
-              column: 'user_id',
-              value: userId,
-            ),
-            callback: (payload) => reload(),
+            callback: (payload) {
+              final record = payload.newRecord.isNotEmpty
+                  ? payload.newRecord
+                  : payload.oldRecord;
+              final wishId = record['wish_id'];
+              final ids = _bookedWishIdsByUser[userId];
+              if (wishId is int &&
+                  record['user_id'] != userId &&
+                  ids != null &&
+                  !ids.contains(wishId)) {
+                return;
+              }
+              reload();
+            },
           )
           // Écouter les réceptions (un wish réservé marqué comme reçu par
           // son propriétaire passe dans les offerts). Pas de filtre possible

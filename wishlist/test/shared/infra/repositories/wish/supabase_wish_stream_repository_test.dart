@@ -653,20 +653,72 @@ void main() {
       await sub.cancel();
     });
 
-    test('the booked wishes listen to the pledges of the user', () async {
-      when(() => wishRepository.getBookedWishesByUser(any()))
-          .thenAnswer((_) async => fakeBookedWishes);
-      final sub = repository.watchBookedWishesByUser('me').listen((_) {});
-      await pumpEventQueue();
-      verify(() => wishRepository.getBookedWishesByUser('me')).called(1);
+    group('the booked wishes', () {
+      PostgresChangePayload pledge({
+        Map<String, dynamic> newRecord = const {},
+        Map<String, dynamic> oldRecord = const {},
+      }) {
+        final p = MockPostgresChangePayload();
+        when(() => p.newRecord).thenReturn(newRecord);
+        when(() => p.oldRecord).thenReturn(oldRecord);
+        return p;
+      }
 
-      final l = contributionsListener();
-      expect(l.filter!.column, 'user_id');
-      expect(l.filter!.value, 'me');
-      l.callback(anyPayload());
-      await pumpEventQueue();
-      verify(() => wishRepository.getBookedWishesByUser('me')).called(1);
-      await sub.cancel();
+      Future<void> expectReload(
+        PostgresChangePayload payload, {
+        required bool reloads,
+      }) async {
+        when(() => wishRepository.getBookedWishesByUser(any()))
+            .thenAnswer((_) async => fakeBookedWishes);
+        final sub = repository.watchBookedWishesByUser('me').listen((_) {});
+        await pumpEventQueue();
+        verify(() => wishRepository.getBookedWishesByUser('me')).called(1);
+
+        final l = contributionsListener();
+        expect(l.event, PostgresChangeEvent.all);
+        expect(l.filter, isNull);
+        l.callback(payload);
+        await pumpEventQueue();
+        if (reloads) {
+          verify(() => wishRepository.getBookedWishesByUser('me')).called(1);
+        } else {
+          verifyNever(() => wishRepository.getBookedWishesByUser('me'));
+        }
+        await sub.cancel();
+      }
+
+      test('reload on a pledge of the user, on any wish', () async {
+        await expectReload(
+          pledge(newRecord: {'wish_id': 999, 'user_id': 'me'}),
+          reloads: true,
+        );
+      });
+
+      test('reload on a pledge of a friend on a wish of the user', () async {
+        await expectReload(
+          pledge(
+            newRecord: {
+              'wish_id': fakeBookedWish1.wish.id,
+              'user_id': 'friend',
+            },
+          ),
+          reloads: true,
+        );
+      });
+
+      test('ignore the pledges of friends on other wishes', () async {
+        await expectReload(
+          pledge(newRecord: {'wish_id': 999, 'user_id': 'friend'}),
+          reloads: false,
+        );
+      });
+
+      test('reload on a withdrawal, which carries only the id', () async {
+        await expectReload(
+          pledge(oldRecord: {'id': 'pledge-1'}),
+          reloads: true,
+        );
+      });
     });
   });
 }

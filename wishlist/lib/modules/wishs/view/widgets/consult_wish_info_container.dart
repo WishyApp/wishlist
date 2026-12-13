@@ -568,6 +568,7 @@ class ConsultWishInfoContainer extends ConsumerWidget {
                   child: SingleChildScrollView(
                     child: GroupGiftProgressSection(
                       wish: wish,
+                      isMyWishlist: isMyWishlist,
                       onOpenPot: potUri == null
                           ? null
                           : () => _onOpenLinkTap(context, potUri),
@@ -616,8 +617,6 @@ class ConsultWishInfoContainer extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   spacing: spacing,
                   children: [
-                    // A member may hold a booking made before joining the
-                    // wishlist: this is the only place to release it
                     if (shouldShowWithdrawButton)
                       SecondaryButton(
                         style: BaseButtonStyle.medium,
@@ -626,6 +625,8 @@ class ConsultWishInfoContainer extends ConsumerWidget {
                         text: l10n.groupGiftWithdraw,
                         isStretched: true,
                       ),
+                    // A member may hold a booking made before joining the
+                    // wishlist: this is the only place to release it
                     if (shouldShowCancelButton)
                       SecondaryButton(
                         style: BaseButtonStyle.medium,

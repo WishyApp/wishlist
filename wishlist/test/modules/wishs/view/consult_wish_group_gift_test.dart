@@ -227,6 +227,25 @@ void main() {
     expect(find.text(l10n.editButton), findsWidgets);
   });
 
+  testWidgets('a friend whose pledge stays on a list made private sees only it',
+      (
+    tester,
+  ) async {
+    await pumpView(
+      tester,
+      wish: groupGift(
+        contributed: null,
+        myAmount: 40,
+        contributions: [pledge(fakeCurrentUserId, 'Moi')],
+      ),
+    );
+
+    // The text for the owner does not show under the pledge
+    expect(find.text(l10n.groupGiftProgressHidden), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.textContaining('Ta participation'), findsWidgets);
+  });
+
   testWidgets('the owner who shows the bookings sees the progress', (
     tester,
   ) async {

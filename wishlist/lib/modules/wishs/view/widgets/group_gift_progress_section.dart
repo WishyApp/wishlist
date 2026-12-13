@@ -14,16 +14,22 @@ import 'package:wishlist/shared/widgets/group_gift_icon.dart';
 
 /// Progress of a group gift on the wish screen: amount raised against the
 /// target, bar, percentage, what is left, and who pledged (avatars, names in
-/// their tooltip). Without visible
-/// progress (the owner who hides the bookings), only what a group gift is.
+/// their tooltip). Without visible progress: the owner who hides the
+/// bookings reads what a group gift is; a friend whose pledge stays on a
+/// list made private reads only their own amount.
 class GroupGiftProgressSection extends ConsumerWidget {
   const GroupGiftProgressSection({
     super.key,
     required this.wish,
+    this.isMyWishlist = false,
     this.onOpenPot,
   });
 
   final Wish wish;
+
+  /// The owner, or a collaborator: the text shown when the progress is
+  /// hidden is written for them.
+  final bool isMyWishlist;
 
   /// Opens the pot link, when the wish has one.
   final VoidCallback? onOpenPot;
@@ -111,10 +117,13 @@ class GroupGiftProgressSection extends ConsumerWidget {
               ],
             ],
           ),
-          const Gap(8),
-          if (ratio == null || contributed == null || target == null)
-            Text(l10n.groupGiftProgressHidden, style: secondaryStyle)
-          else ...[
+          if (ratio == null || contributed == null || target == null) ...[
+            if (isMyWishlist) ...[
+              const Gap(8),
+              Text(l10n.groupGiftProgressHidden, style: secondaryStyle),
+            ],
+          ] else ...[
+            const Gap(8),
             Text(
               l10n.groupGiftRaised(format(contributed), format(target)),
               style: AppTextStyles.small,
