@@ -6,12 +6,20 @@ import 'package:wishlist/shared/utils/string_utils.dart';
 class BookedWishSortUtils {
   BookedWishSortUtils._();
 
-  /// Filtre et groupe les booked wishes par utilisateur
+  /// Filtre et groupe les booked wishes par utilisateur.
+  ///
+  /// [ownerName] gives the name shown for the owner (their name for friends
+  /// or their pseudo), the pseudo by default: the groups are sorted by it,
+  /// and the search matches it as well as the pseudo.
   static Map<String, List<BookedWishWithDetails>> filterAndGroupWishes(
     List<BookedWishWithDetails> bookedWishes, {
     required BookedWishSort sort,
     String searchQuery = '',
+    String Function(BookedWishWithDetails bookedWish)? ownerName,
   }) {
+    String nameOf(BookedWishWithDetails bookedWish) =>
+        ownerName?.call(bookedWish) ?? bookedWish.ownerPseudo;
+
     // Normaliser la query de recherche
     final normalizedQuery =
         searchQuery.isEmpty ? '' : normalizeString(searchQuery);
@@ -24,9 +32,11 @@ class BookedWishSortUtils {
 
       final wishName = normalizeString(bookedWish.wish.name);
       final ownerPseudo = normalizeString(bookedWish.ownerPseudo);
+      final ownerShownName = normalizeString(nameOf(bookedWish));
 
       return wishName.contains(normalizedQuery) ||
-          ownerPseudo.contains(normalizedQuery);
+          ownerPseudo.contains(normalizedQuery) ||
+          ownerShownName.contains(normalizedQuery);
     }).toList();
 
     // Grouper par utilisateur
@@ -55,11 +65,11 @@ class BookedWishSortUtils {
     switch (sort.type) {
       case BookedWishSortType.alphabetical:
         sortedEntries.sort((a, b) {
-          final pseudo1 = normalizeString(a.value.first.ownerPseudo);
-          final pseudo2 = normalizeString(b.value.first.ownerPseudo);
+          final name1 = normalizeString(nameOf(a.value.first));
+          final name2 = normalizeString(nameOf(b.value.first));
           return sort.order == SortOrder.ascending
-              ? pseudo1.compareTo(pseudo2)
-              : pseudo2.compareTo(pseudo1);
+              ? name1.compareTo(name2)
+              : name2.compareTo(name1);
         });
       case BookedWishSortType.bookingCount:
         sortedEntries.sort((a, b) {

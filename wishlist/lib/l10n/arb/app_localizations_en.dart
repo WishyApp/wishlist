@@ -278,8 +278,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editProfileBirthdayNotSet => 'Not set';
 
   @override
+  String get editProfileFriendName => 'Private name';
+
+  @override
+  String get editProfileFriendNameNotSet => 'Not set';
+
+  @override
   String get editProfilePrivacy =>
-      'Only your friends see your birthday. Your pseudo and photo are visible to everyone.';
+      'Only your friends see your birthday and your private name. Your pseudo and photo are visible to everyone.';
 
   @override
   String get changeBirthdayScreenTitle => 'Birthday';
@@ -298,6 +304,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get changeBirthdayRemoved => 'Birthday removed!';
+
+  @override
+  String get changeFriendNameScreenTitle => 'Private name';
+
+  @override
+  String get changeFriendNameExplanation =>
+      'Only your friends will see you under this name, instead of your pseudo.';
+
+  @override
+  String get friendNameField => 'Private name';
+
+  @override
+  String get friendNameRequired => 'Write the name your friends will see';
+
+  @override
+  String get friendNameInvalid =>
+      'This name is not valid: check its length and characters';
+
+  @override
+  String get friendNameTooLong => 'This name is too long';
+
+  @override
+  String get changeFriendNameConfirm => 'Save';
+
+  @override
+  String get changeFriendNameRemove => 'Remove this name';
+
+  @override
+  String get changeFriendNameSuccess => 'Private name saved!';
+
+  @override
+  String get changeFriendNameRemoved =>
+      'Name removed: your friends will see your pseudo';
 
   @override
   String get birthdayStepTitle => 'When is your birthday?';

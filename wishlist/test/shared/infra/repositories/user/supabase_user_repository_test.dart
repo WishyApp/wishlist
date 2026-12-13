@@ -84,6 +84,43 @@ void main() {
     });
   });
 
+  group('getVisibleFriendNames', () {
+    test('skips a malformed row without dropping the others', () async {
+      final session = FakeAuthSession(userId: 'user-a');
+      addTearDown(session.close);
+      final table = _MockQueryBuilder();
+      when(() => session.client.from('profile_friend_names'))
+          .thenAnswer((_) => table);
+      final rows = _FakeRows([
+        {'profile_id': 'a', 'name': 'Alice Martin'},
+        {'profile_id': 'b', 'name': ''},
+        {'profile_id': 'c', 'name': 42},
+        {'profile_id': null, 'name': 'Nobody'},
+        {'profile_id': 'user-a', 'name': 'Moi'},
+      ]);
+      when(() => table.select('profile_id, name')).thenAnswer((_) => rows);
+
+      final names = await SupabaseUserRepository(session.client)
+          .getVisibleFriendNames({'a', 'b', 'c', 'user-a'}.toISet());
+
+      expect(names, {'a': 'Alice Martin', 'user-a': 'Moi'});
+      // Only the asked rows: the policy costs a function call per row
+      expect(rows.filteredColumn, 'profile_id');
+      expect(rows.filteredValues, unorderedEquals(['a', 'b', 'c', 'user-a']));
+    });
+
+    test('does not query anything for an empty set', () async {
+      final session = FakeAuthSession(userId: 'user-a');
+      addTearDown(session.close);
+
+      final names = await SupabaseUserRepository(session.client)
+          .getVisibleFriendNames(const ISetConst({}));
+
+      expect(names, isEmpty);
+      verifyNever(() => session.client.from(any()));
+    });
+  });
+
   group('createUserProfile', () {
     late FakeAuthSession session;
     late _MockQueryBuilder table;

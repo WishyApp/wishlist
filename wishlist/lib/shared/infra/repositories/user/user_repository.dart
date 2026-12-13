@@ -24,4 +24,16 @@ abstract class UserRepository {
   Future<Map<String, Birthday>> getVisibleBirthdays(ISet<String> friendIds);
   Future<void> upsertCurrentUserBirthday(Birthday birthday);
   Future<void> deleteCurrentUserBirthday();
+
+  /// Name for friends of the current user, null if they did not set one.
+  Future<String?> getCurrentUserFriendName();
+
+  /// Names for friends of [profileIds] the current user may see (RLS only
+  /// returns their own and the ones of accepted friends), by profile id. No
+  /// request for an empty set.
+  Future<Map<String, String>> getVisibleFriendNames(ISet<String> profileIds);
+
+  /// Saves the name for friends of the current user, already trimmed.
+  Future<void> upsertCurrentUserFriendName(String name);
+  Future<void> deleteCurrentUserFriendName();
 }

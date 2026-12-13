@@ -5,6 +5,7 @@ import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/friends/view/widgets/add_friend_bottom_sheet.dart';
 import 'package:wishlist/modules/friends/view/widgets/friend_pill.dart';
 import 'package:wishlist/modules/friends/view/widgets/user_pill.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/infra/friendships_realtime_provider.dart';
 import 'package:wishlist/shared/infra/visible_birthdays_provider.dart';
 import 'package:wishlist/shared/models/app_user.dart';
@@ -23,11 +24,13 @@ class FriendsScreen extends ConsumerWidget {
   static const pendingType = 'pending';
   static const friendType = 'friend';
 
-  List<_FriendItem> _buildCombinedList(FriendsData data) {
+  /// Called from [build]: it watches the names for friends.
+  List<_FriendItem> _buildCombinedList(WidgetRef ref, FriendsData data) {
     final combinedList = <_FriendItem>[];
 
+    // Requests come from or go to non-friends: their pseudo
     combinedList.addAll(
-      sortAppUsersByPseudo(data.requestedFriends).map(
+      sortAppUsersByName(data.requestedFriends).map(
         (user) => _FriendItem(
           user: user,
           type: requestedType,
@@ -36,7 +39,7 @@ class FriendsScreen extends ConsumerWidget {
     );
 
     combinedList.addAll(
-      sortAppUsersByPseudo(data.pendingFriends).map(
+      sortAppUsersByName(data.pendingFriends).map(
         (user) => _FriendItem(
           user: user,
           type: pendingType,
@@ -45,7 +48,11 @@ class FriendsScreen extends ConsumerWidget {
     );
 
     combinedList.addAll(
-      sortAppUsersByPseudo(data.friends).map(
+      sortAppUsersByName(
+        data.friends,
+        nameOf: (user) =>
+            ref.watchDisplayName(user.user.id, user.profile.pseudo),
+      ).map(
         (user) => _FriendItem(
           user: user,
           type: friendType,
@@ -64,7 +71,9 @@ class FriendsScreen extends ConsumerWidget {
     Future<void> refreshFriends() async {
       ref
         ..invalidate(friendshipsRealtimeProvider)
-        ..invalidate(visibleBirthdaysProvider);
+        ..invalidate(visibleBirthdaysProvider)
+        // A friend's new name for friends is seen on a refresh
+        ..invalidate(visibleFriendNamesProvider);
 
       // Attendre que le nouveau stream soit initialisé
       try {
@@ -74,6 +83,12 @@ class FriendsScreen extends ConsumerWidget {
         // from the RefreshIndicator as an uncaught error.
       }
     }
+
+    // Sorted here, in build: the order watches the names for friends
+    final combinedList = switch (friendsData.value) {
+      final data? => _buildCombinedList(ref, data),
+      null => const <_FriendItem>[],
+    };
 
     return friendsData.when(
       loading: () => const Center(
@@ -100,7 +115,6 @@ class FriendsScreen extends ConsumerWidget {
               onRefresh: refreshFriends,
               child: Builder(
                 builder: (context) {
-                  final combinedList = _buildCombinedList(data);
                   return AnimatedListView<_FriendItem>(
                     items: combinedList,
                     itemEquality: (oldItem, newItem) =>

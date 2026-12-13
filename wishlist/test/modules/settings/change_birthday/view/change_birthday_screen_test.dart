@@ -211,7 +211,11 @@ void main() {
       await tester.pumpRouterApp(
         EditProfileRoute().location,
         overrides: [
-          ...settingsScreenOverrides(overrideBirthday: false),
+          // A name for friends: "not set" can only be the birthday's
+          ...settingsScreenOverrides(
+            overrideBirthday: false,
+            currentUserFriendName: 'Marie Dupont',
+          ),
           userServiceProvider.overrideWithValue(userService),
         ],
       );

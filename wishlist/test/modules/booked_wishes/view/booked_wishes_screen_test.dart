@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/arb/app_localizations_fr.dart';
 import 'package:wishlist/modules/booked_wishes/view/booked_wishes_screen.dart';
 import 'package:wishlist/modules/booked_wishes/view/widgets/user_group_header.dart';
+import 'package:wishlist/shared/infra/current_user_id_provider.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/models/booked_wish_with_details/booked_wish_with_details.dart';
 import 'package:wishlist/shared/navigation/floating_nav_bar_navigator.dart';
 import 'package:wishlist/shared/widgets/measure_size.dart';
@@ -33,6 +35,37 @@ void main() {
     // Pump suffisamment pour que les animations se terminent
     await tester.pumpAndSettle(const Duration(seconds: 1));
   }
+
+  testWidgets('a pull-to-refresh shows a changed name for friends',
+      (tester) async {
+    final ownerId = fakeBookedWish1.ownerId;
+    var loads = 0;
+    await tester.pumpApp(
+      const FloatingNavBarNavigator(
+        currentTab: FloatingNavBarTab.bookedWishes,
+      ),
+      overrides: [
+        ...homeScreenOverrides(bookedWishes: bookedWishes),
+        visibleFriendNamesProvider.overrideWith((ref) async {
+          loads++;
+          return (
+            userId: ref.watch(currentUserIdProvider),
+            names: {ownerId: loads == 1 ? 'Alice M.' : 'Alice Martin'},
+          );
+        }),
+      ],
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(find.text('Alice M.'), findsWidgets);
+
+    await tester
+        .widget<RefreshIndicator>(find.byType(RefreshIndicator).first)
+        .onRefresh();
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+
+    expect(find.text('Alice Martin'), findsWidgets);
+    expect(find.text('Alice M.'), findsNothing);
+  });
 
   Future<void> openGivenTab(WidgetTester tester) async {
     await tester.tap(find.text(l10n.bookedWishesTabGiven));

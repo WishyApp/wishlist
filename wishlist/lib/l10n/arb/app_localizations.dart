@@ -589,10 +589,22 @@ abstract class AppLocalizations {
   /// **'Non renseigné'**
   String get editProfileBirthdayNotSet;
 
+  /// No description provided for @editProfileFriendName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom privé'**
+  String get editProfileFriendName;
+
+  /// No description provided for @editProfileFriendNameNotSet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non renseigné'**
+  String get editProfileFriendNameNotSet;
+
   /// No description provided for @editProfilePrivacy.
   ///
   /// In fr, this message translates to:
-  /// **'Seuls tes amis voient ton anniversaire. Ton pseudo et ta photo sont visibles par tous.'**
+  /// **'Seuls tes amis voient ton anniversaire et ton nom privé. Ton pseudo et ta photo sont visibles par tous.'**
   String get editProfilePrivacy;
 
   /// No description provided for @changeBirthdayScreenTitle.
@@ -630,6 +642,66 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Anniversaire supprimé !'**
   String get changeBirthdayRemoved;
+
+  /// No description provided for @changeFriendNameScreenTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom privé'**
+  String get changeFriendNameScreenTitle;
+
+  /// No description provided for @changeFriendNameExplanation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seuls tes amis te verront sous ce nom, à la place de ton pseudo.'**
+  String get changeFriendNameExplanation;
+
+  /// No description provided for @friendNameField.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom privé'**
+  String get friendNameField;
+
+  /// No description provided for @friendNameRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Écris le nom que tes amis verront'**
+  String get friendNameRequired;
+
+  /// No description provided for @friendNameInvalid.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce nom n\'est pas valide : vérifie sa longueur et ses caractères'**
+  String get friendNameInvalid;
+
+  /// No description provided for @friendNameTooLong.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce nom est trop long'**
+  String get friendNameTooLong;
+
+  /// No description provided for @changeFriendNameConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer'**
+  String get changeFriendNameConfirm;
+
+  /// No description provided for @changeFriendNameRemove.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer ce nom'**
+  String get changeFriendNameRemove;
+
+  /// No description provided for @changeFriendNameSuccess.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom privé enregistré !'**
+  String get changeFriendNameSuccess;
+
+  /// No description provided for @changeFriendNameRemoved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom supprimé : tes amis verront ton pseudo'**
+  String get changeFriendNameRemoved;
 
   /// No description provided for @birthdayStepTitle.
   ///

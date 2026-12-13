@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_settings_card.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/infra/friendships_realtime_provider.dart';
 import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_providers.dart';
@@ -40,6 +41,17 @@ class WishlistMembersSection extends ConsumerWidget {
     final isOwner = wishlist.isOwnedBy(ref.read(currentUserIdProvider));
     final owner = ref.watch(watchProfileByIdProvider(wishlist.idOwner));
     final collaborators = wishlist.collaborators;
+    // Named once: the row and its remove dialog show the same name
+    final namedCollaborators = [
+      for (final collaborator in collaborators)
+        (
+          collaborator: collaborator,
+          name: ref.watchDisplayName(
+            collaborator.userId,
+            collaborator.profile?.pseudo ?? '',
+          ),
+        ),
+    ];
 
     // The places count the pending invitations, as the database does
     final memberCount = collaborators.length + 1;
@@ -56,17 +68,20 @@ class WishlistMembersSection extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _MemberRow(
-            pseudo: owner.value?.pseudo ?? '',
+            name: ref.watchDisplayName(
+              wishlist.idOwner,
+              owner.value?.pseudo ?? '',
+            ),
             avatarUrl: owner.value?.avatarUrl,
             subtitle: l10n.wishlistOwnerRole,
           ),
-          for (final collaborator in collaborators)
+          for (final (:collaborator, :name) in namedCollaborators)
             _MemberRow(
-              pseudo: collaborator.profile?.pseudo ?? '',
+              name: name,
               avatarUrl: collaborator.profile?.avatarUrl,
               subtitle: collaborator.isAccepted ? null : l10n.invitationPending,
               onRemove: isOwner
-                  ? () => _confirmRemove(context, ref, collaborator)
+                  ? () => _confirmRemove(context, ref, collaborator, name)
                   : null,
               removeTooltip: collaborator.isAccepted
                   ? l10n.removeMember
@@ -99,7 +114,12 @@ class WishlistMembersSection extends ConsumerWidget {
         context,
         ref,
         PushAskReason.collaboratorInvited,
-        pseudo: invited.length == 1 ? invited.single.profile.pseudo : null,
+        pseudo: invited.length == 1
+            ? ref.readDisplayName(
+                invited.single.user.id,
+                invited.single.profile.pseudo,
+              )
+            : null,
       );
     }
   }
@@ -108,6 +128,7 @@ class WishlistMembersSection extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     WishlistCollaborator collaborator,
+    String name,
   ) async {
     final l10n = context.l10n;
     final title =
@@ -118,10 +139,8 @@ class WishlistMembersSection extends ConsumerWidget {
       title: title,
       content: Text(
         collaborator.isAccepted
-            ? l10n.removeMemberConfirmation(collaborator.profile?.pseudo ?? '')
-            : l10n.cancelInvitationConfirmation(
-                collaborator.profile?.pseudo ?? '',
-              ),
+            ? l10n.removeMemberConfirmation(name)
+            : l10n.cancelInvitationConfirmation(name),
         style: AppTextStyles.small.copyWith(color: AppColors.makara),
       ),
       confirmButtonLabel: title,
@@ -148,14 +167,15 @@ class WishlistMembersSection extends ConsumerWidget {
 
 class _MemberRow extends StatelessWidget {
   const _MemberRow({
-    required this.pseudo,
+    required this.name,
     required this.avatarUrl,
     this.subtitle,
     this.onRemove,
     this.removeTooltip,
   });
 
-  final String pseudo;
+  /// As the current user sees the member (see [DisplayNameRef]).
+  final String name;
   final String? avatarUrl;
   final String? subtitle;
   final VoidCallback? onRemove;
@@ -174,7 +194,7 @@ class _MemberRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  pseudo,
+                  name,
                   style: AppTextStyles.small.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -312,10 +332,15 @@ class _InviteFriendsSheetState extends ConsumerState<_InviteFriendsSheet> {
     };
     final friendsAsync = ref.watch(friendshipsRealtimeProvider);
     final friends = friendsAsync.value?.friends;
-    final invitable = sortAppUsersByPseudo([
-      for (final friend in friends ?? const IListConst<AppUser>([]))
-        if (!linked.contains(friend.user.id)) friend,
-    ]);
+    // Sorted by the name shown, like the friends screen
+    final invitable = sortAppUsersByName(
+      [
+        for (final friend in friends ?? const IListConst<AppUser>([]))
+          if (!linked.contains(friend.user.id)) friend,
+      ],
+      nameOf: (friend) =>
+          ref.watchDisplayName(friend.user.id, friend.profile.pseudo),
+    );
     // Owner included
     final placesLeft = WishlistMembersSection.maxMembers - 1 - linked.length;
 
@@ -388,7 +413,10 @@ class _InviteFriendsSheetState extends ConsumerState<_InviteFriendsSheet> {
                           size: 40,
                         ),
                         title: Text(
-                          friend.profile.pseudo,
+                          ref.watchDisplayName(
+                            friend.user.id,
+                            friend.profile.pseudo,
+                          ),
                           style: AppTextStyles.small,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

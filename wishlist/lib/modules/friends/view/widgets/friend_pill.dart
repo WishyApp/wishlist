@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/friends/view/widgets/base_avatar_pill.dart';
 import 'package:wishlist/shared/infra/clock_provider.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/infra/visible_birthdays_provider.dart';
 import 'package:wishlist/shared/models/app_user.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
@@ -31,6 +32,7 @@ class FriendPill extends ConsumerWidget {
 
     const textColor = AppColors.background;
 
+    final name = ref.watchDisplayName(appUser.user.id, appUser.profile.pseudo);
     final birthday = ref.watch(friendBirthdayProvider(appUser.user.id));
     // Read at build time: a screen left open past midnight updates on its
     // next rebuild.
@@ -44,10 +46,10 @@ class FriendPill extends ConsumerWidget {
       child: LayoutBuilder(
         builder: (context, constraints) => Row(
           children: [
-            // The pseudo gives way to the badge, not the other way around
+            // The name gives way to the badge, not the other way around
             Expanded(
               child: Text(
-                appUser.profile.pseudo,
+                name,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.large.copyWith(
                   fontWeight: FontWeight.bold,

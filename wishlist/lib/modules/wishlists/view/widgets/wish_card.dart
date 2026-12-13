@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_stats_card.dart';
 import 'package:wishlist/shared/infra/currency_providers.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/providers/wishlist_theme_provider.dart';
@@ -513,7 +514,7 @@ class _SelectionCheckIcon extends StatelessWidget {
 }
 
 /// Widget qui affiche les avatars des utilisateurs qui ont réservé ce wish
-class _WishReserversAvatars extends StatelessWidget {
+class _WishReserversAvatars extends ConsumerWidget {
   const _WishReserversAvatars({
     required this.wish,
   });
@@ -521,9 +522,14 @@ class _WishReserversAvatars extends StatelessWidget {
   final Wish wish;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final userNames = wish.takenByUser
-        .map((t) => t.userPseudo ?? 'Utilisateur inconnu')
+        .map(
+          (t) => ref.watchDisplayName(
+            t.userId,
+            t.userPseudo ?? 'Utilisateur inconnu',
+          ),
+        )
         .toList();
     final avatarUrls = wish.takenByUser.map((t) => t.userAvatarUrl).toList();
 

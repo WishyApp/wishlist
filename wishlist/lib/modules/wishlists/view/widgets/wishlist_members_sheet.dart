@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/models/wishlist/wishlist.dart';
 import 'package:wishlist/shared/theme/colors.dart';
@@ -51,13 +52,19 @@ class WishlistMembersSheet extends ConsumerWidget {
                 shrinkWrap: true,
                 children: [
                   _MemberTile(
-                    pseudo: owner?.pseudo ?? '',
+                    name: ref.watchDisplayName(
+                      wishlist.idOwner,
+                      owner?.pseudo ?? '',
+                    ),
                     avatarUrl: owner?.avatarUrl,
                     subtitle: l10n.wishlistOwnerRole,
                   ),
                   for (final collaborator in wishlist.acceptedCollaborators)
                     _MemberTile(
-                      pseudo: collaborator.profile?.pseudo ?? '',
+                      name: ref.watchDisplayName(
+                        collaborator.userId,
+                        collaborator.profile?.pseudo ?? '',
+                      ),
                       avatarUrl: collaborator.profile?.avatarUrl,
                     ),
                 ],
@@ -72,12 +79,13 @@ class WishlistMembersSheet extends ConsumerWidget {
 
 class _MemberTile extends StatelessWidget {
   const _MemberTile({
-    required this.pseudo,
+    required this.name,
     required this.avatarUrl,
     this.subtitle,
   });
 
-  final String pseudo;
+  /// As the current user sees the member (see [DisplayNameRef]).
+  final String name;
   final String? avatarUrl;
   final String? subtitle;
 
@@ -96,7 +104,7 @@ class _MemberTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  pseudo,
+                  name,
                   style: AppTextStyles.small.copyWith(
                     color: AppColors.darkGrey,
                     fontWeight: FontWeight.bold,

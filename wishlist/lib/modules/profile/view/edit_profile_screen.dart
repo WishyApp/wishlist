@@ -3,6 +3,7 @@ import 'package:gap/gap.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/current_user_birthday_provider.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
@@ -18,6 +19,7 @@ class EditProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final profile = ref.watch(watchCurrentUserProfileProvider);
+    final friendName = ref.watch(currentUserFriendNameProvider);
     final birthday = ref.watch(currentUserBirthdayProvider);
     final locale = Localizations.localeOf(context).toString();
 
@@ -41,6 +43,16 @@ class EditProfileScreen extends ConsumerWidget {
                 ),
                 onTap: () {
                   ChangePseudoRoute().push(context);
+                },
+              ),
+              SettingsLine(
+                title: l10n.editProfileFriendName,
+                value: friendName.whenOrNull(
+                  data: (name) => name ?? l10n.editProfileFriendNameNotSet,
+                  error: (error, stackTrace) => '—',
+                ),
+                onTap: () {
+                  ChangeFriendNameRoute().push(context);
                 },
               ),
               SettingsLine(

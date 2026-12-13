@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/modules/friends/view/widgets/accept_or_decline_friendship_button.dart';
 import 'package:wishlist/modules/friends/view/widgets/ask_friendship_button.dart';
 import 'package:wishlist/modules/friends/view/widgets/base_avatar_pill.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/infra/friendship_mutations_provider.dart';
 import 'package:wishlist/shared/models/app_user.dart';
 import 'package:wishlist/shared/push/push_permission.dart';
@@ -81,7 +82,8 @@ class UserPill extends ConsumerWidget {
         children: <Widget>[
           Flexible(
             child: Text(
-              appUser.profile.pseudo,
+              // A search can find a friend: their name for friends then
+              ref.watchDisplayName(appUser.user.id, appUser.profile.pseudo),
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.large.copyWith(
                 fontWeight: FontWeight.bold,

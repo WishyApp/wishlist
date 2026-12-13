@@ -12,6 +12,7 @@ import 'package:wishlist/modules/wishlists/view/widgets/wish_card.dart';
 import 'package:wishlist/modules/wishlists/view/widgets/wishlist_stats_card.dart';
 import 'package:wishlist/modules/wishs/view/screens/consult_wish_screen.dart';
 import 'package:wishlist/shared/infra/booked_wishes_realtime_provider.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/models/booked_wish_sort_type.dart';
 import 'package:wishlist/shared/models/booked_wish_with_details/booked_wish_with_details.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
@@ -88,10 +89,14 @@ class _BookedWishesScreenState extends ConsumerState<BookedWishesScreen> {
   }
 
   Future<void> _refreshBookedWishes() async {
-    ref.invalidate(bookedWishesRealtimeProvider);
+    ref
+      ..invalidate(bookedWishesRealtimeProvider)
+      // A changed name for friends of an owner shows too
+      ..invalidate(visibleFriendNamesProvider);
   }
 
-  /// Filtre et groupe les wishes par utilisateur
+  /// Filtre et groupe les wishes par utilisateur. Called from [build]: it
+  /// watches the names for friends of the owners.
   Map<String, List<BookedWishWithDetails>> _filterAndGroupWishes(
     List<BookedWishWithDetails> bookedWishes,
   ) {
@@ -99,6 +104,8 @@ class _BookedWishesScreenState extends ConsumerState<BookedWishesScreen> {
       bookedWishes,
       sort: _sort,
       searchQuery: _searchQuery,
+      ownerName: (bookedWish) =>
+          ref.watchDisplayName(bookedWish.ownerId, bookedWish.ownerPseudo),
     );
   }
 
@@ -326,6 +333,7 @@ class _BookedWishesScreenState extends ConsumerState<BookedWishesScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           UserGroupHeader(
+            userId: firstWish.ownerId,
             avatarUrl: firstWish.ownerAvatarUrl,
             pseudo: firstWish.ownerPseudo,
             countLabel: _countLabel(context.l10n, ownerWishes.length),

@@ -478,7 +478,7 @@ List<HomeCardCandidate> wishlistInvitationCards({
 /// still enable the notifications elsewhere.
 List<HomeCardCandidate> pushPermissionCards({
   required PushPermissionStatus status,
-  String? nextFriendPseudo,
+  AppUser? nextFriend,
   required HomeCardDefinition? definition,
 }) {
   if (definition == null || status != PushPermissionStatus.notAsked) {
@@ -488,7 +488,10 @@ List<HomeCardCandidate> pushPermissionCards({
     HomeCardCandidate(
       type: definition.key,
       stateKey: cardKey(definition.key),
-      content: PushPermissionCard(friendPseudo: nextFriendPseudo),
+      content: PushPermissionCard(
+        friendId: nextFriend?.user.id,
+        friendPseudo: nextFriend?.profile.pseudo,
+      ),
     ),
   ];
 }
@@ -496,14 +499,14 @@ List<HomeCardCandidate> pushPermissionCards({
 /// Days before a friend's birthday at which the server sends friend_birthday.
 const friendBirthdayNotificationLeadDays = 7;
 
-/// The pseudo of the friend whose birthday comes first among those the
-/// notifications can still announce, null when there is none.
+/// The friend whose birthday comes first among those the notifications can
+/// still announce, null when there is none.
 ///
 /// friend_birthday is sent seven days ahead: a birthday that close, or
 /// passed, would never be announced. The server also needs the friend to
 /// have a public, open list with a wish, which the app cannot know cheaply:
 /// the card may then name a friend who is not announced.
-String? nextFriendBirthdayPseudo({
+AppUser? nextFriendBirthday({
   required List<AppUser> friends,
   required Map<String, Birthday> birthdays,
   required DateTime now,
@@ -524,7 +527,7 @@ String? nextFriendBirthdayPseudo({
       nextDays = days;
     }
   }
-  return next?.profile.pseudo;
+  return next;
 }
 
 /// Friends who accepted the user's request at most `days` days ago.

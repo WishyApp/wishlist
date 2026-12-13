@@ -273,4 +273,26 @@ void main() {
 
     await tester.expectGolden<FriendsScreen>(variant, suffix: 'birthdays');
   });
+
+  testWidgets('shows the names for friends and sorts the friends by them',
+      (tester) async {
+    await tester.pumpApp(
+      const FloatingNavBarNavigator(
+        currentTab: FloatingNavBarTab.friends,
+      ),
+      overrides: [
+        ...homeScreenOverrides(),
+        // Alice shows as Zoé: after Bob
+        visibleFriendNamesOverride(names: {fakeFriendUserId1: 'Zoé'}),
+      ],
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+
+    expect(find.widgetWithText(FriendPill, 'Zoé'), findsOneWidget);
+    expect(find.text('Alice'), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('Bob')).dy,
+      lessThan(tester.getTopLeft(find.text('Zoé')).dy),
+    );
+  });
 }

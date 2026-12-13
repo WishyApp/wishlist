@@ -15,12 +15,12 @@ AppUser _user(String pseudo) => AppUser(
       ),
     );
 
-List<String> _sorted(List<String> pseudos) => sortAppUsersByPseudo(
+List<String> _sorted(List<String> pseudos) => sortAppUsersByName(
       pseudos.map(_user),
     ).map((user) => user.profile.pseudo).toList();
 
 void main() {
-  group('sortAppUsersByPseudo', () {
+  group('sortAppUsersByName', () {
     test('ignores the case', () {
       expect(_sorted(['bob', 'Alice', 'Chloé']), ['Alice', 'bob', 'Chloé']);
     });
@@ -37,9 +37,34 @@ void main() {
       expect(_sorted(['Elodie', 'Élodie']), ['Elodie', 'Élodie']);
     });
 
+    test('sorts by the name given, ignoring case and accents', () {
+      final names = {'u1': 'zoé', 'u2': 'Élodie', 'u3': 'adam'};
+
+      final sorted = sortAppUsersByName(
+        [_user('u1'), _user('u2'), _user('u3')],
+        nameOf: (user) => names[user.user.id]!,
+      );
+
+      expect(sorted.map((user) => user.user.id), ['u3', 'u2', 'u1']);
+    });
+
+    test('asks each name once', () {
+      var calls = 0;
+
+      sortAppUsersByName(
+        ['d', 'c', 'b', 'a'].map(_user),
+        nameOf: (user) {
+          calls++;
+          return user.profile.pseudo;
+        },
+      );
+
+      expect(calls, 4);
+    });
+
     test('leaves the input untouched', () {
       final users = [_user('Zoé'), _user('Alice')];
-      sortAppUsersByPseudo(users);
+      sortAppUsersByName(users);
       expect(users.map((u) => u.profile.pseudo), ['Zoé', 'Alice']);
     });
   });
