@@ -2,6 +2,25 @@
 
 Toutes les modifications notables de ce projet seront documentées dans ce fichier.
 
+## [1.4.0] - 2026-12-13
+
+### Nouvelles fonctionnalités
+
+- **Nom privé** : en plus de ton pseudo, tu peux choisir un nom que seuls tes amis voient (Modifier le profil › Nom privé). Tes amis le voient partout où l'app montre une personne : liste d'amis, fiche ami, membres d'une liste, réservations, accueil, et dans les notifications. Les autres, y compris les demandes d'amis en attente, voient toujours ton pseudo, qui reste celui de la connexion et de la recherche
+  - La fiche d'un ami montre son `@pseudo` sous son nom privé
+  - Le nom d'un ami se met à jour au retour dans l'app ou en tirant pour rafraîchir
+
+### Corrections de bugs
+
+- Le dialog « Dupliquer le wish » / « Ajouter à mes wishs » prend la couleur de la wishlist
+- La feuille « Inviter des amis » ne monte plus jusqu'en haut de l'écran avec beaucoup d'amis, les classe par ordre alphabétique et a des lignes arrondies
+- Les pseudos sont triés sans tenir compte des accents : « Émilie » passe avant « Zoé »
+- Sur la fiche d'un ami, la date d'anniversaire et son compte à rebours ne sont plus coupés par la tuile de liste partagée
+
+### Technique
+
+- Le build Android de release ne lance plus le lint d'Android Gradle Plugin 9, qui plantait sur `firebase_core`
+
 ## [1.3.0] - 2026-12-12
 
 ### Nouvelles fonctionnalités

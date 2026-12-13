@@ -1,0 +1,4 @@
+New in Wishy 1.4:
+• Private name: pick a name only your friends see, your pseudo stays public
+• Your friends are sorted alphabetically, accents included
+• Fixes on the friend page, list invitations and wish copies
