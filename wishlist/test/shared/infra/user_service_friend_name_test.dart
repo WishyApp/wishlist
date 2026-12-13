@@ -26,6 +26,23 @@ void main() {
     verifyNever(() => repository.deleteCurrentUserFriendName());
   });
 
+  test('turns the characters the database refuses into spaces', () async {
+    await service.saveCurrentUserFriendName(
+      'Alice\tMartin\u2028de\u202ELyon\nB',
+    );
+
+    verify(
+      () => repository.upsertCurrentUserFriendName('Alice Martin de Lyon B'),
+    ).called(1);
+  });
+
+  test('cleanFriendName collapses spaces and keeps emoji sequences', () {
+    expect(cleanFriendName('  Alice   Martin  '), 'Alice Martin');
+    // The zero width joiners of the family emoji stay
+    expect(cleanFriendName('Alice 👨‍👩‍👧'), 'Alice 👨‍👩‍👧');
+    expect(cleanFriendName('\t\n\u2029'), '');
+  });
+
   test('removes the name for friends when it is blank', () async {
     await service.saveCurrentUserFriendName('   ');
 

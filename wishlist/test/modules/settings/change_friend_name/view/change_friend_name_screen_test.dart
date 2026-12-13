@@ -102,6 +102,21 @@ void main() {
     );
   });
 
+  testWidgets(
+      'refuses a name the counter accepts but longer than 50 code points '
+      'for the database', (tester) async {
+    await pumpScreen(tester);
+
+    // 48 characters on the counter, 52 code points: the family emoji is one
+    // character made of five
+    await tester.enterText(field(), '${'a' * 47}👨‍👩‍👧');
+    await tester.tap(find.text(l10n.changeFriendNameConfirm).first);
+    await tester.pump();
+
+    verifyNever(() => userService.saveCurrentUserFriendName(any()));
+    expect(find.text(l10n.friendNameTooLong), findsOneWidget);
+  });
+
   testWidgets('hides the remove button when no name is set', (tester) async {
     await pumpScreen(tester);
 

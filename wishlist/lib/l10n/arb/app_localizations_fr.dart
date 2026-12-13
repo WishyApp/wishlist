@@ -320,6 +320,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get friendNameRequired => 'Écris le nom que tes amis verront';
 
   @override
+  String get friendNameTooLong => 'Ce nom est trop long';
+
+  @override
   String get changeFriendNameConfirm => 'Enregistrer';
 
   @override

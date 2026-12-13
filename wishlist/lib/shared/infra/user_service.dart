@@ -58,16 +58,32 @@ class UserService {
     return _userRepository.getVisibleFriendNames(profileIds);
   }
 
-  /// Saves [name] trimmed, or removes the friend name when it is blank: the
-  /// pseudo is then shown to friends too.
+  /// Saves [name] cleaned (see [cleanFriendName]), or removes the friend name
+  /// when it is blank: the pseudo is then shown to friends too.
   Future<void> saveCurrentUserFriendName(String name) async {
-    final trimmed = name.trim();
-    if (trimmed.isEmpty) {
+    final cleaned = cleanFriendName(name);
+    if (cleaned.isEmpty) {
       return _userRepository.deleteCurrentUserFriendName();
     }
-    return _userRepository.upsertCurrentUserFriendName(trimmed);
+    return _userRepository.upsertCurrentUserFriendName(cleaned);
   }
 }
+
+/// Characters the database refuses in a friend name
+/// (profile_friend_names_valid_name): controls, line and paragraph separators,
+/// bidi embeddings, overrides and isolates. The zero width joiner of emoji
+/// sequences is allowed.
+final _friendNameForbidden = RegExp(
+  r'[\p{Cc}\u2028\u2029\u202A-\u202E\u2066-\u2069]',
+  unicode: true,
+);
+
+/// [name] as it is saved: a pasted tab or line break becomes a space, spaces
+/// are collapsed and trimmed.
+String cleanFriendName(String name) => name
+    .replaceAll(_friendNameForbidden, ' ')
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .trim();
 
 final userServiceProvider =
     Provider((ref) => UserService(ref.watch(userRepositoryProvider)));

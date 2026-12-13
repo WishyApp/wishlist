@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -96,6 +97,35 @@ void main() {
 
     expect(data.names, isEmpty);
     expect(container.read(friendNameProvider(fakeFriendUserId1)), isNull);
+  });
+
+  test('tries again some time after a failed load', () {
+    fakeAsync((async) {
+      var loads = 0;
+      when(() => userService.getVisibleFriendNames(any()))
+          .thenAnswer((_) async {
+        loads++;
+        if (loads == 1) {
+          throw AppException(statusCode: 500);
+        }
+        return {fakeFriendUserId1: 'Alice Martin'};
+      });
+      final container = makeContainer();
+      friendships.add(_friendsData([fakeFriendAppUser1]));
+      async.flushMicrotasks();
+      expect(loads, 1);
+      expect(container.read(friendNameProvider(fakeFriendUserId1)), isNull);
+
+      async
+        ..elapse(friendNamesRetryDelay)
+        ..flushMicrotasks();
+
+      expect(loads, 2);
+      expect(
+        container.read(friendNameProvider(fakeFriendUserId1)),
+        'Alice Martin',
+      );
+    });
   });
 
   test('does not read anything without a session', () async {

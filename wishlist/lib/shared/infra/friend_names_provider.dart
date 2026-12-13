@@ -22,7 +22,8 @@ typedef VisibleFriendNames = ({
 /// themselves, and their pseudo to everyone else (see [DisplayNameRef]).
 ///
 /// The names are a bonus: any failed load is logged and gives an empty map,
-/// so the pseudos are shown instead of an error.
+/// so the pseudos are shown instead of an error. A failed read of the names is
+/// tried again after [friendNamesRetryDelay] (like `currencyRetryDelay`).
 ///
 /// Waits for the list of friends. Rebuilt on a user switch, and when the set
 /// of friends changes (a friendship accepted or removed: the name of a former
@@ -38,14 +39,22 @@ final visibleFriendNamesProvider =
     return (userId: null, names: const <String, String>{});
   }
 
+  // Only the ids matter: a profile change must not reload the names. An ISet
+  // is compared by value, whatever the order.
+  final ISet<String> friendIds;
   try {
-    // Only the ids matter: a profile change must not reload the names. An
-    // ISet is compared by value, whatever the order.
-    final friendIds = await ref.watch(
+    friendIds = await ref.watch(
       friendshipsRealtimeProvider.selectAsync(
         (data) => data.friends.map((f) => f.user.id).toISet(),
       ),
     );
+  } catch (e) {
+    // Rebuilt by itself once the friends load again
+    debugPrint('[Wishy friend names] no friends, showing pseudos: $e');
+    return (userId: currentUserId, names: const <String, String>{});
+  }
+
+  try {
     return (
       userId: currentUserId,
       names: await userService.getVisibleFriendNames(
@@ -54,9 +63,17 @@ final visibleFriendNamesProvider =
     );
   } catch (e) {
     debugPrint('[Wishy friend names] load failed, showing pseudos: $e');
+    // Not an error state, so Riverpod would not retry it: without this, one
+    // network blip would hide the names until the friends change
+    final retry = Timer(friendNamesRetryDelay, ref.invalidateSelf);
+    ref.onDispose(retry.cancel);
     return (userId: currentUserId, names: const <String, String>{});
   }
 });
+
+/// Delay before loading the names for friends again after a failure.
+@visibleForTesting
+const friendNamesRetryDelay = Duration(seconds: 30);
 
 /// Name for friends of the profile if the current user may see it, null
 /// otherwise (no name, not a friend, still loading).

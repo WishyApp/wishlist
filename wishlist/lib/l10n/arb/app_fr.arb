@@ -95,6 +95,7 @@
   "changeFriendNameExplanation": "Seuls tes amis te verront sous ce nom, à la place de ton pseudo.",
   "friendNameField": "Nom privé",
   "friendNameRequired": "Écris le nom que tes amis verront",
+  "friendNameTooLong": "Ce nom est trop long",
   "changeFriendNameConfirm": "Enregistrer",
   "changeFriendNameRemove": "Supprimer ce nom",
   "changeFriendNameSuccess": "Nom privé enregistré !",

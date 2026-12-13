@@ -195,8 +195,18 @@ class _ChangeFriendNameFormState extends ConsumerState<_ChangeFriendNameForm> {
             autofocus: !_hadFriendName,
             enabled: !_isBusy,
             onFieldSubmitted: (_) => _isBusy ? null : _onSave(),
-            validator: (value) =>
-                (value ?? '').trim().isEmpty ? l10n.friendNameRequired : null,
+            validator: (value) {
+              final name = cleanFriendName(value ?? '');
+              if (name.isEmpty) {
+                return l10n.friendNameRequired;
+              }
+              // The counter counts what is seen (an emoji is one), the
+              // database the code points (a family emoji is five)
+              if (name.runes.length > friendNameMaxLength) {
+                return l10n.friendNameTooLong;
+              }
+              return null;
+            },
           ),
           const Gap(32),
           PrimaryButton(

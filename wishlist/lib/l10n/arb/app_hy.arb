@@ -95,6 +95,7 @@
   "changeFriendNameExplanation": "Միայն ընկերներդ քեզ կտեսնեն այս անունով՝ մականվանդ փոխարեն։",
   "friendNameField": "Անձնական անուն",
   "friendNameRequired": "Գրիր այն անունը, որը կտեսնեն ընկերներդ",
+  "friendNameTooLong": "Այս անունը շատ երկար է",
   "changeFriendNameConfirm": "Պահպանել",
   "changeFriendNameRemove": "Ջնջել այս անունը",
   "changeFriendNameSuccess": "Անձնական անունը պահպանվեց։",

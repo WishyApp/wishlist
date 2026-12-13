@@ -315,6 +315,9 @@ class AppLocalizationsHy extends AppLocalizations {
   String get friendNameRequired => 'Գրիր այն անունը, որը կտեսնեն ընկերներդ';
 
   @override
+  String get friendNameTooLong => 'Այս անունը շատ երկար է';
+
+  @override
   String get changeFriendNameConfirm => 'Պահպանել';
 
   @override
