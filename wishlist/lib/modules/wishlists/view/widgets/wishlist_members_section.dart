@@ -18,6 +18,7 @@ import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/buttons.dart';
 import 'package:wishlist/shared/utils/app_snackbar.dart';
+import 'package:wishlist/shared/utils/app_user_utils.dart';
 import 'package:wishlist/shared/widgets/app_bottom_sheet.dart';
 import 'package:wishlist/shared/widgets/avatar/app_avatar.dart';
 import 'package:wishlist/shared/widgets/dialogs/app_dialog.dart';
@@ -264,7 +265,7 @@ class _InviteRow extends StatelessWidget {
 }
 
 /// The owner picks the accepted friends to invite, among those who are not
-/// members or invited yet.
+/// members or invited yet, in alphabetical order.
 class _InviteFriendsSheet extends ConsumerStatefulWidget {
   const _InviteFriendsSheet({required this.wishlist, required this.onInvited});
 
@@ -279,6 +280,13 @@ class _InviteFriendsSheet extends ConsumerStatefulWidget {
 }
 
 class _InviteFriendsSheetState extends ConsumerState<_InviteFriendsSheet> {
+  /// Of the screen: with many friends, the list scrolls under the title.
+  static const _maxHeightRatio = 0.7;
+
+  /// Around the content of a friend row: its tap area reaches past the avatar
+  /// and the checkbox, which stay aligned with the title and the button.
+  static const _rowInset = 12.0;
+
   ISet<String> _selected = const ISetConst({});
   bool _isInviting = false;
 
@@ -324,86 +332,120 @@ class _InviteFriendsSheetState extends ConsumerState<_InviteFriendsSheet> {
     };
     final friendsAsync = ref.watch(friendshipsRealtimeProvider);
     final friends = friendsAsync.value?.friends;
-    final invitable = <AppUser>[
-      for (final friend in friends ?? const IListConst<AppUser>([]))
-        if (!linked.contains(friend.user.id)) friend,
-    ];
+    // Sorted by the name shown, like the friends screen
+    final invitable = sortAppUsersByName(
+      [
+        for (final friend in friends ?? const IListConst<AppUser>([]))
+          if (!linked.contains(friend.user.id)) friend,
+      ],
+      nameOf: (friend) =>
+          ref.watchDisplayName(friend.user.id, friend.profile.pseudo),
+    );
     // Owner included
     final placesLeft = WishlistMembersSection.maxMembers - 1 - linked.length;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            l10n.inviteFriends,
-            style: AppTextStyles.titleSmall,
-            textAlign: TextAlign.center,
-          ),
-          const Gap(16),
-          if (friends == null && friendsAsync.hasError)
-            Text(
-              l10n.friendsLoadError,
-              style: AppTextStyles.small.copyWith(color: AppColors.makara),
-              textAlign: TextAlign.center,
-            )
-          else if (friends == null)
-            const Center(child: CircularProgressIndicator())
-          else if (invitable.isEmpty)
-            Text(
-              l10n.noFriendToInvite,
-              style: AppTextStyles.small.copyWith(color: AppColors.makara),
-              textAlign: TextAlign.center,
-            )
-          else
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  for (final friend in invitable)
-                    CheckboxListTile(
-                      value: _selected.contains(friend.user.id),
-                      // A full wishlist accepts no more selection
-                      onChanged: _isInviting ||
-                              (!_selected.contains(friend.user.id) &&
-                                  _selected.length >= placesLeft)
-                          ? null
-                          : (checked) => setState(
-                                () => _selected = checked ?? false
-                                    ? _selected.add(friend.user.id)
-                                    : _selected.remove(friend.user.id),
-                              ),
-                      secondary: AppAvatar(
-                        avatarUrl: friend.profile.avatarUrl,
-                        size: 40,
-                      ),
-                      title: Text(
-                        ref.watchDisplayName(
-                          friend.user.id,
-                          friend.profile.pseudo,
-                        ),
-                        style: AppTextStyles.small,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      // The sheet is under the wishlist theme
-                      activeColor: Theme.of(context).primaryColor,
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                ],
+    const contentPadding = EdgeInsets.symmetric(horizontal: _rowInset);
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * _maxHeightRatio,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          24 - _rowInset,
+          24,
+          24 - _rowInset,
+          32,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: contentPadding,
+              child: Text(
+                l10n.inviteFriends,
+                style: AppTextStyles.titleSmall,
+                textAlign: TextAlign.center,
               ),
             ),
-          const Gap(16),
-          PrimaryButton(
-            text: l10n.inviteButton,
-            onPressed: _selected.isEmpty || _isInviting ? null : _invite,
-            isLoading: _isInviting,
-            style: BaseButtonStyle.medium,
-            isStretched: true,
-          ),
-        ],
+            const Gap(16),
+            if (friends == null && friendsAsync.hasError)
+              Padding(
+                padding: contentPadding,
+                child: Text(
+                  l10n.friendsLoadError,
+                  style: AppTextStyles.small.copyWith(color: AppColors.makara),
+                  textAlign: TextAlign.center,
+                ),
+              )
+            else if (friends == null)
+              const Center(child: CircularProgressIndicator())
+            else if (invitable.isEmpty)
+              Padding(
+                padding: contentPadding,
+                child: Text(
+                  l10n.noFriendToInvite,
+                  style: AppTextStyles.small.copyWith(color: AppColors.makara),
+                  textAlign: TextAlign.center,
+                ),
+              )
+            else
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final friend in invitable)
+                      CheckboxListTile(
+                        value: _selected.contains(friend.user.id),
+                        // A full wishlist accepts no more selection
+                        onChanged: _isInviting ||
+                                (!_selected.contains(friend.user.id) &&
+                                    _selected.length >= placesLeft)
+                            ? null
+                            : (checked) => setState(
+                                  () => _selected = checked ?? false
+                                      ? _selected.add(friend.user.id)
+                                      : _selected.remove(friend.user.id),
+                                ),
+                        secondary: AppAvatar(
+                          avatarUrl: friend.profile.avatarUrl,
+                          size: 40,
+                        ),
+                        title: Text(
+                          ref.watchDisplayName(
+                            friend.user.id,
+                            friend.profile.pseudo,
+                          ),
+                          style: AppTextStyles.small,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        // The sheet is under the wishlist theme
+                        activeColor: Theme.of(context).primaryColor,
+                        contentPadding: contentPadding,
+                        // Rounded like the cards and the fields of the app
+                        shape: const RoundedRectangleBorder(
+                          borderRadius: BorderRadius.all(Radius.circular(16)),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            // As above the main button of the other sheets
+            const Gap(24),
+            Padding(
+              padding: contentPadding,
+              child: PrimaryButton(
+                text: l10n.inviteButton,
+                onPressed: _selected.isEmpty || _isInviting ? null : _invite,
+                isLoading: _isInviting,
+                style: BaseButtonStyle.medium,
+                isStretched: true,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
