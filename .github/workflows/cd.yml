@@ -164,6 +164,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # The runner disk filled up while saving the Gradle cache after the Play
+      # upload (v1.2.0, v1.4.0: "No space left on device"). Remove toolchains
+      # this job never uses; the Android SDK (/usr/local/lib/android) stays.
+      - name: Free disk space
+        working-directory: ${{ github.workspace }}
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+            /usr/local/share/boost /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/powershell /usr/local/share/chromium
+          sudo docker image prune --all --force > /dev/null || true
+          df -h /
+
       # Pinned: JDK 17 is the version AGP 9 and Flutter 3.50 support; the
       # default JDK of ubuntu-latest (25) broke Gradle builds before.
       - name: Setup Java
