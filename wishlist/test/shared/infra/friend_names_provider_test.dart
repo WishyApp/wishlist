@@ -128,6 +128,43 @@ void main() {
     });
   });
 
+  test(
+      'reloads when the app comes back to the foreground, keeping the names '
+      'meanwhile', () async {
+    var loads = 0;
+    final second = Completer<Map<String, String>>();
+    when(() => userService.getVisibleFriendNames(any())).thenAnswer((_) {
+      loads++;
+      return loads == 1
+          ? Future.value({fakeFriendUserId1: 'Alice M.'})
+          : second.future;
+    });
+    final container = makeContainer();
+    container.listen(friendNameProvider(fakeFriendUserId1), (_, __) {});
+    friendships.add(_friendsData([fakeFriendAppUser1]));
+    await container.read(visibleFriendNamesProvider.future);
+
+    WidgetsBinding.instance
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.paused)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(loads, 2);
+    // Still the previous name while it reloads
+    expect(container.read(friendNameProvider(fakeFriendUserId1)), 'Alice M.');
+
+    second.complete({fakeFriendUserId1: 'Alice Martin'});
+    await container.read(visibleFriendNamesProvider.future);
+    expect(
+      container.read(friendNameProvider(fakeFriendUserId1)),
+      'Alice Martin',
+    );
+  });
+
   test('does not read anything without a session', () async {
     when(() => userService.getVisibleFriendNames(any()))
         .thenAnswer((_) async => {fakeFriendUserId1: 'Alice Martin'});

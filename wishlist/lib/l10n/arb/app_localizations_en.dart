@@ -319,6 +319,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get friendNameRequired => 'Write the name your friends will see';
 
   @override
+  String get friendNameInvalid =>
+      'This name is not valid: check its length and characters';
+
+  @override
   String get friendNameTooLong => 'This name is too long';
 
   @override

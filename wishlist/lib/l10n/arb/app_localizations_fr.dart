@@ -320,6 +320,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get friendNameRequired => 'Écris le nom que tes amis verront';
 
   @override
+  String get friendNameInvalid =>
+      'Ce nom n\'est pas valide : vérifie sa longueur et ses caractères';
+
+  @override
   String get friendNameTooLong => 'Ce nom est trop long';
 
   @override

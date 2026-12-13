@@ -11,6 +11,12 @@ AppUserMessageKey? userMessageKeyForPostgrestException(PostgrestException e) {
   if (e.code == '23514' && e.message.contains('_max_length')) {
     return AppUserMessageKey.inputTooLong;
   }
+  // The app cleans and measures the name before sending it: only a rule of
+  // the database it does not know of gets here
+  if (e.code == '23514' &&
+      e.message.contains('profile_friend_names_valid_name')) {
+    return AppUserMessageKey.friendNameInvalid;
+  }
   if (e.code == '23514' && e.message.contains('wish_overbooked')) {
     return AppUserMessageKey.wishOverbooked;
   }

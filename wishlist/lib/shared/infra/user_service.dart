@@ -71,15 +71,18 @@ class UserService {
 
 /// Characters the database refuses in a friend name
 /// (profile_friend_names_valid_name): controls, line and paragraph separators,
-/// bidi embeddings, overrides and isolates. The zero width joiner of emoji
-/// sequences is allowed.
+/// bidi marks, embeddings, overrides and isolates, invisible characters (zero
+/// width space and non-joiner, word joiner, invisible operators, BOM, Hangul
+/// filler). The zero width joiner of emoji sequences (U+200D) is allowed.
 final _friendNameForbidden = RegExp(
-  r'[\p{Cc}\u2028\u2029\u202A-\u202E\u2066-\u2069]',
+  r'[\p{Cc}\u061C\u200B\u200C\u200E\u200F\u2028-\u202E\u2060-\u2064'
+  r'\u2066-\u2069\uFEFF\u3164]',
   unicode: true,
 );
 
-/// [name] as it is saved: a pasted tab or line break becomes a space, spaces
-/// are collapsed and trimmed.
+/// [name] as it is saved: a pasted tab, line break or invisible character
+/// becomes a space, spaces of any kind (no-break included) are collapsed into
+/// one and trimmed.
 String cleanFriendName(String name) => name
     .replaceAll(_friendNameForbidden, ' ')
     .replaceAll(RegExp(r'\s+'), ' ')

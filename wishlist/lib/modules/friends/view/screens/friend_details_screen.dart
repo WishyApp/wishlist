@@ -39,7 +39,10 @@ class FriendDetailsScreen extends ConsumerWidget {
     final friendDetails = ref.watch(friendDetailsRealtimeProvider(friendId));
 
     Future<void> refreshFriendDetails() async {
-      ref.invalidate(friendDetailsRealtimeProvider(friendId));
+      ref
+        ..invalidate(friendDetailsRealtimeProvider(friendId))
+        // A changed name for friends shows too
+        ..invalidate(visibleFriendNamesProvider);
 
       // Attendre que le nouveau stream soit initialisé
       await ref.read(friendDetailsRealtimeProvider(friendId).future);

@@ -14,7 +14,8 @@ enum AppUserMessageKey {
   oldPasswordIncorrect,
   passwordTooWeak,
   reauthenticationNeeded,
-  invitationNoLongerValid;
+  invitationNoLongerValid,
+  friendNameInvalid;
 
   /// Message localisé pour cette clé.
   String toLocalizedString(AppLocalizations l10n) {
@@ -45,6 +46,8 @@ enum AppUserMessageKey {
         return l10n.reauthenticationNeeded;
       case AppUserMessageKey.invitationNoLongerValid:
         return l10n.invitationNoLongerValid;
+      case AppUserMessageKey.friendNameInvalid:
+        return l10n.friendNameInvalid;
     }
   }
 }

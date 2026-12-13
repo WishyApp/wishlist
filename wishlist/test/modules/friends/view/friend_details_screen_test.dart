@@ -13,7 +13,9 @@ import 'package:wishlist/modules/friends/view/screens/friend_details_screen.dart
 import 'package:wishlist/modules/wishs/view/screens/consult_wish_screen.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
+import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/friend_details_realtime_provider.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/infra/user_service.dart';
 import 'package:wishlist/shared/models/app_user.dart';
 import 'package:wishlist/shared/models/birthday.dart';
@@ -348,6 +350,35 @@ void main() {
         find.text('@${fakeFriendDetails.appUser.profile.pseudo}'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('a pull-to-refresh shows a changed name for friends',
+        (tester) async {
+      var loads = 0;
+      await tester.pumpPushedScreen(
+        const FriendDetailsScreen(friendId: fakeFriendUserId1),
+        overrides: [
+          ...friendDetailsScreenOverrides(friendId: fakeFriendUserId1),
+          visibleFriendNamesProvider.overrideWith((ref) async {
+            loads++;
+            return (
+              userId: ref.watch(currentUserIdProvider),
+              names: {
+                fakeFriendUserId1: loads == 1 ? 'Alice M.' : 'Alice Martin',
+              },
+            );
+          }),
+        ],
+      );
+      expect(find.text('Alice M.'), findsOneWidget);
+
+      await tester
+          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+          .onRefresh();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Alice Martin'), findsOneWidget);
+      expect(find.text('Alice M.'), findsNothing);
     });
 
     testWidgets('shows the pseudo alone without a name for friends',

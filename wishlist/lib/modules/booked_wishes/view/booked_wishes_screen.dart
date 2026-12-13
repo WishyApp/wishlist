@@ -89,7 +89,10 @@ class _BookedWishesScreenState extends ConsumerState<BookedWishesScreen> {
   }
 
   Future<void> _refreshBookedWishes() async {
-    ref.invalidate(bookedWishesRealtimeProvider);
+    ref
+      ..invalidate(bookedWishesRealtimeProvider)
+      // A changed name for friends of an owner shows too
+      ..invalidate(visibleFriendNamesProvider);
   }
 
   /// Filtre et groupe les wishes par utilisateur. Called from [build]: it

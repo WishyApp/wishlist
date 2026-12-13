@@ -667,6 +667,12 @@ abstract class AppLocalizations {
   /// **'Écris le nom que tes amis verront'**
   String get friendNameRequired;
 
+  /// No description provided for @friendNameInvalid.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce nom n\'est pas valide : vérifie sa longueur et ses caractères'**
+  String get friendNameInvalid;
+
   /// No description provided for @friendNameTooLong.
   ///
   /// In fr, this message translates to:

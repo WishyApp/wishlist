@@ -41,6 +41,17 @@ class WishlistMembersSection extends ConsumerWidget {
     final isOwner = wishlist.isOwnedBy(ref.read(currentUserIdProvider));
     final owner = ref.watch(watchProfileByIdProvider(wishlist.idOwner));
     final collaborators = wishlist.collaborators;
+    // Named once: the row and its remove dialog show the same name
+    final namedCollaborators = [
+      for (final collaborator in collaborators)
+        (
+          collaborator: collaborator,
+          name: ref.watchDisplayName(
+            collaborator.userId,
+            collaborator.profile?.pseudo ?? '',
+          ),
+        ),
+    ];
 
     // The places count the pending invitations, as the database does
     final memberCount = collaborators.length + 1;
@@ -64,24 +75,13 @@ class WishlistMembersSection extends ConsumerWidget {
             avatarUrl: owner.value?.avatarUrl,
             subtitle: l10n.wishlistOwnerRole,
           ),
-          for (final collaborator in collaborators)
+          for (final (:collaborator, :name) in namedCollaborators)
             _MemberRow(
-              name: ref.watchDisplayName(
-                collaborator.userId,
-                collaborator.profile?.pseudo ?? '',
-              ),
+              name: name,
               avatarUrl: collaborator.profile?.avatarUrl,
               subtitle: collaborator.isAccepted ? null : l10n.invitationPending,
               onRemove: isOwner
-                  ? () => _confirmRemove(
-                        context,
-                        ref,
-                        collaborator,
-                        ref.readDisplayName(
-                          collaborator.userId,
-                          collaborator.profile?.pseudo ?? '',
-                        ),
-                      )
+                  ? () => _confirmRemove(context, ref, collaborator, name)
                   : null,
               removeTooltip: collaborator.isAccepted
                   ? l10n.removeMember

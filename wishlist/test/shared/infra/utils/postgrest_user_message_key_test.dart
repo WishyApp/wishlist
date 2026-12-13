@@ -31,6 +31,19 @@ void main() {
       );
     });
 
+    test('recognizes a friend name refused by the database', () {
+      const e = PostgrestException(
+        message: 'new row for relation "profile_friend_names" violates check '
+            'constraint "profile_friend_names_valid_name"',
+        code: '23514',
+      );
+
+      expect(
+        userMessageKeyForPostgrestException(e),
+        AppUserMessageKey.friendNameInvalid,
+      );
+    });
+
     test(
         'should return null when code is 23514 and message does not contain '
         '_max_length', () {

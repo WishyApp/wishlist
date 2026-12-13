@@ -43,6 +43,17 @@ void main() {
     expect(cleanFriendName('\t\n\u2029'), '');
   });
 
+  test('cleanFriendName drops the characters the database refuses', () {
+    // Invisible ones, bidi marks, spaces of any kind at the ends
+    expect(
+      cleanFriendName('\u00A0Ali\u200Bce\u2060 Mar\u200Ftin\u3000'),
+      'Ali ce Mar tin',
+    );
+    expect(cleanFriendName('\u200B'), '');
+    expect(cleanFriendName('\u3164\uFEFF'), '');
+    expect(cleanFriendName('Alice\u00A0Martin'), 'Alice Martin');
+  });
+
   test('removes the name for friends when it is blank', () async {
     await service.saveCurrentUserFriendName('   ');
 

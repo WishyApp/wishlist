@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/friendships_realtime_provider.dart';
@@ -27,9 +27,11 @@ typedef VisibleFriendNames = ({
 ///
 /// Waits for the list of friends. Rebuilt on a user switch, and when the set
 /// of friends changes (a friendship accepted or removed: the name of a former
-/// friend goes away). Not a stream: a friend changing their name is seen on
-/// the next refresh; the screen where the current user changes theirs
-/// invalidates it.
+/// friend goes away). Not a stream: a friend changing their name is seen when
+/// the app comes back to the foreground, or on a pull-to-refresh of the
+/// friends, of a friend or of the booked wishes; the screen where the current
+/// user changes theirs invalidates it. The previous names stay on screen while
+/// it reloads.
 final visibleFriendNamesProvider =
     FutureProvider.autoDispose<VisibleFriendNames>((ref) async {
   final currentUserId = ref.watch(currentUserIdProvider);
@@ -38,6 +40,9 @@ final visibleFriendNamesProvider =
   if (currentUserId == null) {
     return (userId: null, names: const <String, String>{});
   }
+
+  final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(lifecycle.dispose);
 
   // Only the ids matter: a profile change must not reload the names. An ISet
   // is compared by value, whatever the order.
