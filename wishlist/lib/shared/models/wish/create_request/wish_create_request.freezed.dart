@@ -35,6 +35,10 @@ mixin _$WishCreateRequest {
   int get wishlistId;
   @JsonKey(name: 'updated_by')
   String get updatedBy;
+  @JsonKey(name: 'funding_mode')
+  WishFundingMode get fundingMode;
+  @JsonKey(name: 'pot_url')
+  String? get potUrl;
 
   /// Create a copy of WishCreateRequest
   /// with the given fields replaced by the non-null parameter values.
@@ -71,7 +75,11 @@ mixin _$WishCreateRequest {
             (identical(other.wishlistId, _this.wishlistId) ||
                 other.wishlistId == _this.wishlistId) &&
             (identical(other.updatedBy, _this.updatedBy) ||
-                other.updatedBy == _this.updatedBy));
+                other.updatedBy == _this.updatedBy) &&
+            (identical(other.fundingMode, _this.fundingMode) ||
+                other.fundingMode == _this.fundingMode) &&
+            (identical(other.potUrl, _this.potUrl) ||
+                other.potUrl == _this.potUrl));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -89,13 +97,15 @@ mixin _$WishCreateRequest {
         _this.isFavourite,
         _this.quantity,
         _this.wishlistId,
-        _this.updatedBy);
+        _this.updatedBy,
+        _this.fundingMode,
+        _this.potUrl);
   }
 
   @override
   String toString() {
     final _this = this as WishCreateRequest;
-    return 'WishCreateRequest(name: ${_this.name}, description: ${_this.description}, price: ${_this.price}, currency: ${_this.currency}, linkUrl: ${_this.linkUrl}, iconUrl: ${_this.iconUrl}, isFavourite: ${_this.isFavourite}, quantity: ${_this.quantity}, wishlistId: ${_this.wishlistId}, updatedBy: ${_this.updatedBy})';
+    return 'WishCreateRequest(name: ${_this.name}, description: ${_this.description}, price: ${_this.price}, currency: ${_this.currency}, linkUrl: ${_this.linkUrl}, iconUrl: ${_this.iconUrl}, isFavourite: ${_this.isFavourite}, quantity: ${_this.quantity}, wishlistId: ${_this.wishlistId}, updatedBy: ${_this.updatedBy}, fundingMode: ${_this.fundingMode}, potUrl: ${_this.potUrl})';
   }
 }
 
@@ -115,7 +125,9 @@ abstract mixin class $WishCreateRequestCopyWith<$Res> {
       @JsonKey(name: 'is_favourite') bool isFavourite,
       @JsonKey(name: 'quantity') int? quantity,
       @JsonKey(name: 'wishlist_id') int wishlistId,
-      @JsonKey(name: 'updated_by') String updatedBy});
+      @JsonKey(name: 'updated_by') String updatedBy,
+      @JsonKey(name: 'funding_mode') WishFundingMode fundingMode,
+      @JsonKey(name: 'pot_url') String? potUrl});
 }
 
 /// @nodoc
@@ -141,6 +153,8 @@ class _$WishCreateRequestCopyWithImpl<$Res>
     Object? quantity = freezed,
     Object? wishlistId = null,
     Object? updatedBy = null,
+    Object? fundingMode = null,
+    Object? potUrl = freezed,
   }) {
     return _then(WishCreateRequest(
       name: null == name
@@ -183,6 +197,14 @@ class _$WishCreateRequestCopyWithImpl<$Res>
           ? _self.updatedBy
           : updatedBy // ignore: cast_nullable_to_non_nullable
               as String,
+      fundingMode: null == fundingMode
+          ? _self.fundingMode
+          : fundingMode // ignore: cast_nullable_to_non_nullable
+              as WishFundingMode,
+      potUrl: freezed == potUrl
+          ? _self.potUrl
+          : potUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }
@@ -290,7 +312,9 @@ extension WishCreateRequestPatterns on WishCreateRequest {
             @JsonKey(name: 'is_favourite') bool isFavourite,
             @JsonKey(name: 'quantity') int? quantity,
             @JsonKey(name: 'wishlist_id') int wishlistId,
-            @JsonKey(name: 'updated_by') String updatedBy)?
+            @JsonKey(name: 'updated_by') String updatedBy,
+            @JsonKey(name: 'funding_mode') WishFundingMode fundingMode,
+            @JsonKey(name: 'pot_url') String? potUrl)?
         $default, {
     required TResult orElse(),
   }) {
@@ -307,7 +331,9 @@ extension WishCreateRequestPatterns on WishCreateRequest {
             _that.isFavourite,
             _that.quantity,
             _that.wishlistId,
-            _that.updatedBy);
+            _that.updatedBy,
+            _that.fundingMode,
+            _that.potUrl);
       case _:
         return orElse();
     }
@@ -338,7 +364,9 @@ extension WishCreateRequestPatterns on WishCreateRequest {
             @JsonKey(name: 'is_favourite') bool isFavourite,
             @JsonKey(name: 'quantity') int? quantity,
             @JsonKey(name: 'wishlist_id') int wishlistId,
-            @JsonKey(name: 'updated_by') String updatedBy)
+            @JsonKey(name: 'updated_by') String updatedBy,
+            @JsonKey(name: 'funding_mode') WishFundingMode fundingMode,
+            @JsonKey(name: 'pot_url') String? potUrl)
         $default,
   ) {
     final _that = this;
@@ -354,7 +382,9 @@ extension WishCreateRequestPatterns on WishCreateRequest {
             _that.isFavourite,
             _that.quantity,
             _that.wishlistId,
-            _that.updatedBy);
+            _that.updatedBy,
+            _that.fundingMode,
+            _that.potUrl);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -384,7 +414,9 @@ extension WishCreateRequestPatterns on WishCreateRequest {
             @JsonKey(name: 'is_favourite') bool isFavourite,
             @JsonKey(name: 'quantity') int? quantity,
             @JsonKey(name: 'wishlist_id') int wishlistId,
-            @JsonKey(name: 'updated_by') String updatedBy)?
+            @JsonKey(name: 'updated_by') String updatedBy,
+            @JsonKey(name: 'funding_mode') WishFundingMode fundingMode,
+            @JsonKey(name: 'pot_url') String? potUrl)?
         $default,
   ) {
     final _that = this;
@@ -400,7 +432,9 @@ extension WishCreateRequestPatterns on WishCreateRequest {
             _that.isFavourite,
             _that.quantity,
             _that.wishlistId,
-            _that.updatedBy);
+            _that.updatedBy,
+            _that.fundingMode,
+            _that.potUrl);
       case _:
         return null;
     }
@@ -420,7 +454,9 @@ class _WishCreateRequest extends WishCreateRequest {
       @JsonKey(name: 'is_favourite') this.isFavourite = false,
       @JsonKey(name: 'quantity') this.quantity,
       @JsonKey(name: 'wishlist_id') required this.wishlistId,
-      @JsonKey(name: 'updated_by') required this.updatedBy})
+      @JsonKey(name: 'updated_by') required this.updatedBy,
+      @JsonKey(name: 'funding_mode') this.fundingMode = WishFundingMode.booking,
+      @JsonKey(name: 'pot_url') this.potUrl})
       : super._();
   factory _WishCreateRequest.fromJson(Map<String, dynamic> json) =>
       _$WishCreateRequestFromJson(json);
@@ -455,6 +491,12 @@ class _WishCreateRequest extends WishCreateRequest {
   @override
   @JsonKey(name: 'updated_by')
   final String updatedBy;
+  @override
+  @JsonKey(name: 'funding_mode')
+  final WishFundingMode fundingMode;
+  @override
+  @JsonKey(name: 'pot_url')
+  final String? potUrl;
 
   /// Create a copy of WishCreateRequest
   /// with the given fields replaced by the non-null parameter values.
@@ -491,19 +533,34 @@ class _WishCreateRequest extends WishCreateRequest {
             (identical(other.wishlistId, wishlistId) ||
                 other.wishlistId == wishlistId) &&
             (identical(other.updatedBy, updatedBy) ||
-                other.updatedBy == updatedBy));
+                other.updatedBy == updatedBy) &&
+            (identical(other.fundingMode, fundingMode) ||
+                other.fundingMode == fundingMode) &&
+            (identical(other.potUrl, potUrl) || other.potUrl == potUrl));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   int get hashCode {
-    return Object.hash(runtimeType, name, description, price, currency, linkUrl,
-        iconUrl, isFavourite, quantity, wishlistId, updatedBy);
+    return Object.hash(
+        runtimeType,
+        name,
+        description,
+        price,
+        currency,
+        linkUrl,
+        iconUrl,
+        isFavourite,
+        quantity,
+        wishlistId,
+        updatedBy,
+        fundingMode,
+        potUrl);
   }
 
   @override
   String toString() {
-    return 'WishCreateRequest(name: $name, description: $description, price: $price, currency: $currency, linkUrl: $linkUrl, iconUrl: $iconUrl, isFavourite: $isFavourite, quantity: $quantity, wishlistId: $wishlistId, updatedBy: $updatedBy)';
+    return 'WishCreateRequest(name: $name, description: $description, price: $price, currency: $currency, linkUrl: $linkUrl, iconUrl: $iconUrl, isFavourite: $isFavourite, quantity: $quantity, wishlistId: $wishlistId, updatedBy: $updatedBy, fundingMode: $fundingMode, potUrl: $potUrl)';
   }
 }
 
@@ -525,7 +582,9 @@ abstract mixin class _$WishCreateRequestCopyWith<$Res>
       @JsonKey(name: 'is_favourite') bool isFavourite,
       @JsonKey(name: 'quantity') int? quantity,
       @JsonKey(name: 'wishlist_id') int wishlistId,
-      @JsonKey(name: 'updated_by') String updatedBy});
+      @JsonKey(name: 'updated_by') String updatedBy,
+      @JsonKey(name: 'funding_mode') WishFundingMode fundingMode,
+      @JsonKey(name: 'pot_url') String? potUrl});
 }
 
 /// @nodoc
@@ -551,6 +610,8 @@ class __$WishCreateRequestCopyWithImpl<$Res>
     Object? quantity = freezed,
     Object? wishlistId = null,
     Object? updatedBy = null,
+    Object? fundingMode = null,
+    Object? potUrl = freezed,
   }) {
     return _then(_WishCreateRequest(
       name: null == name
@@ -593,6 +654,14 @@ class __$WishCreateRequestCopyWithImpl<$Res>
           ? _self.updatedBy
           : updatedBy // ignore: cast_nullable_to_non_nullable
               as String,
+      fundingMode: null == fundingMode
+          ? _self.fundingMode
+          : fundingMode // ignore: cast_nullable_to_non_nullable
+              as WishFundingMode,
+      potUrl: freezed == potUrl
+          ? _self.potUrl
+          : potUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }

@@ -27,6 +27,17 @@ _Wish _$WishFromJson(Map<String, dynamic> json) => _Wish(
               json['taken_by_user'],
               (value) =>
                   WishTakenByUser.fromJson(value as Map<String, dynamic>)),
+      fundingMode: $enumDecodeNullable(
+              _$WishFundingModeEnumMap, json['funding_mode'],
+              unknownValue: WishFundingMode.booking) ??
+          WishFundingMode.booking,
+      potUrl: json['pot_url'] as String?,
+      contributions: json['contributions'] == null
+          ? const IListConst([])
+          : IList<WishContribution>.fromJson(
+              json['contributions'],
+              (value) =>
+                  WishContribution.fromJson(value as Map<String, dynamic>)),
     );
 
 Map<String, dynamic> _$WishToJson(_Wish instance) => <String, dynamic>{
@@ -43,4 +54,11 @@ Map<String, dynamic> _$WishToJson(_Wish instance) => <String, dynamic>{
       'wishlist_id': instance.wishlistId,
       'updated_by': instance.updatedBy,
       'updated_at': instance.updatedAt.toIso8601String(),
+      'funding_mode': _$WishFundingModeEnumMap[instance.fundingMode]!,
+      'pot_url': instance.potUrl,
     };
+
+const _$WishFundingModeEnumMap = {
+  WishFundingMode.booking: 'booking',
+  WishFundingMode.groupGift: 'group_gift',
+};

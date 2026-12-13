@@ -29,6 +29,12 @@ abstract class BookedWishWithDetails with _$BookedWishWithDetails {
     /// from JSON).
     @JsonKey(includeFromJson: false, includeToJson: false)
     ReceiptRequest? receiptRequest,
+
+    /// The current user's pledge, when this entry is a pledge towards a group
+    /// gift instead of a booking (set by the repository, not read from JSON).
+    /// [bookedQuantity] is then 1.
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    double? contributionAmount,
   }) = _BookedWishWithDetails;
 
   const BookedWishWithDetails._();
@@ -45,6 +51,9 @@ abstract class BookedWishWithDetails with _$BookedWishWithDetails {
   ///
   /// The bookings are the ones the current user reads: on a private wishlist
   /// only their own, so another user's booking cannot keep theirs to give.
+  /// This entry is a pledge towards a group gift, not a booking.
+  bool get isContribution => contributionAmount != null;
+
   bool get isGiven =>
       (receiptRequest?.isReceived ?? false) ||
       (receivedQuantity > 0 &&

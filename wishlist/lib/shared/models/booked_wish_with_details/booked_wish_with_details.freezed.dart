@@ -42,6 +42,12 @@ mixin _$BookedWishWithDetails {
   @JsonKey(includeFromJson: false, includeToJson: false)
   ReceiptRequest? get receiptRequest;
 
+  /// The current user's pledge, when this entry is a pledge towards a group
+  /// gift instead of a booking (set by the repository, not read from JSON).
+  /// [bookedQuantity] is then 1.
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  double? get contributionAmount;
+
   /// Create a copy of BookedWishWithDetails
   /// with the given fields replaced by the non-null parameter values.
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -75,7 +81,9 @@ mixin _$BookedWishWithDetails {
             (identical(other.receivedAt, _this.receivedAt) ||
                 other.receivedAt == _this.receivedAt) &&
             (identical(other.receiptRequest, _this.receiptRequest) ||
-                other.receiptRequest == _this.receiptRequest));
+                other.receiptRequest == _this.receiptRequest) &&
+            (identical(other.contributionAmount, _this.contributionAmount) ||
+                other.contributionAmount == _this.contributionAmount));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -92,13 +100,14 @@ mixin _$BookedWishWithDetails {
         _this.ownerAvatarUrl,
         _this.receivedQuantity,
         _this.receivedAt,
-        _this.receiptRequest);
+        _this.receiptRequest,
+        _this.contributionAmount);
   }
 
   @override
   String toString() {
     final _this = this as BookedWishWithDetails;
-    return 'BookedWishWithDetails(wish: ${_this.wish}, bookedQuantity: ${_this.bookedQuantity}, wishlistName: ${_this.wishlistName}, ownerPseudo: ${_this.ownerPseudo}, ownerId: ${_this.ownerId}, ownerAvatarUrl: ${_this.ownerAvatarUrl}, receivedQuantity: ${_this.receivedQuantity}, receivedAt: ${_this.receivedAt}, receiptRequest: ${_this.receiptRequest})';
+    return 'BookedWishWithDetails(wish: ${_this.wish}, bookedQuantity: ${_this.bookedQuantity}, wishlistName: ${_this.wishlistName}, ownerPseudo: ${_this.ownerPseudo}, ownerId: ${_this.ownerId}, ownerAvatarUrl: ${_this.ownerAvatarUrl}, receivedQuantity: ${_this.receivedQuantity}, receivedAt: ${_this.receivedAt}, receiptRequest: ${_this.receiptRequest}, contributionAmount: ${_this.contributionAmount})';
   }
 }
 
@@ -118,7 +127,9 @@ abstract mixin class $BookedWishWithDetailsCopyWith<$Res> {
       @JsonKey(name: 'received_quantity') int receivedQuantity,
       @JsonKey(name: 'received_at') DateTime? receivedAt,
       @JsonKey(includeFromJson: false, includeToJson: false)
-      ReceiptRequest? receiptRequest});
+      ReceiptRequest? receiptRequest,
+      @JsonKey(includeFromJson: false, includeToJson: false)
+      double? contributionAmount});
 }
 
 /// @nodoc
@@ -143,6 +154,7 @@ class _$BookedWishWithDetailsCopyWithImpl<$Res>
     Object? receivedQuantity = null,
     Object? receivedAt = freezed,
     Object? receiptRequest = freezed,
+    Object? contributionAmount = freezed,
   }) {
     return _then(BookedWishWithDetails(
       wish: null == wish
@@ -181,6 +193,10 @@ class _$BookedWishWithDetailsCopyWithImpl<$Res>
           ? _self.receiptRequest
           : receiptRequest // ignore: cast_nullable_to_non_nullable
               as ReceiptRequest?,
+      contributionAmount: freezed == contributionAmount
+          ? _self.contributionAmount
+          : contributionAmount // ignore: cast_nullable_to_non_nullable
+              as double?,
     ));
   }
 }
@@ -288,7 +304,9 @@ extension BookedWishWithDetailsPatterns on BookedWishWithDetails {
             @JsonKey(name: 'received_quantity') int receivedQuantity,
             @JsonKey(name: 'received_at') DateTime? receivedAt,
             @JsonKey(includeFromJson: false, includeToJson: false)
-            ReceiptRequest? receiptRequest)?
+            ReceiptRequest? receiptRequest,
+            @JsonKey(includeFromJson: false, includeToJson: false)
+            double? contributionAmount)?
         $default, {
     required TResult orElse(),
   }) {
@@ -304,7 +322,8 @@ extension BookedWishWithDetailsPatterns on BookedWishWithDetails {
             _that.ownerAvatarUrl,
             _that.receivedQuantity,
             _that.receivedAt,
-            _that.receiptRequest);
+            _that.receiptRequest,
+            _that.contributionAmount);
       case _:
         return orElse();
     }
@@ -335,7 +354,9 @@ extension BookedWishWithDetailsPatterns on BookedWishWithDetails {
             @JsonKey(name: 'received_quantity') int receivedQuantity,
             @JsonKey(name: 'received_at') DateTime? receivedAt,
             @JsonKey(includeFromJson: false, includeToJson: false)
-            ReceiptRequest? receiptRequest)
+            ReceiptRequest? receiptRequest,
+            @JsonKey(includeFromJson: false, includeToJson: false)
+            double? contributionAmount)
         $default,
   ) {
     final _that = this;
@@ -350,7 +371,8 @@ extension BookedWishWithDetailsPatterns on BookedWishWithDetails {
             _that.ownerAvatarUrl,
             _that.receivedQuantity,
             _that.receivedAt,
-            _that.receiptRequest);
+            _that.receiptRequest,
+            _that.contributionAmount);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -380,7 +402,9 @@ extension BookedWishWithDetailsPatterns on BookedWishWithDetails {
             @JsonKey(name: 'received_quantity') int receivedQuantity,
             @JsonKey(name: 'received_at') DateTime? receivedAt,
             @JsonKey(includeFromJson: false, includeToJson: false)
-            ReceiptRequest? receiptRequest)?
+            ReceiptRequest? receiptRequest,
+            @JsonKey(includeFromJson: false, includeToJson: false)
+            double? contributionAmount)?
         $default,
   ) {
     final _that = this;
@@ -395,7 +419,8 @@ extension BookedWishWithDetailsPatterns on BookedWishWithDetails {
             _that.ownerAvatarUrl,
             _that.receivedQuantity,
             _that.receivedAt,
-            _that.receiptRequest);
+            _that.receiptRequest,
+            _that.contributionAmount);
       case _:
         return null;
     }
@@ -415,7 +440,9 @@ class _BookedWishWithDetails extends BookedWishWithDetails {
       @JsonKey(name: 'received_quantity') this.receivedQuantity = 0,
       @JsonKey(name: 'received_at') this.receivedAt,
       @JsonKey(includeFromJson: false, includeToJson: false)
-      this.receiptRequest})
+      this.receiptRequest,
+      @JsonKey(includeFromJson: false, includeToJson: false)
+      this.contributionAmount})
       : super._();
   factory _BookedWishWithDetails.fromJson(Map<String, dynamic> json) =>
       _$BookedWishWithDetailsFromJson(json);
@@ -456,6 +483,13 @@ class _BookedWishWithDetails extends BookedWishWithDetails {
   @JsonKey(includeFromJson: false, includeToJson: false)
   final ReceiptRequest? receiptRequest;
 
+  /// The current user's pledge, when this entry is a pledge towards a group
+  /// gift instead of a booking (set by the repository, not read from JSON).
+  /// [bookedQuantity] is then 1.
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final double? contributionAmount;
+
   /// Create a copy of BookedWishWithDetails
   /// with the given fields replaced by the non-null parameter values.
   @override
@@ -492,7 +526,9 @@ class _BookedWishWithDetails extends BookedWishWithDetails {
             (identical(other.receivedAt, receivedAt) ||
                 other.receivedAt == receivedAt) &&
             (identical(other.receiptRequest, receiptRequest) ||
-                other.receiptRequest == receiptRequest));
+                other.receiptRequest == receiptRequest) &&
+            (identical(other.contributionAmount, contributionAmount) ||
+                other.contributionAmount == contributionAmount));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -508,12 +544,13 @@ class _BookedWishWithDetails extends BookedWishWithDetails {
         ownerAvatarUrl,
         receivedQuantity,
         receivedAt,
-        receiptRequest);
+        receiptRequest,
+        contributionAmount);
   }
 
   @override
   String toString() {
-    return 'BookedWishWithDetails(wish: $wish, bookedQuantity: $bookedQuantity, wishlistName: $wishlistName, ownerPseudo: $ownerPseudo, ownerId: $ownerId, ownerAvatarUrl: $ownerAvatarUrl, receivedQuantity: $receivedQuantity, receivedAt: $receivedAt, receiptRequest: $receiptRequest)';
+    return 'BookedWishWithDetails(wish: $wish, bookedQuantity: $bookedQuantity, wishlistName: $wishlistName, ownerPseudo: $ownerPseudo, ownerId: $ownerId, ownerAvatarUrl: $ownerAvatarUrl, receivedQuantity: $receivedQuantity, receivedAt: $receivedAt, receiptRequest: $receiptRequest, contributionAmount: $contributionAmount)';
   }
 }
 
@@ -535,7 +572,9 @@ abstract mixin class _$BookedWishWithDetailsCopyWith<$Res>
       @JsonKey(name: 'received_quantity') int receivedQuantity,
       @JsonKey(name: 'received_at') DateTime? receivedAt,
       @JsonKey(includeFromJson: false, includeToJson: false)
-      ReceiptRequest? receiptRequest});
+      ReceiptRequest? receiptRequest,
+      @JsonKey(includeFromJson: false, includeToJson: false)
+      double? contributionAmount});
 }
 
 /// @nodoc
@@ -560,6 +599,7 @@ class __$BookedWishWithDetailsCopyWithImpl<$Res>
     Object? receivedQuantity = null,
     Object? receivedAt = freezed,
     Object? receiptRequest = freezed,
+    Object? contributionAmount = freezed,
   }) {
     return _then(_BookedWishWithDetails(
       wish: null == wish
@@ -598,6 +638,10 @@ class __$BookedWishWithDetailsCopyWithImpl<$Res>
           ? _self.receiptRequest
           : receiptRequest // ignore: cast_nullable_to_non_nullable
               as ReceiptRequest?,
+      contributionAmount: freezed == contributionAmount
+          ? _self.contributionAmount
+          : contributionAmount // ignore: cast_nullable_to_non_nullable
+              as double?,
     ));
   }
 }

@@ -49,6 +49,27 @@ mixin _$Wish {
   @JsonKey(name: 'taken_by_user', includeToJson: false)
   IList<WishTakenByUser> get takenByUser;
 
+  /// Booking, or group gift: friends pledge an amount instead of booking.
+  /// An unknown value (newer database) reads as booking: the server refuses
+  /// a booking that does not fit anyway.
+  @JsonKey(name: 'funding_mode', unknownEnumValue: WishFundingMode.booking)
+  WishFundingMode get fundingMode;
+
+  /// Link to a pot hosted elsewhere (Wishy collects no money). Only on a
+  /// group gift.
+  @JsonKey(name: 'pot_url')
+  String? get potUrl;
+
+  /// Who pledged towards this group gift, without the amounts. Empty for
+  /// whoever may not see them (the owner who hides the bookings).
+  @JsonKey(name: 'contributions', includeToJson: false)
+  IList<WishContribution> get contributions;
+
+  /// Totals of the group gift, from `get_group_gift_progress` (set by the
+  /// repository, not read from the wish row).
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  GroupGiftProgress? get groupGiftProgress;
+
   /// Serializes this Wish to a JSON map.
   Map<String, dynamic> toJson();
 
@@ -85,36 +106,49 @@ mixin _$Wish {
             (identical(other.createdBy, _this.createdBy) ||
                 other.createdBy == _this.createdBy) &&
             const DeepCollectionEquality()
-                .equals(other.takenByUser, _this.takenByUser));
+                .equals(other.takenByUser, _this.takenByUser) &&
+            (identical(other.fundingMode, _this.fundingMode) ||
+                other.fundingMode == _this.fundingMode) &&
+            (identical(other.potUrl, _this.potUrl) ||
+                other.potUrl == _this.potUrl) &&
+            const DeepCollectionEquality()
+                .equals(other.contributions, _this.contributions) &&
+            (identical(other.groupGiftProgress, _this.groupGiftProgress) ||
+                other.groupGiftProgress == _this.groupGiftProgress));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   int get hashCode {
     final _this = this as Wish;
-    return Object.hash(
-        runtimeType,
-        _this.id,
-        _this.createdAt,
-        _this.name,
-        _this.description,
-        _this.price,
-        _this.currency,
-        _this.linkUrl,
-        _this.iconUrl,
-        _this.isFavourite,
-        _this.quantity,
-        _this.wishlistId,
-        _this.updatedBy,
-        _this.updatedAt,
-        _this.createdBy,
-        const DeepCollectionEquality().hash(_this.takenByUser));
+    return Object.hashAll([
+      runtimeType,
+      _this.id,
+      _this.createdAt,
+      _this.name,
+      _this.description,
+      _this.price,
+      _this.currency,
+      _this.linkUrl,
+      _this.iconUrl,
+      _this.isFavourite,
+      _this.quantity,
+      _this.wishlistId,
+      _this.updatedBy,
+      _this.updatedAt,
+      _this.createdBy,
+      const DeepCollectionEquality().hash(_this.takenByUser),
+      _this.fundingMode,
+      _this.potUrl,
+      const DeepCollectionEquality().hash(_this.contributions),
+      _this.groupGiftProgress
+    ]);
   }
 
   @override
   String toString() {
     final _this = this as Wish;
-    return 'Wish(id: ${_this.id}, createdAt: ${_this.createdAt}, name: ${_this.name}, description: ${_this.description}, price: ${_this.price}, currency: ${_this.currency}, linkUrl: ${_this.linkUrl}, iconUrl: ${_this.iconUrl}, isFavourite: ${_this.isFavourite}, quantity: ${_this.quantity}, wishlistId: ${_this.wishlistId}, updatedBy: ${_this.updatedBy}, updatedAt: ${_this.updatedAt}, createdBy: ${_this.createdBy}, takenByUser: ${_this.takenByUser})';
+    return 'Wish(id: ${_this.id}, createdAt: ${_this.createdAt}, name: ${_this.name}, description: ${_this.description}, price: ${_this.price}, currency: ${_this.currency}, linkUrl: ${_this.linkUrl}, iconUrl: ${_this.iconUrl}, isFavourite: ${_this.isFavourite}, quantity: ${_this.quantity}, wishlistId: ${_this.wishlistId}, updatedBy: ${_this.updatedBy}, updatedAt: ${_this.updatedAt}, createdBy: ${_this.createdBy}, takenByUser: ${_this.takenByUser}, fundingMode: ${_this.fundingMode}, potUrl: ${_this.potUrl}, contributions: ${_this.contributions}, groupGiftProgress: ${_this.groupGiftProgress})';
   }
 }
 
@@ -228,7 +262,15 @@ extension WishPatterns on Wish {
             @JsonKey(name: 'created_by', includeToJson: false)
             String? createdBy,
             @JsonKey(name: 'taken_by_user', includeToJson: false)
-            IList<WishTakenByUser> takenByUser)?
+            IList<WishTakenByUser> takenByUser,
+            @JsonKey(
+                name: 'funding_mode', unknownEnumValue: WishFundingMode.booking)
+            WishFundingMode fundingMode,
+            @JsonKey(name: 'pot_url') String? potUrl,
+            @JsonKey(name: 'contributions', includeToJson: false)
+            IList<WishContribution> contributions,
+            @JsonKey(includeFromJson: false, includeToJson: false)
+            GroupGiftProgress? groupGiftProgress)?
         $default, {
     required TResult orElse(),
   }) {
@@ -250,7 +292,11 @@ extension WishPatterns on Wish {
             _that.updatedBy,
             _that.updatedAt,
             _that.createdBy,
-            _that.takenByUser);
+            _that.takenByUser,
+            _that.fundingMode,
+            _that.potUrl,
+            _that.contributions,
+            _that.groupGiftProgress);
       case _:
         return orElse();
     }
@@ -288,7 +334,15 @@ extension WishPatterns on Wish {
             @JsonKey(name: 'created_by', includeToJson: false)
             String? createdBy,
             @JsonKey(name: 'taken_by_user', includeToJson: false)
-            IList<WishTakenByUser> takenByUser)
+            IList<WishTakenByUser> takenByUser,
+            @JsonKey(
+                name: 'funding_mode', unknownEnumValue: WishFundingMode.booking)
+            WishFundingMode fundingMode,
+            @JsonKey(name: 'pot_url') String? potUrl,
+            @JsonKey(name: 'contributions', includeToJson: false)
+            IList<WishContribution> contributions,
+            @JsonKey(includeFromJson: false, includeToJson: false)
+            GroupGiftProgress? groupGiftProgress)
         $default,
   ) {
     final _that = this;
@@ -309,7 +363,11 @@ extension WishPatterns on Wish {
             _that.updatedBy,
             _that.updatedAt,
             _that.createdBy,
-            _that.takenByUser);
+            _that.takenByUser,
+            _that.fundingMode,
+            _that.potUrl,
+            _that.contributions,
+            _that.groupGiftProgress);
       case _:
         throw StateError('Unexpected subclass');
     }
@@ -346,7 +404,15 @@ extension WishPatterns on Wish {
             @JsonKey(name: 'created_by', includeToJson: false)
             String? createdBy,
             @JsonKey(name: 'taken_by_user', includeToJson: false)
-            IList<WishTakenByUser> takenByUser)?
+            IList<WishTakenByUser> takenByUser,
+            @JsonKey(
+                name: 'funding_mode', unknownEnumValue: WishFundingMode.booking)
+            WishFundingMode fundingMode,
+            @JsonKey(name: 'pot_url') String? potUrl,
+            @JsonKey(name: 'contributions', includeToJson: false)
+            IList<WishContribution> contributions,
+            @JsonKey(includeFromJson: false, includeToJson: false)
+            GroupGiftProgress? groupGiftProgress)?
         $default,
   ) {
     final _that = this;
@@ -367,7 +433,11 @@ extension WishPatterns on Wish {
             _that.updatedBy,
             _that.updatedAt,
             _that.createdBy,
-            _that.takenByUser);
+            _that.takenByUser,
+            _that.fundingMode,
+            _that.potUrl,
+            _that.contributions,
+            _that.groupGiftProgress);
       case _:
         return null;
     }
@@ -393,7 +463,14 @@ class _Wish extends Wish {
       @JsonKey(name: 'updated_at') required this.updatedAt,
       @JsonKey(name: 'created_by', includeToJson: false) this.createdBy,
       @JsonKey(name: 'taken_by_user', includeToJson: false)
-      this.takenByUser = const IListConst([])})
+      this.takenByUser = const IListConst([]),
+      @JsonKey(name: 'funding_mode', unknownEnumValue: WishFundingMode.booking)
+      this.fundingMode = WishFundingMode.booking,
+      @JsonKey(name: 'pot_url') this.potUrl,
+      @JsonKey(name: 'contributions', includeToJson: false)
+      this.contributions = const IListConst([]),
+      @JsonKey(includeFromJson: false, includeToJson: false)
+      this.groupGiftProgress})
       : super._();
   factory _Wish.fromJson(Map<String, dynamic> json) => _$WishFromJson(json);
 
@@ -446,6 +523,31 @@ class _Wish extends Wish {
   @JsonKey(name: 'taken_by_user', includeToJson: false)
   final IList<WishTakenByUser> takenByUser;
 
+  /// Booking, or group gift: friends pledge an amount instead of booking.
+  /// An unknown value (newer database) reads as booking: the server refuses
+  /// a booking that does not fit anyway.
+  @override
+  @JsonKey(name: 'funding_mode', unknownEnumValue: WishFundingMode.booking)
+  final WishFundingMode fundingMode;
+
+  /// Link to a pot hosted elsewhere (Wishy collects no money). Only on a
+  /// group gift.
+  @override
+  @JsonKey(name: 'pot_url')
+  final String? potUrl;
+
+  /// Who pledged towards this group gift, without the amounts. Empty for
+  /// whoever may not see them (the owner who hides the bookings).
+  @override
+  @JsonKey(name: 'contributions', includeToJson: false)
+  final IList<WishContribution> contributions;
+
+  /// Totals of the group gift, from `get_group_gift_progress` (set by the
+  /// repository, not read from the wish row).
+  @override
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  final GroupGiftProgress? groupGiftProgress;
+
   @override
   Map<String, dynamic> toJson() {
     return _$WishToJson(
@@ -482,34 +584,46 @@ class _Wish extends Wish {
             (identical(other.createdBy, createdBy) ||
                 other.createdBy == createdBy) &&
             const DeepCollectionEquality()
-                .equals(other.takenByUser, takenByUser));
+                .equals(other.takenByUser, takenByUser) &&
+            (identical(other.fundingMode, fundingMode) ||
+                other.fundingMode == fundingMode) &&
+            (identical(other.potUrl, potUrl) || other.potUrl == potUrl) &&
+            const DeepCollectionEquality()
+                .equals(other.contributions, contributions) &&
+            (identical(other.groupGiftProgress, groupGiftProgress) ||
+                other.groupGiftProgress == groupGiftProgress));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   int get hashCode {
-    return Object.hash(
-        runtimeType,
-        id,
-        createdAt,
-        name,
-        description,
-        price,
-        currency,
-        linkUrl,
-        iconUrl,
-        isFavourite,
-        quantity,
-        wishlistId,
-        updatedBy,
-        updatedAt,
-        createdBy,
-        const DeepCollectionEquality().hash(takenByUser));
+    return Object.hashAll([
+      runtimeType,
+      id,
+      createdAt,
+      name,
+      description,
+      price,
+      currency,
+      linkUrl,
+      iconUrl,
+      isFavourite,
+      quantity,
+      wishlistId,
+      updatedBy,
+      updatedAt,
+      createdBy,
+      const DeepCollectionEquality().hash(takenByUser),
+      fundingMode,
+      potUrl,
+      const DeepCollectionEquality().hash(contributions),
+      groupGiftProgress
+    ]);
   }
 
   @override
   String toString() {
-    return 'Wish(id: $id, createdAt: $createdAt, name: $name, description: $description, price: $price, currency: $currency, linkUrl: $linkUrl, iconUrl: $iconUrl, isFavourite: $isFavourite, quantity: $quantity, wishlistId: $wishlistId, updatedBy: $updatedBy, updatedAt: $updatedAt, createdBy: $createdBy, takenByUser: $takenByUser)';
+    return 'Wish(id: $id, createdAt: $createdAt, name: $name, description: $description, price: $price, currency: $currency, linkUrl: $linkUrl, iconUrl: $iconUrl, isFavourite: $isFavourite, quantity: $quantity, wishlistId: $wishlistId, updatedBy: $updatedBy, updatedAt: $updatedAt, createdBy: $createdBy, takenByUser: $takenByUser, fundingMode: $fundingMode, potUrl: $potUrl, contributions: $contributions, groupGiftProgress: $groupGiftProgress)';
   }
 }
 

@@ -3,8 +3,13 @@ import 'dart:math';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:wishlist/shared/infra/utils/update_entity.dart';
+import 'package:wishlist/shared/models/group_gift_progress/group_gift_progress.dart';
+import 'package:wishlist/shared/models/wish/wish_funding_mode.dart';
+import 'package:wishlist/shared/models/wish_contribution/wish_contribution.dart';
 import 'package:wishlist/shared/models/wish_taken_by_user/wish_taken_by_user.dart';
 import 'package:wishlist/shared/utils/optional.dart';
+
+export 'package:wishlist/shared/models/wish/wish_funding_mode.dart';
 
 part 'wish.freezed.dart';
 part 'wish.g.dart';
@@ -32,6 +37,31 @@ abstract class Wish with _$Wish implements Updatable {
     @JsonKey(name: 'taken_by_user', includeToJson: false)
     @Default(IListConst([]))
     IList<WishTakenByUser> takenByUser,
+
+    /// Booking, or group gift: friends pledge an amount instead of booking.
+    /// An unknown value (newer database) reads as booking: the server refuses
+    /// a booking that does not fit anyway.
+    @JsonKey(
+      name: 'funding_mode',
+      unknownEnumValue: WishFundingMode.booking,
+    )
+    @Default(WishFundingMode.booking)
+    WishFundingMode fundingMode,
+
+    /// Link to a pot hosted elsewhere (Wishy collects no money). Only on a
+    /// group gift.
+    @JsonKey(name: 'pot_url') String? potUrl,
+
+    /// Who pledged towards this group gift, without the amounts. Empty for
+    /// whoever may not see them (the owner who hides the bookings).
+    @JsonKey(name: 'contributions', includeToJson: false)
+    @Default(IListConst([]))
+    IList<WishContribution> contributions,
+
+    /// Totals of the group gift, from `get_group_gift_progress` (set by the
+    /// repository, not read from the wish row).
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    GroupGiftProgress? groupGiftProgress,
   }) = _Wish;
 
   const Wish._();
@@ -44,8 +74,9 @@ abstract class Wish with _$Wish implements Updatable {
         (sum, reservation) => sum + reservation.quantity,
       );
 
-  /// Quantité disponible restante
-  int get availableQuantity => quantity - totalBookedQuantity;
+  /// Quantité disponible restante. Nulle pour un cadeau commun, qui ne se
+  /// réserve pas.
+  int get availableQuantity => isGroupGift ? 0 : quantity - totalBookedQuantity;
 
   /// Quantité encore en attente : quantité - max(réservé, reçu). La quantité
   /// reçue par le propriétaire ([receivedQuantity]) consomme d'abord les
@@ -75,12 +106,49 @@ abstract class Wish with _$Wish implements Updatable {
   int remainingBookedQuantity({int receivedQuantity = 0}) =>
       (totalBookedQuantity - receivedQuantity).clamp(0, totalBookedQuantity);
 
-  /// Quantité qu'un ami peut encore réserver (= quantité en attente).
+  /// Quantité qu'un ami peut encore réserver (= quantité en attente). Nulle
+  /// pour un cadeau commun : on y participe, on ne le réserve pas.
   int bookableQuantity({int receivedQuantity = 0}) =>
-      pendingQuantity(receivedQuantity: receivedQuantity);
+      isGroupGift ? 0 : pendingQuantity(receivedQuantity: receivedQuantity);
 
   /// Vérifie si le wish est entièrement réservé
   bool get isFullyBooked => availableQuantity <= 0;
+
+  /// Les amis participent d'un montant au lieu de réserver.
+  bool get isGroupGift => fundingMode == WishFundingMode.groupGift;
+
+  /// Part de l'objectif (le prix) déjà promise, entre 0 et 1 : bornée à 1
+  /// quand le prix a baissé sous le total. Nulle hors cadeau commun, sans
+  /// prix, ou quand la progression est cachée à l'utilisateur.
+  double? get groupGiftRatio {
+    final contributed = _visibleContributed;
+    final target = price;
+    if (contributed == null || target == null || target <= 0) {
+      return null;
+    }
+    return (contributed / target).clamp(0, 1).toDouble();
+  }
+
+  /// Montant qu'il reste à promettre pour atteindre le prix, jamais négatif.
+  /// Nul dans les mêmes cas que [groupGiftRatio].
+  double? get groupGiftRemaining {
+    final contributed = _visibleContributed;
+    final target = price;
+    if (contributed == null || target == null || target <= 0) {
+      return null;
+    }
+    final remaining = target - contributed;
+    // Amounts have at most 3 decimals: below that, the target is reached.
+    return remaining < _amountTolerance ? 0 : remaining;
+  }
+
+  /// Le total promis atteint le prix (progression visible seulement).
+  bool get isGroupGiftComplete => groupGiftRemaining == 0;
+
+  double? get _visibleContributed =>
+      isGroupGift ? groupGiftProgress?.contributed : null;
+
+  static const _amountTolerance = 0.0005;
 
   @override
   Wish copyWith({
@@ -96,6 +164,10 @@ abstract class Wish with _$Wish implements Updatable {
     String? updatedBy,
     DateTime? updatedAt,
     IList<WishTakenByUser>? takenByUser,
+    WishFundingMode? fundingMode,
+    Optional<String?>? potUrl,
+    IList<WishContribution>? contributions,
+    Optional<GroupGiftProgress?>? groupGiftProgress,
   }) {
     return Wish(
       id: id,
@@ -113,6 +185,10 @@ abstract class Wish with _$Wish implements Updatable {
       updatedAt: updatedAt ?? this.updatedAt,
       createdBy: createdBy,
       takenByUser: takenByUser ?? this.takenByUser,
+      fundingMode: fundingMode ?? this.fundingMode,
+      potUrl: potUrl.orKeep(this.potUrl),
+      contributions: contributions ?? this.contributions,
+      groupGiftProgress: groupGiftProgress.orKeep(this.groupGiftProgress),
     );
   }
 }

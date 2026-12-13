@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:wishlist/shared/models/wish/wish_funding_mode.dart';
 
 part 'wish_create_request.freezed.dart';
 part 'wish_create_request.g.dart';
@@ -16,6 +17,10 @@ abstract class WishCreateRequest with _$WishCreateRequest {
     @JsonKey(name: 'quantity') int? quantity,
     @JsonKey(name: 'wishlist_id') required int wishlistId,
     @JsonKey(name: 'updated_by') required String updatedBy,
+    @JsonKey(name: 'funding_mode')
+    @Default(WishFundingMode.booking)
+    WishFundingMode fundingMode,
+    @JsonKey(name: 'pot_url') String? potUrl,
   }) = _WishCreateRequest;
 
   const WishCreateRequest._();
