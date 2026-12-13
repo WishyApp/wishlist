@@ -385,7 +385,7 @@ Future<List<HomeCardCandidate>> _loadCards(Ref ref, DateTime now) async {
     ),
     ...pushPermissionCards(
       status: pushStatus,
-      nextFriendPseudo: nextFriendBirthdayPseudo(
+      nextFriend: nextFriendBirthday(
         friends: friends.toList(),
         birthdays: birthdays,
         now: now,

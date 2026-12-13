@@ -5,6 +5,7 @@ import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/receipt_requests/receipt_request_sheet.dart';
 import 'package:wishlist/modules/receipt_requests/receipt_request_status.dart';
 import 'package:wishlist/modules/wishs/view/widgets/consult_box_shadow.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/models/receipt_request.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
@@ -57,9 +58,15 @@ class ReceiptRequestPill extends ConsumerWidget {
       OwnerAsked(:final requests) => (
           Icons.card_giftcard,
           Colors.white,
-          requests.length == 1 && requests.single.bookerPseudo.isNotEmpty
-              ? l10n.receiptPillOwner(requests.single.bookerPseudo)
-              : l10n.receiptPillOwnerGeneric,
+          switch (requests.length == 1
+              ? ref.watchDisplayName(
+                  requests.single.bookerId,
+                  requests.single.bookerPseudo,
+                )
+              : '') {
+            '' => l10n.receiptPillOwnerGeneric,
+            final name => l10n.receiptPillOwner(name),
+          },
         ),
       BookerCanAsk() => (
           Icons.card_giftcard,
@@ -76,9 +83,13 @@ class ReceiptRequestPill extends ConsumerWidget {
           ReceiptAnswer.received => (
               Icons.check_circle,
               AppColors.green,
-              request.ownerPseudo.isEmpty
-                  ? l10n.receiptPillReceivedNoPseudo
-                  : l10n.receiptPillReceived(request.ownerPseudo),
+              switch (ref.watchDisplayName(
+                request.ownerId,
+                request.ownerPseudo,
+              )) {
+                '' => l10n.receiptPillReceivedNoPseudo,
+                final name => l10n.receiptPillReceived(name),
+              },
             ),
         },
     };

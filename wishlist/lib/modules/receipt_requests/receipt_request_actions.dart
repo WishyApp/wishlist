@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/shared/infra/booked_wishes_realtime_provider.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/infra/repositories/receipt_request/receipt_request_repository_provider.dart';
 import 'package:wishlist/shared/models/receipt_request.dart';
 import 'package:wishlist/shared/push/push_permission.dart';
@@ -83,12 +84,13 @@ Future<void> answerReceiptRequest(
   }
   final l10n = context.l10n;
   final repository = ref.read(receiptRequestRepositoryProvider);
+  // Before the await: the card or the sheet may be gone after it
+  final pseudo = ref.readDisplayName(request.bookerId, request.bookerPseudo);
   try {
     final answered = await repository.answer(request.id, received: received);
     if (!context.mounted) {
       return;
     }
-    final pseudo = request.bookerPseudo;
     showAppSnackBar(
       context,
       !answered

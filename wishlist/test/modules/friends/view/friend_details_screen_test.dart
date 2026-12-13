@@ -305,6 +305,37 @@ void main() {
     expect(find.byIcon(Icons.more_vert), findsNothing);
   });
 
+  group('name for friends', () {
+    Future<void> pumpDetails(WidgetTester tester, Map<String, String> names) {
+      return tester.pumpPushedScreen(
+        const FriendDetailsScreen(friendId: fakeFriendUserId1),
+        overrides: [
+          ...friendDetailsScreenOverrides(friendId: fakeFriendUserId1),
+          visibleFriendNamesOverride(names: names),
+        ],
+      );
+    }
+
+    testWidgets('shows the name for friends with the pseudo under it',
+        (tester) async {
+      await pumpDetails(tester, {fakeFriendUserId1: 'Alice Martin'});
+
+      expect(find.text('Alice Martin'), findsOneWidget);
+      expect(
+        find.text('@${fakeFriendDetails.appUser.profile.pseudo}'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('shows the pseudo alone without a name for friends',
+        (tester) async {
+      await pumpDetails(tester, const {});
+
+      expect(find.text(fakeFriendDetails.appUser.profile.pseudo), findsWidgets);
+      expect(find.textContaining('@'), findsNothing);
+    });
+  });
+
   group("the wish screen shows the friend's received quantity", () {
     final receivedTwice = _completedWish(1, name: 'Plaid', quantity: 2);
 

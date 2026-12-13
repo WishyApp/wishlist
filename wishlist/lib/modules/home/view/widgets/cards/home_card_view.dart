@@ -11,6 +11,7 @@ import 'package:wishlist/modules/receipt_requests/receipt_request_actions.dart';
 import 'package:wishlist/modules/wishlists/view/default_received_day.dart';
 import 'package:wishlist/modules/wishs/view/screens/consult_wish_screen.dart';
 import 'package:wishlist/shared/infra/clock_provider.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/infra/repositories/wish/wish_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_providers.dart';
 import 'package:wishlist/shared/infra/utils/postgrest_user_message_key.dart';
@@ -193,7 +194,9 @@ class HomeCardView extends ConsumerWidget {
         final id = friend.user.id;
         return _CardSpec(
           overline: l10n.homeCardFriendBirthdayTodayOverline,
-          title: l10n.homeCardFriendBirthdayTodayTitle(friend.profile.pseudo),
+          title: l10n.homeCardFriendBirthdayTodayTitle(
+            ref.watchDisplayName(id, friend.profile.pseudo),
+          ),
           actionLabel: l10n.homeCardSeeTheirList,
           onAction: () => FriendDetailsRoute(id).push(context),
           illustration: Assets.svg.birthday,
@@ -205,7 +208,9 @@ class HomeCardView extends ConsumerWidget {
             birthday.format(locale),
             days,
           ),
-          title: l10n.homeCardFriendBirthdaySoonTitle(friend.profile.pseudo),
+          title: l10n.homeCardFriendBirthdaySoonTitle(
+            ref.watchDisplayName(id, friend.profile.pseudo),
+          ),
           actionLabel: l10n.homeCardSeeTheirWishlists,
           onAction: () => FriendDetailsRoute(id).push(context),
           illustration: Assets.svg.birthday,
@@ -238,7 +243,7 @@ class HomeCardView extends ConsumerWidget {
           overline: occasion == ReminderOccasion.christmas
               ? l10n.homeCardBookedReminderChristmasOverline(days)
               : l10n.homeCardBookedReminderBirthdayOverline(
-                  booking.ownerPseudo,
+                  ref.watchDisplayName(booking.ownerId, booking.ownerPseudo),
                   days,
                 ),
           title: l10n.homeCardBookedReminderTitle(booking.wish.name),
@@ -253,15 +258,16 @@ class HomeCardView extends ConsumerWidget {
           illustration: Assets.svg.noWishBag,
         );
       case BookedWishRemoved(:final removal, :final canOpenList):
-        final hasPseudo = removal.ownerPseudo.isNotEmpty;
+        final name = ref.watchDisplayName(removal.ownerId, removal.ownerPseudo);
+        final hasPseudo = name.isNotEmpty;
         return _CardSpec(
           overline: hasPseudo
-              ? l10n.homeCardRemovedOverline(removal.ownerPseudo)
+              ? l10n.homeCardRemovedOverline(name)
               : l10n.homeCardRemovedOverlineNoPseudo,
           badge: const _BadgeText('!'),
           title: hasPseudo
               ? l10n.homeCardRemovedTitle(
-                  removal.ownerPseudo,
+                  name,
                   removal.wishName,
                 )
               : l10n.homeCardRemovedTitleNoPseudo,
@@ -275,7 +281,8 @@ class HomeCardView extends ConsumerWidget {
           illustration: Assets.svg.noWishFlashlight,
         );
       case ReceiptRequestToAnswer(:final request):
-        final pseudo = request.bookerPseudo;
+        final pseudo =
+            ref.watchDisplayName(request.bookerId, request.bookerPseudo);
         final wishName = request.wishName ?? '';
         return _CardSpec(
           overline: pseudo.isEmpty
@@ -294,7 +301,10 @@ class HomeCardView extends ConsumerWidget {
           illustration: Assets.svg.noWishBoxHat,
         );
       case ReceiptConfirmed(:final booking):
-        final pseudo = booking.receiptRequest?.ownerPseudo ?? '';
+        final pseudo = ref.watchDisplayName(
+          booking.ownerId,
+          booking.receiptRequest?.ownerPseudo ?? '',
+        );
         final answeredAt = booking.receiptRequest?.answeredAt;
         final wishName = booking.wish.name;
         return _CardSpec(
@@ -325,7 +335,7 @@ class HomeCardView extends ConsumerWidget {
           overline: l10n.homeCardInvitationOverline,
           badge: const _BadgeIcon(Icons.people_alt),
           title: l10n.wishlistInvitationMessage(
-            invitation.ownerPseudo,
+            ref.watchDisplayName(invitation.ownerId, invitation.ownerPseudo),
             invitation.wishlistName,
           ),
           actionLabel: l10n.acceptInvitation,
@@ -336,13 +346,16 @@ class HomeCardView extends ConsumerWidget {
               _respondToInvitation(context, invitation, accept: false),
           illustration: Assets.svg.noFriend,
         );
-      case PushPermissionCard(:final friendPseudo):
+      case PushPermissionCard(:final friendId, :final friendPseudo):
+        final friendName = friendId == null || friendPseudo == null
+            ? friendPseudo
+            : ref.watchDisplayName(friendId, friendPseudo);
         return _CardSpec(
           overline: l10n.homeCardPushOverline,
           badge: const _BadgeIcon(Icons.notifications),
-          title: friendPseudo == null
+          title: friendName == null
               ? l10n.homeCardPushTitle
-              : l10n.homeCardPushTitleFriend(friendPseudo),
+              : l10n.homeCardPushTitleFriend(friendName),
           actionLabel: l10n.homeCardPushAction,
           // The status is invalidated by the request: the card goes away
           onAction: () => _requestPushPermission(ref),
@@ -358,7 +371,9 @@ class HomeCardView extends ConsumerWidget {
             locale: locale,
           ),
           badge: const _BadgeIcon(Icons.check),
-          title: l10n.homeCardAcceptedTitle(friend.profile.pseudo),
+          title: l10n.homeCardAcceptedTitle(
+            ref.watchDisplayName(id, friend.profile.pseudo),
+          ),
           actionLabel: l10n.homeCardSeeTheirWishlists,
           onAction: () => FriendDetailsRoute(id).push(context),
           illustration: Assets.svg.noFriend,

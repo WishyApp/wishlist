@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/infra/non_null_extensions/go_true_client_non_null_getter_user_extension.dart';
 import 'package:wishlist/shared/infra/supabase_client_provider.dart';
 import 'package:wishlist/shared/infra/wishlist_mutations_provider.dart';
@@ -71,6 +72,10 @@ Future<void> showCreateDialog(
   final l10n = context.l10n;
   final nameController = TextEditingController();
   final userId = ref.read(supabaseClientProvider).auth.currentUserNonNull.id;
+  // The friend as the user sees them, read now for the same reason
+  final friendName = inviteFriend == null
+      ? null
+      : ref.readDisplayName(inviteFriend.user.id, inviteFriend.profile.pseudo);
   // Read now: the snackbar outlives the dialog, and can outlive the screen
   final router = GoRouter.maybeOf(context);
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
@@ -84,7 +89,7 @@ Future<void> showCreateDialog(
     context,
     title: inviteFriend == null
         ? l10n.createWishlist
-        : l10n.createSharedWishlistTitle(inviteFriend.profile.pseudo),
+        : l10n.createSharedWishlistTitle(friendName!),
     content: _CreateDialogContent(nameController: nameController),
     confirmButtonLabel: l10n.createButton,
     onConfirm: () async {
@@ -118,7 +123,7 @@ Future<void> showCreateDialog(
           overlay.context,
           overlay: overlay,
           created.invited
-              ? l10n.sharedWishlistCreated(inviteFriend.profile.pseudo)
+              ? l10n.sharedWishlistCreated(friendName!)
               : l10n.sharedWishlistInviteFailed,
           type: created.invited ? SnackBarType.success : SnackBarType.error,
           // Opens the new wishlist, from the friend's page
@@ -140,7 +145,7 @@ Future<void> showCreateDialog(
       context,
       ref,
       PushAskReason.collaboratorInvited,
-      pseudo: inviteFriend.profile.pseudo,
+      pseudo: friendName,
     );
   }
 }

@@ -47,6 +47,26 @@ class UserService {
   Future<void> deleteCurrentUserBirthday() async {
     return _userRepository.deleteCurrentUserBirthday();
   }
+
+  Future<String?> getCurrentUserFriendName() async {
+    return _userRepository.getCurrentUserFriendName();
+  }
+
+  Future<Map<String, String>> getVisibleFriendNames(
+    ISet<String> profileIds,
+  ) async {
+    return _userRepository.getVisibleFriendNames(profileIds);
+  }
+
+  /// Saves [name] trimmed, or removes the friend name when it is blank: the
+  /// pseudo is then shown to friends too.
+  Future<void> saveCurrentUserFriendName(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      return _userRepository.deleteCurrentUserFriendName();
+    }
+    return _userRepository.upsertCurrentUserFriendName(trimmed);
+  }
 }
 
 final userServiceProvider =

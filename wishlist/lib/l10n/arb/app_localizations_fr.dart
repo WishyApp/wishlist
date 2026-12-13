@@ -279,8 +279,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get editProfileBirthdayNotSet => 'Non renseigné';
 
   @override
+  String get editProfileFriendName => 'Nom pour mes amis';
+
+  @override
+  String get editProfileFriendNameNotSet => 'Non renseigné';
+
+  @override
   String get editProfilePrivacy =>
-      'Seuls tes amis voient ton anniversaire. Ton pseudo et ta photo sont visibles par tous.';
+      'Seuls tes amis voient ton anniversaire et ton nom pour les amis. Ton pseudo et ta photo sont visibles par tous.';
 
   @override
   String get changeBirthdayScreenTitle => 'Anniversaire';
@@ -299,6 +305,45 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get changeBirthdayRemoved => 'Anniversaire supprimé !';
+
+  @override
+  String get changeFriendNameScreenTitle => 'Nom pour mes amis';
+
+  @override
+  String get changeFriendNameExplanation =>
+      'Tes amis te verront sous ce nom, à la place de ton pseudo. Les autres continuent de voir ton pseudo, qui sert aussi à te connecter et à te retrouver.';
+
+  @override
+  String get friendNameField => 'Nom pour mes amis';
+
+  @override
+  String get friendNameHint => 'Ex. Marie Dupont';
+
+  @override
+  String get friendNameRequired => 'Écris le nom que tes amis verront';
+
+  @override
+  String changeFriendNamePreviewFriends(String name) {
+    return 'Tes amis verront : $name';
+  }
+
+  @override
+  String changeFriendNamePreviewOthers(String pseudo) {
+    return 'Les autres verront : $pseudo';
+  }
+
+  @override
+  String get changeFriendNameConfirm => 'Enregistrer';
+
+  @override
+  String get changeFriendNameRemove => 'Supprimer mon nom pour les amis';
+
+  @override
+  String get changeFriendNameSuccess => 'Nom pour tes amis enregistré !';
+
+  @override
+  String get changeFriendNameRemoved =>
+      'Nom supprimé : tes amis verront ton pseudo';
 
   @override
   String get birthdayStepTitle => 'C\'est quand ton anniversaire ?';

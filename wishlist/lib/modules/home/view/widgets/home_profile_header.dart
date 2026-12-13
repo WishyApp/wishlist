@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/l10n/l10n.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
 import 'package:wishlist/shared/theme/colors.dart';
@@ -54,7 +55,10 @@ class HomeProfileHeader extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      profile?.pseudo ?? '',
+                      // Their name for friends when they gave one
+                      profile == null
+                          ? ''
+                          : ref.watchDisplayName(profile.id, profile.pseudo),
                       style: AppTextStyles.titleSmall.copyWith(
                         color: AppColors.darkGrey,
                       ),

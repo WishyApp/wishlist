@@ -1,11 +1,14 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gap/gap.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/widgets/avatar/app_avatar.dart';
 
-class UserGroupHeader extends StatelessWidget {
+class UserGroupHeader extends ConsumerWidget {
   const UserGroupHeader({
+    required this.userId,
     required this.pseudo,
     required this.countLabel,
     this.avatarUrl,
@@ -13,13 +16,16 @@ class UserGroupHeader extends StatelessWidget {
     super.key,
   });
 
+  /// The user and their pseudo: the header shows their name for friends when
+  /// the current user may see it (see [DisplayNameRef]).
+  final String userId;
   final String pseudo;
   final String? avatarUrl;
   final String countLabel;
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final avatarUrl = this.avatarUrl ?? '';
 
     return Row(
@@ -42,7 +48,7 @@ class UserGroupHeader extends StatelessWidget {
                     const Gap(12),
                     Expanded(
                       child: Text(
-                        pseudo,
+                        ref.watchDisplayName(userId, pseudo),
                         style: AppTextStyles.medium.copyWith(
                           fontWeight: FontWeight.bold,
                         ),

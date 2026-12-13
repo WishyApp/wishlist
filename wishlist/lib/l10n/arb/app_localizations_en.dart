@@ -278,8 +278,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editProfileBirthdayNotSet => 'Not set';
 
   @override
+  String get editProfileFriendName => 'Name for friends';
+
+  @override
+  String get editProfileFriendNameNotSet => 'Not set';
+
+  @override
   String get editProfilePrivacy =>
-      'Only your friends see your birthday. Your pseudo and photo are visible to everyone.';
+      'Only your friends see your birthday and your name for friends. Your pseudo and photo are visible to everyone.';
 
   @override
   String get changeBirthdayScreenTitle => 'Birthday';
@@ -298,6 +304,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get changeBirthdayRemoved => 'Birthday removed!';
+
+  @override
+  String get changeFriendNameScreenTitle => 'Name for friends';
+
+  @override
+  String get changeFriendNameExplanation =>
+      'Your friends will see you under this name, instead of your pseudo. Everyone else still sees your pseudo, which is also how you sign in and get found.';
+
+  @override
+  String get friendNameField => 'Name for friends';
+
+  @override
+  String get friendNameHint => 'E.g. Mary Smith';
+
+  @override
+  String get friendNameRequired => 'Write the name your friends will see';
+
+  @override
+  String changeFriendNamePreviewFriends(String name) {
+    return 'Your friends will see: $name';
+  }
+
+  @override
+  String changeFriendNamePreviewOthers(String pseudo) {
+    return 'Everyone else will see: $pseudo';
+  }
+
+  @override
+  String get changeFriendNameConfirm => 'Save';
+
+  @override
+  String get changeFriendNameRemove => 'Remove my name for friends';
+
+  @override
+  String get changeFriendNameSuccess => 'Name for friends saved!';
+
+  @override
+  String get changeFriendNameRemoved =>
+      'Name removed: your friends will see your pseudo';
 
   @override
   String get birthdayStepTitle => 'When is your birthday?';

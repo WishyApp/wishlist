@@ -274,8 +274,14 @@ class AppLocalizationsHy extends AppLocalizations {
   String get editProfileBirthdayNotSet => 'Նշված չէ';
 
   @override
+  String get editProfileFriendName => 'Անուն ընկերների համար';
+
+  @override
+  String get editProfileFriendNameNotSet => 'Նշված չէ';
+
+  @override
   String get editProfilePrivacy =>
-      'Ծննդյան օրդ տեսնում են միայն ընկերներդ։ Մականունդ և լուսանկարդ տեսանելի են բոլորին։';
+      'Ծննդյան օրդ և ընկերների համար անունդ տեսնում են միայն ընկերներդ։ Մականունդ և լուսանկարդ տեսանելի են բոլորին։';
 
   @override
   String get changeBirthdayScreenTitle => 'Ծննդյան օր';
@@ -294,6 +300,45 @@ class AppLocalizationsHy extends AppLocalizations {
 
   @override
   String get changeBirthdayRemoved => 'Ծննդյան օրը ջնջվեց։';
+
+  @override
+  String get changeFriendNameScreenTitle => 'Անուն ընկերների համար';
+
+  @override
+  String get changeFriendNameExplanation =>
+      'Ընկերներդ քեզ կտեսնեն այս անունով՝ մականվանդ փոխարեն։ Մյուսները շարունակում են տեսնել մականունդ, որով նաև մուտք ես գործում և քեզ գտնում են։';
+
+  @override
+  String get friendNameField => 'Անուն ընկերների համար';
+
+  @override
+  String get friendNameHint => 'Օր.՝ Անի Պետրոսյան';
+
+  @override
+  String get friendNameRequired => 'Գրիր այն անունը, որը կտեսնեն ընկերներդ';
+
+  @override
+  String changeFriendNamePreviewFriends(String name) {
+    return 'Ընկերներդ կտեսնեն՝ $name';
+  }
+
+  @override
+  String changeFriendNamePreviewOthers(String pseudo) {
+    return 'Մյուսները կտեսնեն՝ $pseudo';
+  }
+
+  @override
+  String get changeFriendNameConfirm => 'Պահպանել';
+
+  @override
+  String get changeFriendNameRemove => 'Ջնջել ընկերների համար անունս';
+
+  @override
+  String get changeFriendNameSuccess => 'Ընկերների համար անունը պահպանվեց։';
+
+  @override
+  String get changeFriendNameRemoved =>
+      'Անունը ջնջվեց․ ընկերներդ կտեսնեն մականունդ';
 
   @override
   String get birthdayStepTitle => 'Ե՞րբ է քո ծննդյան օրը';

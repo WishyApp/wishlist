@@ -33,6 +33,11 @@ RouteBase get $homeRoute => GoRouteData.$route(
               factory: $ChangePseudoRoute._fromState,
             ),
             GoRouteData.$route(
+              path: 'change-friend-name',
+              hasOverriddenOnExit: false,
+              factory: $ChangeFriendNameRoute._fromState,
+            ),
+            GoRouteData.$route(
               path: 'change-birthday',
               hasOverriddenOnExit: false,
               factory: $ChangeBirthdayRoute._fromState,
@@ -184,6 +189,29 @@ mixin $ChangePseudoRoute on GoRouteData {
   @override
   String get location => GoRouteData.$location(
         '/profile/change-pseudo',
+      );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $ChangeFriendNameRoute on GoRouteData {
+  static ChangeFriendNameRoute _fromState(GoRouterState state) =>
+      ChangeFriendNameRoute();
+
+  @override
+  String get location => GoRouteData.$location(
+        '/profile/change-friend-name',
       );
 
   @override

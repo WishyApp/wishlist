@@ -6,9 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wishlist/l10n/arb/app_localizations_fr.dart';
 import 'package:wishlist/modules/profile/view/edit_profile_screen.dart';
 import 'package:wishlist/modules/settings/change_birthday/view/change_birthday_screen.dart';
+import 'package:wishlist/modules/settings/change_friend_name/view/change_friend_name_screen.dart';
 import 'package:wishlist/modules/settings/change_pseudo/view/change_pseudo_screen.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
 import 'package:wishlist/shared/infra/current_user_birthday_provider.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/models/birthday.dart';
 import 'package:wishlist/shared/navigation/routes.dart';
@@ -24,6 +26,7 @@ void main() {
       windowConfig: variant,
       overrides: settingsScreenOverrides(
         currentUserBirthday: const Birthday(month: 3, day: 12),
+        currentUserFriendName: 'Marie Dupont',
       ),
     );
 
@@ -32,31 +35,36 @@ void main() {
     await tester.expectGolden<EditProfileScreen>(variant);
   });
 
-  testWidgets('shows the pseudo and the birthday of the current user',
-      (tester) async {
+  testWidgets(
+      'shows the pseudo, the name for friends and the birthday of the current '
+      'user', (tester) async {
     await tester.pumpRouterApp(
       EditProfileRoute().location,
       overrides: settingsScreenOverrides(
         currentUserBirthday: const Birthday(month: 3, day: 12),
+        currentUserFriendName: 'Marie Dupont',
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('Pseudo'), findsOneWidget);
     expect(find.text('MonPseudo'), findsOneWidget);
+    expect(find.text('Nom pour mes amis'), findsOneWidget);
+    expect(find.text('Marie Dupont'), findsOneWidget);
     expect(find.text('Anniversaire'), findsOneWidget);
     expect(find.text('12 mars'), findsOneWidget);
     expect(find.text('Non renseigné'), findsNothing);
   });
 
-  testWidgets('shows that the birthday is not set', (tester) async {
+  testWidgets('shows that the name for friends and the birthday are not set',
+      (tester) async {
     await tester.pumpRouterApp(
       EditProfileRoute().location,
       overrides: settingsScreenOverrides(),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Non renseigné'), findsOneWidget);
+    expect(find.text('Non renseigné'), findsNWidgets(2));
   });
 
   testWidgets('opens the pseudo screen from the pseudo line', (tester) async {
@@ -73,6 +81,38 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ChangePseudoScreen), findsOneWidget);
+  });
+
+  testWidgets('opens the name for friends screen from its line',
+      (tester) async {
+    await tester.pumpRouterApp(
+      EditProfileRoute().location,
+      overrides: settingsScreenOverrides(),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Nom pour mes amis'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ChangeFriendNameScreen), findsOneWidget);
+  });
+
+  testWidgets('shows a dash when the name for friends fails to load',
+      (tester) async {
+    await tester.pumpRouterApp(
+      EditProfileRoute().location,
+      overrides: [
+        ...settingsScreenOverrides(overrideFriendName: false),
+        currentUserFriendNameProvider.overrideWith(
+          (ref) async => throw AppException(statusCode: 500, message: 'boom'),
+        ),
+      ],
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('—'), findsOneWidget);
+    // The birthday is not set: its line only
+    expect(find.text('Non renseigné'), findsOneWidget);
   });
 
   testWidgets('opens the birthday screen from the birthday line',
@@ -102,7 +142,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('—'), findsOneWidget);
-    expect(find.text('Non renseigné'), findsNothing);
+    // The name for friends is not set: its line only
+    expect(find.text('Non renseigné'), findsOneWidget);
   });
 
   testWidgets('shows no birthday value while it loads', (tester) async {
@@ -117,7 +158,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('—'), findsNothing);
-    expect(find.text('Non renseigné'), findsNothing);
+    // The name for friends is not set: its line only
+    expect(find.text('Non renseigné'), findsOneWidget);
   });
 
   testWidgets('shows a dash when the profile fails to load', (tester) async {
@@ -174,6 +216,10 @@ void main() {
   testWidgets('keeps the profile routes under /profile', (tester) async {
     expect(ChangePseudoRoute().location, '/profile/change-pseudo');
     expect(ChangeBirthdayRoute().location, '/profile/change-birthday');
+    expect(
+      ChangeFriendNameRoute().location,
+      '/profile/change-friend-name',
+    );
   });
 
   testWidgets('says what friends and list sharers can see', (tester) async {
@@ -185,8 +231,8 @@ void main() {
 
     expect(
       find.text(
-        'Seuls tes amis voient ton anniversaire. Ton pseudo et ta photo sont '
-        'visibles par tous.',
+        'Seuls tes amis voient ton anniversaire et ton nom pour les amis. Ton '
+        'pseudo et ta photo sont visibles par tous.',
       ),
       findsOneWidget,
     );

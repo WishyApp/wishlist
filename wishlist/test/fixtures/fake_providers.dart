@@ -16,6 +16,7 @@ import 'package:wishlist/shared/infra/current_user_birthday_provider.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/current_user_profile_provider.dart';
 import 'package:wishlist/shared/infra/friend_details_realtime_provider.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/infra/friendships_realtime_provider.dart';
 import 'package:wishlist/shared/infra/received_wishes_summary_provider.dart';
 import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
@@ -288,6 +289,13 @@ List<Override> settingsScreenOverrides({
 
   /// `false` : currentUserBirthdayProvider reste le vrai, au-dessus du service.
   bool overrideBirthday = true,
+
+  /// Nom pour les amis de l'utilisateur courant (aucun par défaut)
+  String? currentUserFriendName,
+
+  /// `false` : currentUserFriendNameProvider reste le vrai, au-dessus du
+  /// service.
+  bool overrideFriendName = true,
   bool signedOut = false,
   List<String> authProviders = const ['email'],
   CrashReportsConsent? crashReportsConsent,
@@ -303,6 +311,8 @@ List<Override> settingsScreenOverrides({
     watchCurrentUserProfileOverride(profile: currentUserProfile),
     if (overrideBirthday)
       currentUserBirthdayOverride(birthday: currentUserBirthday),
+    if (overrideFriendName)
+      currentUserFriendNameOverride(name: currentUserFriendName),
     appInfoOverride(),
     crashReportsConsentOverride(consent: crashReportsConsent),
   ];
@@ -386,6 +396,22 @@ List<Override> wishlistScreenOverrides({
 /// Override pour currentUserBirthdayProvider (aucun anniversaire par défaut)
 Override currentUserBirthdayOverride({Birthday? birthday}) {
   return currentUserBirthdayProvider.overrideWith((ref) async => birthday);
+}
+
+/// Override pour currentUserFriendNameProvider (aucun nom par défaut)
+Override currentUserFriendNameOverride({String? name}) {
+  return currentUserFriendNameProvider.overrideWith((ref) async => name);
+}
+
+/// Override pour visibleFriendNamesProvider : les noms pour les amis que
+/// l'utilisateur courant voit, par id (aucun par défaut).
+Override visibleFriendNamesOverride({Map<String, String>? names}) {
+  return visibleFriendNamesProvider.overrideWith(
+    (ref) async => (
+      userId: ref.watch(currentUserIdProvider),
+      names: names ?? const <String, String>{},
+    ),
+  );
 }
 
 // =============================================================================

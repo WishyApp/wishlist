@@ -205,4 +205,80 @@ class SupabaseUserRepository implements UserRepository {
       errorMessage: 'Failed to delete current user birthday',
     );
   }
+
+  @override
+  Future<String?> getCurrentUserFriendName() async {
+    return executeSafely(
+      () async {
+        final response = await _client
+            .from('profile_friend_names')
+            .select('name')
+            .eq('profile_id', getCurrentUserId())
+            .maybeSingle();
+
+        final name = response?['name'];
+        return name is String && name.isNotEmpty ? name : null;
+      },
+      errorMessage: 'Failed to get current user friend name',
+    );
+  }
+
+  @override
+  Future<Map<String, String>> getVisibleFriendNames(
+    ISet<String> profileIds,
+  ) async {
+    if (profileIds.isEmpty) {
+      return const {};
+    }
+    return executeSafely(
+      () async {
+        // Filtered on the client, as the birthdays: the RLS policy calls a
+        // SECURITY DEFINER function per row.
+        final rows = await _client
+            .from('profile_friend_names')
+            .select('profile_id, name')
+            .inFilter('profile_id', profileIds.toList());
+
+        // One malformed row must not hide the other names.
+        final names = <String, String>{};
+        for (final row in rows) {
+          final profileId = row['profile_id'];
+          final name = row['name'];
+          if (profileId is String && name is String && name.isNotEmpty) {
+            names[profileId] = name;
+          } else {
+            debugPrint('[Wishy friend names] skipped a malformed row: $row');
+          }
+        }
+        return names;
+      },
+      errorMessage: 'Failed to get visible friend names',
+    );
+  }
+
+  @override
+  Future<void> upsertCurrentUserFriendName(String name) async {
+    return executeSafely(
+      () async {
+        await _client.from('profile_friend_names').upsert({
+          'profile_id': getCurrentUserId(),
+          'name': name,
+        });
+      },
+      errorMessage: 'Failed to save current user friend name',
+    );
+  }
+
+  @override
+  Future<void> deleteCurrentUserFriendName() async {
+    return executeSafely(
+      () async {
+        await _client
+            .from('profile_friend_names')
+            .delete()
+            .eq('profile_id', getCurrentUserId());
+      },
+      errorMessage: 'Failed to delete current user friend name',
+    );
+  }
 }

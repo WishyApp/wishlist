@@ -9,6 +9,7 @@ import 'package:wishlist/modules/completed_wishes/view/completed_wishes_screen.d
 import 'package:wishlist/modules/friends/view/screens/friend_details_screen.dart';
 import 'package:wishlist/modules/profile/view/edit_profile_screen.dart';
 import 'package:wishlist/modules/settings/change_birthday/view/change_birthday_screen.dart';
+import 'package:wishlist/modules/settings/change_friend_name/view/change_friend_name_screen.dart';
 import 'package:wishlist/modules/settings/change_password/view/change_password_screen.dart';
 import 'package:wishlist/modules/settings/change_pseudo/view/change_pseudo_screen.dart';
 import 'package:wishlist/modules/settings/view/settings_screen.dart';
@@ -35,12 +36,15 @@ part 'routes.g.dart';
     TypedGoRoute<BirthdayStepRoute>(
       path: 'birthday',
     ),
-    // Edit profile (photo, pseudo, birthday)
+    // Edit profile (photo, pseudo, name for friends, birthday)
     TypedGoRoute<EditProfileRoute>(
       path: 'profile',
       routes: [
         TypedGoRoute<ChangePseudoRoute>(
           path: 'change-pseudo',
+        ),
+        TypedGoRoute<ChangeFriendNameRoute>(
+          path: 'change-friend-name',
         ),
         TypedGoRoute<ChangeBirthdayRoute>(
           path: 'change-birthday',
@@ -312,6 +316,13 @@ class ChangePseudoRoute extends AuthenticatedRoute with $ChangePseudoRoute {
   @override
   Widget buildScreen(BuildContext context, GoRouterState state) =>
       const ChangePseudoScreen();
+}
+
+class ChangeFriendNameRoute extends AuthenticatedRoute
+    with $ChangeFriendNameRoute {
+  @override
+  Widget buildScreen(BuildContext context, GoRouterState state) =>
+      const ChangeFriendNameScreen();
 }
 
 class ChangeBirthdayRoute extends AuthenticatedRoute with $ChangeBirthdayRoute {

@@ -6,6 +6,7 @@ import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/receipt_requests/receipt_request_actions.dart';
 import 'package:wishlist/modules/receipt_requests/receipt_request_status.dart';
 import 'package:wishlist/shared/infra/clock_provider.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/models/receipt_request.dart';
 import 'package:wishlist/shared/theme/colors.dart';
 import 'package:wishlist/shared/theme/text_styles.dart';
@@ -111,8 +112,11 @@ class _ReceiptRequestSheetState extends ConsumerState<_ReceiptRequestSheet> {
                 ..._ownerQuestion(context, request),
               ],
             ],
-          BookerCanAsk(:final booking) =>
-            _askOffer(context, ownerPseudo: booking.ownerPseudo),
+          BookerCanAsk(:final booking) => _askOffer(
+              context,
+              ownerPseudo:
+                  ref.watchDisplayName(booking.ownerId, booking.ownerPseudo),
+            ),
           BookerAsked(:final booking, :final request) =>
             _requestFollowUp(context, request, isGiven: booking.isGiven),
         },
@@ -126,7 +130,7 @@ class _ReceiptRequestSheetState extends ConsumerState<_ReceiptRequestSheet> {
 
   List<Widget> _ownerQuestion(BuildContext context, ReceiptRequest request) {
     final l10n = context.l10n;
-    final pseudo = request.bookerPseudo;
+    final pseudo = ref.watchDisplayName(request.bookerId, request.bookerPseudo);
     return [
       Text(
         pseudo.isEmpty
@@ -206,7 +210,7 @@ class _ReceiptRequestSheetState extends ConsumerState<_ReceiptRequestSheet> {
     required bool isGiven,
   }) {
     final l10n = context.l10n;
-    final pseudo = request.ownerPseudo;
+    final pseudo = ref.watchDisplayName(request.ownerId, request.ownerPseudo);
 
     final _Step answerStep;
     Widget? action;

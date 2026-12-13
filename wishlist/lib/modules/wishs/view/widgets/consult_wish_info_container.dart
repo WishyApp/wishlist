@@ -14,6 +14,7 @@ import 'package:wishlist/shared/infra/completed_wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/currency_providers.dart';
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_streams_providers.dart';
 import 'package:wishlist/shared/infra/wish_mutations_provider.dart';
@@ -647,7 +648,7 @@ class _WishAddedBy extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 2),
       child: Text(
-        context.l10n.wishAddedBy(pseudo),
+        context.l10n.wishAddedBy(ref.watchDisplayName(authorId, pseudo)),
         style: AppTextStyles.smaller.copyWith(color: AppColors.makara),
       ),
     );

@@ -11,6 +11,7 @@ import 'package:wishlist/modules/wishs/view/screens/consult_wish_screen.dart';
 import 'package:wishlist/shared/infra/clock_provider.dart';
 import 'package:wishlist/shared/infra/completed_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/friend_details_realtime_provider.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/infra/friendship_status_provider.dart';
 import 'package:wishlist/shared/infra/visible_birthdays_provider.dart';
 import 'package:wishlist/shared/models/app_user.dart';
@@ -288,6 +289,8 @@ class _FriendStatsSection extends ConsumerWidget {
     final nbWishs = l10n.numberOfWishs(friendDetails.nbWishs);
     final personalStats = '$nbWishlists | $nbWishs';
     const avatarSize = 80.0;
+    final pseudo = friendDetails.appUser.profile.pseudo;
+    final name = ref.watchDisplayName(friendDetails.appUser.user.id, pseudo);
 
     return Row(
       children: [
@@ -296,17 +299,29 @@ class _FriendStatsSection extends ConsumerWidget {
           size: avatarSize,
         ),
         const Gap(16),
-        // Bounded, so that a long pseudo wraps instead of overflowing
+        // Bounded, so that a long name wraps instead of overflowing
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                friendDetails.appUser.profile.pseudo,
+                name,
                 style: AppTextStyles.titleSmall,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
+              // The name for friends is free text, not unique: the pseudo
+              // under it tells who it is
+              if (name != pseudo)
+                Text(
+                  '@$pseudo',
+                  style: AppTextStyles.smaller.copyWith(
+                    color: AppColors.makara,
+                    height: 0,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               Text(
                 personalStats,
                 style: AppTextStyles.smaller.copyWith(
@@ -369,17 +384,17 @@ class _FriendBirthdayLine extends ConsumerWidget {
   }
 }
 
-class _MutualFriendsTitleAndSection extends StatefulWidget {
+class _MutualFriendsTitleAndSection extends ConsumerStatefulWidget {
   const _MutualFriendsTitleAndSection({required this.friendDetails});
   final FriendDetails friendDetails;
 
   @override
-  State<_MutualFriendsTitleAndSection> createState() =>
+  ConsumerState<_MutualFriendsTitleAndSection> createState() =>
       _MutualFriendsTitleAndSectionState();
 }
 
 class _MutualFriendsTitleAndSectionState
-    extends State<_MutualFriendsTitleAndSection> {
+    extends ConsumerState<_MutualFriendsTitleAndSection> {
   static const int _maxVisibleFriends = 3;
   bool _isExpanded = false;
 
@@ -387,8 +402,11 @@ class _MutualFriendsTitleAndSectionState
   Widget build(BuildContext context) {
     final l10n = context.l10n;
 
-    final mutualFriends =
-        sortAppUsersByPseudo(widget.friendDetails.mutualFriends);
+    // Friends of the current user too: sorted by the name shown
+    final mutualFriends = sortAppUsersByName(
+      widget.friendDetails.mutualFriends,
+      nameOf: (user) => ref.watchDisplayName(user.user.id, user.profile.pseudo),
+    );
     final hasMoreFriends = mutualFriends.length > _maxVisibleFriends;
     final nbFriendsNotVisible = mutualFriends.length - _maxVisibleFriends;
 
