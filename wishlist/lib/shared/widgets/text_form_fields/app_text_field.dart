@@ -20,6 +20,7 @@ class AppTextField extends StatefulWidget {
     this.inputFormatters,
     this.textCapitalization,
     this.maxLength,
+    this.textInputAction,
   });
 
   final TextEditingController controller;
@@ -37,6 +38,11 @@ class AppTextField extends StatefulWidget {
   final List<TextInputFormatter>? inputFormatters;
   final TextCapitalization? textCapitalization;
   final int? maxLength;
+
+  /// Action de la touche Retour. Un champ qui s'agrandit sur plusieurs lignes
+  /// sans être un texte libre (ex. le titre d'un wish) passe une action autre
+  /// que [TextInputAction.newline] pour ne pas insérer de retour à la ligne.
+  final TextInputAction? textInputAction;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -92,7 +98,9 @@ class _AppTextFieldState extends State<AppTextField> {
     final hasSuffixButtons = suffixButtons.isNotEmpty;
     final contentPadding = const EdgeInsets.symmetric(vertical: 12)
         .copyWith(right: hasSuffixButtons ? 8 : 0);
-    final isMultiline = (widget.maxLines ?? 1) > 1;
+    // Une zone de texte (minLines > 1) aligne l'icône en haut ; un champ qui
+    // ne fait qu'une ligne au départ la garde centrée, même s'il s'agrandit.
+    final isMultiline = (widget.minLines ?? 1) > 1;
     final textCapitalization =
         widget.textCapitalization ?? TextCapitalization.none;
 
@@ -142,6 +150,7 @@ class _AppTextFieldState extends State<AppTextField> {
                   return error;
                 },
                 keyboardType: widget.keyboardType,
+                textInputAction: widget.textInputAction,
                 inputFormatters: widget.inputFormatters,
                 maxLength: widget.maxLength,
                 buildCounter: widget.maxLength == null ? null : _buildCounter,
