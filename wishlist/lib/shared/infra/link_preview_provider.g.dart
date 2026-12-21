@@ -8,17 +8,26 @@ part of 'link_preview_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Récupère image + titre pour une URL via l'Edge Function "link-preview".
+/// Récupère image + titre pour une URL via l'Edge Function "link-preview",
+/// complétés sur iOS par l'aperçu lu par le téléphone
+/// ([nativeLinkPreviewProvider]) quand le serveur n'a pas trouvé l'image ou
+/// le titre.
 
 @ProviderFor(linkPreviewData)
 final linkPreviewDataProvider = LinkPreviewDataFamily._();
 
-/// Récupère image + titre pour une URL via l'Edge Function "link-preview".
+/// Récupère image + titre pour une URL via l'Edge Function "link-preview",
+/// complétés sur iOS par l'aperçu lu par le téléphone
+/// ([nativeLinkPreviewProvider]) quand le serveur n'a pas trouvé l'image ou
+/// le titre.
 
 final class LinkPreviewDataProvider extends $FunctionalProvider<
         AsyncValue<LinkPreviewData>, LinkPreviewData, FutureOr<LinkPreviewData>>
     with $FutureModifier<LinkPreviewData>, $FutureProvider<LinkPreviewData> {
-  /// Récupère image + titre pour une URL via l'Edge Function "link-preview".
+  /// Récupère image + titre pour une URL via l'Edge Function "link-preview",
+  /// complétés sur iOS par l'aperçu lu par le téléphone
+  /// ([nativeLinkPreviewProvider]) quand le serveur n'a pas trouvé l'image ou
+  /// le titre.
   LinkPreviewDataProvider._(
       {required LinkPreviewDataFamily super.from,
       required String super.argument})
@@ -66,9 +75,12 @@ final class LinkPreviewDataProvider extends $FunctionalProvider<
   }
 }
 
-String _$linkPreviewDataHash() => r'25eb03dbf82b0420feeb9714fd42c5ff3a91c059';
+String _$linkPreviewDataHash() => r'54ade905227b49b1bd29fc392ce1393f0d90cade';
 
-/// Récupère image + titre pour une URL via l'Edge Function "link-preview".
+/// Récupère image + titre pour une URL via l'Edge Function "link-preview",
+/// complétés sur iOS par l'aperçu lu par le téléphone
+/// ([nativeLinkPreviewProvider]) quand le serveur n'a pas trouvé l'image ou
+/// le titre.
 
 final class LinkPreviewDataFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<LinkPreviewData>, String> {
@@ -81,7 +93,10 @@ final class LinkPreviewDataFamily extends $Family
           isAutoDispose: true,
         );
 
-  /// Récupère image + titre pour une URL via l'Edge Function "link-preview".
+  /// Récupère image + titre pour une URL via l'Edge Function "link-preview",
+  /// complétés sur iOS par l'aperçu lu par le téléphone
+  /// ([nativeLinkPreviewProvider]) quand le serveur n'a pas trouvé l'image ou
+  /// le titre.
 
   LinkPreviewDataProvider call(
     String pageUrl,
