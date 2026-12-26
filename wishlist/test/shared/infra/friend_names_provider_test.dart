@@ -302,6 +302,56 @@ void main() {
       });
     });
 
+    test('does not fall back to the last name once it was changed', () {
+      fakeAsync((async) {
+        final container = listenTo(async, ['Ancien', null]);
+
+        // As the change screen does after a save
+        container
+          ..invalidate(lastFriendNameProvider)
+          ..invalidate(currentUserFriendNameProvider);
+        async
+          ..elapse(Duration.zero)
+          ..flushMicrotasks();
+
+        verify(() => userService.getCurrentUserFriendName()).called(2);
+        expect(container.read(currentUserFriendNameProvider).hasError, isTrue);
+      });
+    });
+
+    test('a load replaced by a newer one does not become the last name', () {
+      fakeAsync((async) {
+        final slow = Completer<String?>();
+        var loads = 0;
+        when(() => userService.getCurrentUserFriendName())
+            .thenAnswer((_) async {
+          loads++;
+          return switch (loads) {
+            1 => await slow.future,
+            2 => 'Nouveau',
+            _ => throw AppException(statusCode: 500),
+          };
+        });
+        final container = makeContainer();
+        container.listen(currentUserFriendNameProvider, (_, __) {});
+        void reload() {
+          container.invalidate(currentUserFriendNameProvider);
+          async
+            ..elapse(Duration.zero)
+            ..flushMicrotasks();
+        }
+
+        async.flushMicrotasks();
+        reload();
+        slow.complete('Ancien');
+        async.flushMicrotasks();
+        reload();
+
+        expect(loads, 3);
+        expect(container.read(currentUserFriendNameProvider).value, 'Nouveau');
+      });
+    });
+
     test('stays loading without a session', () async {
       final container = makeContainer(signedOut: true);
       container.listen(currentUserFriendNameProvider, (_, __) {});

@@ -117,6 +117,7 @@ class _ChangeFriendNameFormState extends ConsumerState<_ChangeFriendNameForm> {
     );
     context.pop();
     container
+      ..invalidate(lastFriendNameProvider)
       ..invalidate(currentUserFriendNameProvider)
       ..invalidate(visibleFriendNamesProvider);
   }

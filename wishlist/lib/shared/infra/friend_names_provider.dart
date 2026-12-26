@@ -110,12 +110,15 @@ final friendNameProvider = Provider.autoDispose.family<String?, String>((
 
 /// Last name read for a user, kept while [currentUserFriendNameProvider] is.
 /// By user id, so that it is never taken for the one of another user.
-final _lastFriendNameProvider =
-    Provider.autoDispose.family<_LastFriendName, String>(
-  (ref, userId) => _LastFriendName(),
+///
+/// Invalidated with it after a save or a removal: the last name is then known
+/// to be wrong.
+final lastFriendNameProvider =
+    Provider.autoDispose.family<LastFriendName, String>(
+  (ref, userId) => LastFriendName(),
 );
 
-class _LastFriendName {
+class LastFriendName {
   bool isLoaded = false;
   String? name;
 }
@@ -138,16 +141,19 @@ final currentUserFriendNameProvider =
     // Signed out: the screens using it are going away, keep it loading.
     return Completer<String?>().future;
   }
-  final last = ref.watch(_lastFriendNameProvider(currentUserId));
+  final last = ref.watch(lastFriendNameProvider(currentUserId));
 
   final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
   ref.onDispose(lifecycle.dispose);
 
   try {
     final name = await userService.getCurrentUserFriendName();
-    last
-      ..isLoaded = true
-      ..name = name;
+    // A load replaced by a newer one must not bring its older name back
+    if (ref.mounted) {
+      last
+        ..isLoaded = true
+        ..name = name;
+    }
     return name;
   } catch (e) {
     debugPrint('[Wishy friend names] own name load failed: $e');
