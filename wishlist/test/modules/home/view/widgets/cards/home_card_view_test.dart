@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:adaptive_test/adaptive_test.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -903,6 +904,42 @@ void main() {
           )
           .decoration as BoxDecoration;
       expect(decoration.color, AppColors.darkGrey);
+    });
+
+    testWidgets('a dark card draws its illustration in white', (tester) async {
+      await pumpCard(
+        tester,
+        card(
+          YearRecap(
+            fakeYearRecap(
+              stats: const YearRecapStats(received: 3, offered: 2),
+            ),
+          ),
+          tone: HomeCardTone.dark,
+        ),
+      );
+
+      // The illustrations are black ink: unseen on the dark background
+      expect(
+        tester.widget<SvgPicture>(find.byType(SvgPicture)).colorFilter,
+        const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+      );
+    });
+
+    testWidgets('a light card keeps the black ink of its illustration',
+        (tester) async {
+      await pumpCard(
+        tester,
+        card(
+          const Onboarding(OnboardingStep.firstWishlist),
+          dismissable: false,
+        ),
+      );
+
+      expect(
+        tester.widget<SvgPicture>(find.byType(SvgPicture)).colorFilter,
+        isNull,
+      );
     });
 
     testWidgets('the year recap tells of a wish that waited since last year',
