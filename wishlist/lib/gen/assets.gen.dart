@@ -71,6 +71,9 @@ class $AssetsSvgGen {
   /// File path: assets/svg/server_error.svg
   String get serverError => 'assets/svg/server_error.svg';
 
+  /// File path: assets/svg/year_recap_card.svg
+  String get yearRecapCard => 'assets/svg/year_recap_card.svg';
+
   /// List of all assets
   List<String> get values => [
         birthday,
@@ -83,7 +86,8 @@ class $AssetsSvgGen {
         noWishFlashlight,
         noWishlist,
         pseudo,
-        serverError
+        serverError,
+        yearRecapCard
       ];
 }
 

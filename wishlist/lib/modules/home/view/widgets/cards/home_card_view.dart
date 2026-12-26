@@ -174,7 +174,15 @@ class HomeCardView extends ConsumerWidget {
                     ),
                   ),
                 ),
-                SvgPicture.asset(spec.illustration, width: 72, height: 72),
+                SvgPicture.asset(
+                  spec.illustration,
+                  width: 72,
+                  height: 72,
+                  colorFilter: switch (palette.illustration) {
+                    final Color ink => ColorFilter.mode(ink, BlendMode.srcIn),
+                    null => null,
+                  },
+                ),
                 const Gap(8),
               ],
             ),
@@ -418,7 +426,7 @@ class HomeCardView extends ConsumerWidget {
       actionLabel: l10n.homeCardYearRecapAction,
       // The card stays until the end of its window, to see the recap again
       onAction: () => YearRecapRoute(year: recap.year).push(context),
-      illustration: Assets.svg.noWishBoxHat,
+      illustration: Assets.svg.yearRecapCard,
     );
   }
 
@@ -631,6 +639,7 @@ class _Palette {
     required this.badgeContent,
     required this.dotOff,
     this.border,
+    this.illustration,
   });
 
   factory _Palette.of(HomeCardTone tone) {
@@ -668,6 +677,7 @@ class _Palette {
           badge: AppColors.primary,
           badgeContent: Colors.white,
           dotOff: AppColors.makara,
+          illustration: Colors.white,
         );
     }
   }
@@ -681,6 +691,10 @@ class _Palette {
   final Color badge;
   final Color badgeContent;
   final Color dotOff;
+
+  /// The color the black ink illustration is drawn in, null to keep it
+  /// black: on the dark background it would not be seen.
+  final Color? illustration;
 }
 
 /// The invitations (their row ids) whose answer is being sent or was sent: a
