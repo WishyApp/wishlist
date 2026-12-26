@@ -8,17 +8,35 @@ part of 'link_preview_provider.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Récupère image + titre pour une URL via l'Edge Function "link-preview".
+/// Récupère image + titre pour une URL via l'Edge Function "link-preview",
+/// complétés sur iOS par l'aperçu lu par le téléphone
+/// ([nativeLinkPreviewProvider]) quand le serveur n'a pas trouvé l'image ou
+/// le titre.
+///
+/// Émet le résultat du serveur dès sa réponse, sans attendre le téléphone :
+/// [LinkPreviewData.isImagePending] signale alors une image encore cherchée.
 
 @ProviderFor(linkPreviewData)
 final linkPreviewDataProvider = LinkPreviewDataFamily._();
 
-/// Récupère image + titre pour une URL via l'Edge Function "link-preview".
+/// Récupère image + titre pour une URL via l'Edge Function "link-preview",
+/// complétés sur iOS par l'aperçu lu par le téléphone
+/// ([nativeLinkPreviewProvider]) quand le serveur n'a pas trouvé l'image ou
+/// le titre.
+///
+/// Émet le résultat du serveur dès sa réponse, sans attendre le téléphone :
+/// [LinkPreviewData.isImagePending] signale alors une image encore cherchée.
 
 final class LinkPreviewDataProvider extends $FunctionalProvider<
-        AsyncValue<LinkPreviewData>, LinkPreviewData, FutureOr<LinkPreviewData>>
-    with $FutureModifier<LinkPreviewData>, $FutureProvider<LinkPreviewData> {
-  /// Récupère image + titre pour une URL via l'Edge Function "link-preview".
+        AsyncValue<LinkPreviewData>, LinkPreviewData, Stream<LinkPreviewData>>
+    with $FutureModifier<LinkPreviewData>, $StreamProvider<LinkPreviewData> {
+  /// Récupère image + titre pour une URL via l'Edge Function "link-preview",
+  /// complétés sur iOS par l'aperçu lu par le téléphone
+  /// ([nativeLinkPreviewProvider]) quand le serveur n'a pas trouvé l'image ou
+  /// le titre.
+  ///
+  /// Émet le résultat du serveur dès sa réponse, sans attendre le téléphone :
+  /// [LinkPreviewData.isImagePending] signale alors une image encore cherchée.
   LinkPreviewDataProvider._(
       {required LinkPreviewDataFamily super.from,
       required String super.argument})
@@ -42,12 +60,12 @@ final class LinkPreviewDataProvider extends $FunctionalProvider<
 
   @$internal
   @override
-  $FutureProviderElement<LinkPreviewData> $createElement(
+  $StreamProviderElement<LinkPreviewData> $createElement(
           $ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+      $StreamProviderElement(pointer);
 
   @override
-  FutureOr<LinkPreviewData> create(Ref ref) {
+  Stream<LinkPreviewData> create(Ref ref) {
     final argument = this.argument as String;
     return linkPreviewData(
       ref,
@@ -66,12 +84,18 @@ final class LinkPreviewDataProvider extends $FunctionalProvider<
   }
 }
 
-String _$linkPreviewDataHash() => r'25eb03dbf82b0420feeb9714fd42c5ff3a91c059';
+String _$linkPreviewDataHash() => r'15905a4ab97fc41183c2e24dacad03fb052d2031';
 
-/// Récupère image + titre pour une URL via l'Edge Function "link-preview".
+/// Récupère image + titre pour une URL via l'Edge Function "link-preview",
+/// complétés sur iOS par l'aperçu lu par le téléphone
+/// ([nativeLinkPreviewProvider]) quand le serveur n'a pas trouvé l'image ou
+/// le titre.
+///
+/// Émet le résultat du serveur dès sa réponse, sans attendre le téléphone :
+/// [LinkPreviewData.isImagePending] signale alors une image encore cherchée.
 
 final class LinkPreviewDataFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<LinkPreviewData>, String> {
+    with $FunctionalFamilyOverride<Stream<LinkPreviewData>, String> {
   LinkPreviewDataFamily._()
       : super(
           retry: null,
@@ -81,7 +105,13 @@ final class LinkPreviewDataFamily extends $Family
           isAutoDispose: true,
         );
 
-  /// Récupère image + titre pour une URL via l'Edge Function "link-preview".
+  /// Récupère image + titre pour une URL via l'Edge Function "link-preview",
+  /// complétés sur iOS par l'aperçu lu par le téléphone
+  /// ([nativeLinkPreviewProvider]) quand le serveur n'a pas trouvé l'image ou
+  /// le titre.
+  ///
+  /// Émet le résultat du serveur dès sa réponse, sans attendre le téléphone :
+  /// [LinkPreviewData.isImagePending] signale alors une image encore cherchée.
 
   LinkPreviewDataProvider call(
     String pageUrl,

@@ -13,6 +13,9 @@ import UIKit
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     GeneratedPluginRegistrant.register(with: self)
+    if let registrar = self.registrar(forPlugin: "WishyLinkMetadata") {
+      LinkMetadataChannel.register(with: registrar.messenger())
+    }
     let result = super.application(application, didFinishLaunchingWithOptions: launchOptions)
     DispatchQueue.main.async { [weak self] in
       self?.setupShareIntentChannelWithRetry(attempt: 0)
