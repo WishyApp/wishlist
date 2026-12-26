@@ -40,11 +40,16 @@ fi
 # shadow database makes the diff fail to log in. The diff only reads the
 # project: retry it once, the new attempt initialises the role again.
 #
+# The shadow database also needs several images from public.ecr.aws, which
+# limits anonymous pulls ("toomanyrequests: Rate exceeded") and makes the diff
+# fail. That limit lifts with time and the images already pulled are kept:
+# only then, wait longer (30s, 60s, 90s) and retry up to three times.
+#
 # The CLI error may quote SQL or object names of the remote project: only
-# print the exit code, and a fixed hint when the login failed.
-attempts=2
-login_failed=false
-for attempt in $(seq 1 "$attempts"); do
+# print the exit code, and a fixed hint when the login failed or the registry
+# refused a pull.
+attempt=1
+while true; do
   if supabase db diff --linked --schema public -o "$drift" >/dev/null 2>"$log"; then
     status=0
     break
@@ -55,12 +60,26 @@ for attempt in $(seq 1 "$attempts"); do
   if grep -qiE 'password authentication failed|SASL auth' "$log"; then
     login_failed=true
   fi
-  if [[ $attempt -lt $attempts ]]; then
-    echo "::warning::supabase db diff failed on $environment (attempt $attempt/$attempts, exit code $status, login failed: $login_failed), retrying in 15s."
-    sleep 15
+  rate_limited=false
+  attempts=2
+  delay=15
+  if grep -qiE 'toomanyrequests|rate exceeded' "$log"; then
+    rate_limited=true
+    attempts=4
+    delay=$((attempt * 30))
   fi
+  if [[ $attempt -ge $attempts ]]; then
+    break
+  fi
+  echo "::warning::supabase db diff failed on $environment (attempt $attempt/$attempts, exit code $status, login failed: $login_failed, image registry rate limit: $rate_limited), retrying in ${delay}s."
+  sleep "$delay"
+  attempt=$((attempt + 1))
 done
 if [[ $status -ne 0 ]]; then
+  if [[ $rate_limited == true ]]; then
+    echo "::error::The image registry (public.ecr.aws) refused a pull needed by supabase db diff: too many requests. $environment was not compared, this is not a drift. Re-run the job in a few minutes."
+    exit 1
+  fi
   if [[ $login_failed == true && -n "${SUPABASE_DB_PASSWORD:-}" ]]; then
     echo "::error::supabase db diff could not log in to $environment: check its database password secret (see docs/supabase-migrations.md)."
   elif [[ $login_failed == true ]]; then

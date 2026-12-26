@@ -33,6 +33,8 @@ Au merge de la PR, la CI applique la migration sur dev ; la prod la reçoit au t
 
 Les déploiements dev passent un par un. Quand plusieurs PR sont mergées à la suite, le run d'un commit plus ancien peut arriver après celui d'un commit plus récent : il n'aurait pas les migrations que l'autre vient d'appliquer (`db push` échouerait) et remettrait d'anciennes Edge Functions. Le job « Deploy to dev » saute donc son déploiement (job vert, notice « Newer commits on main deploy to dev ») quand un commit plus récent de main touche les fichiers Supabase : le run de ce commit déploie tout. Si ce run échoue (`validate`, `replay` ou le déploiement), rien d'autre ne déploie ces changements : le relancer (Re-run failed jobs) une fois la cause réglée.
 
+Le contrôle de dérive télécharge des images Docker depuis `public.ecr.aws`, qui limite les téléchargements anonymes. Quand le registre refuse (`toomanyrequests`), la CI retente jusqu'à trois fois en attendant 30, 60 puis 90 s. Si elle échoue quand même avec le message `The image registry (public.ecr.aws) refused a pull`, le projet n'est pas en cause : relancer le job quelques minutes plus tard.
+
 `db push` refuse une migration dont le timestamp est plus ancien que la dernière déjà appliquée (cas d'une branche longue mergée après une autre). Dans ce cas, `supabase db push --include-all`, après avoir vérifié la liste avec `supabase migration list`. La CI utilise toujours `--include-all`.
 
 ## Mettre en prod sans release
