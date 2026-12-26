@@ -393,17 +393,13 @@ class HomeCardView extends ConsumerWidget {
           illustration: Assets.svg.noWishFlashlight,
         );
       case YearRecap(:final recap):
-        return _yearRecapSpec(context, ref, recap);
+        return _yearRecapSpec(context, recap);
       case Onboarding(:final step):
         return _onboardingSpec(context, ref, step);
     }
   }
 
-  _CardSpec _yearRecapSpec(
-    BuildContext context,
-    WidgetRef ref,
-    YearRecapData recap,
-  ) {
+  _CardSpec _yearRecapSpec(BuildContext context, YearRecapData recap) {
     final l10n = context.l10n;
     final awaited = recap.stats.longestAwaited;
     // Only a wish that waited since a previous year is worth a sentence.
