@@ -187,7 +187,7 @@ class _MemberRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
-          AppAvatar(avatarUrl: avatarUrl, size: 40),
+          AppAvatar.unframedPhoto(avatarUrl: avatarUrl, size: 40),
           const Gap(12),
           Expanded(
             child: Column(
@@ -408,7 +408,7 @@ class _InviteFriendsSheetState extends ConsumerState<_InviteFriendsSheet> {
                                       ? _selected.add(friend.user.id)
                                       : _selected.remove(friend.user.id),
                                 ),
-                        secondary: AppAvatar(
+                        secondary: AppAvatar.unframedPhoto(
                           avatarUrl: friend.profile.avatarUrl,
                           size: 40,
                         ),
