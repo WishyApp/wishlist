@@ -698,11 +698,11 @@ class _Palette {
   final Color buttonText;
   final Color badge;
   final Color badgeContent;
+  final Color dotOff;
 
   /// The color the black ink illustration is drawn in, null to keep it
   /// black: on the dark background it would not be seen.
   final Color? illustration;
-  final Color dotOff;
 }
 
 /// The invitations (their row ids) whose answer is being sent or was sent: a
