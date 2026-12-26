@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/gen/assets.gen.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/friends/view/widgets/add_friend_bottom_sheet.dart';
-import 'package:wishlist/modules/home/cards/home_card_actions.dart';
 import 'package:wishlist/modules/home/cards/home_card_candidate.dart';
 import 'package:wishlist/modules/receipt_requests/receipt_request_actions.dart';
 import 'package:wishlist/modules/wishlists/view/default_received_day.dart';
@@ -421,11 +420,8 @@ class HomeCardView extends ConsumerWidget {
           ? null
           : l10n.homeCardYearRecapAwaited(awaited.wishName, '$waitingSince'),
       actionLabel: l10n.homeCardYearRecapAction,
-      onAction: () {
-        YearRecapRoute(year: recap.year).push(context);
-        // Seen: hidden for good, without a snack-bar to undo it
-        ref.read(homeCardActionsProvider.notifier).dismissNow(card);
-      },
+      // The card stays until the end of its window, to see the recap again
+      onAction: () => YearRecapRoute(year: recap.year).push(context),
       illustration: Assets.svg.noWishBoxHat,
     );
   }
