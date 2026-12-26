@@ -9,12 +9,22 @@ class AppAvatar extends ConsumerWidget {
     super.key,
     this.avatarUrl,
     required this.size,
-    this.hasBorders = true,
+    bool this.hasBorders = true,
   });
+
+  /// A photo without a frame; the default avatar keeps its circle. The
+  /// borderless default avatar only suits the [AppColors.background].
+  const AppAvatar.unframedPhoto({
+    super.key,
+    this.avatarUrl,
+    required this.size,
+  }) : hasBorders = null;
 
   final String? avatarUrl;
   final double size;
-  final bool hasBorders;
+
+  /// Null: framed only when there is no photo (see [AppAvatar.unframedPhoto]).
+  final bool? hasBorders;
 
   static const Color _iconColor = AppColors.background;
 
@@ -22,6 +32,7 @@ class AppAvatar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final fullAvatarUrl =
         ref.watch(avatarServiceProvider).getAvatarUrl(avatarUrl);
+    final hasBorders = this.hasBorders ?? fullAvatarUrl.isEmpty;
 
     if (fullAvatarUrl.isNotEmpty) {
       final Widget avatarImage = ClipOval(
@@ -50,10 +61,10 @@ class AppAvatar extends ConsumerWidget {
         return avatarImage;
       }
     }
-    return _defaultIcon();
+    return _defaultIcon(hasBorders: hasBorders);
   }
 
-  Widget _defaultIcon() {
+  Widget _defaultIcon({required bool hasBorders}) {
     if (hasBorders) {
       return Container(
         width: size,

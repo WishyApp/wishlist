@@ -131,6 +131,41 @@ void main() {
     });
   });
 
+  group('dayParam', () {
+    HomeCardDefinition withParams(Map<String, dynamic> params) =>
+        HomeCardDefinition(
+          key: 'private_name',
+          kind: HomeCardKind.computed,
+          priority: 50,
+          params: params,
+        );
+
+    test('reads a calendar day as a local day', () {
+      expect(
+        withParams({'last_day': '2027-01-31'}).dayParam('last_day'),
+        DateTime(2027, 1, 31),
+      );
+    });
+
+    test('is null when absent, not a string, or not a real day', () {
+      for (final value in [
+        null,
+        20270131,
+        '2027-1-31',
+        '31/01/2027',
+        '2027-02-30',
+        '2027-13-01',
+      ]) {
+        expect(
+          withParams({'last_day': value}).dayParam('last_day'),
+          isNull,
+          reason: '$value',
+        );
+      }
+      expect(withParams(const {}).dayParam('last_day'), isNull);
+    });
+  });
+
   group('localized texts', () {
     HomeCardDefinition card({
       Map<String, String>? title,

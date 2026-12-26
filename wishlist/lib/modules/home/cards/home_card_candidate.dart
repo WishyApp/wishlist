@@ -113,6 +113,11 @@ final class PushPermissionCard extends HomeCardContent {
   final String? friendPseudo;
 }
 
+/// Announces the private name (name for friends) and opens its screen.
+final class PrivateNameAnnouncement extends HomeCardContent {
+  const PrivateNameAnnouncement();
+}
+
 final class FriendAccepted extends HomeCardContent {
   const FriendAccepted(this.friend, this.acceptedAt);
 

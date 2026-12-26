@@ -627,8 +627,9 @@ class _WishFormScreenState extends ConsumerState<WishFormScreen> {
         : null;
     final previewData = previewAsync?.value;
     final imageToDisplay = _selectedImage ?? previewData?.image;
-    final isPreviewImageLoading =
-        (previewAsync?.isLoading ?? false) && imageToDisplay == null;
+    final isPreviewImageLoading = ((previewAsync?.isLoading ?? false) ||
+            (previewData?.isImagePending ?? false)) &&
+        imageToDisplay == null;
 
     final wishlistThemeAsync = ref.watch(
       wishlistThemeProvider(

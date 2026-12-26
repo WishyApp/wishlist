@@ -17,7 +17,13 @@ const _browserHeaders = {
 
 /// Résultat du chargement de prévisualisation (image + titre de la page).
 class LinkPreviewData {
-  const LinkPreviewData({this.image, this.title, this.price, this.currency});
+  const LinkPreviewData({
+    this.image,
+    this.title,
+    this.price,
+    this.currency,
+    this.isImagePending = false,
+  });
   final File? image;
   final String? title;
 
@@ -26,6 +32,10 @@ class LinkPreviewData {
 
   /// Code ISO supporté de [price].
   final String? currency;
+
+  /// Vrai tant que le téléphone cherche encore l'image que le serveur n'a pas
+  /// trouvée.
+  final bool isImagePending;
 }
 
 /// Lit `price` et `currency` de la réponse de l'Edge Function. Les deux sont

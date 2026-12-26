@@ -23,6 +23,13 @@ void main() {
       expect(result.length, lessThanOrEqualTo(wishNameMaxLength));
       expect(longTitle.startsWith(result), isTrue);
     });
+
+    test('puts a prefilled name with line breaks on one line', () {
+      expect(
+        truncateWishName('Casque audio\n  Sony\r\nnoir'),
+        'Casque audio Sony noir',
+      );
+    });
   });
 
   testWidgets('limits the link field and refuses a longer prefilled link', (
@@ -213,6 +220,63 @@ void main() {
 
     expect(nameController.text.length, 80);
     expect(find.text('80/80'), findsOneWidget);
+  });
+
+  testWidgets('grows the wish name field to show a long name, without breaks', (
+    tester,
+  ) async {
+    final nameController = TextEditingController();
+    final priceController = TextEditingController();
+    final quantityController = TextEditingController();
+    final linkController = TextEditingController();
+    final descriptionController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+
+    addTearDown(() {
+      nameController.dispose();
+      priceController.dispose();
+      quantityController.dispose();
+      linkController.dispose();
+      descriptionController.dispose();
+    });
+
+    await tester.pumpApp(
+      SingleChildScrollView(
+        child: WishFormFields(
+          formKey: formKey,
+          nameController: nameController,
+          priceController: priceController,
+          quantityController: quantityController,
+          linkController: linkController,
+          descriptionController: descriptionController,
+          onImageSelected: (_) {},
+          wishlistColor: AppColors.primary,
+          currency: 'EUR',
+          onCurrencyChanged: (_) {},
+        ),
+      ),
+    );
+
+    final nameField = find.byType(TextFormField).first;
+    final textField = tester.widget<TextField>(find.byType(TextField).first);
+    expect(textField.minLines, 1);
+    expect(textField.maxLines, wishNameMaxLines);
+    expect(textField.textInputAction, TextInputAction.done);
+
+    await tester.enterText(nameField, 'Casque');
+    await tester.pump();
+    final oneLineHeight = tester.getSize(nameField).height;
+
+    await tester.enterText(nameField, 'Casque audio\nsans fil');
+    await tester.pump();
+    expect(nameController.text, 'Casque audio sans fil');
+
+    await tester.enterText(
+      nameField,
+      'Casque audio sans fil Sony WH-1000XM5 à réduction de bruit, noir',
+    );
+    await tester.pump();
+    expect(tester.getSize(nameField).height, greaterThan(oneLineHeight));
   });
 }
 

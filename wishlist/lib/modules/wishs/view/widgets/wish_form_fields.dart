@@ -27,6 +27,17 @@ const _smallGap = Gap(8);
 const _columnSpacing = 16.0;
 const wishNameMaxLength = 80;
 
+/// Le titre s'agrandit jusqu'à ce nombre de lignes, puis défile verticalement :
+/// sur iOS on ne peut pas faire défiler un champ d'une ligne en glissant.
+const wishNameMaxLines = 3;
+
+/// Un titre tient sur une ligne logique : un retour à la ligne tapé, collé ou
+/// prérempli devient un espace.
+final wishNameNewlineFormatter = FilteringTextInputFormatter.deny(
+  RegExp(r'[\r\n]+'),
+  replacementString: ' ',
+);
+
 /// Same limit as the wishs_link_url_max_length constraint in the database.
 const wishLinkMaxLength = 2048;
 
@@ -45,7 +56,7 @@ const _permissionDeniedCodes = ['photo_access_denied', 'camera_access_denied'];
 /// Ramène un nom prérempli (partage, titre de page) à [wishNameMaxLength]
 /// caractères : la limite du champ ne s'applique qu'à la saisie au clavier.
 String truncateWishName(String name) {
-  final trimmed = name.trim();
+  final trimmed = name.replaceAll(RegExp(r'\s*[\r\n]+\s*'), ' ').trim();
   if (trimmed.length <= wishNameMaxLength) {
     return trimmed;
   }
@@ -426,6 +437,10 @@ class WishFormFieldsState extends State<WishFormFields> {
             validator: (value) => notNullValidator(value, l10n),
             textCapitalization: TextCapitalization.sentences,
             maxLength: wishNameMaxLength,
+            maxLines: wishNameMaxLines,
+            keyboardType: TextInputType.text,
+            textInputAction: TextInputAction.done,
+            inputFormatters: [wishNameNewlineFormatter],
           ),
           Row(
             children: [
