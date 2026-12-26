@@ -434,7 +434,7 @@ class HomeCardView extends ConsumerWidget {
         // Seen: hidden for good, without a snack-bar to undo it
         ref.read(homeCardActionsProvider.notifier).dismissNow(card);
       },
-      illustration: Assets.svg.noWishBoxHat,
+      illustration: Assets.svg.yearRecapCard,
     );
   }
 
