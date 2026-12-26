@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wishlist/modules/wishs/view/screens/edit_wish_screen.dart';
+import 'package:wishlist/modules/wishs/view/widgets/wish_form_fields.dart';
 import 'package:wishlist/modules/wishs/view/wish_form_screen.dart';
 import 'package:wishlist/shared/infra/currency_providers.dart';
 import 'package:wishlist/shared/infra/link_preview_client.dart';
@@ -571,9 +572,10 @@ void main() {
     }) async {
       final overrides = [
         ...currencyOverrides(profileCurrencyLoaded: profileCurrencyLoaded),
-        linkPreviewDataProvider(url).overrideWith((ref) => preview),
+        linkPreviewDataProvider(url).overrideWith((ref) => preview.asStream()),
         for (final e in otherPreviews.entries)
-          linkPreviewDataProvider(e.key).overrideWith((ref) => e.value),
+          linkPreviewDataProvider(e.key)
+              .overrideWith((ref) => e.value.asStream()),
         wishMutationsProvider.overrideWith(() => mutations),
       ];
       if (edit) {
@@ -633,6 +635,55 @@ void main() {
 
       expect(mutations.created?.price, 29.99);
       expect(mutations.created?.currency, 'USD');
+    });
+
+    testWidgets('fills the title and price while the image is still pending', (
+      tester,
+    ) async {
+      final previews = StreamController<LinkPreviewData>();
+      // Not awaited: closing a paused stream never completes
+      addTearDown(() => unawaited(previews.close()));
+      await tester.pumpPushedScreen(
+        const WishFormScreen(
+          wishlistId: 1,
+          prefill: WishPrefillData(linkUrl: url),
+        ),
+        settle: false,
+        overrides: [
+          ...currencyOverrides(),
+          linkPreviewDataProvider(url).overrideWith((ref) => previews.stream),
+          wishMutationsProvider.overrideWith(() => mutations),
+          supabaseClientOverride(),
+          userServiceOverride(),
+          watchWishlistByIdOverride(1, wishlist: fakeWishlist1),
+        ],
+      );
+      WishFormFields fields() =>
+          tester.widget<WishFormFields>(find.byType(WishFormFields));
+
+      previews.add(
+        const LinkPreviewData(
+          title: 'Casque',
+          price: 10,
+          currency: 'EUR',
+          isImagePending: true,
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(fields().nameController.text, 'Casque');
+      expect(fields().priceController.text, '10');
+      expect(fields().isPreviewImageLoading, isTrue);
+
+      // The phone found no image: the title and price stay
+      previews.add(
+        const LinkPreviewData(title: 'Casque', price: 10, currency: 'EUR'),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(fields().isPreviewImageLoading, isFalse);
+      expect(fields().nameController.text, 'Casque');
+      expect(fields().priceController.text, '10');
     });
 
     testWidgets('keeps the price typed before the preview arrives', (

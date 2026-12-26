@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
@@ -44,7 +45,9 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      await container.read(linkPreviewDataProvider('https://a.b').future);
+      final preview = linkPreviewDataProvider('https://a.b');
+      container.listen(preview, (_, __) {});
+      await container.read(preview.future);
 
       return body?['locale'] as String?;
     }
@@ -104,7 +107,9 @@ void main() {
   group('linkPreviewDataProvider with the phone preview', () {
     final nativeImage = File('native.jpg');
 
-    Future<LinkPreviewData> preview({
+    /// Every preview sent, in order, until [count] have arrived.
+    Future<List<LinkPreviewData>> previews({
+      required int count,
       required Map<String, dynamic> server,
       required NativeLinkPreviewFetcher native,
     }) async {
@@ -129,29 +134,59 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      return container.read(linkPreviewDataProvider('https://a.b').future);
+      final sent = <LinkPreviewData>[];
+      final done = Completer<void>();
+      container.listen(linkPreviewDataProvider('https://a.b'), (_, next) {
+        if (next.hasValue) {
+          sent.add(next.requireValue);
+          if (sent.length == count) {
+            done.complete();
+          }
+        }
+      });
+      await done.future.timeout(const Duration(seconds: 5));
+      return sent;
     }
+
+    test('sends the server title and price before the phone answers', () async {
+      final sent = await previews(
+        count: 1,
+        server: {'title': 'Serveur', 'price': 10, 'currency': 'EUR'},
+        native: (_) => Completer<LinkPreviewData>().future,
+      );
+      expect(sent.single.title, 'Serveur');
+      expect(sent.single.price, 10);
+      expect(sent.single.currency, 'EUR');
+      expect(sent.single.image, isNull);
+      expect(sent.single.isImagePending, isTrue);
+    });
 
     test('fills the image and title the server did not find', () async {
       String? asked;
-      final result = await preview(
+      final sent = await previews(
+        count: 2,
         server: {'title': null, 'imageUrl': null},
         native: (url) async {
           asked = url;
           return LinkPreviewData(image: nativeImage, title: 'Téléphone');
         },
       );
+      final result = sent.last;
+      expect(result.isImagePending, isFalse);
       expect(asked, 'https://a.b');
       expect(result.image, nativeImage);
       expect(result.title, 'Téléphone');
     });
 
     test('keeps the server title and price', () async {
-      final result = await preview(
+      final sent = await previews(
+        count: 2,
         server: {'title': 'Serveur', 'price': 10, 'currency': 'EUR'},
         native: (_) async =>
             LinkPreviewData(image: nativeImage, title: 'Téléphone'),
       );
+      final result = sent.last;
+      expect(result.isImagePending, isFalse);
       expect(result.image, nativeImage);
       expect(result.title, 'Serveur');
       expect(result.price, 10);
@@ -159,10 +194,13 @@ void main() {
     });
 
     test('keeps the server preview when the phone preview fails', () async {
-      final result = await preview(
+      final sent = await previews(
+        count: 2,
         server: {'title': 'Serveur'},
         native: (_) async => throw Exception('boom'),
       );
+      final result = sent.last;
+      expect(result.isImagePending, isFalse);
       expect(result.title, 'Serveur');
       expect(result.image, isNull);
     });

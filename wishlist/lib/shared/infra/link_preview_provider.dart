@@ -19,11 +19,15 @@ const _nativePreviewTimeout = Duration(seconds: 20);
 /// complétés sur iOS par l'aperçu lu par le téléphone
 /// ([nativeLinkPreviewProvider]) quand le serveur n'a pas trouvé l'image ou
 /// le titre.
+///
+/// Émet le résultat du serveur dès sa réponse, sans attendre le téléphone :
+/// [LinkPreviewData.isImagePending] signale alors une image encore cherchée.
 @riverpod
-Future<LinkPreviewData> linkPreviewData(Ref ref, String pageUrl) async {
+Stream<LinkPreviewData> linkPreviewData(Ref ref, String pageUrl) async* {
   final url = pageUrl.trim();
   if (url.isEmpty) {
-    return const LinkPreviewData();
+    yield const LinkPreviewData();
+    return;
   }
   // Lancée en même temps que l'Edge Function : quand celle-ci ne trouve pas
   // l'image, l'aperçu du téléphone est déjà prêt ou presque.
@@ -32,9 +36,17 @@ Future<LinkPreviewData> linkPreviewData(Ref ref, String pageUrl) async {
       fetchNative == null ? null : _nativePreview(fetchNative, url);
   final server = await _serverPreview(ref, url);
   if (nativePreview == null || (server.image != null && server.title != null)) {
-    return server;
+    yield server;
+    return;
   }
-  return mergeNativeLinkPreview(server, await nativePreview);
+  yield LinkPreviewData(
+    image: server.image,
+    title: server.title,
+    price: server.price,
+    currency: server.currency,
+    isImagePending: server.image == null,
+  );
+  yield mergeNativeLinkPreview(server, await nativePreview);
 }
 
 /// Aperçu du téléphone, vide en cas d'erreur ou de délai dépassé. Ne lève
