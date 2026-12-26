@@ -210,6 +210,7 @@ List<Override> homeScreenOverrides({
   List<CompletedWishWithDetails>? completedWishes,
   Profile? currentUserProfile,
   Birthday? currentUserBirthday,
+  String? currentUserFriendName,
   DateTime? now,
 
   /// Cards of the moment of the home stack (none by default)
@@ -244,6 +245,7 @@ List<Override> homeScreenOverrides({
     ),
     watchCurrentUserProfileOverride(profile: currentUserProfile),
     currentUserBirthdayOverride(birthday: currentUserBirthday),
+    currentUserFriendNameOverride(name: currentUserFriendName),
     friendshipsRealtimeOverride(friendsData: friendsData),
     bookedWishesRealtimeOverride(bookedWishes: bookedWishes),
     if (overrideBirthdays) visibleBirthdaysOverride(birthdays: birthdays),

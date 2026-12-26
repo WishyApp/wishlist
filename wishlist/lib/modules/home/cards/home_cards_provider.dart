@@ -174,7 +174,10 @@ Future<List<HomeCardCandidate>> _loadCards(Ref ref, DateTime now) async {
   // Saving a name invalidates it, so the card goes away.
   final hasPrivateNameFuture = _orElse<bool>(
     'private name',
-    () async => await ref.watch(currentUserFriendNameProvider.future) != null,
+    // Only whether there is one: a reload must not recompute the cards
+    () => ref.watch(
+      currentUserFriendNameProvider.selectAsync((name) => name != null),
+    ),
     true,
   );
   final bookingsFuture = _orElse<List<BookedWishWithDetails>>(

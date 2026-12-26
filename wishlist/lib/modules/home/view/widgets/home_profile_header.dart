@@ -10,7 +10,7 @@ import 'package:wishlist/shared/theme/text_styles.dart';
 import 'package:wishlist/shared/theme/widgets/app_app_bar.dart';
 import 'package:wishlist/shared/widgets/avatar/app_avatar.dart';
 
-/// Top of the home screen: photo, pseudo, a button to edit the profile and the
+/// Top of the home screen: photo, name, a button to edit the profile and the
 /// settings cog.
 class HomeProfileHeader extends ConsumerWidget {
   const HomeProfileHeader({super.key});
@@ -20,6 +20,22 @@ class HomeProfileHeader extends ConsumerWidget {
     // Default avatar and empty pseudo while loading or on error: the header
     // never blocks the screen behind it.
     final profile = ref.watch(watchCurrentUserProfileProvider).value;
+
+    // Always watched, even when not shown: it keeps the names of the friends
+    // loaded for the other tabs.
+    final displayName =
+        profile == null ? '' : ref.watchDisplayName(profile.id, profile.pseudo);
+
+    // Read on its own, without waiting for the friends like [displayName]
+    // does, and nothing until it is known: the pseudo must not flash before
+    // the name for friends. Watching it here also has it ready for the edit
+    // profile page.
+    final name = ref.watch(currentUserFriendNameProvider).when(
+          loading: () => '',
+          error: (error, stackTrace) => displayName,
+          data: (friendName) =>
+              profile == null ? '' : friendName ?? profile.pseudo,
+        );
 
     void openEditProfile() => EditProfileRoute().push(context);
 
@@ -56,9 +72,7 @@ class HomeProfileHeader extends ConsumerWidget {
                   children: [
                     Text(
                       // Their name for friends when they gave one
-                      profile == null
-                          ? ''
-                          : ref.watchDisplayName(profile.id, profile.pseudo),
+                      name,
                       style: AppTextStyles.titleSmall.copyWith(
                         color: AppColors.darkGrey,
                       ),

@@ -108,10 +108,31 @@ final friendNameProvider = Provider.autoDispose.family<String?, String>((
   );
 });
 
+/// Last name read for a user, kept while [currentUserFriendNameProvider] is.
+/// By user id, so that it is never taken for the one of another user.
+///
+/// Invalidated with it after a save or a removal: the last name is then known
+/// to be wrong.
+final lastFriendNameProvider =
+    Provider.autoDispose.family<LastFriendName, String>(
+  (ref, userId) => LastFriendName(),
+);
+
+class LastFriendName {
+  bool isLoaded = false;
+  String? name;
+}
+
 /// Name for friends of the current user, null if they did not set one.
 ///
-/// Not a stream: only the current user changes it, and the screen that does
-/// invalidates this provider after saving.
+/// Not a stream: the screen where they change it invalidates this provider
+/// after saving. A change made on another device is seen when the app comes
+/// back to the foreground.
+///
+/// The home keeps it alive, so it recovers by itself: a failed load is tried
+/// again after [friendNamesRetryDelay]. Only a first load can give an error;
+/// after that the last known name stays, so that a failed reload neither
+/// brings the pseudo back nor closes the form being filled.
 final currentUserFriendNameProvider =
     FutureProvider.autoDispose<String?>((ref) async {
   final userService = ref.watch(userServiceProvider);
@@ -120,8 +141,31 @@ final currentUserFriendNameProvider =
     // Signed out: the screens using it are going away, keep it loading.
     return Completer<String?>().future;
   }
+  final last = ref.watch(lastFriendNameProvider(currentUserId));
 
-  return userService.getCurrentUserFriendName();
+  final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(lifecycle.dispose);
+
+  try {
+    final name = await userService.getCurrentUserFriendName();
+    // A load replaced by a newer one must not bring its older name back
+    if (ref.mounted) {
+      last
+        ..isLoaded = true
+        ..name = name;
+    }
+    return name;
+  } catch (e) {
+    debugPrint('[Wishy friend names] own name load failed: $e');
+    if (ref.mounted) {
+      final retry = Timer(friendNamesRetryDelay, ref.invalidateSelf);
+      ref.onDispose(retry.cancel);
+    }
+    if (last.isLoaded) {
+      return last.name;
+    }
+    rethrow;
+  }
 });
 
 /// The one rule for the name of a user on screen.

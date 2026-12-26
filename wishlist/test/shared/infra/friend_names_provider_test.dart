@@ -229,6 +229,129 @@ void main() {
       expect(await container.read(currentUserFriendNameProvider.future), 'Moi');
     });
 
+    void resume() {
+      WidgetsBinding.instance
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.paused)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    }
+
+    /// Answers the loads in order; null makes that load fail.
+    ProviderContainer listenTo(FakeAsync async, List<String?> answers) {
+      var loads = 0;
+      when(() => userService.getCurrentUserFriendName()).thenAnswer(
+        (_) async => answers[loads++] ?? (throw AppException(statusCode: 500)),
+      );
+      final container = makeContainer();
+      container.listen(currentUserFriendNameProvider, (_, __) {});
+      async.flushMicrotasks();
+      return container;
+    }
+
+    test('a failed first load is an error, then is tried again', () {
+      fakeAsync((async) {
+        final container = listenTo(async, [null, 'Moi']);
+        expect(container.read(currentUserFriendNameProvider).hasError, isTrue);
+
+        async
+          ..elapse(friendNamesRetryDelay)
+          ..flushMicrotasks();
+
+        final state = container.read(currentUserFriendNameProvider);
+        expect(state.hasError, isFalse);
+        expect(state.value, 'Moi');
+      });
+    });
+
+    test('is read again when the app comes back to the foreground', () {
+      fakeAsync((async) {
+        final container = listenTo(async, ['Moi', 'Autre appareil']);
+
+        resume();
+        async
+          ..elapse(Duration.zero)
+          ..flushMicrotasks();
+
+        expect(
+          container.read(currentUserFriendNameProvider).value,
+          'Autre appareil',
+        );
+      });
+    });
+
+    test('keeps the last known name when a reload fails, then tries again', () {
+      fakeAsync((async) {
+        final container = listenTo(async, ['Moi', null, 'Nouveau']);
+
+        container.invalidate(currentUserFriendNameProvider);
+        async
+          ..elapse(Duration.zero)
+          ..flushMicrotasks();
+        verify(() => userService.getCurrentUserFriendName()).called(2);
+        final state = container.read(currentUserFriendNameProvider);
+        expect(state.hasError, isFalse);
+        expect(state.value, 'Moi');
+
+        async
+          ..elapse(friendNamesRetryDelay)
+          ..flushMicrotasks();
+        expect(container.read(currentUserFriendNameProvider).value, 'Nouveau');
+      });
+    });
+
+    test('does not fall back to the last name once it was changed', () {
+      fakeAsync((async) {
+        final container = listenTo(async, ['Ancien', null]);
+
+        // As the change screen does after a save
+        container
+          ..invalidate(lastFriendNameProvider)
+          ..invalidate(currentUserFriendNameProvider);
+        async
+          ..elapse(Duration.zero)
+          ..flushMicrotasks();
+
+        verify(() => userService.getCurrentUserFriendName()).called(2);
+        expect(container.read(currentUserFriendNameProvider).hasError, isTrue);
+      });
+    });
+
+    test('a load replaced by a newer one does not become the last name', () {
+      fakeAsync((async) {
+        final slow = Completer<String?>();
+        var loads = 0;
+        when(() => userService.getCurrentUserFriendName())
+            .thenAnswer((_) async {
+          loads++;
+          return switch (loads) {
+            1 => await slow.future,
+            2 => 'Nouveau',
+            _ => throw AppException(statusCode: 500),
+          };
+        });
+        final container = makeContainer();
+        container.listen(currentUserFriendNameProvider, (_, __) {});
+        void reload() {
+          container.invalidate(currentUserFriendNameProvider);
+          async
+            ..elapse(Duration.zero)
+            ..flushMicrotasks();
+        }
+
+        async.flushMicrotasks();
+        reload();
+        slow.complete('Ancien');
+        async.flushMicrotasks();
+        reload();
+
+        expect(loads, 3);
+        expect(container.read(currentUserFriendNameProvider).value, 'Nouveau');
+      });
+    });
+
     test('stays loading without a session', () async {
       final container = makeContainer(signedOut: true);
       container.listen(currentUserFriendNameProvider, (_, __) {});
