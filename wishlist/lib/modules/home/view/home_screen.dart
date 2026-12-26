@@ -10,6 +10,7 @@ import 'package:wishlist/modules/home/view/widgets/home_profile_header.dart';
 import 'package:wishlist/modules/home/view/widgets/home_received_wishes_row.dart';
 import 'package:wishlist/modules/home/view/widgets/home_refresh_on_return.dart';
 import 'package:wishlist/modules/home/view/widgets/home_wishlists_error.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/infra/received_wishes_summary_provider.dart';
 import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_providers.dart';
@@ -42,6 +43,7 @@ class HomeScreen extends ConsumerWidget {
       // block the page): a refresh is what brings them back
       ref
         ..invalidate(watchCurrentUserProfileProvider)
+        ..invalidate(currentUserFriendNameProvider)
         ..invalidate(receivedWishesSummaryProvider)
         ..invalidate(wishlistsRealtimeProvider)
         // Read again even if the summary did not change

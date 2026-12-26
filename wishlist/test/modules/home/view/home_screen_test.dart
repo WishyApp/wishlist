@@ -14,6 +14,7 @@ import 'package:wishlist/modules/home/view/widgets/cards/home_card_view.dart';
 import 'package:wishlist/modules/home/view/widgets/home_profile_header.dart';
 import 'package:wishlist/modules/home/view/widgets/home_received_wishes_row.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
+import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/infra/received_wishes_summary_provider.dart';
 import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/infra/wishlists_realtime_provider.dart';
@@ -351,6 +352,7 @@ void main() {
       'wishes too', (tester) async {
     var profileLoads = 0;
     var summaryLoads = 0;
+    var nameLoads = 0;
     await tester.pumpApp(
       const FloatingNavBarNavigator(
         // ignore: avoid_redundant_argument_values
@@ -358,6 +360,10 @@ void main() {
       ),
       overrides: [
         ...homeScreenOverrides(now: fakeNow),
+        currentUserFriendNameProvider.overrideWith((ref) async {
+          nameLoads++;
+          return 'Marie Dupont';
+        }),
         watchCurrentUserProfileProvider.overrideWith((ref) {
           profileLoads++;
           return Stream.value(fakeCurrentUserProfile);
@@ -381,6 +387,8 @@ void main() {
 
     expect(profileLoads, 2);
     expect(summaryLoads, 2);
+    expect(nameLoads, 2);
+    expect(find.text('Marie Dupont'), findsOneWidget);
   });
 
   testWidgets('$HomeScreen pull to refresh reloads the cards', (tester) async {
