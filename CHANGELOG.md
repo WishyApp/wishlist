@@ -15,6 +15,7 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 - La carte « Ton année Wishy » ne disparaît plus quand on ouvre le récap : elle reste jusqu'au 15 janvier, pour le revoir ou le partager à nouveau. « Masquer » la retire toujours pour de bon
 - Sur une carte sombre de l'accueil, l'illustration est dessinée en blanc : à l'encre noire, elle était presque invisible
 - Le titre d'un wish passe à la ligne dans le formulaire, sur 3 lignes au plus : un titre long n'est plus coupé à la saisie sur iPhone. Un retour à la ligne collé devient un espace
+- En haut de l'accueil, ton nom privé s'affiche directement : le pseudo n'apparaît plus une fraction de seconde avant lui. Sur « Modifier le profil », la ligne « Nom privé » est remplie dès l'ouverture
 - Les photos des membres d'une liste partagée (réglages de la liste, invitation, liste des membres) n'ont plus le cadre marron épais, comme ailleurs dans l'app ; l'avatar par défaut garde son cercle
 
 ### Technique

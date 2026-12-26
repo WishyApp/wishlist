@@ -2,4 +2,4 @@ Nouveau dans Wishy 1.5 :
 • Ton année Wishy : chaque profil a son illustration, et la carte reste sur l'accueil jusqu'au 15 janvier pour revoir ton récap
 • Choisis ton nom privé depuis l'accueil, seuls tes amis le verront
 • Aperçus de liens plus complets sur iPhone, notamment sur Amazon
-• Corrections : titres de wish longs, photos des membres d'une liste
+• Corrections : titres de wish longs, photos des membres d'une liste, affichage du nom privé

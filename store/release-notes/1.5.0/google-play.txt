@@ -2,11 +2,11 @@
 Nouveau dans Wishy 1.5 :
 • Ton année Wishy : chaque profil a son illustration, et la carte reste sur l'accueil jusqu'au 15 janvier pour revoir ton récap
 • Choisis ton nom privé depuis l'accueil, seuls tes amis le verront
-• Corrections : titres de wish longs, photos des membres d'une liste
+• Corrections : titres de wish longs, photos des membres d'une liste, affichage du nom privé
 </fr-FR>
 <en-GB>
 New in Wishy 1.5:
 • Your Wishy year: every profile has its own illustration, and the card stays on the home screen until January 15 so you can see your recap again
 • Pick your private name from the home screen, only your friends will see it
-• Fixes: long wish titles, list member photos
+• Fixes: long wish titles, list member photos, private name display
 </en-GB>
