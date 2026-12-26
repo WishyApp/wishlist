@@ -368,6 +368,17 @@ class HomeCardView extends ConsumerWidget {
           onAction: () => _requestPushPermission(ref),
           illustration: Assets.svg.noFriend,
         );
+      case PrivateNameAnnouncement():
+        return _CardSpec(
+          overline: l10n.homeCardPrivateNameOverline,
+          badge: const _BadgeIcon(Icons.auto_awesome),
+          title: l10n.homeCardPrivateNameTitle,
+          body: l10n.homeCardPrivateNameBody,
+          actionLabel: l10n.homeCardPrivateNameAction,
+          // Saving a name invalidates it: the card goes away
+          onAction: () => ChangeFriendNameRoute().push(context),
+          illustration: Assets.svg.pseudo,
+        );
       case FriendAccepted(:final friend, :final acceptedAt):
         final id = friend.user.id;
         return _CardSpec(

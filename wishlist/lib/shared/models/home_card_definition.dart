@@ -86,6 +86,29 @@ class HomeCardDefinition {
     return value is num ? value.toInt() : fallback;
   }
 
+  /// The calendar day `YYYY-MM-DD` of the param as a local
+  /// `DateTime(y, m, d)`, like [eventOn]. Null if the param is absent or is
+  /// not such a day.
+  DateTime? dayParam(String name) {
+    final value = params[name];
+    if (value is! String) {
+      return null;
+    }
+    final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(value);
+    if (match == null) {
+      return null;
+    }
+    final day = DateTime(
+      int.parse(match[1]!),
+      int.parse(match[2]!),
+      int.parse(match[3]!),
+    );
+    // 2027-02-30 would roll over to March: not a day
+    final isReal =
+        day.month == int.parse(match[2]!) && day.day == int.parse(match[3]!);
+    return isReal ? day : null;
+  }
+
   /// Empty if the param is absent or not a list of numbers.
   List<int> intListParam(String name) {
     final value = params[name];

@@ -1007,6 +1007,80 @@ void main() {
     });
   });
 
+  group('privateNameCards', () {
+    final definition = def('private_name', params: {'last_day': '2027-01-31'});
+
+    test('gives a hideable card to a user without a private name', () {
+      final cards = privateNameCards(
+        hasPrivateName: false,
+        definition: definition,
+        now: DateTime(2026, 12, 20, 10),
+      );
+
+      expect(cards, hasLength(1));
+      expect(cards.single.type, 'private_name');
+      expect(cards.single.stateKey, 'private_name');
+      expect(cards.single.dismissable, isTrue);
+      expect(cards.single.content, isA<PrivateNameAnnouncement>());
+      expect(cards.single.lastDay, DateTime(2027, 1, 31));
+    });
+
+    test('gives nothing with a private name or without a definition', () {
+      final now = DateTime(2026, 12, 20, 10);
+      expect(
+        privateNameCards(
+          hasPrivateName: true,
+          definition: definition,
+          now: now,
+        ),
+        isEmpty,
+      );
+      expect(
+        privateNameCards(
+          hasPrivateName: false,
+          definition: null,
+          now: now,
+        ),
+        isEmpty,
+      );
+    });
+
+    test('is still there on its last day, gone the day after', () {
+      List<HomeCardCandidate> at(DateTime now) => privateNameCards(
+            hasPrivateName: false,
+            definition: definition,
+            now: now,
+          );
+
+      expect(at(DateTime(2027, 1, 31, 23, 59)), hasLength(1));
+      expect(at(DateTime(2027, 2, 1, 0, 1)), isEmpty);
+    });
+
+    test('has no end without a last day', () {
+      final cards = privateNameCards(
+        hasPrivateName: false,
+        definition: def('private_name'),
+        now: DateTime(2030, 6, 2),
+      );
+      expect(cards, hasLength(1));
+      expect(cards.single.lastDay, isNull);
+    });
+
+    test('is hidden when the last day is not a valid day', () {
+      for (final lastDay in ['soon', '2027-2-28', '28/02/2027', 20270131]) {
+        expect(
+          privateNameCards(
+            hasPrivateName: false,
+            definition: def('private_name', params: {'last_day': lastDay}),
+            now: DateTime(2026, 12, 14),
+          ),
+          isEmpty,
+          reason: '$lastDay',
+        );
+      }
+    });
+  });
+
   group('nextFriendBirthday', () {
     final now = DateTime(2026, 10, 28, 10);
 

@@ -743,6 +743,19 @@ class AppLocalizationsHy extends AppLocalizations {
   }
 
   @override
+  String get homeCardPrivateNameOverline => 'Նոր';
+
+  @override
+  String get homeCardPrivateNameTitle => 'Ընտրիր անձնական անունդ';
+
+  @override
+  String get homeCardPrivateNameBody =>
+      'Միայն ընկերներդ այն կտեսնեն՝ մականվանդ փոխարեն։';
+
+  @override
+  String get homeCardPrivateNameAction => 'Ընտրել';
+
+  @override
   String get homeCardPushAction => 'Միացնել';
 
   @override
