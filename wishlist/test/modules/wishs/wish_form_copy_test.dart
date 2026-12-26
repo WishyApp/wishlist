@@ -35,9 +35,9 @@ void main() {
         userServiceOverride(),
         watchWishlistByIdOverride(1, wishlist: fakeWishlist1),
         linkPreviewDataProvider(copiedLink)
-            .overrideWith((ref) => preview(copiedLink)),
+            .overrideWith((ref) => Stream.value(preview(copiedLink))),
         linkPreviewDataProvider(otherLink)
-            .overrideWith((ref) => preview(otherLink)),
+            .overrideWith((ref) => Stream.value(preview(otherLink))),
       ],
     );
   }

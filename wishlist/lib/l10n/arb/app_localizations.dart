@@ -1387,6 +1387,30 @@ abstract class AppLocalizations {
   /// **'Active les notifs pour ne pas rater l\'anniversaire de {pseudo}'**
   String homeCardPushTitleFriend(String pseudo);
 
+  /// No description provided for @homeCardPrivateNameOverline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau'**
+  String get homeCardPrivateNameOverline;
+
+  /// No description provided for @homeCardPrivateNameTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisis ton nom privé'**
+  String get homeCardPrivateNameTitle;
+
+  /// No description provided for @homeCardPrivateNameBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Seuls tes amis le verront, à la place de ton pseudo.'**
+  String get homeCardPrivateNameBody;
+
+  /// No description provided for @homeCardPrivateNameAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir'**
+  String get homeCardPrivateNameAction;
+
   /// No description provided for @homeCardPushAction.
   ///
   /// In fr, this message translates to:

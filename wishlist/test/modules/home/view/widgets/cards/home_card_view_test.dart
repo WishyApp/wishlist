@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:adaptive_test/adaptive_test.dart';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:wishlist/gen/assets.gen.dart';
 import 'package:wishlist/modules/home/cards/home_card_candidate.dart';
 import 'package:wishlist/modules/home/view/widgets/cards/home_card_view.dart';
 import 'package:wishlist/shared/infra/app_exception.dart';
@@ -441,6 +443,18 @@ void main() {
       await tester.pumpAndSettle();
       verify(service.request).called(1);
       expect(status, PushPermissionStatus.granted);
+    });
+
+    testWidgets('the private name card opens its screen', (tester) async {
+      await pumpCard(tester, card(const PrivateNameAnnouncement()));
+
+      expect(find.text('Nouveau'), findsOneWidget);
+      expect(find.text('Choisis ton nom privé'), findsOneWidget);
+      expect(
+        find.text('Seuls tes amis le verront, à la place de ton pseudo.'),
+        findsOneWidget,
+      );
+      await tapAndExpectPath(tester, 'Choisir', '/profile/change-friend-name');
     });
 
     testWidgets('the push card without friend is generic', (tester) async {
@@ -905,6 +919,48 @@ void main() {
       expect(decoration.color, AppColors.darkGrey);
     });
 
+    testWidgets('the year recap card draws its own illustration in white',
+        (tester) async {
+      await pumpCard(
+        tester,
+        card(
+          YearRecap(
+            fakeYearRecap(
+              stats: const YearRecapStats(received: 3, offered: 2),
+            ),
+          ),
+          tone: HomeCardTone.dark,
+        ),
+      );
+
+      final illustration = tester.widget<SvgPicture>(find.byType(SvgPicture));
+      expect(
+        (illustration.bytesLoader as SvgAssetLoader).assetName,
+        Assets.svg.yearRecapCard,
+      );
+      // The illustrations are black ink: unseen on the dark background
+      expect(
+        illustration.colorFilter,
+        const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+      );
+    });
+
+    testWidgets('a light card keeps the black ink of its illustration',
+        (tester) async {
+      await pumpCard(
+        tester,
+        card(
+          const Onboarding(OnboardingStep.firstWishlist),
+          dismissable: false,
+        ),
+      );
+
+      expect(
+        tester.widget<SvgPicture>(find.byType(SvgPicture)).colorFilter,
+        isNull,
+      );
+    });
+
     testWidgets('the year recap tells of a wish that waited since last year',
         (tester) async {
       await pumpCard(
@@ -952,7 +1008,7 @@ void main() {
       expect(find.textContaining("qui t'attendait"), findsNothing);
     });
 
-    testWidgets('"Découvrir" opens the recap and hides the card for good',
+    testWidgets('"Découvrir" opens the recap and keeps the card',
         (tester) async {
       await pumpCard(
         tester,
@@ -968,8 +1024,13 @@ void main() {
 
       await tapAndExpectPath(tester, 'Découvrir', '/year-recap/2026');
 
-      verify(() => cardStates.dismiss('test')).called(1);
-      // Without a snack-bar to undo it
+      // Still in the stack until the end of its window, to see it again
+      verifyNever(
+        () => cardStates.dismiss(
+          any(),
+          snoozeUntil: any(named: 'snoozeUntil'),
+        ),
+      );
       expect(find.byType(SnackBar), findsNothing);
       expect(hidden, 0);
     });
@@ -1100,5 +1161,16 @@ void main() {
         await tester.expectGolden<HomeCardView>(variant, suffix: tone.name);
       });
     }
+
+    testAdaptiveWidgets('$HomeCardView golden test private name',
+        (tester, variant) async {
+      await pumpCard(
+        tester,
+        card(const PrivateNameAnnouncement()),
+        windowConfig: variant,
+      );
+
+      await tester.expectGolden<HomeCardView>(variant, suffix: 'private_name');
+    });
   });
 }

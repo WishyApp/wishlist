@@ -150,18 +150,6 @@ class HomeCardActions extends Notifier<Set<String>> {
     state = {...state}..removeAll(gone);
   }
 
-  /// Takes [card] off the screen and hides it for good at once: no snack-bar,
-  /// nothing to undo (the card was acted on, "Découvrir" for the recap).
-  void dismissNow(HomeCardCandidate card) {
-    final key = card.stateKey;
-    if (_disposed || state.contains(key)) {
-      return;
-    }
-    _markStaleDismissed(card, ref.read(clockProvider)());
-    state = {...state, key};
-    unawaited(_sendAndReload(_Swipe(card, null)));
-  }
-
   /// A stale card acted on blocks the other stale lists until tomorrow, from
   /// the moment of the swipe: the request is sent later and an undo does not
   /// lift the block (see `StaleCardsDayStore`).

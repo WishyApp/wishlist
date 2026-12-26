@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wishlist/gen/assets.gen.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/friends/view/widgets/add_friend_bottom_sheet.dart';
-import 'package:wishlist/modules/home/cards/home_card_actions.dart';
 import 'package:wishlist/modules/home/cards/home_card_candidate.dart';
 import 'package:wishlist/modules/receipt_requests/receipt_request_actions.dart';
 import 'package:wishlist/modules/wishlists/view/default_received_day.dart';
@@ -175,7 +174,15 @@ class HomeCardView extends ConsumerWidget {
                     ),
                   ),
                 ),
-                SvgPicture.asset(spec.illustration, width: 72, height: 72),
+                SvgPicture.asset(
+                  spec.illustration,
+                  width: 72,
+                  height: 72,
+                  colorFilter: switch (palette.illustration) {
+                    final Color ink => ColorFilter.mode(ink, BlendMode.srcIn),
+                    null => null,
+                  },
+                ),
                 const Gap(8),
               ],
             ),
@@ -361,6 +368,17 @@ class HomeCardView extends ConsumerWidget {
           onAction: () => _requestPushPermission(ref),
           illustration: Assets.svg.noFriend,
         );
+      case PrivateNameAnnouncement():
+        return _CardSpec(
+          overline: l10n.homeCardPrivateNameOverline,
+          badge: const _BadgeIcon(Icons.auto_awesome),
+          title: l10n.homeCardPrivateNameTitle,
+          body: l10n.homeCardPrivateNameBody,
+          actionLabel: l10n.homeCardPrivateNameAction,
+          // Saving a name invalidates it: the card goes away
+          onAction: () => ChangeFriendNameRoute().push(context),
+          illustration: Assets.svg.pseudo,
+        );
       case FriendAccepted(:final friend, :final acceptedAt):
         final id = friend.user.id;
         return _CardSpec(
@@ -394,17 +412,13 @@ class HomeCardView extends ConsumerWidget {
           illustration: Assets.svg.noWishFlashlight,
         );
       case YearRecap(:final recap):
-        return _yearRecapSpec(context, ref, recap);
+        return _yearRecapSpec(context, recap);
       case Onboarding(:final step):
         return _onboardingSpec(context, ref, step);
     }
   }
 
-  _CardSpec _yearRecapSpec(
-    BuildContext context,
-    WidgetRef ref,
-    YearRecapData recap,
-  ) {
+  _CardSpec _yearRecapSpec(BuildContext context, YearRecapData recap) {
     final l10n = context.l10n;
     final awaited = recap.stats.longestAwaited;
     // Only a wish that waited since a previous year is worth a sentence.
@@ -421,12 +435,9 @@ class HomeCardView extends ConsumerWidget {
           ? null
           : l10n.homeCardYearRecapAwaited(awaited.wishName, '$waitingSince'),
       actionLabel: l10n.homeCardYearRecapAction,
-      onAction: () {
-        YearRecapRoute(year: recap.year).push(context);
-        // Seen: hidden for good, without a snack-bar to undo it
-        ref.read(homeCardActionsProvider.notifier).dismissNow(card);
-      },
-      illustration: Assets.svg.noWishBoxHat,
+      // The card stays until the end of its window, to see the recap again
+      onAction: () => YearRecapRoute(year: recap.year).push(context),
+      illustration: Assets.svg.yearRecapCard,
     );
   }
 
@@ -639,6 +650,7 @@ class _Palette {
     required this.badgeContent,
     required this.dotOff,
     this.border,
+    this.illustration,
   });
 
   factory _Palette.of(HomeCardTone tone) {
@@ -676,6 +688,7 @@ class _Palette {
           badge: AppColors.primary,
           badgeContent: Colors.white,
           dotOff: AppColors.makara,
+          illustration: Colors.white,
         );
     }
   }
@@ -689,6 +702,10 @@ class _Palette {
   final Color badge;
   final Color badgeContent;
   final Color dotOff;
+
+  /// The color the black ink illustration is drawn in, null to keep it
+  /// black: on the dark background it would not be seen.
+  final Color? illustration;
 }
 
 /// The invitations (their row ids) whose answer is being sent or was sent: a

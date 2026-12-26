@@ -751,6 +751,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get homeCardPrivateNameOverline => 'New';
+
+  @override
+  String get homeCardPrivateNameTitle => 'Choose your private name';
+
+  @override
+  String get homeCardPrivateNameBody =>
+      'Only your friends will see it, instead of your pseudo.';
+
+  @override
+  String get homeCardPrivateNameAction => 'Choose';
+
+  @override
   String get homeCardPushAction => 'Turn on';
 
   @override

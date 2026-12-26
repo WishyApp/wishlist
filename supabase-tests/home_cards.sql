@@ -68,6 +68,8 @@ INSERT INTO pg_temp.expected_seeds VALUES
   ('receipt_confirmed', 'computed', 36, '{"days": 7}'),
   ('christmas', 'computed', 40,
    '{"reminder_days": [30, 7], "highlight_days": 7, "keywords": ["noel", "christmas", "xmas"]}'),
+  -- 20261213130000_private_name_home_card
+  ('private_name', 'computed', 50, '{"last_day": "2027-01-31"}'),
   ('stale_wishlist', 'computed', 60, '{"stale_days": 90, "snooze_days": 60}');
 DO $$
 DECLARE

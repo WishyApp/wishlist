@@ -243,6 +243,10 @@
       }
     }
   },
+  "homeCardPrivateNameOverline": "New",
+  "homeCardPrivateNameTitle": "Choose your private name",
+  "homeCardPrivateNameBody": "Only your friends will see it, instead of your pseudo.",
+  "homeCardPrivateNameAction": "Choose",
   "homeCardPushAction": "Turn on",
   "homeCardInvitationOverline": "Collaborative wishlist",
   "wishlistInvitationMessage": "{ownerPseudo} invites you to join the wishlist “{wishlistName}”",

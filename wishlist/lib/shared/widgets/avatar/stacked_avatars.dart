@@ -61,9 +61,6 @@ class StackedAvatars extends ConsumerWidget {
   }
 
   Widget _buildAvatar(String? avatarUrl) {
-    // Afficher la bordure uniquement pour les avatars par défaut
-    final hasAvatar = avatarUrl != null && avatarUrl.isNotEmpty;
-
     return DecoratedBox(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
@@ -72,10 +69,9 @@ class StackedAvatars extends ConsumerWidget {
           width: borderWidth,
         ),
       ),
-      child: AppAvatar(
+      child: AppAvatar.unframedPhoto(
         avatarUrl: avatarUrl,
         size: size - (borderWidth * 2),
-        hasBorders: !hasAvatar,
       ),
     );
   }
