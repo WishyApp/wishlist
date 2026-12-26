@@ -1,0 +1,5 @@
+New in Wishy 1.5:
+• Your Wishy year: every profile has its own illustration, and the card stays on the home screen until January 15 so you can see your recap again
+• Pick your private name from the home screen, only your friends will see it
+• More complete link previews on iPhone, Amazon included
+• Fixes: long wish titles, list member photos

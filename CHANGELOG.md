@@ -2,19 +2,24 @@
 
 Toutes les modifications notables de ce projet seront documentées dans ce fichier.
 
-## [1.4.1] - 2026-12-26
+## [1.5.0] - 2026-12-26
 
 ### Nouvelles fonctionnalités
 
 - **Ton année Wishy** : la carte de l'accueil a sa propre illustration, le personnage fier en haut de trois cadeaux. Les dix profils de l'année ont aussi chacun la leur sur l'écran du récap et l'image à partager (en ligne depuis le 26 décembre, sans mise à jour de l'app)
+- **Carte « Choisis ton nom privé »** : l'accueil annonce le nom privé à ceux qui n'en ont pas encore, jusqu'au 31 janvier. « Choisir » ouvre l'écran Nom privé, et la carte disparaît dès qu'un nom est enregistré
+- **Aperçu des liens sur iPhone** : quand le serveur ne trouve pas l'image ou le titre d'un lien (souvent sur Amazon), l'iPhone lit lui-même la page et complète l'aperçu. Le titre et le prix trouvés par le serveur s'affichent sans attendre
 
 ### Corrections de bugs
 
 - La carte « Ton année Wishy » ne disparaît plus quand on ouvre le récap : elle reste jusqu'au 15 janvier, pour le revoir ou le partager à nouveau. « Masquer » la retire toujours pour de bon
 - Sur une carte sombre de l'accueil, l'illustration est dessinée en blanc : à l'encre noire, elle était presque invisible
+- Le titre d'un wish passe à la ligne dans le formulaire, sur 3 lignes au plus : un titre long n'est plus coupé à la saisie sur iPhone. Un retour à la ligne collé devient un espace
+- Les photos des membres d'une liste partagée (réglages de la liste, invitation, liste des membres) n'ont plus le cadre marron épais, comme ailleurs dans l'app ; l'avatar par défaut garde son cercle
 
 ### Technique
 
+- Migration de la carte du nom privé (`home_cards`), appliquée à la prod par le tag
 - Le build Android de la CD libère de l'espace disque avant de démarrer : la sauvegarde du cache Gradle échouait faute de place
 - Profil « rêveur » du récap : seuil passé de 15 à 30 wishs ajoutés dans l'année, réglé en base le 26 décembre
 
