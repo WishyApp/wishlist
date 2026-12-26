@@ -996,7 +996,7 @@ void main() {
       expect(find.textContaining("qui t'attendait"), findsNothing);
     });
 
-    testWidgets('"Découvrir" opens the recap and hides the card for good',
+    testWidgets('"Découvrir" opens the recap and keeps the card',
         (tester) async {
       await pumpCard(
         tester,
@@ -1012,8 +1012,13 @@ void main() {
 
       await tapAndExpectPath(tester, 'Découvrir', '/year-recap/2026');
 
-      verify(() => cardStates.dismiss('test')).called(1);
-      // Without a snack-bar to undo it
+      // Still in the stack until the end of its window, to see it again
+      verifyNever(
+        () => cardStates.dismiss(
+          any(),
+          snoozeUntil: any(named: 'snoozeUntil'),
+        ),
+      );
       expect(find.byType(SnackBar), findsNothing);
       expect(hidden, 0);
     });
