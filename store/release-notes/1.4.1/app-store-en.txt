@@ -1,0 +1,3 @@
+New in Wishy 1.4.1:
+• Your Wishy year: every profile has its own illustration, and the card stays on the home screen until January 15 so you can see your recap again
+• The recap card illustration is now readable on its dark background

@@ -2,6 +2,22 @@
 
 Toutes les modifications notables de ce projet seront documentées dans ce fichier.
 
+## [1.4.1] - 2026-12-26
+
+### Nouvelles fonctionnalités
+
+- **Ton année Wishy** : la carte de l'accueil a sa propre illustration, le personnage fier en haut de trois cadeaux. Les dix profils de l'année ont aussi chacun la leur sur l'écran du récap et l'image à partager (en ligne depuis le 26 décembre, sans mise à jour de l'app)
+
+### Corrections de bugs
+
+- La carte « Ton année Wishy » ne disparaît plus quand on ouvre le récap : elle reste jusqu'au 15 janvier, pour le revoir ou le partager à nouveau. « Masquer » la retire toujours pour de bon
+- Sur une carte sombre de l'accueil, l'illustration est dessinée en blanc : à l'encre noire, elle était presque invisible
+
+### Technique
+
+- Le build Android de la CD libère de l'espace disque avant de démarrer : la sauvegarde du cache Gradle échouait faute de place
+- Profil « rêveur » du récap : seuil passé de 15 à 30 wishs ajoutés dans l'année, réglé en base le 26 décembre
+
 ## [1.4.0] - 2026-12-13
 
 ### Nouvelles fonctionnalités

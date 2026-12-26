@@ -1,0 +1,10 @@
+<fr-FR>
+Nouveau dans Wishy 1.4.1 :
+• Ton année Wishy : chaque profil a son illustration, et la carte reste sur l'accueil jusqu'au 15 janvier pour revoir ton récap
+• L'illustration de la carte du récap est enfin lisible sur fond sombre
+</fr-FR>
+<en-GB>
+New in Wishy 1.4.1:
+• Your Wishy year: every profile has its own illustration, and the card stays on the home screen until January 15 so you can see your recap again
+• The recap card illustration is now readable on its dark background
+</en-GB>

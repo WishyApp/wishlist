@@ -1,0 +1,3 @@
+Nouveau dans Wishy 1.4.1 :
+• Ton année Wishy : chaque profil a son illustration, et la carte reste sur l'accueil jusqu'au 15 janvier pour revoir ton récap
+• L'illustration de la carte du récap est enfin lisible sur fond sombre
