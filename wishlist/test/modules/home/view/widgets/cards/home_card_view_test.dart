@@ -19,6 +19,7 @@ import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlis
 import 'package:wishlist/shared/infra/repositories/wishlist_collaborator/wishlist_collaborator_repository.dart';
 import 'package:wishlist/shared/models/birthday.dart';
 import 'package:wishlist/shared/models/booked_wish_removal.dart';
+import 'package:wishlist/shared/models/booked_wish_with_details/booked_wish_with_details.dart';
 import 'package:wishlist/shared/models/receipt_request.dart';
 import 'package:wishlist/shared/models/wishlist_invitation/wishlist_invitation.dart';
 import 'package:wishlist/shared/models/year_recap/year_recap.dart';
@@ -73,8 +74,12 @@ HomeCardCandidate card(
   );
 }
 
-BookedWishRemoval removal({String pseudo = 'Alice'}) {
+BookedWishRemoval removal({
+  String pseudo = 'Alice',
+  BookedWishRemovalKind kind = BookedWishRemovalKind.booking,
+}) {
   return BookedWishRemoval(
+    kind: kind,
     id: 7,
     ownerId: fakeFriendUserId1,
     ownerPseudo: pseudo,
@@ -646,6 +651,74 @@ void main() {
         find.text("Si tu l'as déjà acheté, tu peux toujours l'offrir."),
         findsOneWidget,
       );
+    });
+
+    testWidgets('a removed group gift speaks of a pledge', (tester) async {
+      await pumpCard(
+        tester,
+        card(
+          BookedWishRemoved(
+            removal(kind: BookedWishRemovalKind.contribution),
+            canOpenList: true,
+          ),
+        ),
+      );
+
+      expect(
+        find.text('Alice a retiré Casque auquel tu participais'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          "Si tu as déjà versé ta part, vois avec l'organisateur. "
+          "Sinon, sa liste a d'autres idées.",
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a removed group gift without pseudo is neutral',
+        (tester) async {
+      await pumpCard(
+        tester,
+        card(
+          BookedWishRemoved(
+            removal(pseudo: '', kind: BookedWishRemovalKind.contribution),
+            canOpenList: false,
+          ),
+        ),
+      );
+
+      expect(
+        find.text('Un wish commun auquel tu participais a été retiré'),
+        findsOneWidget,
+      );
+      expect(
+        find.text("Si tu as déjà versé ta part, vois avec l'organisateur."),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a reminder for a pledge says you take part', (tester) async {
+      await pumpCard(
+        tester,
+        card(
+          BookedReminder(
+            BookedWishWithDetails(
+              wish: fakeWish1,
+              bookedQuantity: 1,
+              wishlistName: 'Anniversaire',
+              ownerPseudo: 'Alice',
+              ownerId: fakeFriendUserId1,
+              contributionAmount: 40,
+            ),
+            ReminderOccasion.christmas,
+            0,
+          ),
+        ),
+      );
+
+      expect(find.text('Tu participes à ${fakeWish1.name}'), findsOneWidget);
     });
 
     testWidgets('a removed wish of an owner without pseudo is neutral',

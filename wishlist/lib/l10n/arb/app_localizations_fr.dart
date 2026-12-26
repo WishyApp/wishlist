@@ -2048,4 +2048,146 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pushAskLater => 'Plus tard';
+
+  @override
+  String get groupGiftOverTarget =>
+      'Ce montant dépasse ce qu\'il reste à réunir.';
+
+  @override
+  String get groupGiftReceived => 'Ce wish a déjà été reçu.';
+
+  @override
+  String get groupGiftDisabled => 'Ce wish n\'est plus un wish commun.';
+
+  @override
+  String get wishIsGroupGift => 'Ce wish est devenu un wish commun.';
+
+  @override
+  String get wishHasBookings =>
+      'Ce wish est déjà réservé : il ne peut pas devenir un wish commun.';
+
+  @override
+  String get groupGiftHasContributions =>
+      'Des amis participent déjà : ce wish reste commun.';
+
+  @override
+  String get groupGiftCurrencyLocked =>
+      'Des amis participent déjà : la devise ne peut plus changer.';
+
+  @override
+  String get groupGiftLabel => 'Wish commun';
+
+  @override
+  String get groupGiftSwitchDescription =>
+      'Tes amis se partagent le prix au lieu de le réserver.';
+
+  @override
+  String get groupGiftSwitchNeedsPrice =>
+      'Ajoute un prix : c\'est l\'objectif que tes amis réuniront.';
+
+  @override
+  String get groupGiftPotUrlLabel => 'Cagnotte (optionnel)';
+
+  @override
+  String get groupGiftLockedByContributions =>
+      'Des amis participent déjà : ce wish reste commun, dans cette devise.';
+
+  @override
+  String get groupGiftNeedsPrice =>
+      'Un wish commun a besoin d\'un prix : c\'est l\'objectif à atteindre.';
+
+  @override
+  String groupGiftCardProgress(String percent, String target) {
+    return '$percent de $target';
+  }
+
+  @override
+  String get unknownUser => 'Utilisateur inconnu';
+
+  @override
+  String get groupGiftContribute => 'Participer';
+
+  @override
+  String get groupGiftModify => 'Modifier ma participation';
+
+  @override
+  String get groupGiftWithdraw => 'Retirer ma participation';
+
+  @override
+  String get groupGiftWithdrawDialogTitle => 'Retirer ta participation';
+
+  @override
+  String get groupGiftWithdrawDialogExplanation =>
+      'Es-tu sûr de vouloir retirer ta participation à ce wish commun ?';
+
+  @override
+  String get groupGiftContributionSaved => 'Ta participation est enregistrée.';
+
+  @override
+  String get groupGiftContributionWithdrawn => 'Ta participation est retirée.';
+
+  @override
+  String get groupGiftOpenPot => 'Ouvrir la cagnotte';
+
+  @override
+  String get groupGiftProgressHidden =>
+      'Tes amis peuvent se partager le prix. La progression reste une surprise.';
+
+  @override
+  String groupGiftRaised(String raised, String target) {
+    return '$raised réunis sur $target';
+  }
+
+  @override
+  String groupGiftRemaining(String amount) {
+    return 'Reste $amount';
+  }
+
+  @override
+  String get groupGiftComplete => 'Objectif atteint';
+
+  @override
+  String groupGiftMyContribution(String amount) {
+    return 'Ta participation : $amount';
+  }
+
+  @override
+  String groupGiftAmountOverRemaining(String amount) {
+    return 'Il reste $amount à réunir.';
+  }
+
+  @override
+  String groupGiftTheRest(String amount) {
+    return 'Le reste · $amount';
+  }
+
+  @override
+  String get groupGiftNoMoneyReminder =>
+      'Wishy n\'encaisse rien : tu règles l\'organisateur ou la cagnotte toi-même.';
+
+  @override
+  String homeCardContributionReminderTitle(String wish) {
+    return 'Tu participes à $wish';
+  }
+
+  @override
+  String homeCardRemovedContributionTitle(String pseudo, String wish) {
+    return '$pseudo a retiré $wish auquel tu participais';
+  }
+
+  @override
+  String get homeCardRemovedContributionTitleNoPseudo =>
+      'Un wish commun auquel tu participais a été retiré';
+
+  @override
+  String get homeCardRemovedContributionBody =>
+      'Si tu as déjà versé ta part, vois avec l\'organisateur. Sinon, sa liste a d\'autres idées.';
+
+  @override
+  String get homeCardRemovedContributionBodyNoList =>
+      'Si tu as déjà versé ta part, vois avec l\'organisateur.';
+
+  @override
+  String get groupGiftCurrencyChanged =>
+      'La devise de ce wish vient de changer. Vérifie le montant et réessaie.';
 }

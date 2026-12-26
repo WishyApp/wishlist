@@ -53,7 +53,11 @@ Validées le 2026-12-13 (options recommandées de la note de cadrage).
 
 Affichage, retenu après la note de cadrage :
 
-- **Une icône** (deux silhouettes, couleur primaire) suit le nom du wish, à la place d'une pastille « Cadeau commun ». Sur l'écran du wish, elle est accompagnée du libellé.
+- **Nom affiché : « Wish commun »** (en : « Shared wish », hy : « Ընդհանուր ցանկություն »), choisi le 2026-12-13 après les premiers écrans. Le code et la base gardent `group_gift`.
+- **Formulaire** : l'interrupteur dit « Tes amis se partagent le prix au lieu de le réserver. » Le champ du lien de cagnotte apparaît dans la même carte, sans phrase d'explication (le rappel « Wishy n'encaisse rien » reste dans la fenêtre de participation).
+- **Écran du wish** : les participants sont des avatars dont les noms s'affichent dans une infobulle, comme sur la carte ; la cagnotte s'ouvre par la même icône que le lien du wish, à côté, sans libellé. Dans le formulaire, son champ « Cagnotte (optionnel) » a l'icône de lien et les mêmes boutons que le lien du wish : « coller », et « ouvrir » dès que le champ contient un lien (pour les deux champs : vide, il n'y a rien à ouvrir, et le libellé garde la place de s'afficher en entier).
+
+- **Une icône** (une tirelire : les deux silhouettes désignent déjà les amis ailleurs dans l'app) suit le nom du wish, à la place d'une pastille « Cadeau commun ». Sur l'écran du wish, elle est accompagnée du libellé.
 - **La carte garde sa hauteur** : le pourcentage prend la ligne du prix (« 68 % de 1 250,00 € »), et un trait fin en bas de la carte montre la progression. Il passe au vert quand l'objectif est atteint.
 - **Le lien de cagnotte suit l'interrupteur** dans le formulaire : il apparaît et disparaît avec une animation courte (désactivée si l'utilisateur a réduit les animations), et garde sa valeur tant que le formulaire est ouvert.
 
@@ -191,14 +195,14 @@ Toutes `RAISE EXCEPTION '<clé>' USING ERRCODE = 'check_violation'`, mappées da
 - `Wish` : `fundingMode` (enum `WishFundingMode { booking, groupGift }`), `potUrl`, `contributions` (`IList<WishContribution>`, lecture seule, comme `takenByUser`) et `groupGiftProgress` (`GroupGiftProgress?` : `contributed`, `contributors`, `myAmount`, hors JSON). À reporter dans le `copyWith` manuel et `WishCreateRequest`.
 - Getters : `isGroupGift`, `groupGiftRatio` (borné à 1), `groupGiftRemaining`, `isGroupGiftComplete`. Les getters de réservation (`availableQuantity`, `isFullyBooked`…) traitent un cadeau commun comme non réservable.
 - `supabase_wish_repository` : embarquer `contributions:wish_contributions(id, user_id, created_at, profiles(pseudo, avatar_url))` dans les trois sélections de wish, puis appeler `get_group_gift_progress` pour les wishs en cadeau commun et fusionner. Noms affichés : `friendName ?? pseudo`, comme ailleurs.
-- `supabase_wish_stream_repository` : recharger aussi sur `wish_contributions` dans `watchWishsFromWishlist`, `watchWishById` et `watchBookedWishesByUser`.
+- `supabase_wish_stream_repository` : recharger aussi sur `wish_contributions` dans `watchWishsFromWishlist`, `watchWishById` et `watchBookedWishesByUser`. Pour `watchBookedWishesByUser`, sans filtre : les participations de l'utilisateur, et celles des autres amis sur les wishs communs où il participe (la carte montre la progression) ; celles des autres wishs sont ignorées, et un DELETE, qui ne porte que la clé, recharge.
 - Écriture : `WishContributionRepository` (`insert` / `update` / `delete`, colonnes listées, sans `return=representation`) et `WishContributionService`, sur le modèle de `wish_taken_by_user`.
 - Erreurs : nouvelles valeurs d'`AppUserMessageKey` et branches dans `userMessageKeyForPostgrestException`.
 
 **Formulaire du wish** (`wish_form_fields.dart`, `wish_form_screen.dart`)
 
 - Bloc « Cadeau commun » juste sous la ligne prix / quantité : un `AppSwitch`, actif seulement si le prix est renseigné et positif.
-- Activé : la quantité passe à 1 et son champ est désactivé ; un texte d'aide et le champ « Lien de la cagnotte (optionnel) » apparaissent (`AnimatedSize` ou équivalent, environ 250 ms, sans animation si `MediaQuery.disableAnimations`). Le contrôleur du lien vit dans l'état du formulaire : masquer puis réafficher garde la saisie.
+- Activé : la quantité passe à 1 et son champ est désactivé ; le champ « Cagnotte (optionnel) » apparaît (`AnimatedSize` ou équivalent, environ 250 ms, sans animation si `MediaQuery.disableAnimations`). Le contrôleur du lien vit dans l'état du formulaire : masquer puis réafficher garde la saisie.
 - À l'enregistrement : interrupteur coupé, `potUrl = null`. Lien validé comme `validateWishLink`.
 - Si l'app voit des participations sur le wish (réservations visibles), l'interrupteur et la devise sont désactivés, avec une ligne d'explication. Sinon, les erreurs serveur ci-dessus s'affichent.
 - Interrupteur désactivé si le wish a des réservations visibles, même raison.

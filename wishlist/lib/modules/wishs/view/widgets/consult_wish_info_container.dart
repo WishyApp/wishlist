@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:wishlist/l10n/l10n.dart';
 import 'package:wishlist/modules/completed_wishes/view/widgets/wishes_completed_snack_bar.dart';
 import 'package:wishlist/modules/wishs/view/widgets/consult_box_shadow.dart';
+import 'package:wishlist/modules/wishs/view/widgets/group_gift_progress_section.dart';
 import 'package:wishlist/modules/wishs/view/widgets/scrollable_content_with_indicator.dart';
 import 'package:wishlist/shared/infra/booked_wishes_realtime_provider.dart';
 import 'package:wishlist/shared/infra/completed_wish_mutations_provider.dart';
@@ -17,6 +18,7 @@ import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/infra/repositories/user/user_streams_providers.dart';
 import 'package:wishlist/shared/infra/repositories/wishlist/wishlist_streams_providers.dart';
+import 'package:wishlist/shared/infra/wish_contribution_service.dart';
 import 'package:wishlist/shared/infra/wish_mutations_provider.dart';
 import 'package:wishlist/shared/infra/wish_taken_by_user_service.dart';
 import 'package:wishlist/shared/models/wish/wish.dart';
@@ -30,6 +32,7 @@ import 'package:wishlist/shared/utils/formatters.dart';
 import 'package:wishlist/shared/utils/link_utils.dart';
 import 'package:wishlist/shared/widgets/dialogs/completion_date_dialog.dart';
 import 'package:wishlist/shared/widgets/dialogs/confirm_dialog.dart';
+import 'package:wishlist/shared/widgets/dialogs/contribution_dialog.dart';
 import 'package:wishlist/shared/widgets/dialogs/quantity_selection_dialog.dart';
 import 'package:wishlist/shared/widgets/optimistic_favourite.dart';
 
@@ -282,10 +285,42 @@ class ConsultWishInfoContainer extends ConsumerWidget {
     );
   }
 
+  Future<void> _onWithdrawContributionTap(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final l10n = context.l10n;
+
+    await showConfirmDialog(
+      context,
+      title: l10n.groupGiftWithdrawDialogTitle,
+      explanation: l10n.groupGiftWithdrawDialogExplanation,
+      onConfirm: () async {
+        try {
+          await ref.read(wishContributionServiceProvider).withdraw(wish);
+
+          if (context.mounted) {
+            context.pop();
+            showAppSnackBar(
+              context,
+              l10n.groupGiftContributionWithdrawn,
+              type: SnackBarType.success,
+            );
+          }
+        } catch (e, stackTrace) {
+          if (context.mounted) {
+            showGenericError(context, error: e, stackTrace: stackTrace);
+          }
+        }
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final linkUri = parseWebLink(wish.linkUrl);
+    final potUri = wish.isGroupGift ? parseWebLink(wish.potUrl) : null;
 
     // Null while signed out (the screen is leaving): nothing is mine.
     final currentUserId = ref.watch(currentUserIdProvider);
@@ -388,6 +423,24 @@ class ConsultWishInfoContainer extends ConsumerWidget {
     // content stays above it.
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
+    // Group gift: friends pledge instead of booking. Pledges are frozen once
+    // the owner received the wish (guard_received_group_gift), and none is
+    // offered while the receipts are unknown.
+    final myContribution = wish.groupGiftProgress?.myAmount;
+    final hasContributed = myContribution != null;
+    final isGroupGiftReceived = (receivedQuantity ?? 0) >= wish.quantity;
+    final shouldShowContributeButton = wish.isGroupGift &&
+        !isMyWishlist &&
+        canBook &&
+        areReceiptsKnown &&
+        !isGroupGiftReceived &&
+        (hasContributed || !wish.isGroupGiftComplete);
+    final shouldShowWithdrawButton = wish.isGroupGift &&
+        hasContributed &&
+        !isMyWishlist &&
+        areReceiptsKnown &&
+        !isGroupGiftReceived;
+
     late final bool showPrimaryAction;
     late final VoidCallback? primaryActionOnPressed;
     late final String primaryActionText;
@@ -398,6 +451,12 @@ class ConsultWishInfoContainer extends ConsumerWidget {
           EditWishRoute(wishlistId: wish.wishlistId, wishId: wish.id)
               .push(context);
       primaryActionText = l10n.editButton;
+    } else if (shouldShowContributeButton) {
+      showPrimaryAction = true;
+      primaryActionOnPressed =
+          () => showContributionDialog(context, ref, wish: wish);
+      primaryActionText =
+          hasContributed ? l10n.groupGiftModify : l10n.groupGiftContribute;
     } else if (shouldShowGiveItButton || shouldShowModifyButton) {
       showPrimaryAction = true;
       primaryActionOnPressed = () => _onGiveItTap(
@@ -415,7 +474,10 @@ class ConsultWishInfoContainer extends ConsumerWidget {
 
     return ConstrainedBox(
       constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height / 1.8 + bottomInset,
+        // A group gift shows its progress too: the image gives up more room
+        maxHeight:
+            MediaQuery.sizeOf(context).height / (wish.isGroupGift ? 1.4 : 1.8) +
+                bottomInset,
       ),
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -497,6 +559,23 @@ class ConsultWishInfoContainer extends ConsumerWidget {
                     ),
                   ),
               ],
+              if (wish.isGroupGift) ...[
+                const Gap(spacing),
+                // Shares the room left with the description, most of it:
+                // scrolls on a small screen rather than overflowing
+                Flexible(
+                  flex: 3,
+                  child: SingleChildScrollView(
+                    child: GroupGiftProgressSection(
+                      wish: wish,
+                      isMyWishlist: isMyWishlist,
+                      onOpenPot: potUri == null
+                          ? null
+                          : () => _onOpenLinkTap(context, potUri),
+                    ),
+                  ),
+                ),
+              ],
               const Gap(spacing),
               SizedBox(
                 width: double.infinity,
@@ -538,6 +617,14 @@ class ConsultWishInfoContainer extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   spacing: spacing,
                   children: [
+                    if (shouldShowWithdrawButton)
+                      SecondaryButton(
+                        style: BaseButtonStyle.medium,
+                        onPressed: () =>
+                            _onWithdrawContributionTap(context, ref),
+                        text: l10n.groupGiftWithdraw,
+                        isStretched: true,
+                      ),
                     // A member may hold a booking made before joining the
                     // wishlist: this is the only place to release it
                     if (shouldShowCancelButton)

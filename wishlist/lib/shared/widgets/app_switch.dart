@@ -9,6 +9,9 @@ import 'package:wishlist/shared/theme/colors.dart';
 /// sans dépendre de la couleur. Le rond roule d'un côté à l'autre, ses icônes
 /// tournant et se fondant l'une dans l'autre, comme l'ancien interrupteur
 /// (animation « rolling » d'animated_toggle_switch).
+///
+/// Sans [onChanged], l'interrupteur est désactivé : estompé, il ne réagit
+/// plus au toucher.
 class AppSwitch extends StatelessWidget {
   const AppSwitch({
     super.key,
@@ -25,6 +28,7 @@ class AppSwitch extends StatelessWidget {
   static const double _thumbPadding = 3;
   static const double _thumbSize = _trackHeight - 2 * _thumbPadding;
   static const double _iconSize = 16;
+  static const double _disabledOpacity = 0.4;
 
   /// Angle dont tourne le rond en allant d'un bout à l'autre, s'il roulait
   /// sans glisser : distance parcourue / rayon.
@@ -32,7 +36,7 @@ class AppSwitch extends StatelessWidget {
       (_trackWidth - 2 * _thumbPadding - _thumbSize) / (_thumbSize / 2);
 
   final bool value;
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<bool>? onChanged;
   final IconData? activeIcon;
   final IconData? inactiveIcon;
 
@@ -41,11 +45,14 @@ class AppSwitch extends StatelessWidget {
     final activeColor = Theme.of(context).primaryColor;
     final direction = Directionality.of(context) == TextDirection.rtl ? -1 : 1;
 
+    final onChanged = this.onChanged;
+
     return Semantics(
       toggled: value,
+      enabled: onChanged != null,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => onChanged(!value),
+        onTap: onChanged == null ? null : () => onChanged(!value),
         // Zone tactile de 44 px de haut autour du fond
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
@@ -57,7 +64,7 @@ class AppSwitch extends StatelessWidget {
             builder: (context, progress, _) {
               final angle = progress * _rollAngle * direction;
 
-              return Container(
+              final track = Container(
                 width: _trackWidth,
                 height: _trackHeight,
                 padding: const EdgeInsets.all(_thumbPadding),
@@ -106,6 +113,10 @@ class AppSwitch extends StatelessWidget {
                   ),
                 ),
               );
+
+              return onChanged == null
+                  ? Opacity(opacity: _disabledOpacity, child: track)
+                  : track;
             },
           ),
         ),

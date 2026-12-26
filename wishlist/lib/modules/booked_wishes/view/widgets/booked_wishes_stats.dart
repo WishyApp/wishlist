@@ -22,7 +22,10 @@ class BookedWishesStats extends ConsumerWidget {
   PriceTotal? _totalBudget(String viewerCurrency, ExchangeRates? rates) {
     final prices = [
       for (final bookedWish in bookedWishes)
-        if (bookedWish.wish.price case final price?)
+        // A pledge counts for its amount, not the price of the gift
+        if (bookedWish.contributionAmount case final amount?)
+          (amount: amount, currency: bookedWish.wish.currency)
+        else if (bookedWish.wish.price case final price?)
           // The price is per unit: every booked copy counts.
           (
             amount: price * bookedWish.bookedQuantity,

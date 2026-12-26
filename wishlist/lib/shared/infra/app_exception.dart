@@ -15,7 +15,15 @@ enum AppUserMessageKey {
   passwordTooWeak,
   reauthenticationNeeded,
   invitationNoLongerValid,
-  friendNameInvalid;
+  friendNameInvalid,
+  groupGiftOverTarget,
+  groupGiftReceived,
+  groupGiftDisabled,
+  wishIsGroupGift,
+  wishHasBookings,
+  groupGiftHasContributions,
+  groupGiftCurrencyLocked,
+  groupGiftCurrencyChanged;
 
   /// Message localisé pour cette clé.
   String toLocalizedString(AppLocalizations l10n) {
@@ -48,6 +56,22 @@ enum AppUserMessageKey {
         return l10n.invitationNoLongerValid;
       case AppUserMessageKey.friendNameInvalid:
         return l10n.friendNameInvalid;
+      case AppUserMessageKey.groupGiftOverTarget:
+        return l10n.groupGiftOverTarget;
+      case AppUserMessageKey.groupGiftReceived:
+        return l10n.groupGiftReceived;
+      case AppUserMessageKey.groupGiftDisabled:
+        return l10n.groupGiftDisabled;
+      case AppUserMessageKey.wishIsGroupGift:
+        return l10n.wishIsGroupGift;
+      case AppUserMessageKey.wishHasBookings:
+        return l10n.wishHasBookings;
+      case AppUserMessageKey.groupGiftHasContributions:
+        return l10n.groupGiftHasContributions;
+      case AppUserMessageKey.groupGiftCurrencyLocked:
+        return l10n.groupGiftCurrencyLocked;
+      case AppUserMessageKey.groupGiftCurrencyChanged:
+        return l10n.groupGiftCurrencyChanged;
     }
   }
 }

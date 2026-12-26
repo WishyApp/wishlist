@@ -3150,6 +3150,228 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Plus tard'**
   String get pushAskLater;
+
+  /// No description provided for @groupGiftOverTarget.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce montant dépasse ce qu\'il reste à réunir.'**
+  String get groupGiftOverTarget;
+
+  /// No description provided for @groupGiftReceived.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce wish a déjà été reçu.'**
+  String get groupGiftReceived;
+
+  /// No description provided for @groupGiftDisabled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce wish n\'est plus un wish commun.'**
+  String get groupGiftDisabled;
+
+  /// No description provided for @wishIsGroupGift.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce wish est devenu un wish commun.'**
+  String get wishIsGroupGift;
+
+  /// No description provided for @wishHasBookings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce wish est déjà réservé : il ne peut pas devenir un wish commun.'**
+  String get wishHasBookings;
+
+  /// No description provided for @groupGiftHasContributions.
+  ///
+  /// In fr, this message translates to:
+  /// **'Des amis participent déjà : ce wish reste commun.'**
+  String get groupGiftHasContributions;
+
+  /// No description provided for @groupGiftCurrencyLocked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Des amis participent déjà : la devise ne peut plus changer.'**
+  String get groupGiftCurrencyLocked;
+
+  /// No description provided for @groupGiftLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wish commun'**
+  String get groupGiftLabel;
+
+  /// No description provided for @groupGiftSwitchDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tes amis se partagent le prix au lieu de le réserver.'**
+  String get groupGiftSwitchDescription;
+
+  /// No description provided for @groupGiftSwitchNeedsPrice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoute un prix : c\'est l\'objectif que tes amis réuniront.'**
+  String get groupGiftSwitchNeedsPrice;
+
+  /// No description provided for @groupGiftPotUrlLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cagnotte (optionnel)'**
+  String get groupGiftPotUrlLabel;
+
+  /// No description provided for @groupGiftLockedByContributions.
+  ///
+  /// In fr, this message translates to:
+  /// **'Des amis participent déjà : ce wish reste commun, dans cette devise.'**
+  String get groupGiftLockedByContributions;
+
+  /// No description provided for @groupGiftNeedsPrice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un wish commun a besoin d\'un prix : c\'est l\'objectif à atteindre.'**
+  String get groupGiftNeedsPrice;
+
+  /// Price line of a group gift card: the share of the target pledged, then the target
+  ///
+  /// In fr, this message translates to:
+  /// **'{percent} de {target}'**
+  String groupGiftCardProgress(String percent, String target);
+
+  /// No description provided for @unknownUser.
+  ///
+  /// In fr, this message translates to:
+  /// **'Utilisateur inconnu'**
+  String get unknownUser;
+
+  /// No description provided for @groupGiftContribute.
+  ///
+  /// In fr, this message translates to:
+  /// **'Participer'**
+  String get groupGiftContribute;
+
+  /// No description provided for @groupGiftModify.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier ma participation'**
+  String get groupGiftModify;
+
+  /// No description provided for @groupGiftWithdraw.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer ma participation'**
+  String get groupGiftWithdraw;
+
+  /// No description provided for @groupGiftWithdrawDialogTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer ta participation'**
+  String get groupGiftWithdrawDialogTitle;
+
+  /// No description provided for @groupGiftWithdrawDialogExplanation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Es-tu sûr de vouloir retirer ta participation à ce wish commun ?'**
+  String get groupGiftWithdrawDialogExplanation;
+
+  /// No description provided for @groupGiftContributionSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ta participation est enregistrée.'**
+  String get groupGiftContributionSaved;
+
+  /// No description provided for @groupGiftContributionWithdrawn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ta participation est retirée.'**
+  String get groupGiftContributionWithdrawn;
+
+  /// No description provided for @groupGiftOpenPot.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir la cagnotte'**
+  String get groupGiftOpenPot;
+
+  /// No description provided for @groupGiftProgressHidden.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tes amis peuvent se partager le prix. La progression reste une surprise.'**
+  String get groupGiftProgressHidden;
+
+  /// No description provided for @groupGiftRaised.
+  ///
+  /// In fr, this message translates to:
+  /// **'{raised} réunis sur {target}'**
+  String groupGiftRaised(String raised, String target);
+
+  /// No description provided for @groupGiftRemaining.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reste {amount}'**
+  String groupGiftRemaining(String amount);
+
+  /// No description provided for @groupGiftComplete.
+  ///
+  /// In fr, this message translates to:
+  /// **'Objectif atteint'**
+  String get groupGiftComplete;
+
+  /// No description provided for @groupGiftMyContribution.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ta participation : {amount}'**
+  String groupGiftMyContribution(String amount);
+
+  /// No description provided for @groupGiftAmountOverRemaining.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il reste {amount} à réunir.'**
+  String groupGiftAmountOverRemaining(String amount);
+
+  /// No description provided for @groupGiftTheRest.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le reste · {amount}'**
+  String groupGiftTheRest(String amount);
+
+  /// No description provided for @groupGiftNoMoneyReminder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Wishy n\'encaisse rien : tu règles l\'organisateur ou la cagnotte toi-même.'**
+  String get groupGiftNoMoneyReminder;
+
+  /// No description provided for @homeCardContributionReminderTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu participes à {wish}'**
+  String homeCardContributionReminderTitle(String wish);
+
+  /// No description provided for @homeCardRemovedContributionTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'{pseudo} a retiré {wish} auquel tu participais'**
+  String homeCardRemovedContributionTitle(String pseudo, String wish);
+
+  /// No description provided for @homeCardRemovedContributionTitleNoPseudo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un wish commun auquel tu participais a été retiré'**
+  String get homeCardRemovedContributionTitleNoPseudo;
+
+  /// No description provided for @homeCardRemovedContributionBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si tu as déjà versé ta part, vois avec l\'organisateur. Sinon, sa liste a d\'autres idées.'**
+  String get homeCardRemovedContributionBody;
+
+  /// No description provided for @homeCardRemovedContributionBodyNoList.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si tu as déjà versé ta part, vois avec l\'organisateur.'**
+  String get homeCardRemovedContributionBodyNoList;
+
+  /// No description provided for @groupGiftCurrencyChanged.
+  ///
+  /// In fr, this message translates to:
+  /// **'La devise de ce wish vient de changer. Vérifie le montant et réessaie.'**
+  String get groupGiftCurrencyChanged;
 }
 
 class _AppLocalizationsDelegate

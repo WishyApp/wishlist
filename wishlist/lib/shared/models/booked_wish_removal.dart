@@ -1,5 +1,14 @@
 import 'package:flutter/foundation.dart';
 
+/// What the user held on the removed wish (column `kind`).
+enum BookedWishRemovalKind {
+  /// A booking.
+  booking,
+
+  /// A pledge towards a group gift.
+  contribution,
+}
+
 /// A wish the current user had booked that its owner removed (row of
 /// `booked_wish_removals`, written by database triggers).
 ///
@@ -15,6 +24,7 @@ class BookedWishRemoval {
     required this.quantity,
     required this.wishlistName,
     required this.removedAt,
+    this.kind = BookedWishRemovalKind.booking,
   });
 
   /// One row of `booked_wish_removals`. Throws if a column is missing or has
@@ -29,6 +39,10 @@ class BookedWishRemoval {
       quantity: row['quantity'] as int,
       wishlistName: row['wishlist_name'] as String,
       removedAt: DateTime.parse(row['removed_at'] as String).toUtc(),
+      // Missing (older database) or unknown: a booking, as before
+      kind: row['kind'] == 'contribution'
+          ? BookedWishRemovalKind.contribution
+          : BookedWishRemovalKind.booking,
     );
   }
 
@@ -49,6 +63,9 @@ class BookedWishRemoval {
   final String wishlistName;
   final DateTime removedAt;
 
+  /// A booking, or a pledge towards a group gift ([quantity] is then 1).
+  final BookedWishRemovalKind kind;
+
   @override
   bool operator ==(Object other) =>
       other is BookedWishRemoval &&
@@ -59,7 +76,8 @@ class BookedWishRemoval {
       other.wishName == wishName &&
       other.quantity == quantity &&
       other.wishlistName == wishlistName &&
-      other.removedAt == removedAt;
+      other.removedAt == removedAt &&
+      other.kind == kind;
 
   @override
   int get hashCode => Object.hash(
@@ -71,5 +89,6 @@ class BookedWishRemoval {
         quantity,
         wishlistName,
         removedAt,
+        kind,
       );
 }

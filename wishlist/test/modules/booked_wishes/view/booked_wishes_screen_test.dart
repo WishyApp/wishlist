@@ -8,7 +8,10 @@ import 'package:wishlist/modules/booked_wishes/view/widgets/user_group_header.da
 import 'package:wishlist/shared/infra/current_user_id_provider.dart';
 import 'package:wishlist/shared/infra/friend_names_provider.dart';
 import 'package:wishlist/shared/models/booked_wish_with_details/booked_wish_with_details.dart';
+import 'package:wishlist/shared/models/group_gift_progress/group_gift_progress.dart';
+import 'package:wishlist/shared/models/wish/wish.dart';
 import 'package:wishlist/shared/navigation/floating_nav_bar_navigator.dart';
+import 'package:wishlist/shared/utils/optional.dart';
 import 'package:wishlist/shared/widgets/measure_size.dart';
 
 import '../../../fixtures/fake_data.dart';
@@ -117,6 +120,32 @@ void main() {
       findsWidgets,
     );
     expect(find.textContaining('1\u202F478', findRichText: true), findsWidgets);
+  });
+
+  testWidgets('$BookedWishesScreen shows a pledge with its amount', (
+    tester,
+  ) async {
+    final pledge = fakeBookedWish1.copyWith(
+      wish: fakeBookedWish1.wish.copyWith(
+        price: const Optional.value(1250),
+        fundingMode: WishFundingMode.groupGift,
+        groupGiftProgress: const Optional.value(
+          GroupGiftProgress(contributed: 850, contributors: 3, myAmount: 40),
+        ),
+      ),
+      bookedQuantity: 1,
+      contributionAmount: 40,
+    );
+    await pumpBookedWishes(tester, wishes: [pledge, fakeBookedWish2].toIList());
+
+    expect(
+      find.text(l10n.groupGiftMyContribution('40,00\u00a0€')),
+      findsOneWidget,
+    );
+    // Beside it, the progress alone, so that the amount is not cut short
+    expect(find.text('68\u00a0%'), findsOneWidget);
+    // The pledge counts for its amount: 40 + 279
+    expect(find.textContaining('319,00', findRichText: true), findsWidgets);
   });
 
   testWidgets('$BookedWishesScreen lists the given wishes in their tab',

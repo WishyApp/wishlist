@@ -2006,4 +2006,147 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pushAskLater => 'Later';
+
+  @override
+  String get groupGiftOverTarget =>
+      'This amount is more than what is left to raise.';
+
+  @override
+  String get groupGiftReceived => 'This wish has already been received.';
+
+  @override
+  String get groupGiftDisabled => 'This wish is no longer a shared wish.';
+
+  @override
+  String get wishIsGroupGift => 'This wish has become a shared wish.';
+
+  @override
+  String get wishHasBookings =>
+      'This wish is already booked: it can\'t become a shared wish.';
+
+  @override
+  String get groupGiftHasContributions =>
+      'Friends are already chipping in: this wish stays shared.';
+
+  @override
+  String get groupGiftCurrencyLocked =>
+      'Friends are already chipping in: the currency can no longer change.';
+
+  @override
+  String get groupGiftLabel => 'Shared wish';
+
+  @override
+  String get groupGiftSwitchDescription =>
+      'Your friends split the price instead of booking it.';
+
+  @override
+  String get groupGiftSwitchNeedsPrice =>
+      'Add a price: it\'s the target your friends will raise.';
+
+  @override
+  String get groupGiftPotUrlLabel => 'Pot (optional)';
+
+  @override
+  String get groupGiftLockedByContributions =>
+      'Friends are already chipping in: this wish stays shared, in this currency.';
+
+  @override
+  String get groupGiftNeedsPrice =>
+      'A shared wish needs a price: it\'s the target to reach.';
+
+  @override
+  String groupGiftCardProgress(String percent, String target) {
+    return '$percent of $target';
+  }
+
+  @override
+  String get unknownUser => 'Unknown user';
+
+  @override
+  String get groupGiftContribute => 'Chip in';
+
+  @override
+  String get groupGiftModify => 'Change my contribution';
+
+  @override
+  String get groupGiftWithdraw => 'Withdraw my contribution';
+
+  @override
+  String get groupGiftWithdrawDialogTitle => 'Withdraw your contribution';
+
+  @override
+  String get groupGiftWithdrawDialogExplanation =>
+      'Are you sure you want to withdraw your contribution to this shared wish?';
+
+  @override
+  String get groupGiftContributionSaved => 'Your contribution is saved.';
+
+  @override
+  String get groupGiftContributionWithdrawn =>
+      'Your contribution is withdrawn.';
+
+  @override
+  String get groupGiftOpenPot => 'Open the pot';
+
+  @override
+  String get groupGiftProgressHidden =>
+      'Your friends can split the price. The progress stays a surprise.';
+
+  @override
+  String groupGiftRaised(String raised, String target) {
+    return '$raised raised of $target';
+  }
+
+  @override
+  String groupGiftRemaining(String amount) {
+    return '$amount to go';
+  }
+
+  @override
+  String get groupGiftComplete => 'Target reached';
+
+  @override
+  String groupGiftMyContribution(String amount) {
+    return 'Your contribution: $amount';
+  }
+
+  @override
+  String groupGiftAmountOverRemaining(String amount) {
+    return '$amount is left to raise.';
+  }
+
+  @override
+  String groupGiftTheRest(String amount) {
+    return 'The rest · $amount';
+  }
+
+  @override
+  String get groupGiftNoMoneyReminder =>
+      'Wishy collects no money: you pay the organiser or the pot yourself.';
+
+  @override
+  String homeCardContributionReminderTitle(String wish) {
+    return 'You\'re chipping in for $wish';
+  }
+
+  @override
+  String homeCardRemovedContributionTitle(String pseudo, String wish) {
+    return '$pseudo removed $wish, which you were chipping in for';
+  }
+
+  @override
+  String get homeCardRemovedContributionTitleNoPseudo =>
+      'A shared wish you were chipping in for was removed';
+
+  @override
+  String get homeCardRemovedContributionBody =>
+      'If you already paid your share, check with the organiser. If not, their list has other ideas.';
+
+  @override
+  String get homeCardRemovedContributionBodyNoList =>
+      'If you already paid your share, check with the organiser.';
+
+  @override
+  String get groupGiftCurrencyChanged =>
+      'The currency of this wish has just changed. Check the amount and try again.';
 }

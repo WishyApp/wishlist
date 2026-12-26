@@ -33,6 +33,17 @@ AppUserMessageKey? userMessageKeyForPostgrestException(PostgrestException e) {
   if (e.code == '23514' && e.message.contains('booking_already_received')) {
     return AppUserMessageKey.bookingAlreadyReceived;
   }
+  // Group gifts (20261213120000_group_gift_mode,
+  // 20261213120001_wish_contributions)
+  if (e.code == '23514') {
+    final groupGiftKey = _groupGiftKeys.entries
+        .where((entry) => e.message.contains(entry.key))
+        .firstOrNull
+        ?.value;
+    if (groupGiftKey != null) {
+      return groupGiftKey;
+    }
+  }
   // restore_completed_wish: other users received the wish (a former member
   // keeps their row), so it cannot go back to one of the user's wishlists. The
   // app does not read the rows of the others to hide the option.
@@ -51,6 +62,18 @@ AppUserMessageKey? userMessageKeyForPostgrestException(PostgrestException e) {
 }
 
 const _invitationNotFound = 'Invitation not found';
+
+/// Messages raised by the group gift triggers (check_violation).
+const _groupGiftKeys = {
+  'group_gift_over_target': AppUserMessageKey.groupGiftOverTarget,
+  'group_gift_received': AppUserMessageKey.groupGiftReceived,
+  'group_gift_disabled': AppUserMessageKey.groupGiftDisabled,
+  'wish_is_group_gift': AppUserMessageKey.wishIsGroupGift,
+  'wish_has_bookings': AppUserMessageKey.wishHasBookings,
+  'group_gift_has_contributions': AppUserMessageKey.groupGiftHasContributions,
+  'group_gift_currency_locked': AppUserMessageKey.groupGiftCurrencyLocked,
+  'group_gift_currency_changed': AppUserMessageKey.groupGiftCurrencyChanged,
+};
 
 /// [error] says that the invitation was answered or cancelled meanwhile.
 bool isInvitationNoLongerValid(Object? error) =>

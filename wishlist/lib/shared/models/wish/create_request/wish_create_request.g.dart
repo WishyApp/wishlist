@@ -18,6 +18,10 @@ _WishCreateRequest _$WishCreateRequestFromJson(Map<String, dynamic> json) =>
       quantity: (json['quantity'] as num?)?.toInt(),
       wishlistId: (json['wishlist_id'] as num).toInt(),
       updatedBy: json['updated_by'] as String,
+      fundingMode:
+          $enumDecodeNullable(_$WishFundingModeEnumMap, json['funding_mode']) ??
+              WishFundingMode.booking,
+      potUrl: json['pot_url'] as String?,
     );
 
 Map<String, dynamic> _$WishCreateRequestToJson(_WishCreateRequest instance) =>
@@ -32,4 +36,11 @@ Map<String, dynamic> _$WishCreateRequestToJson(_WishCreateRequest instance) =>
       'quantity': instance.quantity,
       'wishlist_id': instance.wishlistId,
       'updated_by': instance.updatedBy,
+      'funding_mode': _$WishFundingModeEnumMap[instance.fundingMode]!,
+      'pot_url': instance.potUrl,
     };
+
+const _$WishFundingModeEnumMap = {
+  WishFundingMode.booking: 'booking',
+  WishFundingMode.groupGift: 'group_gift',
+};

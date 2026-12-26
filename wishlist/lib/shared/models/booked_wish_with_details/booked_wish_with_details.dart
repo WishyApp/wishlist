@@ -29,12 +29,21 @@ abstract class BookedWishWithDetails with _$BookedWishWithDetails {
     /// from JSON).
     @JsonKey(includeFromJson: false, includeToJson: false)
     ReceiptRequest? receiptRequest,
+
+    /// The current user's pledge, when this entry is a pledge towards a group
+    /// gift instead of a booking (set by the repository, not read from JSON).
+    /// [bookedQuantity] is then 1.
+    @JsonKey(includeFromJson: false, includeToJson: false)
+    double? contributionAmount,
   }) = _BookedWishWithDetails;
 
   const BookedWishWithDetails._();
 
   factory BookedWishWithDetails.fromJson(Map<String, dynamic> json) =>
       _$BookedWishWithDetailsFromJson(json);
+
+  /// This entry is a pledge towards a group gift, not a booking.
+  bool get isContribution => contributionAmount != null;
 
   /// The owner confirmed receiving this booking ([receiptRequest] answered
   /// "received"), or the owner's receipts cover all the bookings of the wish,

@@ -124,4 +124,38 @@ void main() {
       expect(withoutBookings.isGiven, isFalse);
     });
   });
+
+  group('contribution', () {
+    BookedWishWithDetails contribution({required int receivedQuantity}) =>
+        BookedWishWithDetails(
+          wish: Wish(
+            id: 1,
+            createdAt: fakeCreatedAt,
+            name: 'Vélo',
+            description: '',
+            price: 1250,
+            quantity: 1,
+            wishlistId: 1,
+            updatedBy: fakeFriendUserId1,
+            updatedAt: fakeUpdatedAt,
+            fundingMode: WishFundingMode.groupGift,
+          ),
+          bookedQuantity: 1,
+          wishlistName: 'Noël',
+          ownerPseudo: 'Alice',
+          ownerId: fakeFriendUserId1,
+          receivedQuantity: receivedQuantity,
+          contributionAmount: 40,
+        );
+
+    test('is a contribution, not a booking', () {
+      expect(contribution(receivedQuantity: 0).isContribution, isTrue);
+      expect(bookedWish(receivedQuantity: 0).isContribution, isFalse);
+    });
+
+    test('is given once the owner received the wish', () {
+      expect(contribution(receivedQuantity: 0).isGiven, isFalse);
+      expect(contribution(receivedQuantity: 1).isGiven, isTrue);
+    });
+  });
 }

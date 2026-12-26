@@ -205,5 +205,37 @@ void main() {
         isFalse,
       );
     });
+
+    group('group gifts', () {
+      const cases = {
+        'group_gift_over_target': AppUserMessageKey.groupGiftOverTarget,
+        'group_gift_received': AppUserMessageKey.groupGiftReceived,
+        'group_gift_disabled': AppUserMessageKey.groupGiftDisabled,
+        'wish_is_group_gift': AppUserMessageKey.wishIsGroupGift,
+        'wish_has_bookings': AppUserMessageKey.wishHasBookings,
+        'group_gift_has_contributions':
+            AppUserMessageKey.groupGiftHasContributions,
+        'group_gift_currency_locked': AppUserMessageKey.groupGiftCurrencyLocked,
+        'group_gift_currency_changed':
+            AppUserMessageKey.groupGiftCurrencyChanged,
+      };
+
+      for (final MapEntry(key: message, value: key) in cases.entries) {
+        test('recognizes $message', () {
+          final e = PostgrestException(message: message, code: '23514');
+
+          expect(userMessageKeyForPostgrestException(e), key);
+        });
+      }
+
+      test('only as a check violation', () {
+        const e = PostgrestException(
+          message: 'group_gift_over_target',
+          code: 'P0001',
+        );
+
+        expect(userMessageKeyForPostgrestException(e), isNull);
+      });
+    });
   });
 }

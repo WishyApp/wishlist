@@ -1980,4 +1980,146 @@ class AppLocalizationsHy extends AppLocalizations {
 
   @override
   String get pushAskLater => 'Ավելի ուշ';
+
+  @override
+  String get groupGiftOverTarget =>
+      'Այս գումարը գերազանցում է հավաքելու համար մնացածը։';
+
+  @override
+  String get groupGiftReceived => 'Այս ցանկությունն արդեն ստացվել է։';
+
+  @override
+  String get groupGiftDisabled => 'Այս ցանկությունն այլևս ընդհանուր չէ։';
+
+  @override
+  String get wishIsGroupGift => 'Այս ցանկությունը դարձել է ընդհանուր։';
+
+  @override
+  String get wishHasBookings =>
+      'Այս ցանկությունն արդեն ամրագրված է, այն չի կարող դառնալ ընդհանուր։';
+
+  @override
+  String get groupGiftHasContributions =>
+      'Ընկերներն արդեն մասնակցում են, այս ցանկությունը մնում է ընդհանուր։';
+
+  @override
+  String get groupGiftCurrencyLocked =>
+      'Ընկերներն արդեն մասնակցում են, արժույթն այլևս չի կարող փոխվել։';
+
+  @override
+  String get groupGiftLabel => 'Ընդհանուր ցանկություն';
+
+  @override
+  String get groupGiftSwitchDescription =>
+      'Ընկերներդ կիսում են գինը՝ ամրագրելու փոխարեն։';
+
+  @override
+  String get groupGiftSwitchNeedsPrice =>
+      'Ավելացրու գին․ դա այն նպատակն է, որը ընկերներդ կհավաքեն։';
+
+  @override
+  String get groupGiftPotUrlLabel => 'Դրամահավաք (կամընտիր)';
+
+  @override
+  String get groupGiftLockedByContributions =>
+      'Ընկերներն արդեն մասնակցում են․ այս ցանկությունը մնում է ընդհանուր՝ այս արժույթով։';
+
+  @override
+  String get groupGiftNeedsPrice =>
+      'Ընդհանուր ցանկությանը գին է պետք․ դա հասնելու նպատակն է։';
+
+  @override
+  String groupGiftCardProgress(String percent, String target) {
+    return '$target-ից $percent';
+  }
+
+  @override
+  String get unknownUser => 'Անհայտ օգտատեր';
+
+  @override
+  String get groupGiftContribute => 'Մասնակցել';
+
+  @override
+  String get groupGiftModify => 'Փոխել մասնակցությունս';
+
+  @override
+  String get groupGiftWithdraw => 'Հետ վերցնել մասնակցությունս';
+
+  @override
+  String get groupGiftWithdrawDialogTitle => 'Հետ վերցնել մասնակցությունը';
+
+  @override
+  String get groupGiftWithdrawDialogExplanation =>
+      'Համոզվա՞ծ ես, որ ուզում ես հետ վերցնել քո մասնակցությունն այս ընդհանուր ցանկությանը։';
+
+  @override
+  String get groupGiftContributionSaved => 'Մասնակցությունդ պահպանվեց։';
+
+  @override
+  String get groupGiftContributionWithdrawn => 'Մասնակցությունդ հետ վերցվեց։';
+
+  @override
+  String get groupGiftOpenPot => 'Բացել դրամահավաքը';
+
+  @override
+  String get groupGiftProgressHidden =>
+      'Ընկերներդ կարող են կիսել գինը։ Առաջընթացը մնում է անակնկալ։';
+
+  @override
+  String groupGiftRaised(String raised, String target) {
+    return '$target-ից հավաքվել է $raised';
+  }
+
+  @override
+  String groupGiftRemaining(String amount) {
+    return 'Մնում է $amount';
+  }
+
+  @override
+  String get groupGiftComplete => 'Նպատակը հասված է';
+
+  @override
+  String groupGiftMyContribution(String amount) {
+    return 'Քո մասնակցությունը՝ $amount';
+  }
+
+  @override
+  String groupGiftAmountOverRemaining(String amount) {
+    return 'Հավաքելու համար մնացել է $amount։';
+  }
+
+  @override
+  String groupGiftTheRest(String amount) {
+    return 'Մնացածը · $amount';
+  }
+
+  @override
+  String get groupGiftNoMoneyReminder =>
+      'Wishy-ն գումար չի հավաքում․ դու ինքդ ես վճարում կազմակերպչին կամ դրամահավաքին։';
+
+  @override
+  String homeCardContributionReminderTitle(String wish) {
+    return 'Մասնակցում ես «$wish» ցանկությանը';
+  }
+
+  @override
+  String homeCardRemovedContributionTitle(String pseudo, String wish) {
+    return '$pseudo հեռացրել է «$wish» ցանկությունը, որին դու մասնակցում էիր';
+  }
+
+  @override
+  String get homeCardRemovedContributionTitleNoPseudo =>
+      'Ընդհանուր ցանկություններից մեկը, որին մասնակցում էիր, հեռացվել է';
+
+  @override
+  String get homeCardRemovedContributionBody =>
+      'Եթե արդեն վճարել ես քո մասը, խոսիր կազմակերպչի հետ։ Իսկ եթե ոչ, ցուցակում ուրիշ գաղափարներ էլ կան։';
+
+  @override
+  String get homeCardRemovedContributionBodyNoList =>
+      'Եթե արդեն վճարել ես քո մասը, խոսիր կազմակերպչի հետ։';
+
+  @override
+  String get groupGiftCurrencyChanged =>
+      'Այս ցանկության արժույթը հենց նոր փոխվեց։ Ստուգիր գումարը և նորից փորձիր։';
 }

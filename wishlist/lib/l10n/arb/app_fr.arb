@@ -1148,5 +1148,110 @@
   },
   "pushAskReceiptRequestedNoPseudo": "Wishy te préviendra quand le propriétaire de la liste confirmera la réception.",
   "pushAskActivate": "Activer",
-  "pushAskLater": "Plus tard"
+  "pushAskLater": "Plus tard",
+  "groupGiftOverTarget": "Ce montant dépasse ce qu'il reste à réunir.",
+  "groupGiftReceived": "Ce wish a déjà été reçu.",
+  "groupGiftDisabled": "Ce wish n'est plus un wish commun.",
+  "wishIsGroupGift": "Ce wish est devenu un wish commun.",
+  "wishHasBookings": "Ce wish est déjà réservé : il ne peut pas devenir un wish commun.",
+  "groupGiftHasContributions": "Des amis participent déjà : ce wish reste commun.",
+  "groupGiftCurrencyLocked": "Des amis participent déjà : la devise ne peut plus changer.",
+  "groupGiftLabel": "Wish commun",
+  "groupGiftSwitchDescription": "Tes amis se partagent le prix au lieu de le réserver.",
+  "groupGiftSwitchNeedsPrice": "Ajoute un prix : c'est l'objectif que tes amis réuniront.",
+  "groupGiftPotUrlLabel": "Cagnotte (optionnel)",
+  "groupGiftLockedByContributions": "Des amis participent déjà : ce wish reste commun, dans cette devise.",
+  "groupGiftNeedsPrice": "Un wish commun a besoin d'un prix : c'est l'objectif à atteindre.",
+  "groupGiftCardProgress": "{percent} de {target}",
+  "@groupGiftCardProgress": {
+    "description": "Price line of a group gift card: the share of the target pledged, then the target",
+    "placeholders": {
+      "percent": {
+        "type": "String",
+        "example": "68 %"
+      },
+      "target": {
+        "type": "String",
+        "example": "1 250,00 €"
+      }
+    }
+  },
+  "unknownUser": "Utilisateur inconnu",
+  "groupGiftContribute": "Participer",
+  "groupGiftModify": "Modifier ma participation",
+  "groupGiftWithdraw": "Retirer ma participation",
+  "groupGiftWithdrawDialogTitle": "Retirer ta participation",
+  "groupGiftWithdrawDialogExplanation": "Es-tu sûr de vouloir retirer ta participation à ce wish commun ?",
+  "groupGiftContributionSaved": "Ta participation est enregistrée.",
+  "groupGiftContributionWithdrawn": "Ta participation est retirée.",
+  "groupGiftOpenPot": "Ouvrir la cagnotte",
+  "groupGiftProgressHidden": "Tes amis peuvent se partager le prix. La progression reste une surprise.",
+  "groupGiftRaised": "{raised} réunis sur {target}",
+  "@groupGiftRaised": {
+    "placeholders": {
+      "raised": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "groupGiftRemaining": "Reste {amount}",
+  "@groupGiftRemaining": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "groupGiftComplete": "Objectif atteint",
+  "groupGiftMyContribution": "Ta participation : {amount}",
+  "@groupGiftMyContribution": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "groupGiftAmountOverRemaining": "Il reste {amount} à réunir.",
+  "@groupGiftAmountOverRemaining": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "groupGiftTheRest": "Le reste · {amount}",
+  "@groupGiftTheRest": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "groupGiftNoMoneyReminder": "Wishy n'encaisse rien : tu règles l'organisateur ou la cagnotte toi-même.",
+  "homeCardContributionReminderTitle": "Tu participes à {wish}",
+  "@homeCardContributionReminderTitle": {
+    "placeholders": {
+      "wish": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardRemovedContributionTitle": "{pseudo} a retiré {wish} auquel tu participais",
+  "@homeCardRemovedContributionTitle": {
+    "placeholders": {
+      "pseudo": {
+        "type": "String"
+      },
+      "wish": {
+        "type": "String"
+      }
+    }
+  },
+  "homeCardRemovedContributionTitleNoPseudo": "Un wish commun auquel tu participais a été retiré",
+  "homeCardRemovedContributionBody": "Si tu as déjà versé ta part, vois avec l'organisateur. Sinon, sa liste a d'autres idées.",
+  "homeCardRemovedContributionBodyNoList": "Si tu as déjà versé ta part, vois avec l'organisateur.",
+  "groupGiftCurrencyChanged": "La devise de ce wish vient de changer. Vérifie le montant et réessaie."
 }

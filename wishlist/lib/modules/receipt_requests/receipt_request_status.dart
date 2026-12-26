@@ -59,7 +59,9 @@ ReceiptStatus? watchReceiptStatus(
           bookings.value?.where((b) => b.wish.id == wishId).firstOrNull,
     ),
   );
-  if (booking == null) {
+  // A pledge towards a group gift has no receipt request: the owner receives
+  // the gift once, from everyone
+  if (booking == null || booking.isContribution) {
     return null;
   }
   final request = booking.receiptRequest;

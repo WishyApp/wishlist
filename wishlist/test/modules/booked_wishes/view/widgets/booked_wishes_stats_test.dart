@@ -147,4 +147,15 @@ void main() {
 
     expect(text(tester), contains('≈ 10,00\u00a0€'));
   });
+
+  testWidgets('a pledge counts for its amount, not the price', (
+    tester,
+  ) async {
+    await pumpStats(tester, [
+      booked(1, 10, 'EUR'),
+      booked(2, 1250, 'EUR').copyWith(contributionAmount: 40),
+    ]);
+
+    expect(text(tester), contains('50,00\u00a0€'));
+  });
 }

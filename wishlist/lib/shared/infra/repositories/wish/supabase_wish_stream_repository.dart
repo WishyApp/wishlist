@@ -17,6 +17,7 @@ class SupabaseWishStreamRepository implements WishStreamRepository {
   final WishRepository _wishRepository;
   static const _wishsTableName = 'wishs';
   static const _wishTakenByUserTableName = 'wish_taken_by_user';
+  static const _wishContributionsTableName = 'wish_contributions';
   static const _userCompletedWishsTableName = 'user_completed_wishs';
   static const _wishlistsTableName = 'wishlists';
   static const _canOwnerSeeTakenWishColumn = 'can_owner_see_taken_wish';
@@ -87,6 +88,14 @@ class SupabaseWishStreamRepository implements WishStreamRepository {
               reload();
             },
           )
+          // Same for the pledges of the group gifts (no filter, like the
+          // bookings: the RLS only lets through the pledges the user reads)
+          .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: _wishContributionsTableName,
+            callback: (payload) => reload(),
+          )
           // Écouter aussi la wishlist elle-même : quand
           // can_owner_see_taken_wish change, les réservations lues par le
           // propriétaire changent (RLS) sans qu'aucune ligne de wishs ou de
@@ -150,6 +159,19 @@ class SupabaseWishStreamRepository implements WishStreamRepository {
               // pour récupérer les données à jour avec le JOIN
               reload();
             },
+          )
+          // Pledges of this wish: wish_contributions is in REPLICA IDENTITY
+          // FULL, so a DELETE matches the filter too
+          .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: _wishContributionsTableName,
+            filter: PostgresChangeFilter(
+              type: PostgresChangeFilterType.eq,
+              column: 'wish_id',
+              value: wishId,
+            ),
+            callback: (payload) => reload(),
           ),
     );
   }
@@ -178,6 +200,29 @@ class SupabaseWishStreamRepository implements WishStreamRepository {
               value: userId,
             ),
             callback: (payload) => reload(),
+          )
+          // Pledges: those of the user, and those of the other friends on
+          // the group gifts the user takes part in, whose progress the cards
+          // show. No filter fits both: the pledges of other wishes are
+          // ignored. A DELETE carries only the id of the row: it reloads.
+          .onPostgresChanges(
+            event: PostgresChangeEvent.all,
+            schema: 'public',
+            table: _wishContributionsTableName,
+            callback: (payload) {
+              final record = payload.newRecord.isNotEmpty
+                  ? payload.newRecord
+                  : payload.oldRecord;
+              final wishId = record['wish_id'];
+              final ids = _bookedWishIdsByUser[userId];
+              if (wishId is int &&
+                  record['user_id'] != userId &&
+                  ids != null &&
+                  !ids.contains(wishId)) {
+                return;
+              }
+              reload();
+            },
           )
           // Écouter les réceptions (un wish réservé marqué comme reçu par
           // son propriétaire passe dans les offerts). Pas de filtre possible
